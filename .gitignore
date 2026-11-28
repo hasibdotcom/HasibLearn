@@ -1,0 +1,72 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build Outputs
+dist/
+dist-ssr/
+build/
+out/
+*.tsbuildinfo
+
+# Environment Variables & Secrets
+.env
+.env.*
+!.env.example
+
+# Cache, Temp & Tooling Folders
+.vite/
+.cache/
+.parcel-cache/
+.turbo/
+.eslintcache
+.temp/
+tmp/
+coverage/
+.firebase/
+.aistudio/
+.backups_audit/
+.build-tools/
+
+# Runtime Backups & Local Uploads Cache
+data/backups/
+data/uploads/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+firebase-debug.log*
+firestore-debug.log*
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# Keystores & Signing Credentials
+*.keystore
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Android & Capacitor Build Artifacts
+android/build/
+android/app/build/
+android/.gradle/
+android/.cxx/
+android/local.properties
+android/captures/
+*.apk
+*.aab
+*.ap_
+*.dex

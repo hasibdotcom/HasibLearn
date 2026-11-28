@@ -1,0 +1,722 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // PILLAR 1: AUTHORIZATION HELPERS & 3-ROLE ARCHITECTURE
+    // Hierarchy: Super Admin > Admin > Active Teacher > Student
+    // Strict UID + Email Verification for Super Admin (No Email-Only Fallback)
+    // Authoritative /users/{uid} check blocks suspended/revoked teachers/users
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() &&
+        request.auth.uid == 'LhT8G4h3fQZj36k4hN9ZKZkdqfg2' &&
+        request.auth.token.get('email', '') == 'hasibdotcom2025@gmail.com' &&
+        request.auth.token.get('email_verified', false) == true;
+    }
+
+    function userDocExists() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userDocData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAccountActive() {
+      return !userDocExists() || (
+        userDocData().get('status', 'active') != 'suspended' &&
+        userDocData().get('isDeleted', false) != true
+      );
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || (
+        isAuthenticated() &&
+        isAccountActive() &&
+        (
+          request.auth.token.get('role', '') == 'admin' ||
+          request.auth.token.get('admin', false) == true ||
+          (userDocExists() && userDocData().get('role', 'student') == 'admin')
+        )
+      );
+    }
+
+    function isTeacherOnly() {
+      return isAuthenticated() &&
+        isAccountActive() &&
+        (
+          (
+            userDocExists() &&
+            userDocData().get('role', 'student') == 'teacher' &&
+            userDocData().get('teacherStatus', 'active') == 'active'
+          ) ||
+          (
+            !userDocExists() &&
+            (request.auth.token.get('role', '') == 'teacher' || request.auth.token.get('role', '') == 'instructor') &&
+            request.auth.token.get('teacherStatus', 'active') == 'active'
+          )
+        );
+    }
+
+    function isActiveTeacher() {
+      return isAdmin() || isTeacherOnly();
+    }
+
+    function canTeacherDirectPublishOnly() {
+      return isTeacherOnly() &&
+        (
+          (userDocExists() && userDocData().get('canDirectPublish', false) == true) ||
+          (!userDocExists() && request.auth.token.get('canDirectPublish', false) == true)
+        );
+    }
+
+    function canTeacherDirectPublish() {
+      return isAdmin() || canTeacherDirectPublishOnly();
+    }
+
+    function isStudent() {
+      return isAuthenticated() && (
+        request.auth.token.get('role', '') == 'student' ||
+        !('role' in request.auth.token)
+      );
+    }
+
+    // ===============================================================
+    // PILLAR 2: SERVER-AUTHORITATIVE COLLECTIONS (ZERO CLIENT ACCESS)
+    // Managed exclusively by Firebase Admin SDK on backend server
+    // ===============================================================
+
+    match /roll_registry/{rollNumber} {
+      allow read, write: if false;
+    }
+
+    match /counters/{counterId} {
+      allow read, write: if false;
+    }
+
+    match /auth_otp_sessions/{docId} {
+      allow read, write: if false;
+    }
+
+    match /otp_rate_limits/{rateKey} {
+      allow read, write: if false;
+    }
+
+    match /login_lockouts/{safeKey} {
+      allow read, write: if false;
+    }
+
+    match /exam_submissions/{submissionId} {
+      allow read, write: if false;
+    }
+
+    match /exam_attempts/{attemptId} {
+      allow read, write: if false;
+    }
+
+    match /exam_answer_keys/{examId} {
+      allow read, write: if false;
+    }
+
+    match /idempotency_records/{recordId} {
+      allow read, write: if false;
+    }
+
+    match /user_progress/{uid} {
+      allow read, write: if false;
+    }
+
+    match /bcs_user_progress/{uid} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // PILLAR 3: USERS COLLECTION (PII ISOLATION, PERMANENT ROLL & ROLE LOCK)
+    // 1. Teachers cannot scrape/read other users' PII directly.
+    // 2. Permanent Roll Number is STRICTLY IMMUTABLE for all clients.
+    // 3. Role & Teacher Privileges cannot be mutated via Client SDK.
+    // 4. General Admins cannot modify Super Admin or other Admins' profiles.
+    // ===============================================================
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        request.resource.data.role == 'student' &&
+        request.resource.data.isPremium == false &&
+        request.resource.data.uid == request.auth.uid &&
+        (!('id' in request.resource.data) || request.resource.data.id == request.auth.uid) &&
+        (!('rollNumber' in request.resource.data) || request.resource.data.rollNumber == '') &&
+        !('roll' in request.resource.data) &&
+        !('roll_number' in request.resource.data) &&
+        !('permanentRoll' in request.resource.data) &&
+        !('studentRoll' in request.resource.data) &&
+        !('teacherStatus' in request.resource.data) &&
+        !('canDirectPublish' in request.resource.data) &&
+        !('teacherApprovedAt' in request.resource.data) &&
+        !('teacherApprovedBy' in request.resource.data) &&
+        !('points' in request.resource.data) &&
+        !('rank' in request.resource.data) &&
+        !('streak' in request.resource.data) &&
+        !('streakDays' in request.resource.data) &&
+        !('badges' in request.resource.data) &&
+        !('achievements' in request.resource.data) &&
+        !('tier' in request.resource.data) &&
+        !('subscriptionStatus' in request.resource.data) &&
+        !('currentEntitlement' in request.resource.data) &&
+        !('entitlementExpiry' in request.resource.data) &&
+        !('status' in request.resource.data) &&
+        !('isSuspended' in request.resource.data) &&
+        !('passwordHash' in request.resource.data) &&
+        !('passwordSalt' in request.resource.data) &&
+        !('salt' in request.resource.data);
+
+      allow update: if isValidId(userId) && isAuthenticated() && (
+        // Permanent Roll Number is strictly IMMUTABLE for EVERYONE
+        (!('rollNumber' in resource.data) || request.resource.data.rollNumber == resource.data.rollNumber) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'rollNumber', 'roll', 'roll_number', 'permanentRoll', 'studentRoll'
+        ])
+      ) && (
+        // Super Admin can manage non-immutable operational fields
+        (
+          isSuperAdmin() &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'passwordHash', 'passwordSalt', 'salt', 'uid', 'id'
+          ])
+        ) ||
+        // General Admin can manage non-admin/non-super-admin operational fields, NOT roles/secrets
+        (
+          isAdmin() &&
+          userId != 'LhT8G4h3fQZj36k4hN9ZKZkdqfg2' &&
+          resource.data.get('role', 'student') != 'admin' &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'role', 'isSuperAdmin', 'teacherStatus', 'canDirectPublish',
+            'teacherApprovedAt', 'teacherApprovedBy', 'teacherRevokedAt', 'teacherRevokedBy',
+            'passwordHash', 'passwordSalt', 'salt', 'uid', 'id'
+          ])
+        ) ||
+        // Authenticated User (Student or Teacher) can ONLY update safe general profile fields
+        (
+          isOwner(userId) &&
+          isAccountActive() &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'role', 'isPremium', 'tier', 'subscriptionStatus', 'currentEntitlement', 'entitlementExpiry',
+            'points', 'rank', 'streak', 'streakDays', 'badges', 'achievements',
+            'status', 'isSuspended', 'uid', 'id',
+            'teacherStatus', 'canDirectPublish', 'teacherApprovedAt', 'teacherApprovedBy',
+            'teacherSuspendedAt', 'teacherRevokedAt', 'teacherRevokedBy',
+            'passwordHash', 'passwordSalt', 'salt'
+          ]) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'photoURL', 'avatarUrl', 'institution', 'classLevel',
+            'targetExam', 'bio', 'district', 'gender', 'lastActiveAt', 'lastLoginAt', 'updatedAt',
+            'dateOfBirth', 'department', 'preferredSubjects', 'preferredLanguage', 'learningGoal',
+            'showOnPublicLeaderboard'
+          ])
+        )
+      );
+
+      allow delete: if false;
+
+      match /exam_attempts/{attemptId} {
+        allow read, write: if false;
+      }
+    }
+
+    // ===============================================================
+    // PILLAR 4: ACADEMIC, EXAM OWNERSHIP & APPROVAL WORKFLOW
+    // ===============================================================
+
+    match /questions/{questionId} {
+      allow read: if isAdmin() || isTeacherOnly();
+      allow create: if isValidId(questionId) && (
+        isAdmin() ||
+        (
+          isTeacherOnly() &&
+          request.resource.data.createdBy == request.auth.uid &&
+          request.resource.data.get('status', 'pending_review') in ['draft', 'pending_review']
+        )
+      );
+      allow update, delete: if isValidId(questionId) && (
+        isAdmin() ||
+        (isTeacherOnly() && resource.data.get('createdBy', '') == request.auth.uid)
+      );
+    }
+
+    match /exams/{examId} {
+      // Published & admin-approved exams are readable by students/public.
+      // Active Teachers can read ONLY their own exams; Admins can read all exams.
+      allow read: if (
+        resource.data.status == 'published' &&
+        resource.data.get('approvalStatus', 'approved') == 'approved' &&
+        resource.data.get('isDeleted', false) != true
+      ) || isAdmin() || (
+        isTeacherOnly() &&
+        resource.data.get('createdBy', '') == request.auth.uid
+      );
+
+      allow create: if isValidId(examId) && (
+        isAdmin() ||
+        (
+          isTeacherOnly() &&
+          request.resource.data.createdBy == request.auth.uid &&
+          request.resource.data.creatorRole == 'teacher' &&
+          request.resource.data.titleBn is string &&
+          request.resource.data.titleBn.size() > 0 &&
+          request.resource.data.titleBn.size() <= 200 &&
+          !request.resource.data.keys().hasAny(['approvedBy', 'approvedAt', 'adminReviewNote', 'isDeleted']) &&
+          (
+            (
+              canTeacherDirectPublishOnly() &&
+              request.resource.data.status in ['draft', 'published'] &&
+              request.resource.data.get('approvalStatus', 'approved') in ['pending_approval', 'approved']
+            ) ||
+            (
+              request.resource.data.approvalStatus == 'pending_approval' &&
+              request.resource.data.status == 'draft' &&
+              request.resource.data.get('directPublishAllowed', false) == false
+            )
+          )
+        )
+      );
+
+      allow update: if isValidId(examId) && (
+        isAdmin() ||
+        (
+          isTeacherOnly() &&
+          resource.data.get('createdBy', '') == request.auth.uid &&
+          request.resource.data.createdBy == resource.data.createdBy &&
+          request.resource.data.get('creatorRole', 'teacher') == resource.data.get('creatorRole', 'teacher') &&
+          request.resource.data.get('approvalStatus', 'pending_approval') == resource.data.get('approvalStatus', 'pending_approval') &&
+          request.resource.data.get('directPublishAllowed', false) == resource.data.get('directPublishAllowed', false) &&
+          request.resource.data.get('approvedBy', '') == resource.data.get('approvedBy', '') &&
+          request.resource.data.get('approvedAt', '') == resource.data.get('approvedAt', '') &&
+          request.resource.data.get('adminReviewNote', '') == resource.data.get('adminReviewNote', '') &&
+          (
+            request.resource.data.status != 'published' ||
+            resource.data.get('approvalStatus', '') == 'approved' ||
+            (resource.data.get('approvalStatus', '') != 'rejected' && canTeacherDirectPublishOnly())
+          )
+        )
+      );
+
+      allow delete: if isValidId(examId) && (
+        isAdmin() ||
+        (isTeacherOnly() && resource.data.get('createdBy', '') == request.auth.uid)
+      );
+    }
+
+    match /courses/{courseId} {
+      allow read: if !('status' in resource.data) || resource.data.status == 'published' || resource.data.status == 'active' || isAdmin() || isTeacherOnly();
+      allow write: if isAdmin() || isTeacherOnly();
+    }
+
+    match /classes/{classId} {
+      allow read: if true;
+      allow write: if isAdmin() || isTeacherOnly();
+    }
+
+    match /liveClasses/{classId} {
+      allow read: if true;
+      allow write: if isAdmin() || isTeacherOnly();
+    }
+
+    match /courseEnrollments/{enrollmentId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin() || isTeacherOnly();
+      allow create: if isAuthenticated() &&
+                    request.resource.data.userId == request.auth.uid &&
+                    request.resource.data.status == 'active' &&
+                    request.resource.data.keys().hasOnly(['id', 'userId', 'courseId', 'enrolledAt', 'status']);
+      allow update: if isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /booksAndNotes/{noteId} {
+      allow read: if !('status' in resource.data) || resource.data.status == 'published' || resource.data.status == 'active' || isAdmin() || isTeacherOnly();
+      allow write: if isAdmin() || isTeacherOnly();
+    }
+
+    // Curricular Hierarchy
+    match /{hierarchyCollection}/{docId} {
+      allow read: if hierarchyCollection in [
+        'educationLevels', 'syllabusPrograms', 'syllabusGroups',
+        'subjects', 'chapters', 'topics', 'subtopics'
+      ];
+      allow write: if (
+        hierarchyCollection in [
+          'educationLevels', 'syllabusPrograms', 'syllabusGroups',
+          'subjects', 'chapters', 'topics', 'subtopics'
+        ] && isAdmin()
+      );
+    }
+
+    match /teachers/{teacherId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    match /teacherApplications/{appId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isValidId(appId) &&
+                    isAuthenticated() &&
+                    isAccountActive() &&
+                    request.resource.data.userId == request.auth.uid &&
+                    request.resource.data.status == 'pending' &&
+                    request.resource.data.keys().hasOnly([
+                      'id', 'userId', 'rollNumber', 'name', 'email', 'phone', 'institution', 'subject', 'bio',
+                      'applicantName', 'applicantEmail', 'applicantPhone', 'applicantAvatarUrl', 'applicantAvatar',
+                      'titleBn', 'institutionBn', 'subjectsBn', 'experienceYears',
+                      'reasonBn', 'bioBn', 'extraInfoBn', 'status', 'appliedAt'
+                    ]) &&
+                    !request.resource.data.keys().hasAny([
+                      'reviewedBy', 'reviewedAt', 'adminFeedback', 'adminFeedbackBn', 'reviewNotes'
+                    ]);
+      allow update: if isValidId(appId) &&
+                    isAdmin() &&
+                    request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                      'status', 'reviewNotes', 'adminFeedback', 'adminFeedbackBn', 'reviewedBy', 'reviewedAt'
+                    ]) &&
+                    request.resource.data.status in ['pending', 'approved', 'rejected'];
+      allow delete: if isSuperAdmin();
+    }
+
+    // ===============================================================
+    // PILLAR 5: EXAM ATTEMPTS, RESULTS & RANKINGS
+    // Teachers can ONLY read results/attempts for exams they own.
+    // ===============================================================
+
+    match /examAttempts/{attemptId} {
+      allow read: if isOwner(resource.data.userId) ||
+        isAdmin() ||
+        (
+          isTeacherOnly() &&
+          ('examId' in resource.data) &&
+          exists(/databases/$(database)/documents/exams/$(resource.data.examId)) &&
+          get(/databases/$(database)/documents/exams/$(resource.data.examId)).data.get('createdBy', '') == request.auth.uid
+        );
+
+      allow create: if isValidId(attemptId) && isAuthenticated() && (
+        isAdmin() || (
+          request.resource.data.userId == request.auth.uid &&
+          request.resource.data.status == 'in_progress' &&
+          request.resource.data.keys().hasOnly(['id', 'userId', 'examId', 'status', 'startedAt', 'lastActiveAt']) &&
+          !request.resource.data.keys().hasAny([
+            'score', 'marks', 'percentage', 'rank', 'result', 'totalMarks',
+            'evaluatedAnswers', 'correctCount', 'incorrectCount', 'skippedCount',
+            'meritPosition', 'evaluationStatus', 'verifiedBy'
+          ])
+        )
+      );
+
+      allow update: if isValidId(attemptId) && (
+        isAdmin() || (
+          isOwner(resource.data.userId) &&
+          resource.data.status == 'in_progress' &&
+          request.resource.data.status == 'in_progress' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'answers', 'timeRemaining', 'lastActiveAt'
+          ]) &&
+          request.resource.data.userId == resource.data.userId &&
+          request.resource.data.examId == resource.data.examId &&
+          request.resource.data.startedAt == resource.data.startedAt
+        )
+      );
+
+      allow delete: if isSuperAdmin();
+    }
+
+    match /examResults/{resultId} {
+      allow read: if isOwner(resource.data.userId) ||
+        isAdmin() ||
+        (
+          isTeacherOnly() &&
+          ('examId' in resource.data) &&
+          exists(/databases/$(database)/documents/exams/$(resource.data.examId)) &&
+          get(/databases/$(database)/documents/exams/$(resource.data.examId)).data.get('createdBy', '') == request.auth.uid
+        );
+      allow write: if false;
+    }
+
+    match /examRankings/{rankingId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // ===============================================================
+    // PILLAR 6: STUDENT PRACTICE, BOOKMARKS & PROGRESS
+    // ===============================================================
+
+    match /bookmarks/{bookmarkId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isAuthenticated() &&
+                    request.resource.data.userId == request.auth.uid &&
+                    request.resource.data.keys().hasOnly(['id', 'userId', 'questionId', 'subjectId', 'topicId', 'subtopicId', 'createdAt', 'folder', 'notes', 'tags']);
+      allow update: if isOwner(resource.data.userId) &&
+                    request.resource.data.userId == resource.data.userId &&
+                    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['folder', 'notes', 'tags', 'updatedAt']);
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    match /questionAttempts/{attemptId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isAuthenticated() &&
+                    request.resource.data.userId == request.auth.uid &&
+                    request.resource.data.keys().hasOnly([
+                      'id', 'userId', 'questionId', 'subjectId', 'topicId', 'subtopicId',
+                      'selectedOption', 'chosenOption', 'correctAnswer', 'isCorrect', 'isSkipped',
+                      'timeSpentSeconds', 'attemptedAt'
+                    ]) &&
+                    !request.resource.data.keys().hasAny([
+                      'score', 'marks', 'points', 'totalMarks', 'rank', 'reward', 'gems', 'coins', 'xp'
+                    ]);
+      allow update, delete: if false;
+    }
+
+    match /questionReports/{reportId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isAuthenticated() &&
+                    request.resource.data.userId == request.auth.uid &&
+                    request.resource.data.status == 'pending' &&
+                    request.resource.data.keys().hasOnly(['id', 'userId', 'questionId', 'reportType', 'description', 'status', 'createdAt', 'reportedAt', 'adminNotes', 'userName', 'questionText', 'comment', 'issueType']);
+      allow update: if isAdmin() &&
+                    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNote', 'adminNotes', 'resolvedAt', 'resolvedBy']);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /userProgress/{progressId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow create, update: if isAuthenticated() &&
+                            request.resource.data.userId == request.auth.uid &&
+                            request.resource.data.keys().hasOnly([
+                              'id', 'userId', 'subjectId', 'chapterId', 'topicId', 'subtopicId',
+                              'completedTopicIds', 'bookCompleted', 'videoCompleted',
+                              'practiceCompleted', 'testCompleted', 'mastered',
+                              'lastAccessedAt', 'lastActiveAt', 'updatedAt'
+                            ]);
+      allow delete: if false;
+    }
+
+    // ===============================================================
+    // PILLAR 7: COMMERCE, ORDERS, PAYMENTS, CERTIFICATES & ENTITLEMENTS
+    // ===============================================================
+
+    match /payments/{paymentId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isAuthenticated() &&
+                    request.resource.data.userId == request.auth.uid &&
+                    request.resource.data.status == 'pending' &&
+                    (!('gatewayStatus' in request.resource.data) ||
+                      request.resource.data.gatewayStatus == 'pending' ||
+                      request.resource.data.gatewayStatus == 'initiated') &&
+                    request.resource.data.amount is number &&
+                    request.resource.data.amount > 0 &&
+                    request.resource.data.keys().hasOnly([
+                      'id', 'userId', 'userName', 'userEmail', 'userPhone',
+                      'courseId', 'planId', 'planNameBn', 'amount', 'currency',
+                      'provider', 'paymentProvider', 'gatewayStatus',
+                      'transactionId', 'status', 'createdAt', 'paymentDate', 'isGatewayConfigured'
+                    ]) &&
+                    !('verifiedAt' in request.resource.data) &&
+                    !('verifiedBy' in request.resource.data) &&
+                    !('entitlementId' in request.resource.data) &&
+                    !('approvedBy' in request.resource.data) &&
+                    !('settlementStatus' in request.resource.data);
+      allow update: if false;
+      allow delete: if isSuperAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isAuthenticated() &&
+                    request.resource.data.userId == request.auth.uid &&
+                    (request.resource.data.paymentStatus == 'pending' || request.resource.data.status == 'pending') &&
+                    request.resource.data.amount is number &&
+                    request.resource.data.amount >= 0 &&
+                    !('completedAt' in request.resource.data);
+      allow update: if isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /certificates/{certificateId} {
+      allow read: if isOwner(resource.data.userId) ||
+                     isAdmin() ||
+                     isTeacherOnly() ||
+                     (resource.data.isPublic == true && resource.data.status == 'issued');
+      allow create, update: if isAdmin() || isTeacherOnly();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /entitlements/{entitlementId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow write: if false;
+    }
+
+    match /subscriptionPlans/{planId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /coupons/{couponId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /refunds/{refundId} {
+      allow read: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    // ===============================================================
+    // PILLAR 8: ADMINISTRATIVE, TEAM & SYSTEM AUDIT (IMMUTABLE LOGS)
+    // ===============================================================
+
+    match /teamMembers/{memberId} {
+      allow read: if isOwner(memberId) || (
+        isAuthenticated() && resource.data.email == request.auth.token.get('email', '')
+      ) || isAdmin();
+      allow write: if isSuperAdmin();
+    }
+
+    match /trash/{trashId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    match /securityAlerts/{alertId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /adminLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /adminActivityLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /systemEvents/{eventId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ===============================================================
+    // PILLAR 9: GLOBAL CMS, NOTICES & DYNAMIC FORMATS
+    // ===============================================================
+
+    match /app_notices/{noticeId} {
+      allow read: if !('active' in resource.data) || resource.data.active == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /appSettings/{settingId} {
+      allow read: if (
+        settingId in [
+          'public_config', 'version_config', 'app_version', 'ota_updates',
+          'maintenance_mode', 'theme_config', 'branding', 'contact_info',
+          'live_sync_meta', 'content_tombstones'
+        ] ||
+        resource.data.get('isPublic', false) == true ||
+        isAdmin()
+      );
+      allow write: if isAdmin();
+    }
+
+    match /cms_page_configs/{pageKey} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /cms_elements/{elementId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /cms_dynamic_formats/{formatId} {
+      allow read: if (!('visibility' in resource.data) || resource.data.visibility != false) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /universal_formats/{formatId} {
+      allow read: if (
+        (!('isDeleted' in resource.data) || resource.data.isDeleted != true) &&
+        (!('status' in resource.data) || resource.data.status == 'published')
+      ) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /flashcard_sets/{setId} {
+      allow read: if (!('status' in resource.data) || resource.data.status == 'published') || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /flashcard_cards/{cardId} {
+      allow read: if (
+        (!('isDeleted' in resource.data) || resource.data.isDeleted != true) &&
+        (!('status' in resource.data) || resource.data.status == 'published')
+      ) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /home_tab_items/{itemId} {
+      allow read: if (
+        (!('isDeleted' in resource.data) || resource.data.isDeleted != true) &&
+        (!('status' in resource.data) || resource.data.status == 'published')
+      ) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /notes_pdf/{noteId} {
+      allow read: if (
+        (!('isDeleted' in resource.data) || resource.data.isDeleted != true) &&
+        (!('status' in resource.data) || resource.data.status == 'published') &&
+        (!('isLocked' in resource.data) || resource.data.isLocked != true) &&
+        (!('isPremium' in resource.data) || resource.data.isPremium != true)
+      ) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /live_sync_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /cms_audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /cms_version_history/{historyId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ===============================================================
+    // PILLAR 10: DEFAULT DENY CATCH-ALL
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

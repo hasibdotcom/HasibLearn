@@ -1,0 +1,1502 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Award,
+  BookMarked,
+  BookOpen,
+  BookOpenCheck,
+  Bookmark,
+  Calendar,
+  CheckCircle2,
+  Copy,
+  Eye,
+  EyeOff,
+  FileText,
+  Filter,
+  GraduationCap,
+  Heart,
+  HelpCircle,
+  History,
+  Image as ImageIcon,
+  Layers,
+  LayoutGrid,
+  List,
+  Play,
+  RotateCcw,
+  Save,
+  Search,
+  Share2,
+  SlidersHorizontal,
+  Sparkles,
+  Tag,
+  Trash2,
+  TrendingUp,
+  X,
+  XCircle,
+  ZoomIn,
+} from 'lucide-react';
+import {
+  MCQQuestion,
+  ScreenType,
+  UnifiedQuestionRecord,
+  UserProfile,
+} from '../../types';
+import {
+  DEFAULT_QBANK_FILTERS,
+  QBankAdvancedFilters,
+  QBankSortOption,
+  questionBankSearchService,
+} from '../../services/questionBankSearchService';
+import { questionBankService } from '../../services/questionBankService';
+import { universalFormatService } from '../../services/universalFormatService';
+import { examService } from '../../services/examService';
+import { contentService } from '../../services/contentService';
+import { PracticeModeModal } from './PracticeModeModal';
+import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
+import { AutoPositionSelect } from '../common/AutoPositionSelect';
+import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
+import { QuestionDetailModal } from '../qbank/QuestionDetailModal';
+import { useEditablePage } from '../../hooks/useEditablePage';
+
+interface QuestionBankScreenProps {
+  user: UserProfile | null;
+  onNavigate: (screen: ScreenType) => void;
+  onStartCustomExam: (questions: MCQQuestion[]) => void;
+}
+
+const SORT_OPTIONS: { value: QBankSortOption; label: string }[] = [
+  { value: 'relevance', label: 'প্রাসঙ্গিকতা (Relevance)' },
+  { value: 'newest', label: 'নতুন যোগ করা' },
+  { value: 'oldest', label: 'পুরাতন যোগ করা' },
+  { value: 'alpha_asc', label: 'বর্ণানুক্রমিক (A–Z)' },
+  { value: 'year_desc', label: 'সাল (নতুন → পুরাতন)' },
+  { value: 'subject_asc', label: 'বিষয় অনুযায়ী' },
+  { value: 'chapter_asc', label: 'অধ্যায় অনুযায়ী' },
+  { value: 'difficulty_asc', label: 'কঠিন্য (সহজ → কঠিন)' },
+  { value: 'most_solved', label: 'সর্বাধিক সমাধানকৃত' },
+  { value: 'wrong_first', label: 'ভুল উত্তর সবার আগে' },
+  { value: 'bookmarked_first', label: 'বুকমার্ক সবার আগে' },
+];
+
+const QUICK_STATUS_TABS: { id: QBankAdvancedFilters['statusFilter']; label: string }[] = [
+  { id: 'all', label: 'সব প্রশ্ন' },
+  { id: 'unsolved', label: 'অসমাধিত' },
+  { id: 'correct', label: 'সঠিক' },
+  { id: 'wrong', label: 'ভুল উত্তর' },
+  { id: 'bookmarked', label: 'বুকমার্ক' },
+  { id: 'favorite', label: 'পছন্দ' },
+  { id: 'recent', label: 'সাম্প্রতিক' },
+];
+
+const FILTER_LABELS: Partial<Record<keyof QBankAdvancedFilters, string>> = {
+  className: 'শ্রেণি',
+  courseName: 'কোর্স',
+  subjectName: 'বিষয়',
+  chapterName: 'অধ্যায়',
+  topicName: 'টপিক',
+  subtopicName: 'সাবটপিক',
+  examName: 'পরীক্ষা',
+  examType: 'পরীক্ষার ধরন',
+  boardName: 'বোর্ড',
+  year: 'সাল',
+  questionType: 'ধরন',
+  difficulty: 'কঠিন্য',
+  referenceBook: 'রেফারেন্স',
+  tag: 'ট্যাগ',
+  hasImage: 'ছবি',
+  hasExplanation: 'ব্যাখ্যা',
+  hasAnswer: 'উত্তর',
+  statusFilter: 'অবস্থা',
+};
+
+export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
+  user,
+  onStartCustomExam,
+}) => {
+  useEditablePage({
+    pageKey: 'question_bank',
+    pageTitleBn: 'প্রশ্ন ব্যাংক',
+    pageType: 'question_bank',
+  });
+
+  const [version, setVersion] = useState(0);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [filters, setFilters] = useState<QBankAdvancedFilters>(DEFAULT_QBANK_FILTERS);
+  const [sortBy, setSortBy] = useState<QBankSortOption>('relevance');
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(20);
+
+  // Card states
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, number>>({});
+  const [revealedAnswers, setRevealedAnswers] = useState<Record<string, boolean>>({});
+  const [detailQuestion, setDetailQuestion] = useState<UnifiedQuestionRecord | null>(null);
+  const [zoomImgUrl, setZoomImgUrl] = useState<string | null>(null);
+
+  // Save search preset UI
+  const [saveModalOpen, setSaveModalOpen] = useState(false);
+  const [presetName, setPresetName] = useState('');
+
+  // Custom Exam & Practice Mode
+  const [isPracticeModalOpen, setIsPracticeModalOpen] = useState(false);
+  const [isSelectMode, setIsSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const [toast, setToast] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2600);
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    Promise.resolve(questionBankSearchService.syncWithBackend(user)).finally(() => {
+      if (mounted) {
+        setTimeout(() => {
+          if (mounted) setIsInitialLoading(false);
+        }, 120);
+      }
+    });
+
+    const u1 = questionBankSearchService.subscribe(() => setVersion((v) => v + 1));
+    const u2 = questionBankService.subscribe(() => setVersion((v) => v + 1));
+    const u3 = universalFormatService.subscribe(() => setVersion((v) => v + 1));
+    const u4 = examService.subscribe(() => setVersion((v) => v + 1));
+    const u5 = contentService.subscribe(() => setVersion((v) => v + 1));
+    return () => {
+      mounted = false;
+      u1();
+      u2();
+      u3();
+      u4();
+      u5();
+    };
+  }, [user?.uid, user?.id]);
+
+  const userState = useMemo(() => questionBankSearchService.getUserStateSync(user), [user, version]);
+  const allRecords = useMemo(() => questionBankSearchService.getAllIndexedQuestions(user), [user, version]);
+  const facets = useMemo(() => questionBankSearchService.getDynamicFacets(allRecords), [allRecords]);
+  const popularSearches = useMemo(() => questionBankSearchService.getPopularSearches(allRecords), [allRecords, version]);
+
+  const suggestions = useMemo(
+    () => (showSuggestions && search.trim() ? questionBankSearchService.getAutocompleteSuggestions(allRecords, search) : []),
+    [allRecords, search, showSuggestions]
+  );
+
+  const filteredQuestions = useMemo(
+    () => questionBankSearchService.searchAndFilter(allRecords, search, filters, sortBy, userState),
+    [allRecords, search, filters, sortBy, userState]
+  );
+
+  useEffect(() => {
+    setVisibleCount(20);
+  }, [search, filters, sortBy]);
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && visibleCount < filteredQuestions.length) {
+          setVisibleCount((c) => Math.min(filteredQuestions.length, c + 20));
+        }
+      },
+      { rootMargin: '220px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visibleCount, filteredQuestions.length]);
+
+  const activeFilterEntries = useMemo(() => {
+    const list: { key: keyof QBankAdvancedFilters; label: string; value: string }[] = [];
+    (Object.keys(DEFAULT_QBANK_FILTERS) as (keyof QBankAdvancedFilters)[]).forEach((k) => {
+      if (filters[k] !== DEFAULT_QBANK_FILTERS[k]) {
+        let displayVal = String(filters[k]);
+        if (k === 'hasImage') displayVal = filters[k] === 'yes' ? 'ছবি আছে' : 'ছবি নেই';
+        else if (k === 'hasExplanation') displayVal = filters[k] === 'yes' ? 'ব্যাখ্যা আছে' : 'ব্যাখ্যা নেই';
+        else if (k === 'hasAnswer') displayVal = filters[k] === 'yes' ? 'উত্তর আছে' : 'উত্তর নেই';
+        else if (k === 'statusFilter') {
+          displayVal = QUICK_STATUS_TABS.find((t) => t.id === filters[k])?.label || displayVal;
+        }
+        list.push({
+          key: k,
+          label: FILTER_LABELS[k] || k,
+          value: displayVal,
+        });
+      }
+    });
+    return list;
+  }, [filters]);
+
+  const activeFilterCount = activeFilterEntries.length;
+
+  const clearAllFilters = () => {
+    setSearch('');
+    setFilters(DEFAULT_QBANK_FILTERS);
+    setSortBy('relevance');
+  };
+
+  const commitSearch = (qText: string) => {
+    setSearch(qText);
+    setShowSuggestions(false);
+    if (qText.trim().length >= 2) {
+      questionBankSearchService.addRecentSearch(qText, user);
+    }
+  };
+
+  const handleSelectOption = async (rec: UnifiedQuestionRecord, optIdx: number) => {
+    setSelectedOptions((p) => ({ ...p, [rec.id]: optIdx }));
+    setRevealedAnswers((p) => ({ ...p, [rec.id]: true }));
+    await questionBankSearchService.recordAttempt(rec, optIdx, user);
+  };
+
+  const handleToggleBookmark = async (rec: UnifiedQuestionRecord) => {
+    const added = await questionBankSearchService.toggleBookmark(rec.id, rec.sourceId, user);
+    showToast(added ? 'বুকমার্ক করা হয়েছে' : 'বুকমার্ক সরানো হয়েছে');
+  };
+
+  const handleToggleFavorite = async (rec: UnifiedQuestionRecord) => {
+    const added = await questionBankSearchService.toggleFavorite(rec.id, user);
+    showToast(added ? 'পছন্দের তালিকায় যুক্ত হয়েছে' : 'পছন্দের তালিকা থেকে সরানো হয়েছে');
+  };
+
+  const handleCopyQuestion = async (rec: UnifiedQuestionRecord) => {
+    const opts = rec.optionsBn.map((o, i) => `${['ক', 'খ', 'গ', 'ঘ'][i] || i + 1}. ${o}`).join('\n');
+    const txt = [
+      rec.questionBn,
+      opts,
+      rec.correctAnswerTextBn ? `উত্তর: ${rec.correctAnswerTextBn}` : '',
+      rec.explanationBn ? `ব্যাখ্যা: ${rec.explanationBn}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+    try {
+      await navigator.clipboard.writeText(txt);
+      showToast('প্রশ্ন কপি হয়েছে');
+    } catch {}
+  };
+
+  const handleShareQuestion = async (rec: UnifiedQuestionRecord) => {
+    const txt = `${rec.questionBn}${rec.correctAnswerTextBn ? `\nউত্তর: ${rec.correctAnswerTextBn}` : ''}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: rec.subjectNameBn || 'HasibLearn প্রশ্নব্যাংক', text: txt });
+        return;
+      } catch {}
+    }
+    try {
+      await navigator.clipboard.writeText(txt);
+      showToast('শেয়ার টেক্সট কপি হয়েছে');
+    } catch {}
+  };
+
+  const handleSaveSearchPreset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await questionBankSearchService.saveSearchPreset(presetName, search, filters, user);
+    setPresetName('');
+    setSaveModalOpen(false);
+    showToast('সার্চ ও ফিল্টার সংরক্ষিত হয়েছে');
+  };
+
+  const handleLaunchCustomExam = () => {
+    const selectedRecs = allRecords.filter((r) => selectedIds.has(r.id) && r.rawMcq);
+    if (selectedRecs.length === 0) {
+      showToast('কমপক্ষে একটি MCQ প্রশ্ন নির্বাচন করুন');
+      return;
+    }
+    onStartCustomExam(selectedRecs.map((r) => r.rawMcq!));
+  };
+
+  const bmSet = useMemo(() => new Set(userState.bookmarks), [userState.bookmarks]);
+  const favSet = useMemo(() => new Set(userState.favorites), [userState.favorites]);
+
+  return (
+    <div className="flex-1 bg-[#F5F7FC] dark:bg-[#0B1120] text-[#17233D] dark:text-[#F1F5FB] pb-24 transition-colors duration-200">
+      {toast && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-[#101B35] dark:bg-[#5146C8] text-white text-xs font-semibold shadow-xl border border-white/10 animate-fade-up">
+          {toast}
+        </div>
+      )}
+
+      <div className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-3.5 sm:pt-5 space-y-4 sm:space-y-5">
+        {/* Luxury Subtle Gradient Header */}
+        <header className="relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#101B35] via-[#1B2B54] to-[#3A339C] text-white p-4 sm:p-6 shadow-[0_14px_34px_-12px_rgba(16,27,53,0.45)] border border-white/10">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full bg-[#49C6E5]/15 blur-2xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-20 left-1/3 w-64 h-40 rounded-full bg-[#477BFF]/15 blur-2xl"
+          />
+
+          <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3.5">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
+                <BookOpenCheck className="w-6 h-6 sm:w-7 sm:h-7 text-[#49C6E5]" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight">
+                  প্রশ্নব্যাংক (Question Bank)
+                </h1>
+                <p className="text-xs sm:text-sm text-[#D6E1F8] mt-0.5 font-medium">
+                  Explore, Search &amp; Discover Questions
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-[#A9BCE2] tabular-nums">
+                  <span>ইনডেক্সকৃত প্রশ্ন: {allRecords.length}টি</span>
+                  <span aria-hidden="true">·</span>
+                  <span>তাৎক্ষণিক অনুসন্ধান ও অনুশীলন</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsPracticeModalOpen(true)}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#477BFF] to-[#49C6E5] hover:brightness-105 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-md shadow-[#101B35]/30 active:scale-[0.98] transition-all duration-150"
+              >
+                <Play className="w-4 h-4 fill-current" />
+                <span>প্র্যাকটিস মোড</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSelectMode((m) => !m);
+                  setSelectedIds(new Set());
+                }}
+                className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap active:scale-[0.98] transition-all duration-150 ${
+                  isSelectMode
+                    ? 'border-[#49C6E5] bg-white text-[#101B35]'
+                    : 'border-white/20 bg-white/10 hover:bg-white/15 text-white backdrop-blur-sm'
+                }`}
+              >
+                {isSelectMode ? 'নির্বাচন বাতিল' : 'কাস্টম পরীক্ষা'}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* Hero Elevated Search & Filter Hub */}
+        <section className="rounded-[22px] border border-[#E7EAF2] dark:border-[#24324D] bg-[#FFFFFF] dark:bg-[#131D33] p-3.5 sm:p-5 space-y-3.5 shadow-[0_10px_30px_-14px_rgba(16,27,53,0.12)] dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)]">
+          <div className="relative">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              {/* Primary Rounded Search Input */}
+              <div className="relative flex-1 group">
+                <div className="flex items-center w-full min-h-[52px] rounded-2xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#0D1528] shadow-[inset_0_1px_2px_rgba(16,27,53,0.04)] focus-within:bg-[#FFFFFF] dark:focus-within:bg-[#101A31] focus-within:border-[#477BFF] focus-within:ring-4 focus-within:ring-[#477BFF]/15 transition-all duration-200">
+                  <Search className="w-4.5 h-4.5 text-[#477BFF] ml-3.5 shrink-0 transition-transform duration-200 group-focus-within:scale-105" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={search}
+                    onFocus={() => setShowSuggestions(true)}
+                    onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setShowSuggestions(true);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        commitSearch(search);
+                      }
+                    }}
+                    placeholder="প্রশ্ন, অপশন, উত্তর, ব্যাখ্যা, বই, অধ্যায় বা সাল লিখে খুঁজুন..."
+                    className="w-full min-h-[50px] px-3 py-2.5 !bg-transparent !border-0 text-xs sm:text-sm text-[#17233D] dark:text-[#F1F5FB] placeholder:text-[#718096] dark:placeholder:text-[#7C8BA6] outline-none"
+                  />
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch('')}
+                      className="min-h-[38px] min-w-[38px] mr-1 rounded-xl text-[#718096] hover:text-[#17233D] dark:hover:text-white hover:bg-[#E7EAF2]/60 dark:hover:bg-[#1E2A45] flex items-center justify-center cursor-pointer transition-colors"
+                      aria-label="সার্চ মুছুন"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsFilterSheetOpen(true)}
+                    className={`min-h-[40px] px-3 mr-1.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap transition-all duration-150 ${
+                      activeFilterCount > 0
+                        ? 'bg-[#5146C8] text-white shadow-xs'
+                        : 'bg-[#FFFFFF] dark:bg-[#18243E] border border-[#E7EAF2] dark:border-[#2C3C5E] text-[#17233D] dark:text-[#E2E8F0] hover:border-[#477BFF]'
+                    }`}
+                    aria-label="অ্যাডভান্সড ফিল্টার"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>ফিল্টার</span>
+                    {activeFilterCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-white/20 text-[10px] font-bold tabular-nums">
+                        {activeFilterCount}
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+                {/* Live Autocomplete Suggestions & Quick Recent Searches */}
+                {showSuggestions && (suggestions.length > 0 || (!search.trim() && userState.recentSearches.length > 0)) && (
+                  <div className="absolute left-0 right-0 top-[58px] z-30 rounded-2xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#FFFFFF] dark:bg-[#131D33] shadow-[0_18px_40px_-12px_rgba(16,27,53,0.22)] p-2 space-y-1 max-h-72 overflow-y-auto animate-fade-up">
+                    {suggestions.length > 0 ? (
+                      <>
+                        <div className="px-2.5 py-1 text-[11px] font-semibold text-[#718096] dark:text-[#94A3B8]">
+                          তাৎক্ষণিক সাজেশন
+                        </div>
+                        {suggestions.map((sug, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              commitSearch(sug);
+                            }}
+                            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#F5F7FC] dark:hover:bg-[#1B2845] text-xs font-medium text-[#17233D] dark:text-[#F1F5FB] flex items-center gap-2.5 cursor-pointer transition-colors"
+                          >
+                            <Search className="w-3.5 h-3.5 text-[#477BFF] shrink-0" />
+                            <span className="truncate">{sug}</span>
+                          </button>
+                        ))}
+                      </>
+                    ) : (
+                      <>
+                        <div className="px-2.5 py-1 text-[11px] font-semibold text-[#718096] dark:text-[#94A3B8] flex items-center gap-1.5">
+                          <History className="w-3.5 h-3.5 text-[#5146C8]" />
+                          <span>সাম্প্রতিক সার্চ</span>
+                        </div>
+                        {userState.recentSearches.slice(0, 6).map((rs) => (
+                          <button
+                            key={rs}
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              commitSearch(rs);
+                            }}
+                            className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#F5F7FC] dark:hover:bg-[#1B2845] text-xs font-medium text-[#17233D] dark:text-[#F1F5FB] flex items-center gap-2.5 cursor-pointer"
+                          >
+                            <History className="w-3.5 h-3.5 text-[#718096] shrink-0" />
+                            <span className="truncate">{rs}</span>
+                          </button>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Sort + Grid/List Controls */}
+              <div className="flex items-center gap-2">
+                <div className="flex-1 sm:w-52">
+                  <AutoPositionSelect
+                    value={sortBy}
+                    onChange={(v) => setSortBy(v as QBankSortOption)}
+                    options={SORT_OPTIONS}
+                    className="w-full min-h-[50px] px-3.5 py-2 rounded-2xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#0D1528] text-xs font-semibold text-[#17233D] dark:text-[#F1F5FB]"
+                    ariaLabel="সর্ট নির্বাচন"
+                  />
+                </div>
+
+                <div
+                  className="hidden sm:flex items-center p-1 rounded-2xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#0D1528]"
+                  role="group"
+                  aria-label="ভিউ পরিবর্তন"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('list')}
+                    className={`min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center cursor-pointer transition-all duration-150 ${
+                      viewMode === 'list'
+                        ? 'bg-[#FFFFFF] dark:bg-[#1D2A4A] text-[#5146C8] dark:text-[#49C6E5] shadow-xs'
+                        : 'text-[#718096] hover:text-[#17233D] dark:hover:text-white'
+                    }`}
+                    title="লিস্ট ভিউ"
+                    aria-label="লিস্ট ভিউ"
+                  >
+                    <List className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('grid')}
+                    className={`min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center cursor-pointer transition-all duration-150 ${
+                      viewMode === 'grid'
+                        ? 'bg-[#FFFFFF] dark:bg-[#1D2A4A] text-[#5146C8] dark:text-[#49C6E5] shadow-xs'
+                        : 'text-[#718096] hover:text-[#17233D] dark:hover:text-white'
+                    }`}
+                    title="গ্রিড ভিউ"
+                    aria-label="গ্রিড ভিউ"
+                  >
+                    <LayoutGrid className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Status Filter Segmented Strip */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            {QUICK_STATUS_TABS.map((tab) => {
+              const active = filters.statusFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilters((f) => ({ ...f, statusFilter: tab.id }))}
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
+                    active
+                      ? 'bg-[#5146C8] border-[#5146C8] text-white shadow-xs shadow-[#5146C8]/25'
+                      : 'bg-[#F5F7FC] dark:bg-[#1A243F] border-[#E7EAF2] dark:border-[#2A395B] text-[#718096] dark:text-[#B6C2D9] hover:border-[#477BFF]/50 hover:text-[#17233D] dark:hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Filter Chips Row */}
+          {activeFilterEntries.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              {activeFilterEntries.map((entry) => (
+                <button
+                  key={entry.key}
+                  type="button"
+                  onClick={() =>
+                    setFilters((f) => ({
+                      ...f,
+                      [entry.key]: DEFAULT_QBANK_FILTERS[entry.key],
+                    }))
+                  }
+                  className="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-lg bg-[#5146C8]/10 dark:bg-[#5146C8]/25 border border-[#5146C8]/25 dark:border-[#5146C8]/50 text-[#5146C8] dark:text-[#C4BFFF] text-[11px] font-semibold cursor-pointer hover:bg-[#5146C8]/15 transition-colors"
+                >
+                  <span>
+                    {entry.label}: {entry.value}
+                  </span>
+                  <X className="w-3 h-3 shrink-0" />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Result Counter + Active Filters Counter + Actions */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#E7EAF2] dark:border-[#24324D]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
+              <span className="font-semibold text-[#17233D] dark:text-[#F1F5FB]">
+                মোট {filteredQuestions.length}টি ফলাফল পাওয়া গেছে
+              </span>
+              {activeFilterCount > 0 && (
+                <>
+                  <span className="text-[#718096]" aria-hidden="true">·</span>
+                  <span className="font-semibold text-[#5146C8] dark:text-[#8E85FF]">
+                    সক্রিয় ফিল্টার: {activeFilterCount}টি
+                  </span>
+                </>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3">
+              {(search.trim() || activeFilterCount > 0) && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSaveModalOpen(true)}
+                    className="min-h-[34px] text-xs font-semibold text-[#477BFF] dark:text-[#69A9FF] flex items-center gap-1 hover:underline cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>সার্চ সেভ</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="min-h-[34px] text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                  >
+                    সব ফিল্টার মুছুন
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Custom Exam Floating Selection Banner */}
+        {isSelectMode && (
+          <div className="rounded-[18px] border border-[#5146C8]/30 dark:border-[#5146C8]/60 bg-[#5146C8]/8 dark:bg-[#5146C8]/20 p-3.5 flex items-center justify-between gap-3 animate-fade-up">
+            <span className="text-xs sm:text-sm font-semibold text-[#17233D] dark:text-white tabular-nums">
+              কাস্টম পরীক্ষার জন্য নির্বাচিত প্রশ্ন: {selectedIds.size}টি
+            </span>
+            <button
+              type="button"
+              onClick={handleLaunchCustomExam}
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#5146C8] to-[#477BFF] text-white text-xs font-semibold cursor-pointer shadow-sm active:scale-[0.98] transition-transform whitespace-nowrap"
+            >
+              নির্বাচিত প্রশ্নে পরীক্ষা দিন
+            </button>
+          </div>
+        )}
+
+        {/* Recent, Saved & Popular Discovery Strip */}
+        {(userState.recentSearches.length > 0 ||
+          popularSearches.length > 0 ||
+          userState.savedSearches.length > 0) && (
+          <section className="rounded-[20px] border border-[#E7EAF2] dark:border-[#24324D] bg-[#FFFFFF] dark:bg-[#131D33] p-3.5 sm:p-4 space-y-3 text-xs shadow-[0_4px_18px_-8px_rgba(16,27,53,0.06)]">
+            {userState.recentSearches.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-[#718096] dark:text-[#94A3B8] flex items-center gap-1.5">
+                    <History className="w-3.5 h-3.5 text-[#5146C8] dark:text-[#8E85FF]" />
+                    <span>সাম্প্রতিক সার্চ</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => questionBankSearchService.clearRecentSearches(user)}
+                    className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                  >
+                    সব মুছুন
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {userState.recentSearches.slice(0, 8).map((rs) => (
+                    <div
+                      key={rs}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#1A2540]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => commitSearch(rs)}
+                        className="font-medium text-[#17233D] dark:text-[#E2E8F0] hover:text-[#477BFF] cursor-pointer"
+                      >
+                        {rs}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => questionBankSearchService.removeRecentSearch(rs, user)}
+                        className="text-[#718096] hover:text-rose-500 cursor-pointer p-0.5"
+                        aria-label="মুছুন"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {userState.savedSearches.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-[#E7EAF2] dark:border-[#24324D]">
+                <span className="font-semibold text-[#718096] dark:text-[#94A3B8] flex items-center gap-1.5">
+                  <Bookmark className="w-3.5 h-3.5 text-[#477BFF]" />
+                  <span>সংরক্ষিত সার্চ</span>
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {userState.savedSearches.map((ss) => (
+                    <div
+                      key={ss.id}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#477BFF]/30 bg-[#477BFF]/8 dark:bg-[#477BFF]/15"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearch(ss.query || '');
+                          setFilters({ ...DEFAULT_QBANK_FILTERS, ...(ss.filters || {}) });
+                        }}
+                        className="font-semibold text-[#477BFF] dark:text-[#69A9FF] cursor-pointer"
+                      >
+                        {ss.name}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => questionBankSearchService.deleteSavedSearch(ss.id, user)}
+                        className="text-[#718096] hover:text-rose-500 cursor-pointer"
+                        aria-label="সংরক্ষিত সার্চ মুছুন"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {popularSearches.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-[#E7EAF2] dark:border-[#24324D]">
+                <span className="font-semibold text-[#718096] dark:text-[#94A3B8] flex items-center gap-1.5">
+                  <TrendingUp className="w-3.5 h-3.5 text-[#49C6E5]" />
+                  <span>জনপ্রিয় বিষয় ও সার্চ</span>
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {popularSearches.map((pq) => (
+                    <button
+                      key={pq}
+                      type="button"
+                      onClick={() => commitSearch(pq)}
+                      className="px-3 py-1.5 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#1A2540] hover:border-[#477BFF] hover:text-[#477BFF] font-medium text-[#17233D] dark:text-[#E2E8F0] cursor-pointer transition-colors"
+                    >
+                      {pq}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Skeleton Loading State */}
+        {isInitialLoading && allRecords.length === 0 ? (
+          <div className="space-y-3.5" aria-label="লোড হচ্ছে">
+            {[1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="rounded-[20px] border border-[#E7EAF2] dark:border-[#24324D] bg-[#FFFFFF] dark:bg-[#131D33] p-5 space-y-4"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="h-4 w-48 rounded-lg bg-[#E7EAF2] dark:bg-[#24324D] skeleton-shimmer" />
+                  <div className="h-8 w-20 rounded-xl bg-[#E7EAF2] dark:bg-[#24324D] skeleton-shimmer" />
+                </div>
+                <div className="space-y-2">
+                  <div className="h-5 w-4/5 rounded-lg bg-[#E7EAF2] dark:bg-[#24324D] skeleton-shimmer" />
+                  <div className="h-5 w-2/3 rounded-lg bg-[#E7EAF2] dark:bg-[#24324D] skeleton-shimmer" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {[1, 2, 3, 4].map((o) => (
+                    <div key={o} className="h-11 rounded-xl bg-[#F5F7FC] dark:bg-[#1A2540] skeleton-shimmer" />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredQuestions.length === 0 ? (
+          /* Luxury Empty State (Zero Fake Results) */
+          <section className="rounded-[22px] border border-[#E7EAF2] dark:border-[#24324D] bg-[#FFFFFF] dark:bg-[#131D33] p-8 sm:p-12 text-center space-y-5 shadow-[0_8px_28px_-12px_rgba(16,27,53,0.08)]">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#477BFF]/15 to-[#49C6E5]/20 border border-[#477BFF]/25 text-[#5146C8] dark:text-[#49C6E5] flex items-center justify-center mx-auto">
+              <Search className="w-7 h-7" />
+            </div>
+            <div className="max-w-lg mx-auto space-y-2">
+              <h2 className="text-base sm:text-lg font-bold text-[#17233D] dark:text-[#F1F5FB]">
+                কোনো প্রশ্ন পাওয়া যায়নি
+              </h2>
+              <p className="text-xs sm:text-sm text-[#718096] dark:text-[#94A3B8] leading-relaxed">
+                দুঃখিত! আপনার অনুসন্ধানের সাথে মিলে এমন কোনো তথ্য পাওয়া যায়নি। আপনার সার্চের শব্দ পরিবর্তন করে আবার চেষ্টা করুন অথবা ফিল্টারগুলো সরিয়ে দেখুন।
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  searchInputRef.current?.focus();
+                  setShowSuggestions(true);
+                }}
+                className="min-h-[44px] px-5 py-2 rounded-xl bg-gradient-to-r from-[#5146C8] to-[#477BFF] text-white text-xs font-semibold cursor-pointer shadow-sm active:scale-[0.98] transition-transform"
+              >
+                সার্চ পুনরায় চেষ্টা করুন
+              </button>
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="min-h-[44px] px-5 py-2 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#1A2540] text-xs font-semibold text-[#17233D] dark:text-[#E2E8F0] hover:border-[#477BFF] cursor-pointer"
+              >
+                Clear Filters
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  searchInputRef.current?.focus();
+                }}
+                className="min-h-[44px] px-5 py-2 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#FFFFFF] dark:bg-[#131D33] text-xs font-semibold text-[#718096] dark:text-[#94A3B8] hover:text-[#17233D] dark:hover:text-white cursor-pointer"
+              >
+                সার্চের শব্দ পরিবর্তন করুন
+              </button>
+            </div>
+          </section>
+        ) : (
+          <div
+            className={
+              viewMode === 'grid'
+                ? 'grid grid-cols-1 md:grid-cols-2 gap-4'
+                : 'space-y-4'
+            }
+          >
+            {filteredQuestions.slice(0, visibleCount).map((q, index) => {
+              const isBm = bmSet.has(q.id) || bmSet.has(q.sourceId);
+              const isFav = favSet.has(q.id);
+              const picked = selectedOptions[q.id];
+              const isRevealed = Boolean(revealedAnswers[q.id]);
+              const isCheckedForExam = selectedIds.has(q.id);
+              const metaParts = [
+                q.difficultyBn,
+                q.classNameBn,
+                q.subjectNameBn,
+                q.chapterNameBn,
+                q.examNameBn,
+                q.yearBn,
+              ].filter(Boolean);
+
+              return (
+                <article
+                  key={q.id}
+                  className={`rounded-[20px] border bg-[#FFFFFF] dark:bg-[#131D33] p-4 sm:p-5 space-y-3.5 transition-all duration-200 shadow-[0_4px_20px_-6px_rgba(16,27,53,0.08)] hover:shadow-[0_10px_28px_-8px_rgba(81,70,200,0.16)] ${
+                    isCheckedForExam
+                      ? 'border-[#5146C8] ring-2 ring-[#5146C8]/20'
+                      : 'border-[#E7EAF2] dark:border-[#24324D] hover:border-[#477BFF]/60 dark:hover:border-[#477BFF]/60'
+                  }`}
+                >
+                  {/* Card Top Row: Number Badge + Question Type + Quiet Metadata + Actions */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#718096] dark:text-[#94A3B8]">
+                        {isSelectMode && q.rawMcq && (
+                          <input
+                            type="checkbox"
+                            checked={isCheckedForExam}
+                            onChange={() => {
+                              const next = new Set(selectedIds);
+                              if (next.has(q.id)) next.delete(q.id);
+                              else next.add(q.id);
+                              setSelectedIds(next);
+                            }}
+                            className="w-4 h-4 accent-[#5146C8] cursor-pointer"
+                            aria-label="প্রশ্ন নির্বাচন করুন"
+                          />
+                        )}
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#101B35] dark:bg-[#5146C8] text-white font-bold tabular-nums text-[11px]">
+                          #{index + 1}
+                        </span>
+                        {q.questionTypeLabel && (
+                          <span className="font-semibold text-[#5146C8] dark:text-[#49C6E5]">
+                            {q.questionTypeLabel}
+                          </span>
+                        )}
+                        {metaParts.length > 0 && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="truncate font-medium">{metaParts.join(' · ')}</span>
+                          </>
+                        )}
+                      </div>
+
+                      <h2 className="text-[15px] sm:text-base font-semibold text-[#17233D] dark:text-[#F1F5FB] leading-relaxed">
+                        <MathMarkdownRenderer content={q.questionBn} inline />
+                      </h2>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleBookmark(q)}
+                        className={`min-h-[40px] min-w-[40px] p-2 rounded-xl border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
+                          isBm
+                            ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-600 dark:text-amber-400'
+                            : 'bg-[#F5F7FC] dark:bg-[#1A2540] border-[#E7EAF2] dark:border-[#2B3B5E] text-[#718096] hover:text-[#17233D] dark:hover:text-white'
+                        }`}
+                        title="বুকমার্ক"
+                        aria-label="বুকমার্ক"
+                      >
+                        <Bookmark className={`w-4 h-4 ${isBm ? 'fill-current' : ''}`} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFavorite(q)}
+                        className={`min-h-[40px] min-w-[40px] p-2 rounded-xl border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
+                          isFav
+                            ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-400'
+                            : 'bg-[#F5F7FC] dark:bg-[#1A2540] border-[#E7EAF2] dark:border-[#2B3B5E] text-[#718096] hover:text-[#17233D] dark:hover:text-white'
+                        }`}
+                        title="পছন্দ"
+                        aria-label="পছন্দ"
+                      >
+                        <Heart className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Image Preview */}
+                  {q.imageUrl && (
+                    <div className="relative rounded-2xl overflow-hidden border border-[#E7EAF2] dark:border-[#24324D] bg-[#F5F7FC] dark:bg-[#0D1528]">
+                      <img
+                        src={q.imageUrl}
+                        alt={q.imageCaptionBn || 'প্রশ্নের ছবি'}
+                        referrerPolicy="no-referrer"
+                        onClick={() => setZoomImgUrl(q.imageUrl!)}
+                        className="w-full max-h-52 object-contain cursor-zoom-in"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setZoomImgUrl(q.imageUrl!)}
+                        className="absolute bottom-2.5 right-2.5 px-2.5 py-1.5 rounded-xl bg-[#101B35]/85 backdrop-blur-sm text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer hover:bg-[#101B35]"
+                      >
+                        <ZoomIn className="w-3.5 h-3.5" />
+                        <span>জুম</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Options Grid */}
+                  {q.optionsBn.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {q.optionsBn.map((opt, oi) => {
+                        const isPicked = picked === oi;
+                        const isCorrect = oi === q.correctIndex;
+                        let optClass =
+                          'border-[#E7EAF2] dark:border-[#2A395B] bg-[#F5F7FC] dark:bg-[#19233D] text-[#17233D] dark:text-[#E2E8F0] hover:border-[#477BFF] hover:bg-[#FFFFFF] dark:hover:bg-[#1E2B4B]';
+                        if (picked !== undefined || isRevealed) {
+                          if (isCorrect) {
+                            optClass =
+                              'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 font-semibold';
+                          } else if (isPicked) {
+                            optClass =
+                              'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100 font-semibold';
+                          }
+                        }
+                        return (
+                          <button
+                            key={oi}
+                            type="button"
+                            onClick={() => handleSelectOption(q, oi)}
+                            className={`min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-xs sm:text-[13px] flex items-center justify-between gap-2 cursor-pointer transition-all duration-150 ${optClass}`}
+                          >
+                            <span className="leading-snug">
+                              <strong className="mr-1.5 text-[#5146C8] dark:text-[#49C6E5]">
+                                {['ক', 'খ', 'গ', 'ঘ'][oi] || oi + 1}.
+                              </strong>
+                              <MathMarkdownRenderer content={opt} inline />
+                            </span>
+                            {(picked !== undefined || isRevealed) && isCorrect && (
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            )}
+                            {picked !== undefined && isPicked && !isCorrect && (
+                              <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Dedicated Reference Section */}
+                  {(q.referenceBn || q.bookNameBn || q.tags.length > 0) && (
+                    <div className="rounded-xl bg-[#F5F7FC] dark:bg-[#0E162B] border border-[#E7EAF2] dark:border-[#24324D] px-3.5 py-2 flex items-center gap-2 text-[11px] text-[#718096] dark:text-[#94A3B8]">
+                      <BookMarked className="w-3.5 h-3.5 text-[#5146C8] dark:text-[#49C6E5] shrink-0" />
+                      <span className="truncate">
+                        রেফারেন্স: {[q.referenceBn, q.bookNameBn, ...q.tags.slice(0, 3)].filter(Boolean).join(' · ')}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Dedicated Answer & Explanation Section */}
+                  {isRevealed && (q.correctAnswerTextBn || q.explanationBn || q.shortcutFormulaBn) && (
+                    <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/50 bg-emerald-50/60 dark:bg-emerald-950/25 p-3.5 text-xs space-y-2 animate-fade-up">
+                      {q.correctAnswerTextBn && (
+                        <div className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 shrink-0" />
+                          <span>সঠিক উত্তর: {q.correctAnswerTextBn}</span>
+                        </div>
+                      )}
+                      {q.explanationBn && (
+                        <div className="text-[#17233D] dark:text-[#E2E8F0] leading-relaxed">
+                          <MathMarkdownRenderer content={q.explanationBn} />
+                        </div>
+                      )}
+                      {q.shortcutFormulaBn && (
+                        <div className="text-[#5146C8] dark:text-[#9D96FF] font-semibold flex items-center gap-1.5 pt-1 border-t border-emerald-200/60 dark:border-emerald-800/40">
+                          <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                          <span>শর্টকাট: {q.shortcutFormulaBn}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Card Footer */}
+                  <div className="pt-3 border-t border-[#E7EAF2] dark:border-[#24324D] flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setRevealedAnswers((p) => ({ ...p, [q.id]: !p[q.id] }))}
+                        className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                          isRevealed
+                            ? 'border-[#5146C8]/40 bg-[#5146C8]/10 text-[#5146C8] dark:text-[#C4BFFF]'
+                            : 'border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#1A2540] text-[#17233D] dark:text-[#E2E8F0] hover:border-[#477BFF]'
+                        }`}
+                      >
+                        {isRevealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        <span>{isRevealed ? 'উত্তর লুকান' : 'উত্তর ও ব্যাখ্যা'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyQuestion(q)}
+                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#1A2540] text-[11px] font-semibold text-[#718096] dark:text-[#94A3B8] hover:text-[#17233D] dark:hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>কপি</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleShareQuestion(q)}
+                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#1A2540] text-[11px] font-semibold text-[#718096] dark:text-[#94A3B8] hover:text-[#17233D] dark:hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                        <span>শেয়ার</span>
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setDetailQuestion(q)}
+                      className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#5146C8] to-[#477BFF] hover:brightness-105 text-white text-xs font-semibold cursor-pointer whitespace-nowrap shadow-xs active:scale-[0.98] transition-all"
+                    >
+                      বিস্তারিত দেখুন
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+
+            {visibleCount < filteredQuestions.length && (
+              <div ref={sentinelRef} className="col-span-full flex justify-center pt-2">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((c) => Math.min(filteredQuestions.length, c + 20))}
+                  className="min-h-[44px] px-6 py-2.5 rounded-2xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#FFFFFF] dark:bg-[#131D33] text-xs font-semibold text-[#17233D] dark:text-[#F1F5FB] hover:border-[#477BFF] cursor-pointer tabular-nums shadow-xs"
+                >
+                  আরও লোড করুন ({filteredQuestions.length - visibleCount}টি বাকি)
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Premium Advanced Filters Bottom Sheet */}
+      <AdaptiveModalPortal
+        isOpen={isFilterSheetOpen}
+        onClose={() => setIsFilterSheetOpen(false)}
+        bottomSheetOnMobile
+      >
+        <div className="w-full max-w-2xl bg-[#FFFFFF] dark:bg-[#131D33] rounded-t-[26px] sm:rounded-[24px] border border-[#E7EAF2] dark:border-[#24324D] shadow-2xl overflow-hidden flex flex-col max-h-[88vh] animate-sheet-up">
+          <div className="sm:hidden flex justify-center pt-3 pb-1">
+            <div className="w-10 h-1.5 rounded-full bg-[#E7EAF2] dark:bg-[#2B3B5E]" />
+          </div>
+
+          {/* Sheet Header */}
+          <div className="px-5 py-3.5 border-b border-[#E7EAF2] dark:border-[#24324D] flex items-center justify-between bg-gradient-to-r from-[#101B35]/4 via-[#5146C8]/6 to-transparent">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#5146C8]/12 text-[#5146C8] dark:text-[#49C6E5] flex items-center justify-center">
+                <Filter className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="font-bold text-sm text-[#17233D] dark:text-[#F1F5FB]">
+                  অ্যাডভান্সড প্রশ্ন ফিল্টার
+                </h3>
+                <p className="text-[11px] text-[#718096] dark:text-[#94A3B8] tabular-nums">
+                  {activeFilterCount > 0 ? `${activeFilterCount}টি ফিল্টার সক্রিয়` : 'পছন্দমতো ক্যাটাগরি নির্বাচন করুন'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsFilterSheetOpen(false)}
+              className="min-h-[38px] min-w-[38px] rounded-full hover:bg-[#F5F7FC] dark:hover:bg-[#1A2540] text-[#718096] flex items-center justify-center cursor-pointer"
+              aria-label="বন্ধ করুন"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Active Chips inside Drawer */}
+          {activeFilterEntries.length > 0 && (
+            <div className="px-5 py-2.5 border-b border-[#E7EAF2] dark:border-[#24324D] bg-[#F5F7FC] dark:bg-[#0E162B] flex flex-wrap gap-1.5">
+              {activeFilterEntries.map((entry) => (
+                <button
+                  key={entry.key}
+                  type="button"
+                  onClick={() =>
+                    setFilters((f) => ({
+                      ...f,
+                      [entry.key]: DEFAULT_QBANK_FILTERS[entry.key],
+                    }))
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#5146C8] text-white text-[11px] font-semibold cursor-pointer"
+                >
+                  <span>{entry.label}: {entry.value}</span>
+                  <X className="w-3 h-3" />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Filter Groups Body */}
+          <div className="p-4 sm:p-5 space-y-4 overflow-y-auto">
+            {facets.classes.length > 0 && (
+              <PremiumFilterGroup
+                icon={<GraduationCap className="w-3.5 h-3.5" />}
+                label="শ্রেণি (Class)"
+                value={filters.className}
+                options={facets.classes}
+                onChange={(v) => setFilters((f) => ({ ...f, className: v }))}
+              />
+            )}
+            {facets.courses.length > 0 && (
+              <PremiumFilterGroup
+                icon={<BookOpen className="w-3.5 h-3.5" />}
+                label="কোর্স (Course)"
+                value={filters.courseName}
+                options={facets.courses}
+                onChange={(v) => setFilters((f) => ({ ...f, courseName: v }))}
+              />
+            )}
+            {facets.subjects.length > 0 && (
+              <PremiumFilterGroup
+                icon={<Layers className="w-3.5 h-3.5" />}
+                label="বিষয় (Subject)"
+                value={filters.subjectName}
+                options={facets.subjects}
+                onChange={(v) => setFilters((f) => ({ ...f, subjectName: v }))}
+              />
+            )}
+            {facets.chapters.length > 0 && (
+              <PremiumFilterGroup
+                icon={<FileText className="w-3.5 h-3.5" />}
+                label="অধ্যায় (Chapter)"
+                value={filters.chapterName}
+                options={facets.chapters}
+                onChange={(v) => setFilters((f) => ({ ...f, chapterName: v }))}
+              />
+            )}
+            {facets.topics.length > 0 && (
+              <PremiumFilterGroup
+                icon={<Tag className="w-3.5 h-3.5" />}
+                label="টপিক (Topic)"
+                value={filters.topicName}
+                options={facets.topics}
+                onChange={(v) => setFilters((f) => ({ ...f, topicName: v }))}
+              />
+            )}
+            {facets.subtopics.length > 0 && (
+              <PremiumFilterGroup
+                icon={<Tag className="w-3.5 h-3.5" />}
+                label="সাবটপিক (Subtopic)"
+                value={filters.subtopicName}
+                options={facets.subtopics}
+                onChange={(v) => setFilters((f) => ({ ...f, subtopicName: v }))}
+              />
+            )}
+            {facets.exams.length > 0 && (
+              <PremiumFilterGroup
+                icon={<Award className="w-3.5 h-3.5" />}
+                label="পরীক্ষা (Exam)"
+                value={filters.examName}
+                options={facets.exams}
+                onChange={(v) => setFilters((f) => ({ ...f, examName: v }))}
+              />
+            )}
+            {facets.examTypes.length > 0 && (
+              <PremiumFilterGroup
+                icon={<SlidersHorizontal className="w-3.5 h-3.5" />}
+                label="পরীক্ষার ধরন (Exam Type)"
+                value={filters.examType}
+                options={facets.examTypes}
+                onChange={(v) => setFilters((f) => ({ ...f, examType: v }))}
+              />
+            )}
+            {facets.boards.length > 0 && (
+              <PremiumFilterGroup
+                icon={<BookOpenCheck className="w-3.5 h-3.5" />}
+                label="বোর্ড (Board)"
+                value={filters.boardName}
+                options={facets.boards}
+                onChange={(v) => setFilters((f) => ({ ...f, boardName: v }))}
+              />
+            )}
+            {facets.years.length > 0 && (
+              <PremiumFilterGroup
+                icon={<Calendar className="w-3.5 h-3.5" />}
+                label="সাল (Year)"
+                value={filters.year}
+                options={facets.years}
+                onChange={(v) => setFilters((f) => ({ ...f, year: v }))}
+              />
+            )}
+            {facets.questionTypes.length > 0 && (
+              <PremiumFilterGroup
+                icon={<HelpCircle className="w-3.5 h-3.5" />}
+                label="প্রশ্নের ধরন"
+                value={filters.questionType}
+                options={facets.questionTypes}
+                onChange={(v) => setFilters((f) => ({ ...f, questionType: v }))}
+              />
+            )}
+            {facets.difficulties.length > 0 && (
+              <PremiumFilterGroup
+                icon={<Sparkles className="w-3.5 h-3.5" />}
+                label="কঠিন্য (Difficulty)"
+                value={filters.difficulty}
+                options={facets.difficulties}
+                onChange={(v) => setFilters((f) => ({ ...f, difficulty: v }))}
+              />
+            )}
+            {facets.referenceBooks.length > 0 && (
+              <PremiumFilterGroup
+                icon={<BookMarked className="w-3.5 h-3.5" />}
+                label="রেফারেন্স / বই / লেখক"
+                value={filters.referenceBook}
+                options={facets.referenceBooks}
+                onChange={(v) => setFilters((f) => ({ ...f, referenceBook: v }))}
+              />
+            )}
+            {facets.tags.length > 0 && (
+              <PremiumFilterGroup
+                icon={<Tag className="w-3.5 h-3.5" />}
+                label="ট্যাগ (Tags)"
+                value={filters.tag}
+                options={facets.tags}
+                onChange={(v) => setFilters((f) => ({ ...f, tag: v }))}
+              />
+            )}
+
+            {/* Toggle Chip Groups: Image / Explanation / Answer */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <TriStateChipGroup
+                icon={<ImageIcon className="w-3.5 h-3.5" />}
+                label="ছবি"
+                value={filters.hasImage}
+                yesLabel="আছে"
+                noLabel="নেই"
+                onChange={(v) => setFilters((f) => ({ ...f, hasImage: v }))}
+              />
+              <TriStateChipGroup
+                icon={<FileText className="w-3.5 h-3.5" />}
+                label="ব্যাখ্যা"
+                value={filters.hasExplanation}
+                yesLabel="আছে"
+                noLabel="নেই"
+                onChange={(v) => setFilters((f) => ({ ...f, hasExplanation: v }))}
+              />
+              <TriStateChipGroup
+                icon={<CheckCircle2 className="w-3.5 h-3.5" />}
+                label="উত্তর"
+                value={filters.hasAnswer}
+                yesLabel="আছে"
+                noLabel="নেই"
+                onChange={(v) => setFilters((f) => ({ ...f, hasAnswer: v }))}
+              />
+            </div>
+          </div>
+
+          {/* Sheet Footer */}
+          <div className="p-4 border-t border-[#E7EAF2] dark:border-[#24324D] flex items-center justify-between gap-2.5 bg-[#F5F7FC] dark:bg-[#0E162B]">
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#FFFFFF] dark:bg-[#131D33] text-xs font-semibold text-[#718096] dark:text-[#94A3B8] hover:text-[#17233D] dark:hover:text-white flex items-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>সব মুছুন</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsFilterSheetOpen(false)}
+              className="min-h-[44px] flex-1 py-2 px-5 rounded-xl bg-gradient-to-r from-[#5146C8] to-[#477BFF] hover:brightness-105 text-white text-xs sm:text-sm font-semibold cursor-pointer tabular-nums shadow-md shadow-[#5146C8]/25 active:scale-[0.98] transition-all"
+            >
+              ফিল্টার প্রয়োগ করুন ({filteredQuestions.length}টি)
+            </button>
+          </div>
+        </div>
+      </AdaptiveModalPortal>
+
+      {/* Save Search Modal */}
+      <AdaptiveModalPortal isOpen={saveModalOpen} onClose={() => setSaveModalOpen(false)}>
+        <form
+          onSubmit={handleSaveSearchPreset}
+          className="w-full max-w-sm bg-[#FFFFFF] dark:bg-[#131D33] rounded-[22px] border border-[#E7EAF2] dark:border-[#24324D] p-5 space-y-3.5 shadow-2xl"
+        >
+          <div className="text-sm font-bold text-[#17233D] dark:text-[#F1F5FB]">
+            সার্চ ও ফিল্টার সংরক্ষণ করুন
+          </div>
+          <input
+            type="text"
+            value={presetName}
+            onChange={(e) => setPresetName(e.target.value)}
+            placeholder="যেমন: ৫০তম বিসিএস মানসিক দক্ষতা"
+            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#0D1528] text-xs outline-none focus:border-[#477BFF]"
+            autoFocus
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setSaveModalOpen(false)}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold text-[#718096] cursor-pointer"
+            >
+              বাতিল
+            </button>
+            <button
+              type="submit"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#5146C8] to-[#477BFF] text-white text-xs font-semibold cursor-pointer"
+            >
+              সংরক্ষণ
+            </button>
+          </div>
+        </form>
+      </AdaptiveModalPortal>
+
+      {/* Question Card Image Quick Zoom */}
+      <AdaptiveModalPortal isOpen={Boolean(zoomImgUrl)} onClose={() => setZoomImgUrl(null)}>
+        <div className="relative max-w-3xl w-full bg-[#101B35] rounded-3xl border border-[#24324D] p-3 flex flex-col items-center">
+          <button
+            type="button"
+            onClick={() => setZoomImgUrl(null)}
+            className="self-end p-2 rounded-xl bg-rose-600 text-white cursor-pointer mb-2"
+            aria-label="বন্ধ করুন"
+          >
+            <X className="w-4 h-4" />
+          </button>
+          {zoomImgUrl && <img src={zoomImgUrl} alt="প্রশ্ন জুম" className="max-h-[75vh] object-contain" />}
+        </div>
+      </AdaptiveModalPortal>
+
+      {/* Full Question Detail Modal */}
+      <QuestionDetailModal
+        isOpen={Boolean(detailQuestion)}
+        question={detailQuestion}
+        allQuestions={allRecords}
+        user={user}
+        isBookmarked={Boolean(detailQuestion && (bmSet.has(detailQuestion.id) || bmSet.has(detailQuestion.sourceId)))}
+        isFavorite={Boolean(detailQuestion && favSet.has(detailQuestion.id))}
+        personalNote={detailQuestion ? userState.notes[detailQuestion.id] || '' : ''}
+        initialSelectedOption={detailQuestion ? selectedOptions[detailQuestion.id] : undefined}
+        onClose={() => setDetailQuestion(null)}
+        onSelectQuestion={(q) => setDetailQuestion(q)}
+        onToggleBookmark={handleToggleBookmark}
+        onToggleFavorite={handleToggleFavorite}
+        onSelectOption={handleSelectOption}
+        onSaveNote={async (q, note) => {
+          await questionBankSearchService.saveQuestionNote(q.id, note, user);
+          showToast('নোট সংরক্ষিত হয়েছে');
+        }}
+        onToast={showToast}
+      />
+
+      {/* Practice Mode Modal */}
+      {isPracticeModalOpen && (
+        <PracticeModeModal
+          user={user}
+          onClose={() => setIsPracticeModalOpen(false)}
+        />
+      )}
+    </div>
+  );
+};
+
+const PremiumFilterGroup: React.FC<{
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  options: string[];
+  onChange: (val: string) => void;
+}> = ({ icon, label, value, options, onChange }) => {
+  const showChipsDirectly = options.length <= 14;
+
+  return (
+    <div className="rounded-2xl border border-[#E7EAF2] dark:border-[#24324D] bg-[#F5F7FC]/70 dark:bg-[#0E162B] p-3 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-[#17233D] dark:text-[#F1F5FB] flex items-center gap-1.5">
+          <span className="text-[#5146C8] dark:text-[#49C6E5]">{icon}</span>
+          <span>{label}</span>
+        </span>
+        {value !== 'all' && (
+          <button
+            type="button"
+            onClick={() => onChange('all')}
+            className="text-[11px] font-semibold text-[#5146C8] dark:text-[#8E85FF] hover:underline cursor-pointer"
+          >
+            রিসেট
+          </button>
+        )}
+      </div>
+
+      {showChipsDirectly ? (
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => onChange('all')}
+            className={`min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium cursor-pointer transition-all duration-150 ${
+              value === 'all'
+                ? 'bg-[#5146C8] border-[#5146C8] text-white shadow-xs'
+                : 'bg-[#FFFFFF] dark:bg-[#15203B] border-[#E7EAF2] dark:border-[#2A395B] text-[#718096] dark:text-[#B6C2D9] hover:border-[#477BFF]'
+            }`}
+          >
+            সকল
+          </button>
+          {options.map((opt) => {
+            const selected = value === opt;
+            return (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => onChange(selected ? 'all' : opt)}
+                className={`min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium cursor-pointer transition-all duration-150 active:scale-[0.97] ${
+                  selected
+                    ? 'bg-[#5146C8] border-[#5146C8] text-white shadow-xs'
+                    : 'bg-[#FFFFFF] dark:bg-[#15203B] border-[#E7EAF2] dark:border-[#2A395B] text-[#17233D] dark:text-[#E2E8F0] hover:border-[#477BFF]'
+                }`}
+              >
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <AutoPositionSelect
+          value={value}
+          onChange={onChange}
+          options={[{ value: 'all', label: 'সকল' }, ...options.map((o) => ({ value: o, label: o }))]}
+          className={`w-full min-h-[42px] px-3 py-2 rounded-xl border text-xs font-semibold transition-colors ${
+            value !== 'all'
+              ? 'border-[#5146C8] bg-[#5146C8]/10 text-[#5146C8] dark:text-[#C4BFFF]'
+              : 'border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#FFFFFF] dark:bg-[#15203B] text-[#17233D] dark:text-[#F1F5FB]'
+          }`}
+        />
+      )}
+    </div>
+  );
+};
+
+const TriStateChipGroup: React.FC<{
+  icon: React.ReactNode;
+  label: string;
+  value: 'all' | 'yes' | 'no';
+  yesLabel: string;
+  noLabel: string;
+  onChange: (val: 'all' | 'yes' | 'no') => void;
+}> = ({ icon, label, value, yesLabel, noLabel, onChange }) => (
+  <div className="rounded-2xl border border-[#E7EAF2] dark:border-[#24324D] bg-[#F5F7FC]/70 dark:bg-[#0E162B] p-3 space-y-2">
+    <span className="text-xs font-semibold text-[#17233D] dark:text-[#F1F5FB] flex items-center gap-1.5">
+      <span className="text-[#5146C8] dark:text-[#49C6E5]">{icon}</span>
+      <span>{label}</span>
+    </span>
+    <div className="grid grid-cols-3 gap-1">
+      {(
+        [
+          { id: 'all', text: 'সব' },
+          { id: 'yes', text: yesLabel },
+          { id: 'no', text: noLabel },
+        ] as const
+      ).map((opt) => {
+        const selected = value === opt.id;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            onClick={() => onChange(opt.id)}
+            className={`min-h-[34px] px-2 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer transition-all duration-150 ${
+              selected
+                ? 'bg-[#5146C8] border-[#5146C8] text-white'
+                : 'bg-[#FFFFFF] dark:bg-[#15203B] border-[#E7EAF2] dark:border-[#2A395B] text-[#718096] dark:text-[#B6C2D9]'
+            }`}
+          >
+            {opt.text}
+          </button>
+        );
+      })}
+    </div>
+  </div>
+);

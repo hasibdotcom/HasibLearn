@@ -1,0 +1,534 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Play,
+  ArrowRight,
+  Award,
+  ChevronRight,
+  TrendingUp,
+  Clock,
+  BookMarked,
+  BookOpen,
+  Calendar,
+  Zap,
+  Layers,
+  Video,
+  Sliders,
+  FileText,
+  Shield,
+  GraduationCap,
+  Target,
+  Flame,
+  BarChart3,
+  Lightbulb,
+} from 'lucide-react';
+import {
+  ScreenType,
+  UserProfile,
+  Subject,
+  Exam,
+  StudentProgress,
+  DailyGoal,
+  StudyStreak,
+  LeaderboardUser,
+  StudyItem,
+} from '../../types';
+import { Button } from '../common/Button';
+import { SyllabusHomeSection } from '../syllabus/SyllabusHomeSection';
+import { HasibLearnHomeSections } from '../home/HasibLearnHomeSections';
+import { subjectsData, examsData } from '../../data/mockData';
+import { progressGamificationService } from '../../services/progressGamificationService';
+import { studyTrackerService } from '../../services/studyTrackerService';
+import { contentService } from '../../services/contentService';
+import { CategoryHubContext } from './DynamicCategoryHubScreen';
+import { useEditablePage } from '../../hooks/useEditablePage';
+import { EditableElement } from '../cms/EditableElement';
+import { DynamicCmsIcon } from '../cms/DynamicCmsIcon';
+import { cmsService } from '../../services/cmsService';
+import { useAdminEdit } from '../../context/AdminEditContext';
+
+interface HomeScreenProps {
+  user: UserProfile | null;
+  onNavigate: (screen: ScreenType) => void;
+  onSelectSubject: (subject: Subject) => void;
+  onStartExam: (exam: Exam) => void;
+  onOpenCategoryHub?: (ctx: CategoryHubContext) => void;
+}
+
+export const HomeScreen: React.FC<HomeScreenProps> = ({
+  user,
+  onNavigate,
+  onSelectSubject,
+  onStartExam,
+  onOpenCategoryHub,
+}) => {
+  const { isAdmin } = useAdminEdit();
+  const { isEditModeActive } = useEditablePage(
+    {
+      pageKey: 'home',
+      pageTitleBn: 'হোম পেজ',
+      pageType: 'home',
+    },
+    {
+      pageTitleBn: 'হোম পেজ',
+      pageType: 'home',
+    }
+  );
+
+  const todayQuiz = examsData.find((e) => e.isTodayQuiz) || examsData[0];
+  const recentExam = examsData[1] || examsData[0];
+
+  const [progress, setProgress] = useState<StudentProgress | null>(null);
+  const [dailyGoal, setDailyGoal] = useState<DailyGoal | null>(null);
+  const [streak, setStreak] = useState<StudyStreak | null>(null);
+  const [topRankers, setTopRankers] = useState<LeaderboardUser[]>([]);
+  const [studySummary, setStudySummary] = useState<{
+    overallPercentage: number;
+    continueItem: StudyItem | null;
+    totalItems: number;
+  }>({ overallPercentage: 0, continueItem: null, totalItems: 0 });
+  const [notesCount, setNotesCount] = useState<number>(() => contentService.getAllNotes().length);
+
+  const loadRealHomeStats = useCallback(async () => {
+    const items = studyTrackerService.getAllStudyItems(user);
+    const trackerSummary = studyTrackerService.getSummaryStats(items, user);
+    setStudySummary({
+      overallPercentage: trackerSummary.overallPercentage,
+      continueItem: trackerSummary.continueItem,
+      totalItems: trackerSummary.totalItems,
+    });
+    setNotesCount(contentService.getAllNotes().length);
+
+    if (!user) {
+      setProgress(null);
+      setDailyGoal(null);
+      setStreak(null);
+    } else {
+      const [p, g, s] = await Promise.all([
+        progressGamificationService.getProgress(),
+        progressGamificationService.getDailyGoal(),
+        progressGamificationService.getStreak(),
+      ]);
+      setProgress(p);
+      setDailyGoal(g);
+      setStreak(s);
+    }
+
+    const lb = await progressGamificationService.getLeaderboard('global', user);
+    setTopRankers(lb);
+  }, [user]);
+
+  useEffect(() => {
+    void loadRealHomeStats();
+    const unsubProgress = progressGamificationService.subscribe(() => {
+      void loadRealHomeStats();
+    });
+    const unsubTracker = studyTrackerService.subscribe(() => {
+      const items = studyTrackerService.getAllStudyItems(user);
+      const trackerSummary = studyTrackerService.getSummaryStats(items, user);
+      setStudySummary({
+        overallPercentage: trackerSummary.overallPercentage,
+        continueItem: trackerSummary.continueItem,
+        totalItems: trackerSummary.totalItems,
+      });
+    });
+    const unsubContent = contentService.subscribe(() => {
+      setNotesCount(contentService.getAllNotes().length);
+    });
+    return () => {
+      unsubProgress();
+      unsubTracker();
+      unsubContent();
+    };
+  }, [loadRealHomeStats, user]);
+
+  const defaultShortcuts = [
+    {
+      id: 'qbank',
+      title: 'প্রশ্নব্যাংক',
+      subtitle: 'বিগত বোর্ড ও ভর্তি পরীক্ষার জন্য।',
+      icon: Layers,
+      iconName: 'Layers',
+      color: 'bg-[#E8F1FF] text-[#3678E5] border-[#C9DDFB]',
+      hoverBorder: 'hover:border-[#C9DDFB]',
+      action: () => onNavigate('question_bank'),
+    },
+    {
+      id: 'courses',
+      title: 'অনলাইন ক্লাস',
+      subtitle: 'লাইভ ও রেকর্ডেড ক্লাসের সুবিধা।',
+      icon: Video,
+      iconName: 'Video',
+      color: 'bg-[#FCE5ED] text-[#D83B72] border-[#F5CADB]',
+      hoverBorder: 'hover:border-[#F5CADB]',
+      action: () => onNavigate('courses'),
+    },
+    {
+      id: 'custom_exam',
+      title: 'কাস্টম পরীক্ষা',
+      subtitle: 'পছন্দমতো টেস্ট দেওয়ার অপশন।',
+      icon: Sliders,
+      iconName: 'Sliders',
+      color: 'bg-[#EEEBFF] text-[#7066D9] border-[#DCD6FA]',
+      hoverBorder: 'hover:border-[#DCD6FA]',
+      action: () => onNavigate('custom_exam_creator'),
+    },
+    {
+      id: 'notes',
+      title: 'হ্যান্ডনোট/PDF',
+      subtitle: 'লেকচার শিট ডাউনলোডের সুবিধা।',
+      icon: FileText,
+      iconName: 'FileText',
+      color: 'bg-[#E2F7EE] text-[#22A476] border-[#BFEBD8]',
+      hoverBorder: 'hover:border-[#BFEBD8]',
+      action: () => onNavigate('notes'),
+    },
+  ];
+
+  const quickShortcuts = cmsService.mergeContentList('home', defaultShortcuts, {
+    isAdmin,
+    itemMapper: (elem) => ({
+      id: elem.id,
+      title: elem.titleBn,
+      subtitle: elem.subtitleBn || '',
+      icon: Layers,
+      iconName: elem.icon || 'Sparkles',
+      color: 'bg-[#E8F1FF] text-[#3678E5] border-[#C9DDFB]',
+      hoverBorder: 'hover:border-[#C9DDFB]',
+      action: () => {
+        if (elem.actionScreen) onNavigate(elem.actionScreen as any);
+        else if (elem.actionUrl) window.location.href = elem.actionUrl;
+      },
+    }),
+  });
+
+  return (
+    <div className="flex-1 bg-[#F1F4F8] text-[#1F2937] pb-12">
+      <div className="px-3.5 sm:px-4 pt-3.5 sm:pt-4 space-y-4 sm:space-y-5 max-w-4xl mx-auto">
+        {/* Role Switch Callout Banner if Teacher or Admin */}
+        {isAdmin && (
+          <div
+            onClick={() => onNavigate('admin_panel')}
+            className="bg-white text-[#1F2937] p-3.5 rounded-2xl border border-rose-200 flex items-center justify-between cursor-pointer shadow-[0_2px_8px_rgba(30,41,59,0.05)] hover:border-rose-300 transition-all"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-rose-50 border border-rose-100 rounded-xl text-rose-600">
+                <Shield className="w-4 h-4" />
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-[#1F2937]">অ্যাডমিন কন্ট্রোল প্যানেল</h4>
+                <p className="text-[11px] text-[#64748B]">প্রশ্ন নিরীক্ষণ, নোটিশ সম্প্রচার ও সিস্টেম ড্যাশবোর্ড</p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-rose-400" />
+          </div>
+        )}
+
+        {user?.role === 'teacher' && (
+          <div
+            onClick={() => onNavigate('teacher_dashboard')}
+            className="bg-white text-[#1F2937] p-3.5 rounded-2xl border border-[#BFEBD8] flex items-center justify-between cursor-pointer shadow-[0_2px_8px_rgba(30,41,59,0.05)] hover:border-[#16A36F] transition-all"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-[#E2F7EE] border border-[#BFEBD8] rounded-xl text-[#22A476]">
+                <GraduationCap className="w-4 h-4" />
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-[#1F2937]">শিক্ষক ড্যাশবোর্ড ও ক্রিয়েটর</h4>
+                <p className="text-[11px] text-[#64748B]">নতুন প্রশ্ন তৈরি, প্রশ্নব্যাংক ও ক্লাস পরিচালনা</p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[#22A476]" />
+          </div>
+        )}
+
+        {/* 2. সিলেবাস সেকশন (Syllabus Header with Target Shortcut -> Search -> Hero Card -> 3 Summary Cards) */}
+        <SyllabusHomeSection
+          onOpenSyllabus={() => onNavigate('syllabus')}
+          onContinueLearning={() => onNavigate('syllabus')}
+          onSelectSubject={onSelectSubject}
+          onNavigate={onNavigate}
+          user={user}
+        />
+
+        {/* 3, 4, 5, 6. TOP FEATURE SECTION: প্রশ্ন ব্যাংক, অনলাইন ক্লাস, কাস্টম পরীক্ষা, হ্যান্ড নোট (2x2 Grid) */}
+        <div className="grid grid-cols-2 gap-2.5">
+          {quickShortcuts.map((sc) => {
+            const Icon = sc.icon;
+            return (
+              <EditableElement
+                key={sc.id}
+                elementKey={sc.id}
+                titleBn={sc.title}
+                type="structure"
+                initialData={{
+                  id: sc.id,
+                  titleBn: sc.title,
+                  subtitleBn: sc.subtitle,
+                  icon: (sc as any).iconName,
+                  visibility: !(sc as any)._isHidden,
+                }}
+              >
+                <div
+                  onClick={sc.action}
+                  className={`p-3 rounded-2xl border border-[#E1E7EE] bg-white shadow-[0_2px_8px_rgba(30,41,59,0.05)] ${sc.hoverBorder} transition-all cursor-pointer flex items-center gap-2.5 active:scale-98 h-full`}
+                >
+                  <div className={`p-2 rounded-xl border ${sc.color} shrink-0`}>
+                    <DynamicCmsIcon iconName={(sc as any).iconName} defaultIcon={Icon} className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-xs font-bold text-[#1F2937] truncate">{sc.title}</h4>
+                    <p className="text-[10px] text-[#64748B] truncate">{sc.subtitle}</p>
+                  </div>
+                </div>
+              </EditableElement>
+            );
+          })}
+        </div>
+
+        {/* ========================================================================= */}
+        {/* HOMEPAGE CORE SECTIONS: FORMAT 1 TO FORMAT 6 (জব সল্যুশন, বিষয় ভিত্তিক প্রস্তুতি, অধ্যায় ভিত্তিক প্রস্তুতি, সাম্প্রতিক বিষয়াবলি, অনলাইন স্টাডি রুম) */}
+        {/* ========================================================================= */}
+        <EditableElement elementKey="home_core_sections" titleBn="হোম স্টাডি ক্যাটাগরি ও সেকশন" type="structure">
+          <HasibLearnHomeSections
+            onNavigate={onNavigate}
+            onSelectSubject={onSelectSubject}
+            onOpenCategoryHub={onOpenCategoryHub}
+          />
+        </EditableElement>
+
+        {/* ================= আপনার অগ্রগতি ও অ্যানালিটিক্স (PREMIUM 9-CARD DASHBOARD) ================= */}
+        <div className="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-[#E1E7EE] shadow-[0_2px_8px_rgba(30,41,59,0.05)] space-y-3 sm:space-y-3.5">
+          {/* Main Container Header */}
+          <div className="flex items-center justify-between pb-2.5 border-b border-[#E1E7EE]/60">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#E8F1FF] border border-[#C9DDFB] text-[#3478E5] flex items-center justify-center shrink-0 shadow-2xs">
+                <TrendingUp className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[2.2]" />
+              </div>
+              <h3 className="text-sm sm:text-base font-bold text-[#1F2937] tracking-tight">
+                আপনার অগ্রগতি ও অ্যানালিটিক্স
+              </h3>
+            </div>
+            <button
+              onClick={() => onNavigate('progress')}
+              className="text-xs font-bold text-[#3478E5] hover:text-blue-700 flex items-center gap-0.5 group cursor-pointer transition-colors"
+            >
+              <span>বিস্তারিত</span>
+              <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform text-[#3478E5]" />
+            </button>
+          </div>
+
+          {/* 3x3 Compact Analytics Cards Grid (Row 1, Row 2, Row 3 — 100% Real Data) */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+            {/* ROW 1 - CARD 1: পড়াশোনা সম্পন্ন */}
+            <div
+              onClick={() => onNavigate('progress')}
+              className="group p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#C9DDFB] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[80px] sm:min-h-[86px] active:scale-[0.98] shadow-2xs hover:shadow-xs"
+            >
+              <span className="text-sm sm:text-base font-black text-[#2F6DF6] font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
+                {user ? (studySummary.overallPercentage || progress?.courseCompletionPercentage || 0) : 0}%
+              </span>
+              <p className="text-[10px] sm:text-xs text-[#64748B] font-medium leading-tight mt-1">
+                পড়াশোনা সম্পন্ন
+              </p>
+            </div>
+
+            {/* ROW 1 - CARD 2: বর্তমান অধ্যায় */}
+            <div
+              onClick={() => {
+                if (studySummary.continueItem) {
+                  onNavigate('study');
+                } else {
+                  onNavigate('subjects');
+                }
+              }}
+              className="group p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#DCD6FA] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[80px] sm:min-h-[86px] active:scale-[0.98] shadow-2xs hover:shadow-xs"
+            >
+              <span className="text-[11px] sm:text-xs font-bold text-[#1F2937] group-hover:text-[#7066D9] line-clamp-2 leading-tight block">
+                {user && studySummary.continueItem
+                  ? studySummary.continueItem.chapterNameBn || studySummary.continueItem.titleBn
+                  : 'এখনো শুরু হয়নি'}
+              </span>
+              <p className="text-[10px] sm:text-xs text-[#64748B] font-medium leading-tight mt-1">
+                বর্তমান অধ্যায়
+              </p>
+            </div>
+
+            {/* ROW 1 - CARD 3: অধ্যায়ভিত্তিক বিষয়/টপিক অনুশীলন */}
+            <div
+              onClick={() => onNavigate('progress')}
+              className="group p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#DCD6FA] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[80px] sm:min-h-[86px] active:scale-[0.98] shadow-2xs hover:shadow-xs"
+            >
+              <span className="text-xs sm:text-sm font-black text-[#7066D9] tabular-nums block leading-tight group-hover:scale-105 transition-transform">
+                {user ? (progress?.subjectPerformance?.length || studySummary.totalItems || 0) : 0}টি
+              </span>
+              <p className="text-[10px] sm:text-xs text-[#64748B] font-medium leading-tight mt-1">
+                অধ্যায়ভিত্তিক টপিক
+              </p>
+            </div>
+
+            {/* ROW 2 - CARD 4: হ্যান্ডনোট */}
+            <div
+              onClick={() => onNavigate('notes')}
+              className="group p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#DCD6FA] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[80px] sm:min-h-[86px] active:scale-[0.98] shadow-2xs hover:shadow-xs"
+            >
+              <span className="text-xs sm:text-sm font-black text-[#7066D9] tabular-nums block leading-tight group-hover:scale-105 transition-transform">
+                {notesCount}টি হ্যান্ডনোট
+              </span>
+              <p className="text-[10px] sm:text-xs text-[#64748B] font-medium leading-tight mt-1">
+                হ্যান্ডনোট
+              </p>
+            </div>
+
+            {/* ROW 2 - CARD 5: সাম্প্রতিক মডেল টেস্ট */}
+            <div
+              onClick={() => (recentExam ? onStartExam(recentExam) : onNavigate('exam_hub'))}
+              className="group p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#C9DDFB] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[80px] sm:min-h-[86px] active:scale-[0.98] shadow-2xs hover:shadow-xs"
+            >
+              <span className="text-[11px] sm:text-xs font-bold text-[#1F2937] group-hover:text-[#2F6DF6] line-clamp-2 leading-tight tabular-nums block">
+                {user && progress && progress.completedExams > 0
+                  ? `${progress.totalQuestionsSolved} প্রশ্ন / ${progress.totalStudyTimeMinutes} মি.`
+                  : '০টি সম্পন্ন'}
+              </span>
+              <p className="text-[10px] sm:text-xs text-[#64748B] font-medium leading-tight mt-1">
+                সাম্প্রতিক মডেল টেস্ট
+              </p>
+            </div>
+
+            {/* ROW 2 - CARD 6: আজকের পড়ার লক্ষ্য */}
+            <div
+              onClick={() => onNavigate('question_bank')}
+              className="group p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#C9DDFB] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[80px] sm:min-h-[86px] active:scale-[0.98] shadow-2xs hover:shadow-xs"
+            >
+              <span className="text-sm sm:text-base font-black text-[#2F6DF6] font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
+                {user ? (dailyGoal?.completedQuestions ?? 0) : 0} / {user ? (dailyGoal?.targetQuestions ?? 20) : 20}
+              </span>
+              <p className="text-[10px] sm:text-xs text-[#64748B] font-medium leading-tight mt-1">
+                আজকের পড়ার লক্ষ্য
+              </p>
+            </div>
+
+            {/* ROW 3 - CARD 7: চলতি স্ট্রিক */}
+            <div
+              onClick={() => (todayQuiz ? onStartExam(todayQuiz) : onNavigate('progress'))}
+              className="group p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#F2DEA3] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[80px] sm:min-h-[86px] active:scale-[0.98] shadow-2xs hover:shadow-xs"
+            >
+              <span className="text-sm sm:text-base font-black text-[#D99016] font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
+                {user ? (streak?.currentStreak ?? progress?.currentStreak ?? user.streakDays ?? 0) : 0} দিন
+              </span>
+              <p className="text-[10px] sm:text-xs text-[#64748B] font-medium leading-tight mt-1">
+                চলতি স্ট্রিক
+              </p>
+            </div>
+
+            {/* ROW 3 - CARD 8: গড় নির্ভুলতা / মডেল টেস্ট স্কোর */}
+            <div
+              onClick={() => onNavigate('progress')}
+              className="group p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#BFEBD8] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[80px] sm:min-h-[86px] active:scale-[0.98] shadow-2xs hover:shadow-xs"
+            >
+              <span className="text-sm sm:text-base font-black text-[#16A36F] font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
+                {user ? (progress?.accuracy ?? user.avgAccuracy ?? 0) : 0}%
+              </span>
+              <p className="text-[10px] sm:text-xs text-[#64748B] font-medium leading-tight mt-1">
+                সর্বশেষ নির্ভুলতা স্কোর
+              </p>
+            </div>
+
+            {/* ROW 3 - CARD 9: কুইজ সম্পন্ন */}
+            <div
+              onClick={() => onNavigate('exam_hub')}
+              className="group p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#C9DDFB] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[80px] sm:min-h-[86px] active:scale-[0.98] shadow-2xs hover:shadow-xs"
+            >
+              <span className="text-sm sm:text-base font-black text-[#2F6DF6] font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
+                {user ? (progress?.completedExams ?? user.examsTaken ?? 0) : 0}
+              </span>
+              <p className="text-[10px] sm:text-xs text-[#64748B] font-medium leading-tight mt-1">
+                কুইজ সম্পন্ন
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Leaderboard Preview Card (Real Backend Data Only) */}
+        <div className="p-4 rounded-2xl bg-white border border-[#E1E7EE] shadow-[0_2px_8px_rgba(30,41,59,0.05)]">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-xl bg-[#FFF3CF] border border-[#F2DEA3] text-[#D99016]">
+                <Award className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-[#1F2937]">টপ র‍্যাঙ্কার্স (বাংলাদেশ)</h3>
+                <p className="text-[11px] text-[#64748B] tabular-nums">
+                  {user && user.rank > 0
+                    ? `আপনার বর্তমান র‍্যাংক: #${user.rank}`
+                    : 'আপনার বর্তমান র‍্যাংক: —'}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => onNavigate('leaderboard')}
+              className="text-xs font-bold text-[#3478E5] hover:text-blue-700 cursor-pointer"
+            >
+              সম্পূর্ণ তালিকা
+            </button>
+          </div>
+
+          {topRankers.length === 0 ? (
+            <div className="p-4 rounded-xl bg-[#FAFBFD] border border-[#E7ECF2] text-center space-y-1">
+              <p className="text-xs font-semibold text-[#475569]">
+                এখনো কোনো শিক্ষার্থী র‍্যাংকিংয়ে পয়েন্ট অর্জন করেনি
+              </p>
+              <p className="text-[11px] text-[#64748B]">
+                প্রশ্ন অনুশীলন বা পরীক্ষা দিয়ে প্রথম শীর্ষস্থানে আসুন!
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {topRankers.slice(0, 3).map((item) => {
+                const initial = (item.name || 'শ').trim().charAt(0);
+                return (
+                  <div
+                    key={item.userId}
+                    className="flex items-center justify-between p-2 rounded-xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] transition-colors text-xs"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-5 h-5 rounded-full flex items-center justify-center font-bold text-xs tabular-nums shrink-0 ${
+                          item.rank === 1
+                            ? 'bg-amber-400 text-amber-950'
+                            : item.rank === 2
+                            ? 'bg-slate-200 text-slate-700'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {item.rank}
+                      </span>
+                      {item.avatarUrl ? (
+                        <img
+                          src={item.avatarUrl}
+                          alt={item.name}
+                          referrerPolicy="no-referrer"
+                          className="w-7 h-7 rounded-full object-cover border border-[#E1E7EE] shrink-0"
+                        />
+                      ) : (
+                        <div className="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-[11px] shrink-0">
+                          {initial}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <span className="font-bold text-[#1F2937] block truncate">{item.name}</span>
+                        <span className="text-[10px] text-[#64748B] truncate block">{item.classLevel}</span>
+                      </div>
+                    </div>
+                    <span className="font-extrabold text-[#3478E5] font-english tabular-nums shrink-0">
+                      {item.points} XP
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

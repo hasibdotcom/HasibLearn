@@ -1,0 +1,77 @@
+[
+  {
+    "id": "sub_1795538927577_74zl",
+    "examId": "exam_e2e_verify_1",
+    "examTitleBn": "E2E মিনি টেস্ট",
+    "subjectNameBn": "বাংলা ভাষা ও সাহিত্য",
+    "userId": "usr_e2e_verify_1",
+    "userName": "E2E Verify Student One",
+    "studentRollNumber": "HL-999991",
+    "rollNumber": "HL-999991",
+    "startedAt": "2026-11-24T16:48:02.423Z",
+    "submittedAt": "০৪:৪৮ PM, আজ",
+    "status": "submitted",
+    "totalQuestions": 2,
+    "totalMarks": 2,
+    "marksPerQuestion": 1,
+    "negativeMark": 0.25,
+    "passingMarks": 1,
+    "passMarks": 1,
+    "correctAnswersCount": 1,
+    "incorrectAnswersCount": 1,
+    "skippedCount": 0,
+    "score": 0.75,
+    "negativeDeductions": 0.25,
+    "accuracyPercentage": 37.5,
+    "isPassed": false,
+    "timeSpentSeconds": 45,
+    "timeTakenSeconds": 45,
+    "answers": {
+      "q1": 0,
+      "q2": 1
+    },
+    "questions": [
+      {
+        "id": "q1",
+        "correctIndex": 0,
+        "marks": 1
+      },
+      {
+        "id": "q2",
+        "correctIndex": 1,
+        "marks": 1
+      }
+    ],
+    "weakTopicsBn": [
+      "সাধারণ"
+    ],
+    "topicBreakdown": {
+      "সাধারণ": {
+        "total": 2,
+        "correct": 1,
+        "percentage": 50,
+        "topicNameBn": "সাধারণ"
+      }
+    },
+    "difficultyBreakdown": {
+      "সহজ": {
+        "total": 0,
+        "correct": 0,
+        "percentage": 0
+      },
+      "মাঝারি": {
+        "total": 2,
+        "correct": 1,
+        "percentage": 50
+      },
+      "কঠিন": {
+        "total": 0,
+        "correct": 0,
+        "percentage": 0
+      }
+    },
+    "serverValidated": true,
+    "authoritativeTimer": true,
+    "pointsAwarded": 20
+  }
+]

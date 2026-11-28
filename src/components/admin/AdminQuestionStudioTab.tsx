@@ -1,0 +1,1021 @@
+import React, { useState, useEffect } from 'react';
+import {
+  BookOpen,
+  Plus,
+  Edit2,
+  Trash2,
+  Search,
+  Filter,
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  Sparkles,
+  Check,
+  X,
+  Copy,
+  Eye,
+  SlidersHorizontal,
+  RefreshCw,
+  HelpCircle,
+  Layers,
+  FileSpreadsheet,
+} from 'lucide-react';
+import {
+  MCQQuestion,
+  Subject,
+  Topic,
+  Subtopic,
+  UserProfile,
+  QuestionStatus,
+  QuestionDifficulty,
+} from '../../types';
+import { questionBankService } from '../../services/questionBankService';
+import { hierarchyService } from '../../services/hierarchyService';
+import { questionQualityService } from '../../services/questionQualityService';
+import { trashService } from '../../services/trashService';
+import { adminService } from '../../services/adminService';
+import { teamPermissionService } from '../../services/teamPermissionService';
+import { AdminBulkImportModal } from './AdminBulkImportModal';
+import { PremiumSelect } from '../common/PremiumSelect';
+import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
+
+interface AdminQuestionStudioTabProps {
+  user: UserProfile | null;
+  autoOpenAddModal?: boolean;
+}
+
+export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
+  user,
+  autoOpenAddModal,
+}) => {
+  const [questions, setQuestions] = useState<MCQQuestion[]>([]);
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [topics, setTopics] = useState<Topic[]>([]);
+  const [subtopics, setSubtopics] = useState<Subtopic[]>([]);
+
+  // Filter States
+  const [filterSubject, setFilterSubject] = useState<string>('all');
+  const [filterTopic, setFilterTopic] = useState<string>('all');
+  const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [filterDifficulty, setFilterDifficulty] = useState<string>('all');
+  const [filterQuestionType, setFilterQuestionType] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Add / Edit Modal States
+  const [isModalOpen, setIsModalOpen] = useState(Boolean(autoOpenAddModal));
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
+  const [editingQuestion, setEditingQuestion] = useState<MCQQuestion | null>(null);
+
+  const [formSubjectId, setFormSubjectId] = useState('');
+  const [formTopicId, setFormTopicId] = useState('');
+  const [formSubtopicId, setFormSubtopicId] = useState('');
+  const [formDifficulty, setFormDifficulty] = useState<QuestionDifficulty>('মাঝারি');
+  const [formQuestionType, setFormQuestionType] = useState<'previous' | 'practice'>('previous');
+  const [formExamCategory, setFormExamCategory] = useState<string>('BCS Preliminary');
+  const [formSource, setFormSource] = useState<string>('');
+  const [formQuestionBn, setFormQuestionBn] = useState('');
+  const [formOptions, setFormOptions] = useState<[string, string, string, string]>(['', '', '', '']);
+  const [formCorrectIndex, setFormCorrectIndex] = useState<number>(0);
+  const [formExplanationBn, setFormExplanationBn] = useState('');
+  const [formStatus, setFormStatus] = useState<QuestionStatus>('published');
+
+  const [actionSuccess, setActionSuccess] = useState('');
+  const [actionError, setActionError] = useState('');
+
+  // Permissions
+  const canAdd = teamPermissionService.hasPermission(user, 'question_add');
+  const canEdit = teamPermissionService.hasPermission(user, 'question_edit');
+  const canDelete = teamPermissionService.hasPermission(user, 'question_delete');
+  const canPublish = teamPermissionService.hasPermission(user, 'question_publish');
+  const canEditAnswer = teamPermissionService.hasPermission(user, 'answer_edit');
+  const canEditExplanation = teamPermissionService.hasPermission(user, 'explanation_edit');
+
+  const loadData = () => {
+    setQuestions(questionBankService.getAllQuestions());
+    setSubjects(hierarchyService.getSubjects());
+    setTopics(hierarchyService.getAllTopics());
+    setSubtopics(hierarchyService.getAllSubtopics());
+  };
+
+  useEffect(() => {
+    loadData();
+    const unsub = questionBankService.subscribe(loadData);
+    return () => unsub();
+  }, []);
+
+  // Filtered Topics & Subtopics based on Subject selection in Form
+  const formAvailableTopics = topics.filter((t) => !formSubjectId || t.subjectId === formSubjectId);
+  const formAvailableSubtopics = subtopics.filter((s) => !formTopicId || s.topicId === formTopicId);
+
+  const resetForm = () => {
+    setEditingQuestion(null);
+    setFormSubjectId(subjects[0]?.id || '');
+    setFormTopicId('');
+    setFormSubtopicId('');
+    setFormDifficulty('মাঝারি');
+    setFormQuestionType('previous');
+    setFormExamCategory('BCS Preliminary');
+    setFormSource('');
+    setFormQuestionBn('');
+    setFormOptions(['', '', '', '']);
+    setFormCorrectIndex(0);
+    setFormExplanationBn('');
+    setFormStatus(canPublish ? 'published' : 'pending_review');
+  };
+
+  const openAddModal = () => {
+    resetForm();
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (q: MCQQuestion) => {
+    setEditingQuestion(q);
+    setFormSubjectId(q.subjectId || '');
+    setFormTopicId(q.topicId || '');
+    setFormSubtopicId(q.subtopicId || '');
+    setFormDifficulty(q.difficulty || 'মাঝারি');
+    setFormQuestionType(q.questionType || 'previous');
+    setFormExamCategory(q.examCategory || q.examType || 'BCS Preliminary');
+    setFormSource(q.source || '');
+    setFormQuestionBn(q.questionBn || q.questionText || '');
+    setFormOptions([
+      q.options?.[0] || '',
+      q.options?.[1] || '',
+      q.options?.[2] || '',
+      q.options?.[3] || '',
+    ]);
+    setFormCorrectIndex(q.correctOptionIndex ?? 0);
+    setFormExplanationBn(q.explanationBn || q.explanation || '');
+    setFormStatus(q.status || 'published');
+    setIsModalOpen(true);
+  };
+
+  // Real-time quality evaluation of current form draft
+  const currentQualityReport = questionQualityService.evaluateQuestion(
+    {
+      id: editingQuestion?.id,
+      questionBn: formQuestionBn,
+      options: formOptions,
+      correctOptionIndex: formCorrectIndex,
+      explanationBn: formExplanationBn,
+    },
+    questions
+  );
+
+  // Save / Update Form Submission
+  const handleFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+
+    if (currentQualityReport.issues.some((i) => i.type === 'error')) {
+      setActionError('প্রশ্নে মৌলিক ত্রুটি রয়েছে। অনুগ্রহ করে লাল চিহ্নিত ত্রুটিগুলো সমাধান করুন।');
+      return;
+    }
+
+    try {
+      const finalStatus: QuestionStatus = canPublish
+        ? formStatus
+        : 'pending_review';
+
+      if (editingQuestion) {
+        if (!canEdit) {
+          throw new Error('আপনার একাউন্টে প্রশ্ন সম্পাদনা (question_edit) পারমিশন নেই।');
+        }
+
+        const updated = questionBankService.updateQuestion(editingQuestion.id, {
+          subjectId: formSubjectId,
+          topicId: formTopicId,
+          subtopicId: formSubtopicId,
+          difficulty: formDifficulty,
+          questionType: formQuestionType,
+          examCategory: formExamCategory,
+          source: formSource,
+          questionBn: formQuestionBn,
+          questionText: formQuestionBn,
+          options: formOptions,
+          correctOptionIndex: formCorrectIndex,
+          explanationBn: formExplanationBn,
+          explanation: formExplanationBn,
+          status: finalStatus,
+        });
+
+        adminService.logAction(
+          user.id,
+          user.name,
+          'question_status_changed',
+          'question',
+          editingQuestion.id,
+          `প্রশ্ন সম্পাদনা সম্পন্ন হয়েছে: "${formQuestionBn}"`,
+          formQuestionBn
+        );
+
+        teamPermissionService.recordActivity(user, `Edited question: ${formQuestionBn.slice(0, 30)}...`);
+        setActionSuccess('প্রশ্নটি সফলভাবে আপডেট করা হয়েছে।');
+      } else {
+        if (!canAdd) {
+          throw new Error('আপনার একাউন্টে প্রশ্ন তৈরি (question_add) পারমিশন নেই।');
+        }
+
+        const newQ = questionBankService.addQuestion(
+          {
+            subjectId: formSubjectId,
+            topicId: formTopicId,
+            subtopicId: formSubtopicId,
+            difficulty: formDifficulty,
+            questionType: formQuestionType,
+            examCategory: formExamCategory,
+            source: formSource,
+            questionBn: formQuestionBn,
+            questionText: formQuestionBn,
+            options: formOptions,
+            correctOptionIndex: formCorrectIndex,
+            explanationBn: formExplanationBn,
+            explanation: formExplanationBn,
+            status: finalStatus,
+          },
+          user.role || 'admin',
+          user.name || 'Admin'
+        );
+
+        adminService.logAction(
+          user.id,
+          user.name,
+          'question_created',
+          'question',
+          newQ.id,
+          `নতুন প্রশ্ন তৈরি করা হয়েছে: "${formQuestionBn}" (স্ট্যাটাস: ${finalStatus})`,
+          formQuestionBn
+        );
+
+        teamPermissionService.recordActivity(user, `Created question: ${formQuestionBn.slice(0, 30)}...`);
+        setActionSuccess(
+          canPublish
+            ? 'প্রশ্নটি সফলভাবে তৈরি ও লাইভ প্রকাশ করা হয়েছে।'
+            : 'প্রশ্নটি তৈরি হয়েছে এবং রিভিউ ও অনুমোদনের জন্য কিউ-তে জমা রয়েছে।'
+        );
+      }
+
+      setIsModalOpen(false);
+      resetForm();
+    } catch (err: any) {
+      setActionError(err.message || 'প্রশ্ন সংরক্ষণ ব্যর্থ হয়েছে।');
+    }
+  };
+
+  // Soft Delete to Trash
+  const handleDeleteToTrash = async (q: MCQQuestion) => {
+    if (!user) return;
+    if (!canDelete) {
+      setActionError('আপনার একাউন্টে প্রশ্ন মোছার (question_delete) পারমিশন নেই।');
+      return;
+    }
+
+    if (
+      !window.confirm(
+        `আপনি কি "${q.questionBn}" প্রশ্নটি রিসাইকেল বিন / ট্র্যাশে পাঠাতে চান? এটি পরবর্তীতে ট্র্যাশ থেকে রিস্টোর করা যাবে।`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      // 1. Save in Trash repository
+      await trashService.moveToTrash(
+        'question',
+        q.id,
+        q.questionBn,
+        q,
+        user,
+        'Question deleted from Question Bank Studio'
+      );
+
+      // 2. Remove from active Question Bank
+      questionBankService.deleteQuestion(q.id);
+
+      setActionSuccess(`প্রশ্নটি রিসাইকেল বিন / ট্র্যাশে পাঠানো হয়েছে।`);
+    } catch (err: any) {
+      setActionError(err.message || 'প্রশ্ন মুছতে সমস্যা হয়েছে।');
+    }
+  };
+
+  // Filter Logic
+  const filteredQuestions = questions.filter((q) => {
+    if (filterQuestionType !== 'all' && q.questionType !== filterQuestionType) return false;
+    if (filterSubject !== 'all' && q.subjectId !== filterSubject) return false;
+    if (filterTopic !== 'all' && q.topicId !== filterTopic) return false;
+    if (filterStatus !== 'all' && q.status !== filterStatus) return false;
+    if (filterDifficulty !== 'all' && q.difficulty !== filterDifficulty) return false;
+    if (searchQuery) {
+      const cleanQ = searchQuery.toLowerCase();
+      const matchText = (q.questionBn || '').toLowerCase().includes(cleanQ);
+      const matchOpts = (q.options || []).some((o: any) => String(o || '').toLowerCase().includes(cleanQ));
+      if (!matchText && !matchOpts) return false;
+    }
+    return true;
+  });
+
+  return (
+    <div className="space-y-4 sm:space-y-6">
+      {/* Header & Main Controls */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xs">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] sm:text-xs px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
+              <BookOpen className="w-3.5 h-3.5" />
+              QUESTION BANK STUDIO
+            </span>
+            <span className="text-xs text-slate-500">
+              মোট প্রশ্ন: {questions.length}টি
+            </span>
+          </div>
+          <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">
+            HasibLearn প্রশ্ন ব্যাংক ও কনটেন্ট স্টুডিও
+          </h2>
+          <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1">
+            KaTeX সমীকরণ সাপোর্ট, AI জেনারেটর অ্যাসিস্ট্যান্ট, ৪টি অপশন ও স্বয়ংক্রিয় কোয়ালিটি চেকার দিয়ে নির্ভুল প্রশ্ন তৈরি করুন।
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+          {canAdd && (
+            <button
+              onClick={() => setIsBulkModalOpen(true)}
+              className="w-full sm:w-auto px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer border border-slate-200 dark:border-slate-700"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>বাল্ক আপলোড (Excel/CSV)</span>
+            </button>
+          )}
+
+          {canAdd && (
+            <button
+              onClick={openAddModal}
+              className="w-full sm:w-auto px-4 sm:px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>নতুন প্রশ্ন যুক্ত করুন</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Question Database Statistics Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 sm:gap-3">
+        <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
+            <span>মোট প্রশ্ন</span>
+            <BookOpen className="w-4 h-4 text-emerald-600" />
+          </div>
+          <p className="text-xl font-bold text-slate-900 dark:text-white mt-1">
+            {questions.length} টি
+          </p>
+          <span className="text-[10px] text-emerald-600 font-medium">MCQ প্রশ্ন ব্যাংক</span>
+        </div>
+
+        <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
+            <span>বিষয় কভারেজ</span>
+            <Layers className="w-4 h-4 text-blue-600" />
+          </div>
+          <p className="text-xl font-bold text-slate-900 dark:text-white mt-1">
+            {subjects.length} বিষয়
+          </p>
+          <span className="text-[10px] text-slate-400">{topics.length} টপিক</span>
+        </div>
+
+        <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
+            <span>বিগত প্রশ্ন</span>
+            <BookOpen className="w-4 h-4 text-indigo-600" />
+          </div>
+          <p className="text-xl font-bold text-indigo-600 mt-1">
+            {questions.filter((q) => q.questionType === 'previous').length} টি
+          </p>
+          <span className="text-[10px] text-indigo-500 font-medium">পূর্ববর্তী পরীক্ষা</span>
+        </div>
+
+        <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
+            <span>প্র্যাকটিস প্রশ্ন</span>
+            <Sparkles className="w-4 h-4 text-amber-500" />
+          </div>
+          <p className="text-xl font-bold text-amber-600 mt-1">
+            {questions.filter((q) => q.questionType !== 'previous').length} টি
+          </p>
+          <span className="text-[10px] text-amber-500 font-medium">মডেল টেস্ট</span>
+        </div>
+
+        <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
+            <span>পেন্ডিং রিভিউ</span>
+            <AlertTriangle className="w-4 h-4 text-rose-500" />
+          </div>
+          <p className="text-xl font-bold text-rose-600 mt-1">
+            {questions.filter((q) => q.status === 'pending_review').length} টি
+          </p>
+          <span className="text-[10px] text-rose-500 font-bold">অনুমোদন অপেক্ষমান</span>
+        </div>
+
+        <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
+            <span>প্রকাশিত (Live)</span>
+            <CheckCircle className="w-4 h-4 text-emerald-600" />
+          </div>
+          <p className="text-xl font-bold text-emerald-600 mt-1">
+            {questions.filter((q) => q.status === 'published').length} টি
+          </p>
+          <span className="text-[10px] text-emerald-600 font-medium">শিক্ষার্থীদের জন্য উন্মুক্ত</span>
+        </div>
+      </div>
+
+      {/* Global Alerts */}
+      {actionSuccess && (
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl text-emerald-800 dark:text-emerald-200 text-xs flex items-center justify-between">
+          <div className="flex items-center gap-2 min-w-0">
+            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span className="truncate">{actionSuccess}</span>
+          </div>
+          <button onClick={() => setActionSuccess('')} className="text-emerald-700 hover:text-emerald-900 cursor-pointer p-1 shrink-0">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {actionError && (
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-rose-800 dark:text-rose-200 text-xs flex items-center justify-between">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span className="truncate">{actionError}</span>
+          </div>
+          <button onClick={() => setActionError('')} className="text-rose-700 hover:text-rose-900 cursor-pointer p-1 shrink-0">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Filter Toolbar */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xs grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-2.5 sm:gap-3">
+        <div className="relative sm:col-span-2">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="প্রশ্নের টেক্সট বা অপশন দিয়ে খুঁজুন..."
+            className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+        </div>
+
+        <div className="w-full sm:w-48 shrink-0">
+          <PremiumSelect
+            title="প্রশ্নের ধরন ফিল্টার"
+            value={filterQuestionType}
+            onChange={(val) => setFilterQuestionType(String(val))}
+            options={[
+              { value: 'all', label: 'সকল ধরন (All Types)' },
+              { value: 'previous', label: 'বিগত পরীক্ষা (Previous)' },
+              { value: 'practice', label: 'মডেল অনুশীলন (Practice)' },
+            ]}
+            size="sm"
+            searchable={false}
+          />
+        </div>
+
+        <div className="w-full sm:w-48 shrink-0">
+          <PremiumSelect
+            title="বিষয় নির্বাচন করুন"
+            value={filterSubject}
+            onChange={(val) => {
+              setFilterSubject(String(val));
+              setFilterTopic('all');
+            }}
+            options={[
+              { value: 'all', label: 'সকল বিষয় (All Subjects)' },
+              ...subjects.map((s) => ({
+                value: s.id,
+                label: s.nameBn,
+                labelEn: s.nameEn,
+              })),
+            ]}
+            size="sm"
+            searchable={subjects.length > 5}
+          />
+        </div>
+
+        <div className="w-full sm:w-48 shrink-0">
+          <PremiumSelect
+            title="স্ট্যাটাস ফিল্টার"
+            value={filterStatus}
+            onChange={(val) => setFilterStatus(String(val))}
+            options={[
+              { value: 'all', label: 'সকল স্ট্যাটাস (All Status)' },
+              { value: 'published', label: 'প্রকাশিত (Published)' },
+              { value: 'pending_review', label: 'পেন্ডিং রিভিউ (Pending)' },
+              { value: 'draft', label: 'ড্রাফট (Draft)' },
+              { value: 'rejected', label: 'প্রত্যাখ্যাত (Rejected)' },
+              { value: 'unpublished', label: 'অপ্রকাশিত (Unpublished)' },
+            ]}
+            size="sm"
+            searchable={false}
+          />
+        </div>
+
+        <div className="w-full sm:w-44 shrink-0">
+          <PremiumSelect
+            title="কঠিনতা ফিল্টার"
+            value={filterDifficulty}
+            onChange={(val) => setFilterDifficulty(String(val))}
+            options={[
+              { value: 'all', label: 'সকল কঠিনতা (All Levels)' },
+              { value: 'সহজ', label: 'সহজ (Easy)' },
+              { value: 'মাঝারি', label: 'মাঝারি (Medium)' },
+              { value: 'কঠিন', label: 'কঠিন (Hard)' },
+            ]}
+            size="sm"
+            searchable={false}
+          />
+        </div>
+      </div>
+
+      {/* Questions Table / List */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+        <div className="p-3 sm:p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+            ফিল্টারকৃত প্রশ্ন ({filteredQuestions.length}টি)
+          </span>
+          <span className="text-[10px] sm:text-[11px] text-slate-500">
+            ডিলিট করলে রিসাইকেল বিনে চলে যাবে
+          </span>
+        </div>
+
+        {filteredQuestions.length === 0 ? (
+          <div className="p-8 sm:p-12 text-center text-slate-500 text-xs">
+            কোনো প্রশ্ন পাওয়া যায়নি। ফিল্টার রিসেট করুন অথবা নতুন প্রশ্ন যুক্ত করুন।
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            {filteredQuestions.map((q, index) => {
+              const quality = questionQualityService.evaluateQuestion(q, questions);
+              const subjectObj = subjects.find((s) => s.id === q.subjectId);
+              const topicObj = topics.find((t) => t.id === q.topicId);
+
+              return (
+                <div
+                  key={q.id}
+                  className="p-3.5 sm:p-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors flex flex-col md:flex-row items-start md:items-center justify-between gap-3 sm:gap-4"
+                >
+                  <div className="space-y-2 flex-1 min-w-0 w-full">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <span className="text-xs font-mono text-slate-400">#{index + 1}</span>
+                      {q.questionType === 'practice' ? (
+                        <span className="text-[10px] bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 px-2 py-0.5 rounded-md font-bold">
+                          মডেল অনুশীলন
+                        </span>
+                      ) : (
+                        <span className="text-[10px] bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-700 px-2 py-0.5 rounded-md font-bold">
+                          বিগত পরীক্ষা {q.bcsYear ? `(${q.bcsYear})` : q.source ? `(${q.source})` : ''}
+                        </span>
+                      )}
+                      <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded-md font-semibold">
+                        {subjectObj?.nameBn || 'বিষয়'}
+                      </span>
+                      {topicObj && (
+                        <span className="text-[10px] bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-md font-medium">
+                          {topicObj.nameBn}
+                        </span>
+                      )}
+                      <span
+                        className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                          q.status === 'published'
+                            ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                            : q.status === 'pending_review'
+                            ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                        }`}
+                      >
+                        {q.status}
+                      </span>
+                      <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-2 py-0.5 rounded-md">
+                        {q.difficulty}
+                      </span>
+                      <span
+                        className={`text-[10px] px-2 py-0.5 rounded-md font-bold ${
+                          quality.score >= 85
+                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                            : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                        }`}
+                      >
+                        গুণমান: {quality.score}%
+                      </span>
+                    </div>
+
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white leading-relaxed break-words">
+                      {q.questionBn || q.questionText}
+                    </p>
+
+                    {/* 4 options mini view */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-1.5 text-[11px] pt-1">
+                      {q.options?.map((opt, oIdx) => (
+                        <span
+                          key={oIdx}
+                          className={`px-2 py-1 rounded-md border truncate ${
+                            q.correctOptionIndex === oIdx
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 text-emerald-800 dark:text-emerald-200 font-bold'
+                              : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                          }`}
+                          title={opt}
+                        >
+                          {['(ক)', '(খ)', '(গ)', '(ঘ)'][oIdx]} {opt}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-1.5 shrink-0 self-end md:self-center">
+                    {canEdit && (
+                      <button
+                        onClick={() => openEditModal(q)}
+                        title="সম্পাদনা করুন"
+                        className="p-2 text-slate-600 dark:text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl transition-colors cursor-pointer"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                    )}
+                    {canDelete && (
+                      <button
+                        onClick={() => handleDeleteToTrash(q)}
+                        title="রিসাইকেল বিনে স্থানান্তর করুন"
+                        className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-xl transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Add / Edit Question Modal */}
+      <AdaptiveModalPortal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        baseZIndex={70}
+        bottomSheetOnMobile
+        backdropClassName="bg-black/60 backdrop-blur-xs"
+      >
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl w-full max-w-4xl max-h-full overflow-y-auto overscroll-contain p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-6 animate-in fade-in zoom-in-95">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 sm:pb-4">
+              <div className="flex items-center gap-2.5 sm:gap-3">
+                <div className="w-8 sm:w-10 h-8 sm:h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <BookOpen className="w-4 sm:w-5 h-4 sm:h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    {editingQuestion ? 'প্রশ্ন সম্পাদনা স্টুডিও' : 'নতুন প্রশ্ন তৈরি স্টুডিও'}
+                  </h3>
+                  <p className="text-[11px] sm:text-xs text-slate-500">
+                    KaTeX ফর্মুলা, ৪টি বিকল্প এবং AI কোয়ালিটি ভ্যালিডেশন
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleFormSubmit} className="space-y-4 sm:space-y-5">
+              {/* Question Type & Exam Classification */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
+                <div>
+                  <PremiumSelect
+                    label="প্রশ্নের ধরন (Question Type) *"
+                    title="প্রশ্নের ধরন নির্বাচন করুন"
+                    value={formQuestionType}
+                    onChange={(val) => setFormQuestionType(val as 'previous' | 'practice')}
+                    options={[
+                      { value: 'previous', label: 'বিগত পরীক্ষা (Authentic Previous)' },
+                      { value: 'practice', label: 'মডেল অনুশীলন (Practice / Mock)' },
+                    ]}
+                    size="sm"
+                    searchable={false}
+                  />
+                </div>
+                <div>
+                  <PremiumSelect
+                    label="পরীক্ষার ক্যাটাগরি (Exam Category)"
+                    title="পরীক্ষার ক্যাটাগরি নির্বাচন করুন"
+                    value={formExamCategory}
+                    onChange={(val) => setFormExamCategory(String(val))}
+                    options={[
+                      { value: 'BCS Preliminary', label: 'বিসিএস প্রিলিমিনারি (BCS)' },
+                      { value: 'Bank Recruitment', label: 'ব্যাংক নিয়োগ (Bank Exams)' },
+                      { value: 'Primary Teacher', label: 'প্রাথমিক শিক্ষক নিয়োগ (Primary)' },
+                      { value: 'NTRCA Teacher', label: 'শিক্ষক নিবন্ধন (NTRCA)' },
+                      { value: 'Govt Job Exam', label: 'সরকারি চাকরি ও মন্ত্রণালয় (Govt Job)' },
+                      { value: 'University Admission', label: 'বিশ্ববিদ্যালয় ভর্তি (Varsity Admission)' },
+                      { value: 'HSC / SSC', label: 'বোর্ড পরীক্ষা (HSC / SSC)' },
+                    ]}
+                    size="sm"
+                    searchable={false}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    উৎস / সাল / ব্যাচ (Source)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="যেমন: ৪৬তম বিসিএস / ২০২৩"
+                    value={formSource}
+                    onChange={(e) => setFormSource(e.target.value)}
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              {/* Hierarchy Dropdowns */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <PremiumSelect
+                    label="বিষয় (Subject) *"
+                    title="বিষয় নির্বাচন করুন"
+                    placeholder="বিষয় নির্বাচন করুন..."
+                    value={formSubjectId}
+                    onChange={(val) => {
+                      setFormSubjectId(String(val));
+                      setFormTopicId('');
+                      setFormSubtopicId('');
+                    }}
+                    options={subjects.map((s) => ({
+                      value: s.id,
+                      label: s.nameBn,
+                      labelEn: s.nameEn,
+                    }))}
+                    size="sm"
+                    searchable={subjects.length > 5}
+                  />
+                </div>
+
+                <div>
+                  <PremiumSelect
+                    label="টপিক / অধ্যায় (Topic)"
+                    title="টপিক নির্বাচন করুন"
+                    placeholder="টপিক নির্বাচন করুন..."
+                    value={formTopicId}
+                    onChange={(val) => {
+                      setFormTopicId(String(val));
+                      setFormSubtopicId('');
+                    }}
+                    disabled={!formSubjectId}
+                    options={formAvailableTopics.map((t) => ({
+                      value: t.id,
+                      label: t.nameBn,
+                      labelEn: t.nameEn,
+                    }))}
+                    size="sm"
+                    searchable={formAvailableTopics.length > 5}
+                  />
+                </div>
+
+                <div>
+                  <PremiumSelect
+                    label="সাবটপিক (Subtopic)"
+                    title="সাবটপিক নির্বাচন করুন"
+                    placeholder="সাবটপিক নির্বাচন করুন..."
+                    value={formSubtopicId}
+                    onChange={(val) => setFormSubtopicId(String(val))}
+                    disabled={!formTopicId}
+                    options={formAvailableSubtopics.map((s) => ({
+                      value: s.id,
+                      label: s.nameBn,
+                      labelEn: s.nameEn,
+                    }))}
+                    size="sm"
+                    searchable={formAvailableSubtopics.length > 5}
+                  />
+                </div>
+              </div>
+
+              {/* Difficulty & Status */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <PremiumSelect
+                    label="কঠিনতার মাত্রা (Difficulty)"
+                    title="কঠিনতার মাত্রা নির্বাচন করুন"
+                    value={formDifficulty}
+                    onChange={(val) => setFormDifficulty(val as QuestionDifficulty)}
+                    options={[
+                      { value: 'সহজ', label: 'সহজ (Easy)' },
+                      { value: 'মাঝারি', label: 'মাঝারি (Medium)' },
+                      { value: 'কঠিন', label: 'কঠিন (Hard)' },
+                    ]}
+                    size="sm"
+                    searchable={false}
+                  />
+                </div>
+
+                {canPublish && (
+                  <div>
+                    <PremiumSelect
+                      label="প্রকাশনা স্ট্যাটাস (Publish Status)"
+                      title="প্রকাশনা স্ট্যাটাস নির্বাচন করুন"
+                      value={formStatus}
+                      onChange={(val) => setFormStatus(val as QuestionStatus)}
+                      options={[
+                        { value: 'published', label: 'সরাসরি প্রকাশিত (Published)' },
+                        { value: 'pending_review', label: 'পেন্ডিং রিভিউ (Pending Review)' },
+                        { value: 'draft', label: 'ড্রাফট (Draft)' },
+                      ]}
+                      size="sm"
+                      searchable={false}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Question Text */}
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    প্রশ্নের মূল টেক্সট (Question Text in Bengali) *
+                  </label>
+                  <span className="text-[10px] sm:text-[11px] text-slate-400">
+                    KaTeX ফর্মুলা লিখতে <code className="text-indigo-500 font-mono">$...$</code> ব্যবহার করুন
+                  </span>
+                </div>
+                <textarea
+                  rows={3}
+                  value={formQuestionBn}
+                  onChange={(e) => setFormQuestionBn(e.target.value)}
+                  required
+                  placeholder="যেমন: একটি বস্তুকে $20\text{ m/s}$ বেগে খাড়া উপরের দিকে নিক্ষেপ করা হলে সর্বোচ্চ উচ্চতা কত হবে? ($g = 9.8\text{ m/s}^2$)"
+                  className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              {/* 4 Options */}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    ৪টি বিকল্প অপশন ও সঠিক উত্তর নির্বাচন *
+                  </label>
+                  <span className="text-[10px] sm:text-[11px] text-emerald-600 font-semibold">
+                    সঠিক উত্তরের পাশের রেডিও বাটনে ক্লিক করুন
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                  {formOptions.map((opt, idx) => {
+                    const isSelected = formCorrectIndex === idx;
+                    const optLabels = ['(ক)', '(খ)', '(গ)', '(ঘ)'];
+                    return (
+                      <div
+                        key={idx}
+                        className={`p-2.5 sm:p-3 rounded-xl border transition-all ${
+                          isSelected
+                            ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700'
+                            : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                            অপশন {optLabels[idx]}
+                          </span>
+                          <label className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 cursor-pointer">
+                            <input
+                              type="radio"
+                              name="correctAnswerOption"
+                              checked={isSelected}
+                              disabled={!canEditAnswer}
+                              onChange={() => setFormCorrectIndex(idx)}
+                              className="text-emerald-600 focus:ring-emerald-500"
+                            />
+                            <span>সঠিক উত্তর</span>
+                          </label>
+                        </div>
+                        <input
+                          type="text"
+                          value={opt}
+                          onChange={(e) => {
+                            const newOpts = [...formOptions] as [string, string, string, string];
+                            newOpts[idx] = e.target.value;
+                            setFormOptions(newOpts);
+                          }}
+                          required
+                          placeholder={`অপশন ${optLabels[idx]} এর টেক্সট বা KaTeX...`}
+                          className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Explanation */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  ব্যাখ্যা ও গাণিতিক বিশ্লেষণ (Explanation with KaTeX)
+                </label>
+                <textarea
+                  rows={3}
+                  value={formExplanationBn}
+                  disabled={!canEditExplanation}
+                  onChange={(e) => setFormExplanationBn(e.target.value)}
+                  placeholder="ধাপ ১: $H = \frac{u^2}{2g}$ সূত্রে মান বসিয়ে পাই, $H = \frac{20^2}{2 \times 9.8} = 20.4\text{ m}$..."
+                  className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              {/* Real-time Quality Checker Banner */}
+              <div
+                className={`p-3 sm:p-3.5 rounded-xl border space-y-2 ${
+                  currentQualityReport.score >= 80
+                    ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50'
+                    : 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/50'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                      স্বয়ংক্রিয় গুণমান স্কোর:
+                    </span>
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded-full font-bold ${
+                        currentQualityReport.score >= 80
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-amber-600 text-white'
+                      }`}
+                    >
+                      {currentQualityReport.score}/100
+                    </span>
+                  </div>
+                  <span className="text-[10px] sm:text-[11px] text-slate-500">
+                    {currentQualityReport.hasLatex ? 'KaTeX ডিটেক্টেড' : 'প্লেইন টেক্সট'}
+                  </span>
+                </div>
+
+                {currentQualityReport.issues.length > 0 && (
+                  <div className="space-y-1 pt-1">
+                    {currentQualityReport.issues.map((iss, i) => (
+                      <div
+                        key={i}
+                        className={`text-[11px] flex items-center gap-1.5 ${
+                          iss.type === 'error'
+                            ? 'text-rose-600 dark:text-rose-400 font-bold'
+                            : 'text-amber-700 dark:text-amber-300'
+                        }`}
+                      >
+                        {iss.type === 'error' ? (
+                          <XCircle className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span>{iss.messageBn}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Form Buttons */}
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="w-full sm:w-auto px-4 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold hover:bg-slate-200 cursor-pointer text-center"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="submit"
+                  className="w-full sm:w-auto px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>{editingQuestion ? 'আপডেট সংরক্ষণ করুন' : 'প্রশ্ন সংরক্ষণ করুন'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+      </AdaptiveModalPortal>
+
+      {/* Bulk Excel / CSV Import Modal */}
+      <AdminBulkImportModal
+        isOpen={isBulkModalOpen}
+        onClose={() => setIsBulkModalOpen(false)}
+        onSuccess={(count) => {
+          setActionSuccess(`অভিনন্দন! সফলভাবে ${count}টি প্রশ্ন বাল্ক আপলোডের মাধ্যমে যুক্ত করা হয়েছে।`);
+          loadData();
+        }}
+      />
+    </div>
+  );
+};

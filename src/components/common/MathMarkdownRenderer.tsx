@@ -1,0 +1,179 @@
+import React from 'react';
+import Markdown from 'react-markdown';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+
+interface MathMarkdownRendererProps {
+  content?: string;
+  className?: string;
+  inline?: boolean;
+}
+
+/**
+ * Pre-processes text to ensure consistent LaTeX delimiters for remark-math:
+ * 1. Converts \[ ... \] to $$ ... $$ (display math)
+ * 2. Converts \( ... \) to $ ... $ (inline math)
+ * 3. Normalizes unicode superscripts (², ³, ⁿ) to standard LaTeX exponents (^2, ^3, ^n) strictly in mathematical contexts
+ * 4. Normalizes linebreaks inside math expressions to prevent broken blocks
+ */
+function normalizeMathDelimiters(raw: string): string {
+  if (!raw || typeof raw !== 'string') return '';
+
+  let text = raw;
+
+  // Convert display math \[ ... \] to $$ ... $$
+  text = text.replace(/\\\[([\s\S]*?)\\\]/g, (_, math) => `\n$$\n${math.trim()}\n$$\n`);
+
+  // Convert inline math \( ... \) to $ ... $
+  text = text.replace(/\\\(([\s\S]*?)\\\)/g, (_, math) => `$${math.trim()}$`);
+
+  // Unicode superscript character map
+  const unicodeSuperscriptMap: Record<string, string> = {
+    '²': '^2',
+    '³': '^3',
+    '¹': '^1',
+    '⁰': '^0',
+    '⁴': '^4',
+    '⁵': '^5',
+    '⁶': '^6',
+    '⁷': '^7',
+    '⁸': '^8',
+    '⁹': '^9',
+    'ⁿ': '^n',
+    '⁺': '^+',
+    '⁻': '^-',
+  };
+
+  const replaceSuperscripts = (str: string) =>
+    str.replace(/[²³¹⁰⁴⁵⁶⁷⁸⁹ⁿ⁺⁻]/g, (char) => unicodeSuperscriptMap[char] || char);
+
+  // 1. Normalize unicode superscripts inside block math $$...$$
+  text = text.replace(/\$\$([\s\S]*?)\$\$/g, (_, math) => `$$${replaceSuperscripts(math)}$$`);
+
+  // 2. Normalize unicode superscripts inside inline math $...$
+  text = text.replace(/\$([^\$\n]+?)\$/g, (_, math) => `$${replaceSuperscripts(math)}$`);
+
+  // 3. Normalize isolated math variables with superscripts (e.g. x², y³, aⁿ, (x+1/x)³) outside $ delimiters
+  text = text.replace(/([a-zA-Z0-9\)\}\]][²³¹⁰⁴⁵⁶⁷⁸⁹ⁿ⁺⁻]+)/g, (match) => {
+    return `$${replaceSuperscripts(match)}$`;
+  });
+
+  // Ensure standalone $$ are on their own lines for remark-math to properly identify block math
+  text = text.replace(/([^\n])\$\$([^\n]+?)\$\$([^\n])/g, '$1\n\n$$$$2$$\n\n$3');
+
+  return text;
+}
+
+export const MathMarkdownRenderer: React.FC<MathMarkdownRendererProps> = React.memo(({
+  content = '',
+  className = '',
+  inline = false,
+}) => {
+  if (!content) return null;
+
+  const normalized = normalizeMathDelimiters(content);
+
+  return (
+    <div className={`math-markdown-content overflow-hidden ${className}`}>
+      <Markdown
+        remarkPlugins={[remarkMath]}
+        rehypePlugins={[
+          [
+            rehypeKatex,
+            {
+              throwOnError: false,
+              errorColor: '#e11d48',
+              strict: false,
+              trust: false,
+            },
+          ],
+        ]}
+        components={{
+          p: ({ children }) =>
+            inline ? (
+              <span className="inline leading-relaxed">{children}</span>
+            ) : (
+              <p className="my-1.5 leading-relaxed font-hind break-normal">{children}</p>
+            ),
+          h1: ({ children }) => (
+            <h1 className="text-base sm:text-lg font-black text-slate-900 mt-4 mb-2 pb-1 border-b border-slate-200">
+              {children}
+            </h1>
+          ),
+          h2: ({ children }) => (
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 mt-3.5 mb-1.5 pb-0.5 border-b border-slate-100">
+              {children}
+            </h2>
+          ),
+          h3: ({ children }) => (
+            <h3 className="text-xs sm:text-sm font-bold text-blue-900 mt-3 mb-1">
+              {children}
+            </h3>
+          ),
+          h4: ({ children }) => (
+            <h4 className="text-xs font-bold text-slate-800 mt-2 mb-1">
+              {children}
+            </h4>
+          ),
+          ul: ({ children }) => (
+            <ul className="list-disc pl-5 my-2 space-y-1 text-slate-800 text-xs sm:text-sm font-hind">
+              {children}
+            </ul>
+          ),
+          ol: ({ children }) => (
+            <ol className="list-decimal pl-5 my-2 space-y-1 text-slate-800 text-xs sm:text-sm font-hind">
+              {children}
+            </ol>
+          ),
+          li: ({ children }) => (
+            <li className="leading-relaxed font-hind pl-1 my-0.5">{children}</li>
+          ),
+          strong: ({ children }) => (
+            <strong className="font-bold text-slate-900">{children}</strong>
+          ),
+          em: ({ children }) => <em className="italic text-slate-800">{children}</em>,
+          blockquote: ({ children }) => (
+            <blockquote className="border-l-4 border-blue-500 pl-3.5 py-1.5 my-2.5 bg-blue-50/60 rounded-r-xl text-slate-700 italic text-xs sm:text-sm font-hind">
+              {children}
+            </blockquote>
+          ),
+          hr: () => <hr className="my-3.5 border-slate-200" />,
+          table: ({ children }) => (
+            <div className="overflow-x-auto my-3 rounded-xl border border-slate-200">
+              <table className="min-w-full divide-y divide-slate-200 text-xs text-left">
+                {children}
+              </table>
+            </div>
+          ),
+          th: ({ children }) => (
+            <th className="bg-slate-100 px-3 py-2 font-bold text-slate-700 border-b border-slate-200">
+              {children}
+            </th>
+          ),
+          td: ({ children }) => (
+            <td className="px-3 py-2 text-slate-700 border-b border-slate-100 font-hind">
+              {children}
+            </td>
+          ),
+          code: ({ className: codeClassName, children }) => {
+            const isCodeBlock = codeClassName && codeClassName.includes('language-');
+            if (isCodeBlock) {
+              return (
+                <div className="my-2.5 rounded-xl bg-slate-900 text-slate-100 p-3.5 text-xs font-mono overflow-x-auto border border-slate-800 shadow-inner">
+                  <code>{children}</code>
+                </div>
+              );
+            }
+            return (
+              <code className="px-1.5 py-0.5 bg-slate-100 text-blue-700 font-mono text-[11px] sm:text-xs rounded-md border border-slate-200 font-medium">
+                {children}
+              </code>
+            );
+          },
+        }}
+      >
+        {normalized}
+      </Markdown>
+    </div>
+  );
+});

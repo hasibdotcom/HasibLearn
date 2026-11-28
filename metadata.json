@@ -1,0 +1,6 @@
+{
+  "name": "HasibLearn",
+  "description": "HasibLearn comprehensive education platform featuring multi-tier Subject ➔ Topic ➔ Subtopic ➔ Course ➔ Class hierarchy, interactive recorded video player with resume progress, countdown live classes, lecture PDFs, quiz assessment, and teacher course studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

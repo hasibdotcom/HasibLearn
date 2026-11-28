@@ -1,0 +1,912 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  Clock,
+  AlertCircle,
+  Bookmark,
+  CheckCircle2,
+  Send,
+  RotateCcw,
+  Grid,
+  Check,
+  AlertTriangle,
+  ShieldAlert,
+  CheckCheck,
+  X,
+  ArrowLeft,
+  ArrowDown,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
+import { Exam, MCQQuestion, QuestionPaletteState } from '../../types';
+import { Button } from '../common/Button';
+import { UniversalModal } from '../common/UniversalModal';
+import { examService, ActiveExamSession } from '../../services/examService';
+import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
+import { useEditablePage } from '../../hooks/useEditablePage';
+import { toBengaliDigits } from '../../utils/bengali';
+
+interface MCQExamScreenProps {
+  exam: Exam;
+  onSubmitExam: (answers: Record<string, number>, timeSpentSeconds: number, attemptId?: string) => void;
+  onCancelExam: () => void;
+}
+
+const BANGLA_INDEX_LABELS = ['ক', 'খ', 'গ', 'ঘ', 'ঙ'];
+
+interface ExamQuestionCardProps {
+  question: MCQQuestion;
+  index: number;
+  chosenOption: number | undefined;
+  isMarked: boolean;
+  onSelectOption: (questionId: string, optIndex: number) => void;
+  onClearAnswer: (questionId: string) => void;
+  onToggleReview: (questionId: string) => void;
+}
+
+/**
+ * Memoized single question card for continuous vertical scrolling.
+ * Isolates re-renders strictly to the single card whose selection or review state changed.
+ */
+const ExamQuestionCard: React.FC<ExamQuestionCardProps> = React.memo(
+  ({
+    question,
+    index,
+    chosenOption,
+    isMarked,
+    onSelectOption,
+    onClearAnswer,
+    onToggleReview,
+  }) => {
+    const optionsList = question.options || question.optionsBn || [];
+    const isAnswered = chosenOption !== undefined && chosenOption !== -1;
+
+    return (
+      <article
+        id={`exam-question-${index}`}
+        className="exam-question-card scroll-mt-24 bg-white dark:bg-[#131C31] rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 dark:border-[#27354F] shadow-sm flex flex-col gap-4 transition-colors"
+      >
+        {/* Question Meta Header */}
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-[#27354F] pb-3">
+          <div className="flex items-center gap-2 flex-wrap min-w-0">
+            <span className="px-3 py-1 rounded-xl bg-blue-600 text-white font-black text-xs tabular-nums shrink-0">
+              প্রশ্ন {toBengaliDigits(index + 1)}
+            </span>
+
+            {isAnswered && (
+              <span className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold flex items-center gap-1 shrink-0">
+                <Check className="w-3 h-3 stroke-[2.6]" />
+                <span>উত্তর নির্বাচিত</span>
+              </span>
+            )}
+
+            {question.difficulty && (
+              <span
+                className={`px-2 py-0.5 rounded-lg text-[10px] font-bold shrink-0 ${
+                  question.difficulty === 'সহজ'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                    : question.difficulty === 'কঠিন'
+                    ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                    : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                }`}
+              >
+                {question.difficulty}
+              </span>
+            )}
+
+            {(question.topicNameBn || question.chapterNameBn) && (
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate max-w-[180px] sm:max-w-xs">
+                • {question.topicNameBn || question.chapterNameBn}
+              </span>
+            )}
+          </div>
+
+          {/* Mark for Review Button */}
+          <button
+            type="button"
+            onClick={() => onToggleReview(question.id)}
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl font-bold text-[11px] transition-all border shrink-0 cursor-pointer ${
+              isMarked
+                ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                : 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800 hover:bg-purple-100 dark:hover:bg-purple-900/50'
+            }`}
+          >
+            <Bookmark className={`w-3.5 h-3.5 ${isMarked ? 'fill-current' : ''}`} />
+            <span className="hidden xs:inline sm:inline">
+              {isMarked ? 'মার্কড' : 'রিভিউ'}
+            </span>
+          </button>
+        </div>
+
+        {/* Question Text */}
+        <div className="space-y-3 min-w-0">
+          <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed font-bangla break-words whitespace-normal">
+            <MathMarkdownRenderer content={question.questionText || question.questionBn} />
+          </div>
+
+          {question.imageUrl && (
+            <div className="my-2 rounded-2xl overflow-hidden border border-slate-200 dark:border-[#27354F] max-w-md bg-slate-50 dark:bg-slate-900">
+              <img
+                src={question.imageUrl}
+                alt={`প্রশ্ন ${index + 1} চিত্র`}
+                className="w-full h-auto object-contain max-h-64"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Options List directly below question */}
+        <div className="space-y-2.5">
+          {optionsList.map((optText, optIdx) => {
+            const isSelected = chosenOption === optIdx;
+            const optionLetter = BANGLA_INDEX_LABELS[optIdx] || `${optIdx + 1}`;
+
+            return (
+              <button
+                key={optIdx}
+                type="button"
+                onClick={() => onSelectOption(question.id, optIdx)}
+                className={`w-full text-left p-3 sm:p-3.5 rounded-2xl border-2 transition-all flex items-center gap-3 group cursor-pointer ${
+                  isSelected
+                    ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-600 dark:border-blue-500 ring-2 ring-blue-500/20 text-blue-950 dark:text-white shadow-xs'
+                    : 'bg-white dark:bg-[#0F172A] hover:bg-slate-50 dark:hover:bg-slate-800/80 border-slate-200 dark:border-[#27354F] text-slate-900 dark:text-slate-100 hover:border-blue-300 dark:hover:border-blue-600'
+                }`}
+              >
+                <span
+                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center font-black text-xs sm:text-sm shrink-0 transition-colors ${
+                    isSelected
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/50 group-hover:text-blue-800 dark:group-hover:text-blue-300'
+                  }`}
+                >
+                  {optionLetter}
+                </span>
+
+                <div className="flex-1 min-w-0 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 leading-relaxed break-words whitespace-normal">
+                  <MathMarkdownRenderer content={optText} inline />
+                </div>
+
+                <div
+                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                    isSelected
+                      ? 'border-blue-600 bg-blue-600 text-white'
+                      : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800'
+                  }`}
+                >
+                  {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Clear Answer Footer (when selected) */}
+        {isAnswered && (
+          <div className="flex items-center justify-end pt-1">
+            <button
+              type="button"
+              onClick={() => onClearAnswer(question.id)}
+              className="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>উত্তর মুছুন</span>
+            </button>
+          </div>
+        )}
+      </article>
+    );
+  }
+);
+
+export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
+  exam,
+  onSubmitExam,
+  onCancelExam,
+}) => {
+  useEditablePage(
+    {
+      pageKey: `exam_${exam.id}`,
+      pageTitleBn: exam.titleBn,
+      pageType: 'mcq_exam',
+      examId: exam.id,
+    },
+    {
+      pageTitleBn: exam.titleBn,
+      pageType: 'mcq_exam',
+    }
+  );
+
+  const questions: MCQQuestion[] =
+    exam.questions && exam.questions.length > 0 ? exam.questions : [];
+
+  const totalDurationSeconds = (exam.durationMinutes || 15) * 60;
+
+  // Answer, Review, and Timer State
+  const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
+  const [markedForReview, setMarkedForReview] = useState<Record<string, boolean>>({});
+  const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(totalDurationSeconds);
+  const [timeSpentSeconds, setTimeSpentSeconds] = useState<number>(0);
+
+  // Progressive mount for huge exams (> 25 questions) so initial open is instant (<16ms)
+  // while mounting ALL questions sequentially on the single continuous page within ~100ms
+  const [renderedCount, setRenderedCount] = useState<number>(() =>
+    Math.min(questions.length, 25)
+  );
+
+  const [showQuestionPalette, setShowQuestionPalette] = useState<boolean>(false);
+  const [showConfirmSubmit, setShowConfirmSubmit] = useState<boolean>(false);
+  const [showConfirmExit, setShowConfirmExit] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [tabSwitchWarning, setTabSwitchWarning] = useState<string | null>(null);
+  const [currentVisibleIdx, setCurrentVisibleIdx] = useState<number>(0);
+
+  const startedAtRef = useRef<string>(new Date().toISOString());
+  const attemptIdRef = useRef<string>(
+    `att_${exam.id}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`
+  );
+
+  // Progressively hydrate remaining questions smoothly without pagination
+  useEffect(() => {
+    const initialBatch = Math.min(questions.length, 25);
+    setRenderedCount(initialBatch);
+    if (questions.length <= 25) return;
+
+    let rafId = 0;
+    let current = initialBatch;
+    const step = () => {
+      current = Math.min(questions.length, current + 35);
+      setRenderedCount(current);
+      if (current < questions.length) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [exam.id, questions.length]);
+
+  // Initialize and restore active session if available
+  useEffect(() => {
+    const existingSession = examService.getActiveSession(exam.id);
+    if (existingSession) {
+      setSelectedAnswers(existingSession.answers || {});
+      const reviewMap: Record<string, boolean> = {};
+      (existingSession.markedForReview || []).forEach((id) => {
+        reviewMap[id] = true;
+      });
+      setMarkedForReview(reviewMap);
+
+      if (existingSession.remainingSeconds > 0) {
+        setTimeLeftSeconds(existingSession.remainingSeconds);
+        setTimeSpentSeconds(
+          Math.max(0, totalDurationSeconds - existingSession.remainingSeconds)
+        );
+      }
+      startedAtRef.current = existingSession.startedAt || new Date().toISOString();
+    } else {
+      startedAtRef.current = new Date().toISOString();
+    }
+  }, [exam.id, totalDurationSeconds]);
+
+  // Handle visibility change warning
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        setTabSwitchWarning(
+          'সতর্কতা: পরীক্ষা চলাকালীন অন্য ট্যাব বা অ্যাপে যাওয়া নীতিমালার পরিপন্থী।'
+        );
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
+
+  // Authoritative 1-second timer loop
+  useEffect(() => {
+    if (isSubmitting) return;
+
+    const timer = setInterval(() => {
+      setTimeLeftSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+      setTimeSpentSeconds((prev) => prev + 1);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isSubmitting]);
+
+  const triggerFinalSubmit = useCallback(() => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setShowConfirmSubmit(false);
+    examService.clearActiveSession(exam.id);
+    onSubmitExam(selectedAnswers, timeSpentSeconds, attemptIdRef.current);
+  }, [isSubmitting, exam.id, onSubmitExam, selectedAnswers, timeSpentSeconds]);
+
+  // Auto-submit cleanly when countdown reaches 0
+  useEffect(() => {
+    if (timeLeftSeconds === 0 && !isSubmitting && questions.length > 0) {
+      triggerFinalSubmit();
+    }
+  }, [timeLeftSeconds, isSubmitting, questions.length, triggerFinalSubmit]);
+
+  // Periodic Auto-save
+  useEffect(() => {
+    if (isSubmitting || questions.length === 0) return;
+
+    const autoSaveTimer = setTimeout(() => {
+      const activeSession: ActiveExamSession = {
+        examId: exam.id,
+        startedAt: startedAtRef.current,
+        totalDurationSeconds,
+        remainingSeconds: timeLeftSeconds,
+        currentQuestionIndex: 0,
+        answers: selectedAnswers,
+        markedForReview: Object.keys(markedForReview).filter((k) => markedForReview[k]),
+        visitedQuestions: questions.map((q) => q.id),
+        lastSavedAt: new Date().toISOString(),
+      };
+      examService.saveActiveSession(activeSession);
+    }, 450);
+
+    return () => clearTimeout(autoSaveTimer);
+  }, [
+    selectedAnswers,
+    markedForReview,
+    timeLeftSeconds,
+    isSubmitting,
+    exam.id,
+    totalDurationSeconds,
+    questions,
+  ]);
+
+  // Stable handlers for memoized QuestionCards
+  const handleSelectOption = useCallback((questionId: string, optIndex: number) => {
+    setSelectedAnswers((prev) => {
+      if (prev[questionId] === optIndex) return prev;
+      return {
+        ...prev,
+        [questionId]: optIndex,
+      };
+    });
+  }, []);
+
+  const handleClearAnswer = useCallback((questionId: string) => {
+    setSelectedAnswers((prev) => {
+      if (prev[questionId] === undefined) return prev;
+      const next = { ...prev };
+      delete next[questionId];
+      return next;
+    });
+  }, []);
+
+  const handleToggleReview = useCallback((questionId: string) => {
+    setMarkedForReview((prev) => ({
+      ...prev,
+      [questionId]: !prev[questionId],
+    }));
+  }, []);
+
+  // Scroll smoothly to any question on the continuous vertical page (NO pagination)
+  const scrollToQuestion = (idx: number) => {
+    if (idx < 0 || idx >= questions.length) return;
+    setCurrentVisibleIdx(idx);
+    if (renderedCount < questions.length) {
+      setRenderedCount(questions.length);
+    }
+    setShowQuestionPalette(false);
+    setTimeout(() => {
+      const el = document.getElementById(`exam-question-${idx}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 40);
+  };
+
+  // Palette state calculation
+  const getQuestionPaletteState = (q: MCQQuestion): QuestionPaletteState => {
+    const isAnswered =
+      selectedAnswers[q.id] !== undefined && selectedAnswers[q.id] !== -1;
+    const isMarked = Boolean(markedForReview[q.id]);
+
+    if (isAnswered && isMarked) return 'answered_and_marked';
+    if (isMarked) return 'marked_for_review';
+    if (isAnswered) return 'answered';
+    return 'unanswered';
+  };
+
+  // Stats calculation
+  const answeredCount = Object.keys(selectedAnswers).filter(
+    (k) => selectedAnswers[k] !== undefined && selectedAnswers[k] !== -1
+  ).length;
+  const markedCount = Object.keys(markedForReview).filter(
+    (k) => markedForReview[k]
+  ).length;
+  const unansweredCount = Math.max(0, questions.length - answeredCount);
+
+  const formatTimer = (seconds: number) => {
+    const hours = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    if (hours > 0) {
+      return `${hours.toString().padStart(2, '0')}:${mins
+        .toString()
+        .padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const isLowTime = timeLeftSeconds < 120;
+  const negativeMark = exam.negativeMark ?? exam.negativeMarking ?? 0;
+  const totalMarks = exam.totalMarks || questions.length * (exam.marksPerQuestion || 1);
+
+  if (questions.length === 0) {
+    return (
+      <div className="flex-1 flex items-center justify-center p-6 bg-slate-50 dark:bg-[#0B1120] min-h-screen">
+        <div className="text-center bg-white dark:bg-[#131C31] p-8 rounded-3xl shadow-md max-w-md border border-slate-200 dark:border-[#27354F]">
+          <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-3" />
+          <h2 className="text-base font-bold text-slate-800 dark:text-white mb-2">
+            কোনো প্রশ্ন পাওয়া যায়নি
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+            এই পরীক্ষার জন্য এখনো প্রশ্ন যুক্ত করা হয়নি।
+          </p>
+          <Button variant="primary" onClick={onCancelExam} size="sm">
+            ফিরে যান
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const visibleQuestions =
+    renderedCount >= questions.length ? questions : questions.slice(0, renderedCount);
+
+  return (
+    <div className="flex-1 flex flex-col bg-[#F1F4F8] dark:bg-[#0B1120] min-h-screen text-slate-900 dark:text-slate-100 select-none pb-12 font-hind">
+      {/* ===================================================================== */}
+      {/* STICKY TOP EXAM HEADER: Timer, Exam Info, Palette & Top Submit        */}
+      {/* ===================================================================== */}
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#131C31]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#27354F] shadow-xs px-3 sm:px-5 py-2.5">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
+          {/* Left: Exit Button + Exam Info */}
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => setShowConfirmExit(true)}
+              className="w-8.5 h-8.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700 cursor-pointer shadow-2xs transition-all"
+              title="পরীক্ষা ত্যাগ করুন / পেছনে যান"
+              aria-label="পরীক্ষা ত্যাগ করুন"
+            >
+              <ArrowLeft className="w-4 h-4 stroke-[2.3]" />
+            </button>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[10px] font-bold shrink-0">
+                  {exam.subjectNameBn || 'পরীক্ষা'}
+                </span>
+                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 tabular-nums truncate">
+                  প্রশ্ন: {toBengaliDigits(questions.length)} • পূর্ণমান: {toBengaliDigits(totalMarks)}
+                  {negativeMark > 0 ? ` • নেগেটিভ: -${toBengaliDigits(negativeMark)}` : ''}
+                </span>
+              </div>
+              <h1 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate leading-tight mt-0.5">
+                {exam.titleBn}
+              </h1>
+            </div>
+          </div>
+
+          {/* Right: Timer + Quick-Jump Palette + Top Submit */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div
+              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border font-english font-black transition-all ${
+                isLowTime
+                  ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse ring-2 ring-rose-200'
+                  : 'bg-slate-900 dark:bg-blue-950 text-white border-slate-800 dark:border-blue-800'
+              }`}
+            >
+              <Clock
+                className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
+                  isLowTime ? 'text-rose-600' : 'text-amber-400'
+                }`}
+              />
+              <span className="text-xs sm:text-sm tracking-wider tabular-nums">
+                {formatTimer(timeLeftSeconds)}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowQuestionPalette(true)}
+              className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+              title="প্রশ্ন তালিকা (দ্রুত জাম্প)"
+              aria-label="প্রশ্ন তালিকা"
+            >
+              <Grid className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <span className="hidden md:inline tabular-nums">
+                ({toBengaliDigits(answeredCount)}/{toBengaliDigits(questions.length)})
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowConfirmSubmit(true)}
+              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">জমা দিন</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Tab Switch Warning Notice */}
+      {tabSwitchWarning && (
+        <div className="bg-amber-500 text-white px-4 py-2 text-xs font-semibold flex items-center justify-between shadow-xs animate-in slide-in-from-top-2 duration-200">
+          <div className="flex items-center gap-2 max-w-4xl mx-auto">
+            <ShieldAlert className="w-4 h-4 shrink-0 text-amber-100" />
+            <span>{tabSwitchWarning}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setTabSwitchWarning(null)}
+            className="p-1 hover:bg-amber-600 rounded-md cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* SINGLE CONTINUOUS VERTICAL EXAM BODY                                  */}
+      {/* ===================================================================== */}
+      <main className="flex-1 max-w-4xl w-full mx-auto p-3 sm:p-5 space-y-4">
+        {/* Live Progress & Exam Summary Card */}
+        <div className="bg-white dark:bg-[#131C31] rounded-2xl p-3 sm:p-4 border border-slate-200/80 dark:border-[#27354F] shadow-xs space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap tabular-nums">
+              <span className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold border border-blue-200 dark:border-blue-800/60">
+                মোট প্রশ্ন: {toBengaliDigits(questions.length)}
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-200 dark:border-emerald-800/60">
+                উত্তর: {toBengaliDigits(answeredCount)}
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold border border-slate-200 dark:border-slate-700">
+                বাকি: {toBengaliDigits(unansweredCount)}
+              </span>
+              {markedCount > 0 && (
+                <span className="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 font-bold border border-purple-200 dark:border-purple-800/60">
+                  রিভিউ: {toBengaliDigits(markedCount)}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 font-medium shrink-0">
+              <CheckCheck className="w-3.5 h-3.5 text-emerald-500" />
+              <span>স্বয়ংক্রিয় সেভ সক্রিয়</span>
+            </div>
+          </div>
+
+          {/* Live Answer Completion Progress Bar */}
+          <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+            <div
+              className="bg-blue-600 h-full transition-all duration-300 rounded-full"
+              style={{
+                width: `${
+                  questions.length > 0
+                    ? Math.round((answeredCount / questions.length) * 100)
+                    : 0
+                }%`,
+              }}
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 flex-wrap">
+            <span className="inline-flex items-center gap-1">
+              <ArrowDown className="w-3 h-3 text-blue-600 dark:text-blue-400 shrink-0" />
+              <span>সব প্রশ্ন নিচে ক্রমানুসারে দেওয়া হয়েছে — স্ক্রল করে উত্তর দিন</span>
+            </span>
+
+            {questions.length > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={currentVisibleIdx <= 0}
+                  onClick={() => scrollToQuestion(Math.max(0, currentVisibleIdx - 1))}
+                  className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-bold text-[11px] inline-flex items-center gap-0.5 cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>পূর্ববর্তী</span>
+                </button>
+                <span className="px-2 py-0.5 text-[11px] font-bold text-slate-600 tabular-nums">
+                  {toBengaliDigits(currentVisibleIdx + 1)}/{toBengaliDigits(questions.length)}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentVisibleIdx >= questions.length - 1}
+                  onClick={() =>
+                    scrollToQuestion(Math.min(questions.length - 1, currentVisibleIdx + 1))
+                  }
+                  className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-bold text-[11px] inline-flex items-center gap-0.5 cursor-pointer"
+                >
+                  <span>পরবর্তী</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Continuous Sequential List of All Questions (১, ২, ৩ ... N) */}
+        <div className="space-y-3.5 sm:space-y-4">
+          {visibleQuestions.map((q, idx) => (
+            <ExamQuestionCard
+              key={q.id || `q_${idx}`}
+              question={q}
+              index={idx}
+              chosenOption={selectedAnswers[q.id]}
+              isMarked={Boolean(markedForReview[q.id])}
+              onSelectOption={handleSelectOption}
+              onClearAnswer={handleClearAnswer}
+              onToggleReview={handleToggleReview}
+            />
+          ))}
+        </div>
+
+        {/* =================================================================== */}
+        {/* BOTTOM SUBMIT EXAM SECTION (ALWAYS AT THE END OF ALL QUESTIONS)     */}
+        {/* =================================================================== */}
+        <div className="bg-white dark:bg-[#131C31] rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 dark:border-[#27354F] shadow-sm space-y-3.5 mt-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-[#27354F] pb-3">
+            <div>
+              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                পরীক্ষা সম্পন্ন হয়েছে?
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                আপনি মোট {toBengaliDigits(questions.length)}টি প্রশ্নের মধ্যে{' '}
+                <strong className="text-emerald-600 dark:text-emerald-400">
+                  {toBengaliDigits(answeredCount)}টি
+                </strong>{' '}
+                উত্তর দিয়েছেন ({toBengaliDigits(unansweredCount)}টি বাকি)।
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowQuestionPalette(true)}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer shrink-0"
+            >
+              <Grid className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <span>বাকি প্রশ্ন যাচাই করুন</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowConfirmSubmit(true)}
+            disabled={isSubmitting}
+            className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] text-white font-black text-sm sm:text-base shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60"
+          >
+            <Send className="w-4.5 h-4.5" />
+            <span>পরীক্ষা জমা দিন (Submit Exam)</span>
+          </button>
+        </div>
+      </main>
+
+      {/* ===================================================================== */}
+      {/* 1. QUICK JUMP QUESTION PALETTE MODAL (Scrolls on Same Continuous Page) */}
+      {/* ===================================================================== */}
+      <UniversalModal
+        isOpen={showQuestionPalette}
+        onClose={() => setShowQuestionPalette(false)}
+        title="প্রশ্ন নেভিগেশন তালিকা"
+        subtitle="যেকোনো প্রশ্নে স্ক্রল করতে নম্বরে ক্লিক করুন"
+        badge={`মোট ${toBengaliDigits(questions.length)}টি প্রশ্ন`}
+        themeColor="blue"
+        maxWidth="lg"
+        footer={
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium tabular-nums">
+              উত্তর সম্পন্ন:{' '}
+              <strong className="text-emerald-700 dark:text-emerald-400">
+                {toBengaliDigits(answeredCount)}
+              </strong>{' '}
+              / {toBengaliDigits(questions.length)}টি
+            </span>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setShowQuestionPalette(false)}
+              className="text-xs font-bold"
+            >
+              বন্ধ করুন
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3">
+          <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200/80 dark:border-slate-800 grid grid-cols-3 gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+            <div className="flex items-center gap-1.5">
+              <span className="w-4 h-4 rounded-md bg-emerald-600 text-white flex items-center justify-center text-[9px] font-bold shrink-0">
+                ✓
+              </span>
+              <span className="truncate">উত্তর ({toBengaliDigits(answeredCount)})</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-4 h-4 rounded-md bg-amber-500 text-white flex items-center justify-center text-[9px] font-bold shrink-0">
+                ●
+              </span>
+              <span className="truncate">বাকি ({toBengaliDigits(unansweredCount)})</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-4 h-4 rounded-md bg-purple-600 text-white flex items-center justify-center text-[9px] font-bold shrink-0">
+                ★
+              </span>
+              <span className="truncate">রিভিউ ({toBengaliDigits(markedCount)})</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-5 sm:grid-cols-6 gap-2 pt-1">
+            {questions.map((q, qIndex) => {
+              const state = getQuestionPaletteState(q);
+
+              let colorClasses =
+                'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700 font-bold';
+              let iconElement: React.ReactNode = null;
+
+              if (state === 'answered_and_marked') {
+                colorClasses =
+                  'bg-indigo-600 text-white border-indigo-700 shadow-xs font-bold';
+                iconElement = (
+                  <span className="text-[8px] absolute top-0.5 right-1">★</span>
+                );
+              } else if (state === 'marked_for_review') {
+                colorClasses =
+                  'bg-purple-600 text-white border-purple-700 shadow-xs font-bold';
+                iconElement = (
+                  <span className="text-[8px] absolute top-0.5 right-1">★</span>
+                );
+              } else if (state === 'answered') {
+                colorClasses =
+                  'bg-emerald-600 text-white border-emerald-700 shadow-xs font-bold';
+              }
+
+              return (
+                <button
+                  key={q.id || qIndex}
+                  type="button"
+                  onClick={() => scrollToQuestion(qIndex)}
+                  className={`relative h-10 rounded-xl border flex flex-col items-center justify-center text-xs transition-all cursor-pointer ${colorClasses}`}
+                >
+                  {iconElement}
+                  <span className="tabular-nums text-xs">
+                    {toBengaliDigits(qIndex + 1)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </UniversalModal>
+
+      {/* ===================================================================== */}
+      {/* 2. CONFIRM SUBMISSION MODAL                                           */}
+      {/* ===================================================================== */}
+      <UniversalModal
+        isOpen={showConfirmSubmit}
+        onClose={() => setShowConfirmSubmit(false)}
+        title="পরীক্ষা জমা দিতে চান?"
+        subtitle="একবার সাবমিট করার পর উত্তর পরিবর্তন করা যাবে না"
+        badge="চূড়ান্ত সাবমিশন"
+        themeColor="emerald"
+        icon={<CheckCircle2 className="w-5 h-5 text-emerald-600" />}
+        footer={
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => setShowConfirmSubmit(false)}
+              className="flex-1 font-bold text-xs"
+            >
+              পরীক্ষায় ফিরুন
+            </Button>
+
+            <Button
+              variant="primary"
+              size="md"
+              icon={Send}
+              onClick={triggerFinalSubmit}
+              className="flex-1 font-bold text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              হ্যাঁ, জমা দিন
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="bg-slate-50 dark:bg-slate-900/60 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
+            <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800">
+              <span className="text-base font-black text-emerald-700 dark:text-emerald-400 block">
+                {toBengaliDigits(answeredCount)}
+              </span>
+              <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                উত্তর সম্পন্ন
+              </span>
+            </div>
+
+            <div className="p-2.5 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+              <span className="text-base font-black text-slate-700 dark:text-slate-300 block">
+                {toBengaliDigits(unansweredCount)}
+              </span>
+              <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                বাকি প্রশ্ন
+              </span>
+            </div>
+
+            <div className="p-2.5 bg-purple-50 dark:bg-purple-950/40 rounded-xl border border-purple-200 dark:border-purple-800">
+              <span className="text-base font-black text-purple-700 dark:text-purple-400 block">
+                {toBengaliDigits(markedCount)}
+              </span>
+              <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                রিভিউ মার্কড
+              </span>
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed text-center">
+            আপনার পরীক্ষা জমা দেওয়ার পর তাৎক্ষণিকভাবে বিস্তারিত স্কোর, নির্ভুলতা ও সঠিক ব্যাখ্যা প্রদর্শিত হবে।
+          </p>
+        </div>
+      </UniversalModal>
+
+      {/* ===================================================================== */}
+      {/* 3. CONFIRM EXIT MODAL                                                 */}
+      {/* ===================================================================== */}
+      <UniversalModal
+        isOpen={showConfirmExit}
+        onClose={() => setShowConfirmExit(false)}
+        title="পরীক্ষা ত্যাগ করতে চান?"
+        subtitle="আপনি কি নিশ্চিত যে পরীক্ষা স্থগিত করে ফিরে যাবেন?"
+        badge="সতর্কতা"
+        themeColor="amber"
+        icon={<AlertTriangle className="w-5 h-5 text-amber-600" />}
+        footer={
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => setShowConfirmExit(false)}
+              className="flex-1 font-bold text-xs"
+            >
+              পরীক্ষা চালিয়ে যান
+            </Button>
+
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => {
+                setShowConfirmExit(false);
+                onCancelExam();
+              }}
+              className="flex-1 font-bold text-xs bg-rose-600 hover:bg-rose-700 text-white"
+            >
+              হ্যাঁ, ফিরে যান
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3">
+          <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 rounded-2xl border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 leading-relaxed font-medium">
+            পরীক্ষা স্থগিত করলে বর্তমান অগ্রগতি ড্রাফট হিসেবে সংরক্ষিত থাকবে। আপনি পরবর্তীতে যেকোনো সময় আবার এই পরীক্ষা শুরু করতে পারবেন।
+          </div>
+
+          <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 px-1 font-medium tabular-nums">
+            <span>বর্তমান অগ্রগতি:</span>
+            <span className="font-bold text-slate-800 dark:text-slate-200">
+              {toBengaliDigits(answeredCount)} / {toBengaliDigits(questions.length)} উত্তর সম্পন্ন
+            </span>
+          </div>
+        </div>
+      </UniversalModal>
+    </div>
+  );
+};

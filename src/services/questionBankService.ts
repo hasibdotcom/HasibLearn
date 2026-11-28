@@ -1,0 +1,1356 @@
+import {
+  MCQQuestion,
+  Exam,
+  QuestionReport,
+  QuestionFilter,
+  QuestionStatus,
+  QuestionDifficulty,
+  ReportIssueType,
+  QuestionAttemptDoc,
+  PracticeSessionConfig,
+  UserRole,
+} from '../types';
+
+export type { QuestionFilter };
+import { hierarchyService } from './hierarchyService';
+import { firestoreService } from './firestoreService';
+import { CURATED_BCS_QUESTIONS } from '../data/curatedBcsQuestions';
+import { UNIVERSAL_EXAM_QUESTIONS } from '../data/universalQuestionBankData';
+
+const STORAGE_KEYS = {
+  QUESTIONS: 'hasiblearn_questions_v5',
+  REPORTS: 'hasiblearn_reports_v4',
+  BOOKMARKS: 'hasiblearn_bookmarks_v4',
+  ATTEMPTS: 'hasiblearn_attempts_v4',
+  PURGED_FLAG: 'hasiblearn_questions_purged_flag_v2',
+};
+
+// Seed questions list with curated authentic universal competitive exam questions
+const seedQuestionsRaw: Array<Partial<MCQQuestion>> = [...UNIVERSAL_EXAM_QUESTIONS, ...CURATED_BCS_QUESTIONS];
+
+export interface BulkValidationRow {
+  rowIndex: number;
+  raw: any;
+  status: 'valid' | 'invalid' | 'duplicate';
+  errors: string[];
+  question?: MCQQuestion;
+}
+
+export interface BulkValidationResult {
+  totalRows: number;
+  validCount: number;
+  invalidCount: number;
+  duplicateCount: number;
+  rows: BulkValidationRow[];
+  validQuestions: MCQQuestion[];
+}
+
+export interface DatabaseIntegrityReport {
+  questionsCount: number;
+  previousQuestionsCount: number;
+  practiceQuestionsCount: number;
+  registeredUsersCount: number;
+  authenticatedUserEmail?: string;
+  subjectsCount: number;
+  topicsCount: number;
+  subtopicsCount: number;
+  zeroSubtopicTopicsCount: number;
+  totalTarget: number;
+  totalRemaining: number;
+  completionPercentage: number;
+  status: 'clean_purged' | 'populated_universal' | 'healthy';
+  message: string;
+}
+
+export interface SubtopicCoverageItem {
+  subtopicId: string;
+  subtopicNameBn: string;
+  chapterId: string;
+  chapterNameBn: string;
+  subjectId: string;
+  subjectNameBn: string;
+  target: number; // 1000
+  added: number;
+  remaining: number;
+  percentage: number;
+  previousCount: number;
+  practiceCount: number;
+  status: 'empty' | 'in_progress' | 'target_achieved';
+  isCompleted: boolean;
+}
+
+export interface SubjectCoverageItem {
+  subjectId: string;
+  subjectNameBn: string;
+  totalSubtopics: number;
+  target: number;
+  added: number;
+  remaining: number;
+  percentage: number;
+}
+
+export interface CoverageDashboardData {
+  totalSubjects: number;
+  totalChapters: number;
+  totalSubtopics: number;
+  totalTarget: number;
+  totalAdded: number;
+  totalRemaining: number;
+  overallPercentage: number;
+  subjectsBreakdown: SubjectCoverageItem[];
+  subtopicsList: SubtopicCoverageItem[];
+}
+
+class QuestionBankService {
+  private questions: MCQQuestion[] = [];
+  private reports: QuestionReport[] = [];
+  private bookmarkedIds: Set<string> = new Set([]);
+  private attempts: QuestionAttemptDoc[] = [];
+  private listeners: (() => void)[] = [];
+
+  constructor() {
+    this.initService();
+  }
+
+  private initService() {
+    try {
+      // Clear legacy question stores to ensure clean state with 0 questions
+      ['hasiblearn_questions_v4', 'hasiblearn_questions_v3', 'hasiblearn_questions_v2', 'hasiblearn_questions_v1', 'hasiblearn_db_questions'].forEach((k) => {
+        try { localStorage.removeItem(k); } catch (_) {}
+      });
+
+      const savedQ = localStorage.getItem(STORAGE_KEYS.QUESTIONS);
+      const savedRep = localStorage.getItem(STORAGE_KEYS.REPORTS);
+      const savedBm = localStorage.getItem(STORAGE_KEYS.BOOKMARKS);
+      const savedAtt = localStorage.getItem(STORAGE_KEYS.ATTEMPTS);
+      const purgedFlag = localStorage.getItem(STORAGE_KEYS.PURGED_FLAG);
+
+      if (savedQ) {
+        const parsed: MCQQuestion[] = JSON.parse(savedQ);
+        this.questions = parsed;
+      } else {
+        // Questions cleared as per user directive, ready for future input
+        this.questions = [];
+        try {
+          localStorage.setItem(STORAGE_KEYS.QUESTIONS, JSON.stringify([]));
+          localStorage.setItem(STORAGE_KEYS.PURGED_FLAG, 'true');
+        } catch (_) {}
+        hierarchyService.resetAllQuestionCounts();
+        firestoreService.syncAllQuestions([]);
+      }
+
+      if (savedRep) {
+        this.reports = JSON.parse(savedRep);
+      } else {
+        this.reports = [];
+      }
+
+      if (savedBm) {
+        this.bookmarkedIds = new Set(JSON.parse(savedBm));
+      }
+
+      if (savedAtt) {
+        this.attempts = JSON.parse(savedAtt);
+      }
+    } catch (e) {
+      console.warn('Local storage parse error in question bank service:', e);
+      this.questions = seedQuestionsRaw.map((raw) => this.normalizeQuestion(raw));
+    }
+  }
+
+  private saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.QUESTIONS, JSON.stringify(this.questions));
+      localStorage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(this.reports));
+      localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(Array.from(this.bookmarkedIds)));
+      localStorage.setItem(STORAGE_KEYS.ATTEMPTS, JSON.stringify(this.attempts));
+      // Sync to persistent firestore repository
+      firestoreService.syncAllQuestions(this.questions);
+    } catch (e) {
+      console.error('Error saving question bank state:', e);
+    }
+    this.notify();
+  }
+
+  public subscribe(listener: () => void): () => void {
+    this.listeners.push(listener);
+    return () => {
+      this.listeners = this.listeners.filter((l) => l !== listener);
+    };
+  }
+
+  private notify() {
+    this.listeners.forEach((l) => {
+      try {
+        l();
+      } catch (err) {
+        console.error('Question bank listener error:', err);
+      }
+    });
+  }
+
+  /**
+   * Normalizes question document to satisfy both Firestore schema and UI bindings
+   */
+  public normalizeQuestion(raw: Partial<MCQQuestion>): MCQQuestion {
+    const qText = raw.questionText || raw.questionBn || '';
+    const rawOptions = raw.options || raw.optionsBn || ['', '', '', ''];
+    const options: [string, string, string, string] = [
+      rawOptions[0] || '',
+      rawOptions[1] || '',
+      rawOptions[2] || '',
+      rawOptions[3] || '',
+    ];
+    const correctAnswer = raw.correctAnswer ?? raw.correctOptionIndex ?? 0;
+    const explanation = raw.explanation || raw.explanationBn || 'কোনো ব্যাখ্যা দেওয়া হয়নি।';
+    const difficulty: QuestionDifficulty = raw.difficulty || 'মাঝারি';
+    const status: QuestionStatus = raw.status || 'published';
+
+    // Hierarchical metadata resolution
+    const subObj = hierarchyService.getSubtopicById(raw.subtopicId || '');
+    const topObj = hierarchyService.getTopicById(raw.topicId || subObj?.topicId || '');
+    const subjectObj = hierarchyService.getSubjectById(raw.subjectId || subObj?.subjectId || '');
+
+    const id = raw.id || `q_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const isBookmarked = this.bookmarkedIds.has(id);
+    const examType = raw.examType || (raw.source?.toUpperCase().includes('BCS') ? 'BCS' : 'BCS');
+    const bcsYear = raw.bcsYear || raw.examYear || raw.year || '৪৫তম BCS';
+    const questionType: 'previous' | 'practice' = raw.questionType || 
+      (raw.examType === 'Practice' || raw.source?.includes('মডেল') || raw.source?.includes('Practice') ? 'practice' : 'previous');
+    const examCategory = raw.examCategory || raw.examName || raw.examType || 'BCS';
+
+    // Explicit option keys
+    const optA = raw.optionA || options[0];
+    const optB = raw.optionB || options[1];
+    const optC = raw.optionC || options[2];
+    const optD = raw.optionD || options[3];
+    options[0] = optA;
+    options[1] = optB;
+    options[2] = optC;
+    options[3] = optD;
+
+    return {
+      id,
+      questionId: raw.questionId || id,
+      questionType,
+      subjectId: raw.subjectId || subObj?.subjectId || 'math',
+      topicId: raw.topicId || subObj?.topicId || 'top_math_algebra',
+      chapterId: raw.chapterId || raw.topicId || subObj?.topicId,
+      subtopicId: raw.subtopicId || 'sub_math_alg_formulas',
+      questionText: qText,
+      questionBn: qText,
+      questionImage: raw.questionImage || raw.imageUrl,
+      options,
+      optionsBn: options,
+      optionA: optA,
+      optionB: optB,
+      optionC: optC,
+      optionD: optD,
+      correctAnswer,
+      correctOptionIndex: correctAnswer,
+      explanation,
+      explanationBn: explanation,
+      difficulty,
+      examType,
+      examCategory,
+      bcsYear,
+      questionNumber: raw.questionNumber,
+      source: raw.source || raw.previousExamTag || `${bcsYear} প্রিলিমিনারি পরীক্ষা`,
+      examName: raw.examName || raw.examCategory || 'BCS',
+      examYear: raw.examYear || raw.year || '২০২৩',
+      tags: raw.tags || [],
+      reference: raw.reference,
+      videoSolution: raw.videoSolution,
+      notePdfRef: raw.notePdfRef,
+      createdBy: raw.createdBy || 'Hasib Learn Faculty',
+      createdByRole: raw.createdByRole || 'admin',
+      status,
+      createdAt: raw.createdAt || 'এখন',
+      updatedAt: raw.updatedAt || new Date().toISOString(),
+
+      // Aliases & display labels
+      imageUrl: raw.questionImage || raw.imageUrl,
+      subjectNameBn: subjectObj?.nameBn || raw.subjectNameBn || 'সাধারণ বিষয়',
+      topicNameBn: topObj?.nameBn || raw.topicNameBn || 'সাধারণ টপিক',
+      subtopicNameBn: subObj?.nameBn || raw.subtopicNameBn || 'সাধারণ সাবটপিক',
+      isBookmarked,
+      timesAttempted: raw.timesAttempted || 0,
+      correctRate: raw.correctRate || 100,
+    };
+  }
+
+  // ===================== GETTERS & QUERY =====================
+
+  public getQuestions(filter?: QuestionFilter): MCQQuestion[] {
+    const publishedOnly = !filter?.status || filter.status === 'published';
+
+    let filtered = this.questions.filter((q) => {
+      // 1. Status Filter
+      if (filter?.status && filter.status !== 'all') {
+        if (q.status !== filter.status) return false;
+      } else if (publishedOnly) {
+        if (q.status !== 'published') return false;
+      }
+
+      // 1.1. Question Type Filter (previous vs practice)
+      if (filter?.questionType && filter.questionType !== 'all') {
+        if (q.questionType !== filter.questionType) return false;
+      }
+
+      // 2. Hierarchy Filters
+      if (filter?.subjectId && filter.subjectId !== 'all' && q.subjectId !== filter.subjectId) {
+        return false;
+      }
+      if (filter?.topicId && filter.topicId !== 'all' && q.topicId !== filter.topicId) {
+        return false;
+      }
+      if (filter?.chapterId && filter.chapterId !== 'all' && q.topicId !== filter.chapterId && q.chapterId !== filter.chapterId) {
+        return false;
+      }
+      if (filter?.subtopicId && filter.subtopicId !== 'all' && q.subtopicId !== filter.subtopicId) {
+        return false;
+      }
+
+      // 3. Difficulty Filter
+      if (filter?.difficulty && filter.difficulty !== 'all' && q.difficulty !== filter.difficulty) {
+        return false;
+      }
+
+      // 4. Exam Filter (BCS, Primary, Bank, etc.)
+      if (filter?.examType && filter.examType !== 'all') {
+        const targetType = filter.examType.toLowerCase();
+        const currentType = (q.examType || '').toLowerCase();
+        const src = (q.source || '').toLowerCase();
+        if (!currentType.includes(targetType) && !src.includes(targetType)) {
+          return false;
+        }
+      }
+
+      if (filter?.examCategory && filter.examCategory !== 'all') {
+        const cat = filter.examCategory.toLowerCase();
+        const examMatch =
+          q.examName?.toLowerCase().includes(cat) ||
+          q.examCategory?.toLowerCase().includes(cat) ||
+          q.source?.toLowerCase().includes(cat);
+        if (!examMatch) return false;
+      }
+
+      // 5. BCS Year / Exam Year Filter
+      if (filter?.bcsYear && filter.bcsYear !== 'all') {
+        const bcsTarget = filter.bcsYear.toLowerCase().replace(/[^0-9a-z\u09E6-\u09EF]/g, '');
+        const qBcs = (q.bcsYear || q.source || q.examYear || '').toLowerCase().replace(/[^0-9a-z\u09E6-\u09EF]/g, '');
+        if (!qBcs.includes(bcsTarget)) {
+          return false;
+        }
+      }
+
+      if (filter?.year && filter.year !== 'all') {
+        const yr = filter.year;
+        const matchesYr =
+          q.examYear === yr ||
+          q.year === yr ||
+          q.bcsYear?.includes(yr) ||
+          q.source?.includes(yr) ||
+          q.previousExamTag?.includes(yr);
+        if (!matchesYr) return false;
+      }
+
+      // 6. Bookmarked Filter
+      if (filter?.bookmarkedOnly && !this.bookmarkedIds.has(q.id)) {
+        return false;
+      }
+
+      // 7. Previous Exam Only
+      if (filter?.previousOnly && !q.source && !q.previousExamTag) {
+        return false;
+      }
+
+      // 8. Search query (Bangla and English)
+      if (filter?.search && filter.search.trim()) {
+        const term = filter.search.toLowerCase().trim();
+        const qText = (q.questionText || q.questionBn || '').toLowerCase();
+        const opts = (q.options || q.optionsBn || []).join(' ').toLowerCase();
+        const exp = (q.explanation || q.explanationBn || '').toLowerCase();
+        const src = (q.source || q.previousExamTag || '').toLowerCase();
+        const bcsY = (q.bcsYear || '').toLowerCase();
+        const tags = (q.tags || []).join(' ').toLowerCase();
+        const subtopic = (q.subtopicNameBn || '').toLowerCase();
+        const topic = (q.topicNameBn || '').toLowerCase();
+        const subject = (q.subjectNameBn || '').toLowerCase();
+
+        if (
+          !qText.includes(term) &&
+          !opts.includes(term) &&
+          !exp.includes(term) &&
+          !src.includes(term) &&
+          !bcsY.includes(term) &&
+          !tags.includes(term) &&
+          !subtopic.includes(term) &&
+          !topic.includes(term) &&
+          !subject.includes(term)
+        ) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+
+    // Pagination
+    if (typeof filter?.offset === 'number' && filter.offset > 0) {
+      filtered = filtered.slice(filter.offset);
+    }
+    if (typeof filter?.limit === 'number' && filter.limit > 0) {
+      filtered = filtered.slice(0, filter.limit);
+    }
+
+    return filtered;
+  }
+
+  // ===================== BULK IMPORT & VALIDATION =====================
+
+  public validateBulkQuestions(rawRows: any[]): BulkValidationResult {
+    const subjects = hierarchyService.getSubjects(undefined, false);
+    const existingSignatures = new Set(
+      this.questions.map((q) => `${(q.examType || 'BCS').trim()}_${(q.bcsYear || '').trim()}_${(q.subtopicId || '').trim()}_${(q.questionText || q.questionBn || '').trim().toLowerCase()}`)
+    );
+    const batchSignatures = new Set<string>();
+
+    const rows: BulkValidationRow[] = [];
+    const validQuestions: MCQQuestion[] = [];
+
+    rawRows.forEach((row, idx) => {
+      const errors: string[] = [];
+      const rowNum = idx + 1;
+
+      // Extract fields with tolerant key matching
+      const examType = (row['Exam Type'] || row['examType'] || row['ExamType'] || 'BCS').toString().trim();
+      const bcsYear = (row['BCS Year'] || row['bcsYear'] || row['BCSYear'] || row['Year'] || '৪৫তম BCS').toString().trim();
+      const questionTypeInput = (row['Question Type'] || row['questionType'] || row['Type'] || row['type'] || '').toString().trim().toLowerCase();
+      const questionType: 'previous' | 'practice' =
+        questionTypeInput.includes('practice') || questionTypeInput.includes('মডেল') || questionTypeInput.includes('অনুশীলন')
+          ? 'practice'
+          : 'previous';
+      const examCategory = (row['Category'] || row['examCategory'] || row['Exam Category'] || examType).toString().trim();
+      const subjectInput = (row['Subject'] || row['subject'] || row['subjectId'] || '').toString().trim();
+      const chapterInput = (row['Chapter'] || row['chapter'] || row['topic'] || row['Topic'] || '').toString().trim();
+      const subtopicInput = (row['Subtopic'] || row['subtopic'] || row['subtopicId'] || '').toString().trim();
+      const questionText = (row['Question'] || row['question'] || row['Question Text'] || row['questionText'] || '').toString().trim();
+      const optA = (row['Option A'] || row['optionA'] || row['OptionA'] || row['A'] || '').toString().trim();
+      const optB = (row['Option B'] || row['optionB'] || row['OptionB'] || row['B'] || '').toString().trim();
+      const optC = (row['Option C'] || row['optionC'] || row['OptionC'] || row['C'] || '').toString().trim();
+      const optD = (row['Option D'] || row['optionD'] || row['OptionD'] || row['D'] || '').toString().trim();
+      const correctAnsInput = (row['Correct Answer'] || row['correctAnswer'] || row['Answer'] || row['answer'] || '').toString().trim();
+      const explanation = (row['Explanation'] || row['explanation'] || row['ব্যাখ্যা'] || 'কোনো ব্যাখ্যা দেওয়া হয়নি।').toString().trim();
+      const difficultyInput = (row['Difficulty'] || row['difficulty'] || 'মাঝারি').toString().trim();
+      const qNumberInput = parseInt(row['Question Number'] || row['questionNumber'] || `${rowNum}`, 10) || rowNum;
+      const source = (row['Source'] || row['source'] || `${bcsYear} প্রিলিমিনারি পরীক্ষা`).toString().trim();
+
+      // 1. Validate Question Text
+      if (!questionText) {
+        errors.push('Question text is missing/empty');
+      }
+
+      // 2. Validate 4 Options
+      if (!optA) errors.push('Option A is missing');
+      if (!optB) errors.push('Option B is missing');
+      if (!optC) errors.push('Option C is missing');
+      if (!optD) errors.push('Option D is missing');
+      if (optA && optB && optC && optD) {
+        const uniqueSet = new Set([optA.trim(), optB.trim(), optC.trim(), optD.trim()]);
+        if (uniqueSet.size < 4) {
+          errors.push('Option A, B, C, D must be 4 unique options. Duplicate options are not allowed');
+        }
+      }
+
+      // 2.1 Validate Question Type & Source
+      if (questionType === 'previous' && (!source || source.trim() === '')) {
+        errors.push('বিগত পরীক্ষার প্রশ্নের জন্য Authentic Source / Exam Year উল্লেখ করা আবশ্যক');
+      }
+
+      // 3. Resolve Subject
+      let matchedSubject = subjects.find(
+        (s) =>
+          s.id.toLowerCase() === subjectInput.toLowerCase() ||
+          s.nameBn.toLowerCase() === subjectInput.toLowerCase() ||
+          s.nameEn.toLowerCase() === subjectInput.toLowerCase()
+      );
+      if (!matchedSubject && subjectInput) {
+        matchedSubject = subjects.find(
+          (s) => s.nameBn.includes(subjectInput) || subjectInput.includes(s.nameBn)
+        );
+      }
+      if (!matchedSubject) {
+        errors.push(`Subject "${subjectInput || 'Empty'}" not found in curriculum`);
+      }
+
+      // 4. Resolve Chapter/Topic under Subject
+      let matchedTopic: any = null;
+      if (matchedSubject) {
+        const topics = hierarchyService.getTopics(matchedSubject.id, false);
+        matchedTopic = topics.find(
+          (t) =>
+            t.id.toLowerCase() === chapterInput.toLowerCase() ||
+            t.nameBn.toLowerCase() === chapterInput.toLowerCase() ||
+            t.nameEn.toLowerCase() === chapterInput.toLowerCase()
+        );
+        if (!matchedTopic && chapterInput) {
+          matchedTopic = topics.find(
+            (t) => t.nameBn.includes(chapterInput) || chapterInput.includes(t.nameBn)
+          );
+        }
+        if (!matchedTopic) {
+          errors.push(`Chapter "${chapterInput || 'Empty'}" not found under Subject "${matchedSubject.nameBn}"`);
+        }
+      }
+
+      // 5. Resolve Subtopic under Chapter
+      let matchedSubtopic: any = null;
+      if (matchedTopic) {
+        const subtopics = hierarchyService.getSubtopics(matchedTopic.id, false);
+        matchedSubtopic = subtopics.find(
+          (sub) =>
+            sub.id.toLowerCase() === subtopicInput.toLowerCase() ||
+            sub.nameBn.toLowerCase() === subtopicInput.toLowerCase() ||
+            (sub.nameEn && sub.nameEn.toLowerCase() === subtopicInput.toLowerCase())
+        );
+        if (!matchedSubtopic && subtopicInput) {
+          matchedSubtopic = subtopics.find(
+            (sub) => sub.nameBn.includes(subtopicInput) || subtopicInput.includes(sub.nameBn)
+          );
+        }
+        if (!matchedSubtopic) {
+          errors.push(`Subtopic "${subtopicInput || 'Empty'}" not found under Chapter "${matchedTopic.nameBn}"`);
+        }
+      }
+
+      // 6. Validate Correct Answer (A/B/C/D, ক/খ/গ/ঘ, 0..3, 1..4, or option text)
+      let correctIndex = -1;
+      const cleanAns = correctAnsInput.toUpperCase().trim();
+      if (cleanAns === 'A' || cleanAns === 'ক' || cleanAns === '0' || (cleanAns === '1' && cleanAns !== optB)) {
+        correctIndex = 0;
+      } else if (cleanAns === 'B' || cleanAns === 'খ' || cleanAns === '1' || cleanAns === '2') {
+        correctIndex = 1;
+      } else if (cleanAns === 'C' || cleanAns === 'গ' || cleanAns === '2' || cleanAns === '3') {
+        correctIndex = 2;
+      } else if (cleanAns === 'D' || cleanAns === 'ঘ' || cleanAns === '3' || cleanAns === '4') {
+        correctIndex = 3;
+      } else if (cleanAns === optA.toUpperCase().trim()) {
+        correctIndex = 0;
+      } else if (cleanAns === optB.toUpperCase().trim()) {
+        correctIndex = 1;
+      } else if (cleanAns === optC.toUpperCase().trim()) {
+        correctIndex = 2;
+      } else if (cleanAns === optD.toUpperCase().trim()) {
+        correctIndex = 3;
+      } else {
+        errors.push(`Invalid Correct Answer "${correctAnsInput}". Must be A, B, C, D (or matching option text)`);
+      }
+
+      // 7. Duplicate Check
+      const subtopicId = matchedSubtopic?.id || subtopicInput || 'unknown_sub';
+      const sig = `${examType.trim()}_${bcsYear.trim()}_${subtopicId}_${questionText.toLowerCase().trim()}`;
+      const isDuplicate = existingSignatures.has(sig) || batchSignatures.has(sig);
+      if (isDuplicate) {
+        errors.push(`Duplicate Question: Same Exam Type, BCS Year, Subtopic and Question already exists`);
+      }
+      batchSignatures.add(sig);
+
+      // Build Normalized Question if valid
+      let status: 'valid' | 'invalid' | 'duplicate' = 'valid';
+      if (errors.length > 0) {
+        status = isDuplicate ? 'duplicate' : 'invalid';
+      }
+
+      const diff: QuestionDifficulty =
+        difficultyInput === 'কঠিন' || difficultyInput.toLowerCase() === 'hard'
+          ? 'কঠিন'
+          : difficultyInput === 'সহজ' || difficultyInput.toLowerCase() === 'easy'
+          ? 'সহজ'
+          : 'মাঝারি';
+
+      let constructedQuestion: MCQQuestion | undefined;
+      if (status === 'valid' && matchedSubject && matchedTopic && matchedSubtopic) {
+        constructedQuestion = this.normalizeQuestion({
+          id: `bcs_bulk_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`,
+          examType,
+          bcsYear,
+          questionType,
+          examCategory,
+          subjectId: matchedSubject.id,
+          topicId: matchedTopic.id,
+          subtopicId: matchedSubtopic.id,
+          chapterId: matchedTopic.id,
+          questionText,
+          questionBn: questionText,
+          optionA: optA,
+          optionB: optB,
+          optionC: optC,
+          optionD: optD,
+          options: [optA, optB, optC, optD],
+          optionsBn: [optA, optB, optC, optD],
+          correctAnswer: correctIndex,
+          correctOptionIndex: correctIndex,
+          explanation,
+          explanationBn: explanation,
+          difficulty: diff,
+          questionNumber: qNumberInput,
+          source,
+          status: 'published',
+        });
+        validQuestions.push(constructedQuestion);
+      }
+
+      rows.push({
+        rowIndex: rowNum,
+        raw: row,
+        status,
+        errors,
+        question: constructedQuestion,
+      });
+    });
+
+    const validCount = rows.filter((r) => r.status === 'valid').length;
+    const invalidCount = rows.filter((r) => r.status === 'invalid').length;
+    const duplicateCount = rows.filter((r) => r.status === 'duplicate').length;
+
+    return {
+      totalRows: rawRows.length,
+      validCount,
+      invalidCount,
+      duplicateCount,
+      rows,
+      validQuestions,
+    };
+  }
+
+  public commitBulkQuestions(validQuestions: MCQQuestion[]): number {
+    if (!validQuestions || validQuestions.length === 0) return 0;
+
+    const normalizedBatch = validQuestions.map((q) => this.normalizeQuestion(q));
+    this.questions.push(...normalizedBatch);
+
+    // Update subtopics questions count in hierarchyService
+    const countBySubtopic: Record<string, number> = {};
+    normalizedBatch.forEach((q) => {
+      if (q.subtopicId) {
+        countBySubtopic[q.subtopicId] = (countBySubtopic[q.subtopicId] || 0) + 1;
+      }
+    });
+
+    Object.entries(countBySubtopic).forEach(([subId, added]) => {
+      const sub = hierarchyService.getSubtopicById(subId);
+      if (sub) {
+        hierarchyService.updateSubtopic(subId, {
+          questionsCount: (sub.questionsCount || 0) + added,
+        });
+      }
+    });
+
+    this.saveState();
+    return normalizedBatch.length;
+  }
+
+  public getAllQuestions(): MCQQuestion[] {
+    return this.questions;
+  }
+
+  public getPendingReviewQuestions(): MCQQuestion[] {
+    return this.questions.filter((q) => q.status === 'pending_review');
+  }
+
+  public getQuestionById(id: string): MCQQuestion | undefined {
+    return this.questions.find((q) => q.id === id);
+  }
+
+  // ===================== CRUD OPERATIONS =====================
+
+  public addQuestion(
+    questionData: Partial<MCQQuestion>,
+    creatorRole: UserRole = 'admin',
+    creatorName: string = 'Admin Hasib'
+  ): MCQQuestion {
+    // Teachers submit questions with pending_review status
+    const status: QuestionStatus = creatorRole === 'teacher' ? 'pending_review' : questionData.status || 'published';
+
+    const normalized = this.normalizeQuestion({
+      ...questionData,
+      status,
+      createdBy: questionData.createdBy || creatorName,
+      createdByRole: creatorRole,
+      createdAt: 'এখনই যুক্ত',
+      updatedAt: new Date().toISOString(),
+    });
+
+    this.questions.unshift(normalized);
+
+    // Update subtopic question count if published
+    if (status === 'published' && normalized.subtopicId) {
+      hierarchyService.updateSubtopicQuestionCount(normalized.subtopicId, 1);
+    }
+
+    this.saveState();
+    return normalized;
+  }
+
+  public addMultipleQuestions(
+    questionsList: Array<Partial<MCQQuestion>>,
+    roleOrStatus: UserRole | QuestionStatus = 'admin',
+    creatorName: string = 'Admin Hasib'
+  ): MCQQuestion[] {
+    const isStatus = ['published', 'pending_review', 'draft', 'rejected', 'unpublished'].includes(roleOrStatus);
+    const creatorRole: UserRole = isStatus ? 'admin' : (roleOrStatus as UserRole);
+    const targetStatus: QuestionStatus | undefined = isStatus ? (roleOrStatus as QuestionStatus) : undefined;
+
+    const added: MCQQuestion[] = [];
+    for (const q of questionsList) {
+      added.push(
+        this.addQuestion(
+          {
+            ...q,
+            ...(targetStatus ? { status: targetStatus } : {}),
+          },
+          creatorRole,
+          creatorName
+        )
+      );
+    }
+    return added;
+  }
+
+  public updateQuestion(id: string, updates: Partial<MCQQuestion>): MCQQuestion | undefined {
+    const idx = this.questions.findIndex((q) => q.id === id);
+    if (idx === -1) return undefined;
+
+    const oldStatus = this.questions[idx].status;
+    const updated = this.normalizeQuestion({
+      ...this.questions[idx],
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    });
+
+    this.questions[idx] = updated;
+
+    // Adjust counts if status changed
+    if (oldStatus !== 'published' && updated.status === 'published') {
+      hierarchyService.updateSubtopicQuestionCount(updated.subtopicId, 1);
+    } else if (oldStatus === 'published' && updated.status !== 'published') {
+      hierarchyService.updateSubtopicQuestionCount(updated.subtopicId, -1);
+    }
+
+    this.saveState();
+    return updated;
+  }
+
+  public deleteQuestion(id: string): boolean {
+    const q = this.questions.find((item) => item.id === id);
+    if (q) {
+      this.questions = this.questions.filter((item) => item.id !== id);
+      if (q.status === 'published' && q.subtopicId) {
+        hierarchyService.updateSubtopicQuestionCount(q.subtopicId, -1);
+      }
+      this.bookmarkedIds.delete(id);
+      this.saveState();
+      return true;
+    }
+    return false;
+  }
+
+  public duplicateQuestion(id: string): MCQQuestion | undefined {
+    const original = this.getQuestionById(id);
+    if (!original) return undefined;
+
+    const duplicateData: Partial<MCQQuestion> = {
+      ...original,
+      id: `q_copy_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      questionText: `${original.questionText} (কপি)`,
+      questionBn: `${original.questionText} (কপি)`,
+      status: 'draft',
+      createdAt: 'এখনই অনুলিপিকৃত',
+      updatedAt: new Date().toISOString(),
+    };
+
+    const newQuestion = this.normalizeQuestion(duplicateData);
+    this.questions.unshift(newQuestion);
+    this.saveState();
+    return newQuestion;
+  }
+
+  public publishQuestion(id: string): boolean {
+    const q = this.getQuestionById(id);
+    if (q) {
+      return Boolean(this.updateQuestion(id, { status: 'published' }));
+    }
+    return false;
+  }
+
+  public unpublishQuestion(id: string): boolean {
+    const q = this.getQuestionById(id);
+    if (q) {
+      return Boolean(this.updateQuestion(id, { status: 'unpublished' }));
+    }
+    return false;
+  }
+
+  public approveQuestion(id: string): boolean {
+    return this.publishQuestion(id);
+  }
+
+  public rejectQuestion(id: string, _reason?: string): boolean {
+    const q = this.getQuestionById(id);
+    if (q) {
+      return Boolean(this.updateQuestion(id, { status: 'rejected' }));
+    }
+    return false;
+  }
+
+  public addQuestionsBatch(
+    questions: Array<Partial<MCQQuestion>>,
+    status: QuestionStatus = 'published'
+  ): void {
+    const normalized = questions.map((q) =>
+      this.normalizeQuestion({
+        ...q,
+        status,
+      })
+    );
+
+    this.questions.unshift(...normalized);
+
+    if (status === 'published') {
+      normalized.forEach((q) => {
+        if (q.subtopicId) {
+          hierarchyService.updateSubtopicQuestionCount(q.subtopicId, 1);
+        }
+      });
+    }
+
+    this.saveState();
+  }
+
+  // ===================== BOOKMARK MANAGEMENT =====================
+
+  public toggleBookmark(id: string): boolean {
+    let result = false;
+    if (this.bookmarkedIds.has(id)) {
+      this.bookmarkedIds.delete(id);
+      result = false;
+    } else {
+      this.bookmarkedIds.add(id);
+      result = true;
+    }
+
+    // Reflect on question object
+    const q = this.getQuestionById(id);
+    if (q) {
+      q.isBookmarked = result;
+    }
+
+    this.saveState();
+    return result;
+  }
+
+  public isBookmarked(id: string): boolean {
+    return this.bookmarkedIds.has(id);
+  }
+
+  public getBookmarkedQuestions(): MCQQuestion[] {
+    return this.questions.filter((q) => this.bookmarkedIds.has(q.id) && q.status === 'published');
+  }
+
+  // ===================== ATTEMPT & STATS TRACKING =====================
+
+  public recordAttempt(
+    userId: string,
+    questionId: string,
+    selectedOption: number,
+    timeSpentSeconds: number = 5
+  ): QuestionAttemptDoc | undefined {
+    const question = this.getQuestionById(questionId);
+    if (!question) return undefined;
+
+    const isCorrect = selectedOption === question.correctAnswer;
+    const isSkipped = selectedOption === -1;
+
+    // Update Question's live engagement stats
+    question.timesAttempted = (question.timesAttempted || 0) + 1;
+    if (isCorrect) {
+      question.correctRate = Math.round(
+        (((question.correctRate || 80) * (question.timesAttempted - 1) + 100) / question.timesAttempted)
+      );
+    } else {
+      question.correctRate = Math.round(
+        (((question.correctRate || 80) * (question.timesAttempted - 1)) / question.timesAttempted)
+      );
+    }
+
+    // Record user attempt
+    const attempt: QuestionAttemptDoc = {
+      id: `att_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      userId,
+      questionId,
+      subjectId: question.subjectId,
+      topicId: question.topicId,
+      subtopicId: question.subtopicId,
+      selectedOption,
+      correctAnswer: question.correctAnswer,
+      isCorrect,
+      isSkipped,
+      timeSpentSeconds,
+      attemptedAt: new Date().toISOString(),
+    };
+
+    // Remove old attempt for this question by this user to keep latest
+    this.attempts = this.attempts.filter((a) => !(a.userId === userId && a.questionId === questionId));
+    this.attempts.unshift(attempt);
+
+    this.saveState();
+    return attempt;
+  }
+
+  public getUserAttempts(userId: string): QuestionAttemptDoc[] {
+    return this.attempts.filter((a) => a.userId === userId);
+  }
+
+  public getAllAttempts(): QuestionAttemptDoc[] {
+    return [...this.attempts];
+  }
+
+  public getOverallQuestionAttemptStats() {
+    const totalAttempts = this.attempts.length;
+    const correctCount = this.attempts.filter((a) => a.isCorrect).length;
+    const wrongCount = this.attempts.filter((a) => !a.isCorrect && !a.isSkipped).length;
+    const skippedCount = this.attempts.filter((a) => a.isSkipped).length;
+    const accuracyPercentage = totalAttempts > 0 ? Math.round((correctCount / totalAttempts) * 100) : 0;
+    const uniqueStudents = new Set(this.attempts.map((a) => a.userId)).size;
+
+    return {
+      totalAttempts,
+      correctCount,
+      wrongCount,
+      skippedCount,
+      accuracyPercentage,
+      uniqueStudents,
+    };
+  }
+
+  public getUserAttemptForQuestion(userId: string, questionId: string): QuestionAttemptDoc | undefined {
+    return this.attempts.find((a) => a.userId === userId && a.questionId === questionId);
+  }
+
+  /**
+   * Calculates real-time student statistics for active filters
+   */
+  public getStudentHierarchyStats(
+    userId: string,
+    subjectId?: string,
+    topicId?: string,
+    subtopicId?: string
+  ): {
+    totalQuestions: number;
+    attemptedCount: number;
+    correctCount: number;
+    incorrectCount: number;
+    accuracyPercentage: number;
+  } {
+    const relevantQuestions = this.getQuestions({
+      subjectId: subjectId && subjectId !== 'all' ? subjectId : undefined,
+      topicId: topicId && topicId !== 'all' ? topicId : undefined,
+      subtopicId: subtopicId && subtopicId !== 'all' ? subtopicId : undefined,
+      status: 'published',
+    });
+
+    const relevantQIds = new Set(relevantQuestions.map((q) => q.id));
+    const userAttempts = this.attempts.filter((a) => a.userId === userId && relevantQIds.has(a.questionId));
+
+    const attemptedCount = userAttempts.length;
+    const correctCount = userAttempts.filter((a) => a.isCorrect).length;
+    const incorrectCount = userAttempts.filter((a) => !a.isCorrect && !a.isSkipped).length;
+    const accuracyPercentage = attemptedCount > 0 ? Math.round((correctCount / attemptedCount) * 100) : 0;
+
+    return {
+      totalQuestions: relevantQuestions.length,
+      attemptedCount,
+      correctCount,
+      incorrectCount,
+      accuracyPercentage,
+    };
+  }
+
+  // ===================== REPORTING SYSTEM =====================
+
+  public reportQuestion(report: {
+    questionId: string;
+    questionText: string;
+    userId: string;
+    userName: string;
+    issueType: ReportIssueType;
+    comment: string;
+  }): QuestionReport {
+    const newReport: QuestionReport = {
+      id: `rep_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      questionId: report.questionId,
+      questionText: report.questionText,
+      userId: report.userId,
+      userName: report.userName,
+      issueType: report.issueType,
+      comment: report.comment,
+      reportedAt: 'আজ',
+      status: 'pending',
+    };
+
+    this.reports.unshift(newReport);
+    this.saveState();
+    return newReport;
+  }
+
+  public getAllReports(): QuestionReport[] {
+    return this.reports;
+  }
+
+  public updateReportStatus(
+    reportId: string,
+    status: 'pending' | 'resolved' | 'dismissed',
+    adminNotes?: string
+  ): void {
+    const r = this.reports.find((item) => item.id === reportId);
+    if (r) {
+      r.status = status;
+      if (adminNotes) r.adminNotes = adminNotes;
+      if (status !== 'pending') r.resolvedAt = new Date().toISOString();
+      this.saveState();
+    }
+  }
+
+  // ===================== PRACTICE MODE GENERATOR =====================
+
+  public generatePracticeQuestions(config: PracticeSessionConfig): MCQQuestion[] {
+    let pool = this.getQuestions({
+      subjectId: config.subjectId && config.subjectId !== 'all' ? config.subjectId : undefined,
+      topicId: config.topicId && config.topicId !== 'all' ? config.topicId : undefined,
+      subtopicId: config.subtopicId && config.subtopicId !== 'all' ? config.subtopicId : undefined,
+      difficulty: config.difficulty && config.difficulty !== 'all' ? config.difficulty : undefined,
+      examType: config.examType && config.examType !== 'all' ? config.examType : undefined,
+      bcsYear: config.bcsYear && config.bcsYear !== 'all' ? config.bcsYear : undefined,
+      status: 'published',
+    });
+
+    if (config.randomize) {
+      pool = [...pool].sort(() => Math.random() - 0.5);
+    }
+
+    if (config.questionCount !== 'all' && typeof config.questionCount === 'number') {
+      pool = pool.slice(0, config.questionCount);
+    }
+
+    return pool;
+  }
+
+  public createCustomExam(config: {
+    titleBn: string;
+    questions: MCQQuestion[];
+    durationMinutes: number;
+    negativeMarking: number;
+    randomize?: boolean;
+    subjectId?: string;
+    topicId?: string;
+    subtopicId?: string;
+  }): Exam {
+    let qList = [...config.questions];
+    if (config.randomize) {
+      qList = qList.sort(() => Math.random() - 0.5);
+    }
+
+    return {
+      id: `custom_exam_${Date.now()}`,
+      titleBn: config.titleBn || 'কাস্টম প্র্যাকটিস পরীক্ষা',
+      category: config.subtopicId ? 'subtopic_test' : config.topicId ? 'topic_test' : 'subject_test',
+      subjectId: config.subjectId,
+      topicId: config.topicId,
+      subtopicId: config.subtopicId,
+      durationMinutes: config.durationMinutes || 15,
+      totalQuestions: qList.length,
+      totalMarks: qList.length,
+      passMarks: Math.ceil(qList.length * 0.5),
+      negativeMarking: config.negativeMarking ?? 0.25,
+      questions: qList,
+      tagBn: config.subtopicId ? 'সাবটপিক টেস্ট' : 'কাস্টম প্র্যাকটিস',
+    };
+  }
+
+  public getRandomQuestions(
+    count: number,
+    subjectId?: string,
+    topicId?: string,
+    subtopicId?: string
+  ): MCQQuestion[] {
+    let pool = this.getQuestions({
+      subjectId: subjectId && subjectId !== 'all' ? subjectId : undefined,
+      topicId: topicId && topicId !== 'all' ? topicId : undefined,
+      subtopicId: subtopicId && subtopicId !== 'all' ? subtopicId : undefined,
+      status: 'published',
+    });
+
+    if (pool.length === 0) {
+      pool = this.questions.filter((q) => q.status === 'published');
+    }
+
+    return [...pool].sort(() => Math.random() - 0.5).slice(0, count);
+  }
+
+  // ================= REPORT METHODS =================
+  public getReports(): QuestionReport[] {
+    return [...this.reports];
+  }
+
+  public getPendingReportsCount(): number {
+    return this.reports.filter((r) => r.status === 'pending').length;
+  }
+
+  // ================= UNIVERSAL QUESTION BANK & PURGE MANAGEMENT =================
+
+  /**
+   * Safely and completely purges all old/legacy questions from the Question Bank collections
+   * CRITICAL GUARANTEE: NEVER touches or deletes Users, Authentication, User Accounts,
+   * Profiles, Subjects, Topics, Subtopics, Exam meta, or AI data.
+   */
+  public purgeLegacyAndOldQuestions(): {
+    success: boolean;
+    removedCount: number;
+    message: string;
+    usersIntact: boolean;
+    curriculumIntact: boolean;
+  } {
+    const previousCount = this.questions.length;
+    this.questions = [];
+    this.attempts = [];
+    this.bookmarkedIds.clear();
+
+    // Reset subtopic counts across hierarchy without touching structure
+    hierarchyService.resetAllQuestionCounts();
+
+    // Clear question-specific storage keys
+    try {
+      localStorage.removeItem(STORAGE_KEYS.QUESTIONS);
+      localStorage.removeItem('hasiblearn_questions_v3');
+      localStorage.removeItem('hasiblearn_questions_v2');
+      localStorage.removeItem('hasiblearn_questions_v1');
+      localStorage.removeItem('hasiblearn_db_questions');
+      localStorage.removeItem(STORAGE_KEYS.ATTEMPTS);
+      localStorage.removeItem(STORAGE_KEYS.BOOKMARKS);
+      localStorage.setItem(STORAGE_KEYS.PURGED_FLAG, 'true');
+    } catch (e) {
+      console.warn('LocalStorage error during questions purge:', e);
+    }
+
+    // Sync empty question array to firestore repository (only touches questions collection)
+    firestoreService.syncAllQuestions([]);
+
+    this.saveState();
+    this.notify();
+
+    return {
+      success: true,
+      removedCount: previousCount,
+      message: `পূর্বের ${previousCount}টি প্রশ্ন সম্পূর্ণ নিরাপদে মুছে ফেলা হয়েছে। Users, Authentication এবং Curriculum সম্পূর্ণ অক্ষত রয়েছে।`,
+      usersIntact: true,
+      curriculumIntact: true,
+    };
+  }
+
+  /**
+   * Seeds the Universal Competitive Exam Question Bank with curated, verified questions
+   * across BCS (10th-46th), Bank AD & Officer, Primary & NTRCA, Govt Jobs, and University Admission.
+   */
+  public seedUniversalQuestionBank(): {
+    success: boolean;
+    seededCount: number;
+    message: string;
+  } {
+    const combinedSeed = [...UNIVERSAL_EXAM_QUESTIONS, ...CURATED_BCS_QUESTIONS];
+    const uniqueMap = new Map<string, MCQQuestion>();
+    combinedSeed.forEach((q) => {
+      const norm = this.normalizeQuestion(q);
+      uniqueMap.set(norm.id, norm);
+    });
+
+    this.questions = Array.from(uniqueMap.values());
+    try {
+      localStorage.setItem(STORAGE_KEYS.PURGED_FLAG, 'seeded');
+    } catch (e) {
+      console.warn('LocalStorage error during seed flag:', e);
+    }
+
+    // Recalculate subtopic question counts in hierarchy
+    this.questions.forEach((q) => {
+      if (q.subtopicId && q.status === 'published') {
+        hierarchyService.updateSubtopicQuestionCount(q.subtopicId, 1);
+      }
+    });
+
+    this.saveState();
+    this.notify();
+
+    return {
+      success: true,
+      seededCount: this.questions.length,
+      message: `ইউনিভার্সাল কম্পিটিটিভ এক্সাম প্রশ্নব্যাংকের ${this.questions.length}টি প্রশ্ন সফলভাবে যুক্ত করা হয়েছে।`,
+    };
+  }
+
+  /**
+   * Diagnostic method to inspect database state and verify zero-regression integrity
+   */
+  public verifyDatabaseIntegrity(): DatabaseIntegrityReport {
+    const subjects = hierarchyService.getAllSubjects();
+    const topics = hierarchyService.getAllTopics();
+    const subtopics = hierarchyService.getAllSubtopics();
+
+    // Check zero-subtopic topics
+    const zeroSubtopics = topics.filter(
+      (t) => hierarchyService.getSubtopicsByTopicId(t.id).length === 0
+    );
+
+    const prevCount = this.questions.filter((q) => q.questionType === 'previous').length;
+    const practCount = this.questions.filter((q) => q.questionType === 'practice').length;
+
+    // Check users database
+    let registeredUsersCount = 0;
+    let authUserEmail: string | undefined;
+    try {
+      const regDb = localStorage.getItem('hasiblearn_registered_users_db_v2');
+      if (regDb) {
+        registeredUsersCount = JSON.parse(regDb).length;
+      }
+      const authUser = localStorage.getItem('hasiblearn_auth_user_v2');
+      if (authUser) {
+        authUserEmail = JSON.parse(authUser).email;
+      }
+    } catch (e) {
+      console.warn('LocalStorage error reading users info:', e);
+    }
+
+    const totalTarget = subtopics.length * 1000;
+    const totalRemaining = Math.max(0, totalTarget - this.questions.length);
+    const completionPercentage = totalTarget > 0 
+      ? Math.round((this.questions.length / totalTarget) * 10000) / 100 
+      : 0;
+
+    let status: DatabaseIntegrityReport['status'] = 'healthy';
+    if (this.questions.length === 0) {
+      status = 'clean_purged';
+    } else if (this.questions.length > 0) {
+      status = 'populated_universal';
+    }
+
+    return {
+      questionsCount: this.questions.length,
+      previousQuestionsCount: prevCount,
+      practiceQuestionsCount: practCount,
+      registeredUsersCount,
+      authenticatedUserEmail: authUserEmail,
+      subjectsCount: subjects.length,
+      topicsCount: topics.length,
+      subtopicsCount: subtopics.length,
+      zeroSubtopicTopicsCount: zeroSubtopics.length,
+      totalTarget,
+      totalRemaining,
+      completionPercentage,
+      status,
+      message: `Database Status: ${status} | Questions: ${this.questions.length} (Previous: ${prevCount}, Practice: ${practCount}) | Users: ${registeredUsersCount} | Subtopics: ${subtopics.length}/28 (No Left Behind)`,
+    };
+  }
+
+  /**
+   * Question Coverage Dashboard Data
+   * Calculates Total Target (Subtopics × 1,000), Total Added, Total Remaining, and Completion %
+   */
+  public getCoverageDashboardData(): CoverageDashboardData {
+    const subjects = hierarchyService.getAllSubjects();
+    const topics = hierarchyService.getAllTopics();
+    const subtopics = hierarchyService.getAllSubtopics();
+
+    // Map subtopic questions count, previous count, and practice count
+    const countMap = new Map<string, number>();
+    const previousCountMap = new Map<string, number>();
+    const practiceCountMap = new Map<string, number>();
+
+    this.questions.forEach((q) => {
+      if (q.subtopicId && q.status === 'published') {
+        countMap.set(q.subtopicId, (countMap.get(q.subtopicId) || 0) + 1);
+        if (q.questionType === 'practice') {
+          practiceCountMap.set(q.subtopicId, (practiceCountMap.get(q.subtopicId) || 0) + 1);
+        } else {
+          previousCountMap.set(q.subtopicId, (previousCountMap.get(q.subtopicId) || 0) + 1);
+        }
+      }
+    });
+
+    const subtopicsList: SubtopicCoverageItem[] = subtopics.map((st) => {
+      const parentTopic = hierarchyService.getTopicById(st.topicId);
+      const parentSubject = hierarchyService.getSubjectById(st.subjectId);
+      const added = countMap.get(st.id) || 0;
+      const previousCount = previousCountMap.get(st.id) || 0;
+      const practiceCount = practiceCountMap.get(st.id) || 0;
+      const target = 1000;
+      const remaining = Math.max(0, target - added);
+      const percentage = Math.round((added / target) * 10000) / 100;
+      const status: 'empty' | 'in_progress' | 'target_achieved' = 
+        added === 0 ? 'empty' : (added >= target ? 'target_achieved' : 'in_progress');
+
+      return {
+        subtopicId: st.id,
+        subtopicNameBn: st.nameBn,
+        chapterId: st.topicId,
+        chapterNameBn: parentTopic?.nameBn || 'অধ্যায়',
+        subjectId: st.subjectId,
+        subjectNameBn: parentSubject?.nameBn || 'বিষয়',
+        target,
+        added,
+        remaining,
+        percentage,
+        previousCount,
+        practiceCount,
+        status,
+        isCompleted: added >= target,
+      };
+    });
+
+    const subjectsBreakdown: SubjectCoverageItem[] = subjects.map((sub) => {
+      const subjectSubtopics = subtopics.filter((st) => st.subjectId === sub.id);
+      const target = subjectSubtopics.length * 1000;
+      const added = subjectSubtopics.reduce((acc, st) => acc + (countMap.get(st.id) || 0), 0);
+      const remaining = Math.max(0, target - added);
+      const percentage = target > 0 ? Math.round((added / target) * 10000) / 100 : 0;
+
+      return {
+        subjectId: sub.id,
+        subjectNameBn: sub.nameBn,
+        totalSubtopics: subjectSubtopics.length,
+        target,
+        added,
+        remaining,
+        percentage,
+      };
+    });
+
+    const totalTarget = subtopics.length * 1000;
+    const totalAdded = this.questions.filter((q) => q.status === 'published').length;
+    const totalRemaining = Math.max(0, totalTarget - totalAdded);
+    const overallPercentage = totalTarget > 0 ? Math.round((totalAdded / totalTarget) * 10000) / 100 : 0;
+
+    return {
+      totalSubjects: subjects.length,
+      totalChapters: topics.length,
+      totalSubtopics: subtopics.length,
+      totalTarget,
+      totalAdded,
+      totalRemaining,
+      overallPercentage,
+      subjectsBreakdown,
+      subtopicsList,
+    };
+  }
+}
+
+export const questionBankService = new QuestionBankService();

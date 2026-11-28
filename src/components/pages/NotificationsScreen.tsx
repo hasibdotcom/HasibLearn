@@ -1,0 +1,481 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Bell,
+  CheckCircle2,
+  Clock,
+  BookOpen,
+  Award,
+  AlertCircle,
+  Megaphone,
+  Trash2,
+  Settings,
+  ChevronRight,
+  Sparkles,
+  Shield,
+  Moon,
+  Volume2,
+  Calendar,
+  X,
+  PlayCircle,
+  ExternalLink,
+  Flame,
+} from 'lucide-react';
+import { NotificationItem, NotificationPreferences, ScreenType } from '../../types';
+import { progressGamificationService } from '../../services/progressGamificationService';
+import { Button } from '../common/Button';
+import { UniversalModal } from '../common/UniversalModal';
+import { useEditablePage } from '../../hooks/useEditablePage';
+import { EditableElement } from '../cms/EditableElement';
+
+interface NotificationsScreenProps {
+  onNavigate: (screen: ScreenType, params?: Record<string, any>) => void;
+}
+
+export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavigate }) => {
+  const { isEditModeActive } = useEditablePage(
+    {
+      pageKey: 'notifications',
+      pageTitleBn: 'বিজ্ঞপ্তি ও নোটিফিকেশন',
+      pageType: 'notifications',
+    },
+    {
+      pageTitleBn: 'বিজ্ঞপ্তি ও নোটিফিকেশন',
+      pageType: 'notifications',
+    }
+  );
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
+  const [activeFilter, setActiveFilter] = useState<string>('all');
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [fcmRequesting, setFcmRequesting] = useState(false);
+  const [fcmBannerMessage, setFcmBannerMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    void loadData();
+    return progressGamificationService.subscribe(() => {
+      void loadData();
+    });
+  }, []);
+
+  const loadData = async () => {
+    const list = await progressGamificationService.getNotifications();
+    const prefs = await progressGamificationService.getPreferences();
+    setNotifications(list);
+    setPreferences(prefs);
+  };
+
+  const handleMarkAsRead = async (id: string) => {
+    await progressGamificationService.markAsRead(id);
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+    );
+  };
+
+  const handleMarkAllRead = async () => {
+    await progressGamificationService.markAllAsRead();
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
+  const handleDelete = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await progressGamificationService.deleteNotification(id);
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  };
+
+  const handleNotificationClick = (item: NotificationItem) => {
+    handleMarkAsRead(item.id);
+    if (item.targetScreen || item.actionScreen) {
+      onNavigate((item.targetScreen || item.actionScreen) as ScreenType);
+    }
+  };
+
+  const handleRequestPushPermission = async () => {
+    setFcmRequesting(true);
+    // Real browser Notification API request
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          if (preferences) {
+            const updated = await progressGamificationService.updatePreferences({
+              fcmEnabled: true,
+              fcmToken: `fcm_${Date.now()}_device_token_demo`,
+            });
+            setPreferences(updated);
+          }
+          setFcmBannerMessage('✅ ব্রাউজার পুশ নোটিফিকেশন সফলভাবে চালু করা হয়েছে!');
+        } else {
+          setFcmBannerMessage('⚠️ পুশ নোটিফিকেশনের অনুমতি প্রদান করা হয়নি।');
+        }
+      } catch (err) {
+        setFcmBannerMessage('⚠️ পুশ নোটিফিকেশন ইনিশিয়ালাইজেশন সম্পন্ন হয়নি।');
+      }
+    } else {
+      setFcmBannerMessage('ℹ️ আপনার ব্রাউজারে ইন-অ্যাপ নোটিফিকেশন সেবা সক্রিয় রয়েছে।');
+    }
+    setFcmRequesting(false);
+    setTimeout(() => setFcmBannerMessage(null), 4000);
+  };
+
+  const handleTogglePref = async (key: keyof NotificationPreferences) => {
+    if (!preferences) return;
+    const currentVal = preferences[key];
+    if (typeof currentVal === 'boolean') {
+      const updated = await progressGamificationService.updatePreferences({
+        [key]: !currentVal,
+      });
+      setPreferences(updated);
+    }
+  };
+
+  const handleTriggerTestReminder = async () => {
+    const res = await progressGamificationService.checkAndDispatchStudyReminder();
+    await loadData();
+    if (res.reminderSent) {
+      alert('⏰ স্মার্ট স্টাডি রিমাইন্ডার পাঠানো হয়েছে!');
+    } else {
+      alert(res.messageBn || 'রিমাইন্ডার পাঠানোর প্রয়োজন হয়নি।');
+    }
+  };
+
+  const getIconForType = (type: NotificationItem['type']) => {
+    switch (type) {
+      case 'exam':
+      case 'quiz':
+        return <Clock className="w-4 h-4 text-blue-600" />;
+      case 'class':
+        return <PlayCircle className="w-4 h-4 text-emerald-600" />;
+      case 'course':
+        return <BookOpen className="w-4 h-4 text-indigo-600" />;
+      case 'result':
+        return <CheckCircle2 className="w-4 h-4 text-cyan-600" />;
+      case 'award':
+      case 'streak':
+        return <Award className="w-4 h-4 text-amber-500" />;
+      case 'teacher_announcement':
+        return <Megaphone className="w-4 h-4 text-purple-600" />;
+      case 'study_reminder':
+        return <Flame className="w-4 h-4 text-orange-500" />;
+      default:
+        return <Bell className="w-4 h-4 text-slate-500" />;
+    }
+  };
+
+  const getBgColorForType = (type: NotificationItem['type']) => {
+    switch (type) {
+      case 'exam':
+      case 'quiz':
+        return 'bg-blue-50';
+      case 'class':
+        return 'bg-emerald-50';
+      case 'course':
+        return 'bg-indigo-50';
+      case 'result':
+        return 'bg-cyan-50';
+      case 'award':
+      case 'streak':
+        return 'bg-amber-50';
+      case 'teacher_announcement':
+        return 'bg-purple-50';
+      case 'study_reminder':
+        return 'bg-orange-50';
+      default:
+        return 'bg-slate-50';
+    }
+  };
+
+  const filtered = notifications.filter((n) => {
+    if (activeFilter === 'all') return true;
+    if (activeFilter === 'unread') return !n.read;
+    if (activeFilter === 'exam') return n.type === 'exam' || n.type === 'quiz' || n.type === 'result';
+    if (activeFilter === 'class') return n.type === 'class' || n.type === 'course';
+    if (activeFilter === 'award') return n.type === 'award' || n.type === 'streak';
+    if (activeFilter === 'announcement') return n.type === 'teacher_announcement' || n.type === 'system';
+    return true;
+  });
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  return (
+    <div className="flex-1 bg-slate-50 pb-16 space-y-4">
+      {/* Header */}
+      <EditableElement elementKey="notif_header" titleBn="বিজ্ঞপ্তি ও নোটিফিকেশন হেডার">
+      <div className="bg-gradient-to-r from-blue-800 via-indigo-900 to-slate-900 text-white p-5 rounded-b-3xl shadow-md">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center border border-white/20 shadow-inner">
+              <Bell className="w-6 h-6 text-amber-300" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-black">বিজ্ঞপ্তি ও নোটিফিকেশন</h2>
+                {unreadCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-black">
+                    {unreadCount}টি নতুন
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-blue-200">পরীক্ষা, ক্লাস ও অর্জনের তাৎক্ষণিক তথ্য</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowSettingsModal(true)}
+              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+              title="নোটিফিকেশন সেটিংস"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+      </EditableElement>
+
+      <div className="px-4 space-y-3">
+        {/* Push Notification Banner */}
+        {preferences && !preferences.fcmEnabled && (
+          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 flex items-center justify-between gap-3 shadow-xs">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-blue-600 text-white">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-slate-900">পুশ নোটিফিকেশন চালু করুন</h4>
+                <p className="text-[11px] text-slate-600">
+                  ক্লাস শুরুর ১০ মিনিট আগে এবং পরীক্ষার সময় পার হওয়ার আগেই অ্যালার্ট পান।
+                </p>
+              </div>
+            </div>
+
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleRequestPushPermission}
+              disabled={fcmRequesting}
+              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shrink-0"
+            >
+              {fcmRequesting ? 'অনুমতি চাওয়া হচ্ছে...' : 'অনুমতি দিন'}
+            </Button>
+          </div>
+        )}
+
+        {fcmBannerMessage && (
+          <div className="p-3 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-bold animate-fade-in">
+            {fcmBannerMessage}
+          </div>
+        )}
+
+        {/* Filter Pills and Mark all as read */}
+        <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {[
+              { id: 'all', label: 'সকল' },
+              { id: 'unread', label: `অপঠিত (${unreadCount})` },
+              { id: 'exam', label: 'পরীক্ষা ও ফলাফল' },
+              { id: 'class', label: 'লাইভ ক্লাস' },
+              { id: 'award', label: 'অর্জন ও স্ট্রিক' },
+              { id: 'announcement', label: 'ঘোষণা' },
+            ].map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setActiveFilter(f.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                  activeFilter === f.id
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          {unreadCount > 0 && (
+            <button
+              onClick={handleMarkAllRead}
+              className="text-xs font-bold text-blue-600 hover:underline shrink-0 whitespace-nowrap"
+            >
+              সবগুলো পড়া হয়েছে
+            </button>
+          )}
+        </div>
+
+        {/* Notification List */}
+        <div className="space-y-2.5">
+          {filtered.length === 0 ? (
+            <div className="p-10 rounded-2xl bg-white border border-slate-200 text-center space-y-2">
+              <Bell className="w-8 h-8 text-slate-300 mx-auto" />
+              <p className="text-sm font-bold text-slate-700">কোনো নোটিফিকেশন পাওয়া যায়নি</p>
+              <p className="text-xs text-slate-400">নতুন পরীক্ষা বা ক্লাস শুরু হলে এখানে দেখতে পাবেন।</p>
+            </div>
+          ) : (
+            filtered.map((item) => (
+              <div
+                key={item.id}
+                onClick={() => handleNotificationClick(item)}
+                className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-3 ${
+                  item.read
+                    ? 'bg-white border-slate-200/80 hover:bg-slate-50/80'
+                    : 'bg-blue-50/60 border-blue-200 shadow-xs'
+                }`}
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <div
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${getBgColorForType(
+                      item.type
+                    )}`}
+                  >
+                    {getIconForType(item.type)}
+                  </div>
+
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <h4
+                        className={`text-xs ${
+                          item.read ? 'font-bold text-slate-800' : 'font-black text-slate-900'
+                        }`}
+                      >
+                        {item.titleBn}
+                      </h4>
+                      {!item.read && (
+                        <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
+                      )}
+                    </div>
+
+                    <p className="text-xs text-slate-600 leading-relaxed">{item.messageBn}</p>
+
+                    <div className="flex items-center gap-3 pt-1">
+                      <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {item.timeAgoBn}
+                      </span>
+
+                      {(item.actionLabelBn || item.targetScreen) && (
+                        <span className="text-[11px] font-bold text-blue-600 flex items-center gap-0.5 hover:underline">
+                          <span>{item.actionLabelBn || 'দেখুন'}</span>
+                          <ChevronRight className="w-3 h-3" />
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={(e) => handleDelete(item.id, e)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition-colors shrink-0"
+                  title="মুছে ফেলুন"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* Notification Preferences Universal Modal */}
+      {preferences && (
+        <UniversalModal
+          isOpen={showSettingsModal}
+          onClose={() => setShowSettingsModal(false)}
+          title="বিজ্ঞপ্তি ও রিমাইন্ডার সেটিংস"
+          subtitle="আপনার প্রয়োজন অনুযায়ী অ্যালার্ট ও সময়সূচী কাস্টমাইজ করুন"
+          badge="সেটিংস"
+          themeColor="blue"
+          maxWidth="lg"
+          icon={<Settings className="w-5 h-5 text-blue-600 dark:text-blue-400" />}
+          footer={
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={handleTriggerTestReminder}
+                className="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold text-xs hover:bg-indigo-100 cursor-pointer"
+              >
+                টেস্ট রিমাইন্ডার পাঠান ⏰
+              </button>
+
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setShowSettingsModal(false)}
+                className="bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+              >
+                সম্পন্ন
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-4">
+            {/* Master Toggle */}
+            <div className="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 flex items-center justify-between">
+              <div>
+                <h4 className="text-xs font-bold text-blue-950 dark:text-blue-200">মাস্টার নোটিফিকেশন</h4>
+                <p className="text-[11px] text-blue-700 dark:text-blue-300">সকল ইন-অ্যাপ ও সিস্টেম অ্যালার্টের প্রধান সুইচ</p>
+              </div>
+              <button
+                onClick={() => handleTogglePref('masterEnabled')}
+                className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${
+                  preferences.masterEnabled ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
+                }`}
+              >
+                <span
+                  className={`w-4 h-4 rounded-full bg-white absolute top-1 transition-transform ${
+                    preferences.masterEnabled ? 'right-1' : 'left-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Category Preferences */}
+            <div className="space-y-2">
+              <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">কোন ধরনের বিজ্ঞপ্তি পেতে চান?</h4>
+
+              {[
+                { key: 'examAlerts', title: 'পরীক্ষা ও মডেল টেস্ট অ্যালার্ট', desc: 'আসন্ন পরীক্ষা ও সময়সীমা' },
+                { key: 'classAlerts', title: 'লাইভ ক্লাস ও লেকচার অ্যালার্ট', desc: 'ক্লাস শুরুর ১০ মিনিট পূর্বে' },
+                { key: 'courseUpdates', title: 'কোর্স আপডেট ও নতুন কনটেন্ট', desc: 'নতুন অধ্যায় ও নোট যোগ হলে' },
+                { key: 'achievementAlerts', title: 'অর্জন, স্ট্রিক ও ব্যাজ আনলক', desc: 'নতুন মাইলফলক অর্জনে' },
+                { key: 'teacherAnnouncements', title: 'শিক্ষক ও একাডেমি ঘোষণা', desc: 'ক্লাসরুম নোটিশ ও গাইডলাইন' },
+                { key: 'studyReminders', title: 'দৈনিক পড়ার স্মার্ট রিমাইন্ডার', desc: 'দৈনিক লক্ষ্য অপূর্ণ থাকলে তাগিদ' },
+              ].map((item) => (
+                <div
+                  key={item.key}
+                  className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between"
+                >
+                  <div>
+                    <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200">{item.title}</h5>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{item.desc}</p>
+                  </div>
+                  <button
+                    onClick={() => handleTogglePref(item.key as keyof NotificationPreferences)}
+                    className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${
+                      (preferences as any)[item.key] ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={`w-3.5 h-3.5 rounded-full bg-white absolute top-0.5 transition-transform ${
+                        (preferences as any)[item.key] ? 'right-0.5' : 'left-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Quiet Hours & Reminder Time */}
+            <div className="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
+                <Moon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                <span>কোয়াইট আওয়ারস (Quiet Hours)</span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                রাত ১১:০০ থেকে সকাল ০৭:০০ পর্যন্ত কোনো অপ্রয়োজনীয় নোটিফিকেশন শব্দ বা কম্পন তৈরি করবে না।
+              </p>
+            </div>
+          </div>
+        </UniversalModal>
+      )}
+    </div>
+  );
+};

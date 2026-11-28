@@ -1,0 +1,100 @@
+{
+  "4348df435239b92dab4d9606917e05ca9ae4eb8d968e54117dc801a369dec56b": {
+    "rateKey": "4348df435239b92dab4d9606917e05ca9ae4eb8d968e54117dc801a369dec56b",
+    "lastRequestedAt": 1790178143117,
+    "windowStart": 1790178113117,
+    "requestCount": 5,
+    "updatedAt": "2026-09-23T15:43:33.117Z"
+  },
+  "71ab2e78988761f79e08cc7fb8a30452012b64dba3b7dfb2f1d367cae3f9cf47": {
+    "rateKey": "71ab2e78988761f79e08cc7fb8a30452012b64dba3b7dfb2f1d367cae3f9cf47",
+    "lastRequestedAt": 1790178446279,
+    "windowStart": 1790178416279,
+    "requestCount": 5,
+    "updatedAt": "2026-09-23T15:48:36.279Z"
+  },
+  "57498e4e1fe5d66a53332ffd45399a98dce7e42d32152135ec5d7904c7b4f898": {
+    "rateKey": "57498e4e1fe5d66a53332ffd45399a98dce7e42d32152135ec5d7904c7b4f898",
+    "lastRequestedAt": 1790178647458,
+    "windowStart": 1790178617458,
+    "requestCount": 5,
+    "updatedAt": "2026-09-23T15:51:57.458Z"
+  },
+  "c5b31d6198997e1730746b07b3625f64eba93f71f66c1bc620846c185ddc885a": {
+    "rateKey": "c5b31d6198997e1730746b07b3625f64eba93f71f66c1bc620846c185ddc885a",
+    "lastRequestedAt": 1790254454385,
+    "windowStart": 1790254424385,
+    "requestCount": 5,
+    "updatedAt": "2026-09-24T12:55:24.385Z"
+  },
+  "4cee3a9b94c9ea31bcc32bce88df11df070e0c6e4fa0e4425a12743e620227d7": {
+    "rateKey": "4cee3a9b94c9ea31bcc32bce88df11df070e0c6e4fa0e4425a12743e620227d7",
+    "lastRequestedAt": 1790254552497,
+    "windowStart": 1790254522497,
+    "requestCount": 5,
+    "updatedAt": "2026-09-24T12:57:02.497Z"
+  },
+  "8347bf011dbce12c2c97d33b1dcb58c6118a471507ac5e697ab17a129aaf2a02": {
+    "rateKey": "8347bf011dbce12c2c97d33b1dcb58c6118a471507ac5e697ab17a129aaf2a02",
+    "lastRequestedAt": 1790254640791,
+    "windowStart": 1790254610791,
+    "requestCount": 5,
+    "updatedAt": "2026-09-24T12:58:30.791Z"
+  },
+  "d16ddd6d71b8bd0d9b6e31259087a2ca1b70531868bc84a47af8658daf6869e8": {
+    "rateKey": "d16ddd6d71b8bd0d9b6e31259087a2ca1b70531868bc84a47af8658daf6869e8",
+    "lastRequestedAt": 1790254705125,
+    "windowStart": 1790254675125,
+    "requestCount": 5,
+    "updatedAt": "2026-09-24T12:59:35.125Z"
+  },
+  "f5e6d560b6c1ecf62ae1c99ab1f5826d267c9ceddd3dc1ba540ed9fa8fa124b8": {
+    "rateKey": "f5e6d560b6c1ecf62ae1c99ab1f5826d267c9ceddd3dc1ba540ed9fa8fa124b8",
+    "lastRequestedAt": 1790531997980,
+    "windowStart": 1790531967980,
+    "requestCount": 5,
+    "updatedAt": "2026-09-27T18:01:07.980Z"
+  },
+  "fc7d2e521c244c3a90e7d5877952dd12883dca2a8750a9d60b6e4a71496ced25": {
+    "rateKey": "fc7d2e521c244c3a90e7d5877952dd12883dca2a8750a9d60b6e4a71496ced25",
+    "lastRequestedAt": 1791001806240,
+    "windowStart": 1791001776240,
+    "requestCount": 5,
+    "updatedAt": "2026-10-03T04:31:16.240Z"
+  },
+  "5c6f6a8f2898ef1dfe5fbefa99dfdee075cbad075443060ef9fd6e5bfa75fd38": {
+    "rateKey": "5c6f6a8f2898ef1dfe5fbefa99dfdee075cbad075443060ef9fd6e5bfa75fd38",
+    "lastRequestedAt": 1791641531490,
+    "windowStart": 1791641501490,
+    "requestCount": 5,
+    "updatedAt": "2026-10-10T14:13:21.490Z"
+  },
+  "3ef07536fafcd16504670d6ffdbf846872a584abcfef7ab5a4075150dab66b13": {
+    "rateKey": "3ef07536fafcd16504670d6ffdbf846872a584abcfef7ab5a4075150dab66b13",
+    "lastRequestedAt": 1791641775467,
+    "windowStart": 1791641745467,
+    "requestCount": 5,
+    "updatedAt": "2026-10-10T14:17:25.467Z"
+  },
+  "0ab58afa947ffc5e46da6bf629245f53f3ef788e1d40fdb235a4cea33f37f14d": {
+    "rateKey": "0ab58afa947ffc5e46da6bf629245f53f3ef788e1d40fdb235a4cea33f37f14d",
+    "lastRequestedAt": 1794912889170,
+    "windowStart": 1794912859170,
+    "requestCount": 5,
+    "updatedAt": "2026-11-17T10:55:59.170Z"
+  },
+  "2985b5e51ffeed7185877b452c23195580d4c705751874b2068b4fa1bee9223a": {
+    "rateKey": "2985b5e51ffeed7185877b452c23195580d4c705751874b2068b4fa1bee9223a",
+    "lastRequestedAt": 1794914422992,
+    "windowStart": 1794914392992,
+    "requestCount": 5,
+    "updatedAt": "2026-11-17T11:21:32.992Z"
+  },
+  "d4d1c4e7badfcd460dfeb8e072056a4f2aa3c8763e6b2966cdc75d66e76fe971": {
+    "rateKey": "d4d1c4e7badfcd460dfeb8e072056a4f2aa3c8763e6b2966cdc75d66e76fe971",
+    "lastRequestedAt": 1795018341684,
+    "windowStart": 1795018311684,
+    "requestCount": 5,
+    "updatedAt": "2026-11-18T16:13:31.684Z"
+  }
+}

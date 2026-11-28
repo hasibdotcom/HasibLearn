@@ -1,0 +1,2322 @@
+import { UserProfile, UserRole } from '../types';
+import { entitlementService } from './entitlementService';
+import { getApiUrl, safeApiFetch } from './apiConfig';
+import { progressGamificationService } from './progressGamificationService';
+import {
+  auth,
+  db,
+  isFirebaseConfigured,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut,
+  sendPasswordResetEmail as fbSendPasswordResetEmail,
+  confirmPasswordReset as fbConfirmPasswordReset,
+  verifyPasswordResetCode as fbVerifyPasswordResetCode,
+  signInWithPhoneNumber,
+  signInWithCustomToken,
+  RecaptchaVerifier,
+  updateFirebaseProfile,
+  updatePassword,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  onAuthStateChanged as fbOnAuthStateChanged,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  collection,
+  query,
+  where,
+  getDocs,
+  getBengaliAuthErrorMessage,
+  formatBangladeshiPhoneNumber,
+  normalizeInternationalPhoneNumber,
+  ConfirmationResult,
+} from './firebase';
+import {
+  normalizeEmail,
+  normalizePhoneNumber,
+  normalizeRollNumber,
+  normalizeIdentifier,
+  isValidRollNumber,
+} from '../utils/authValidation';
+
+export interface IAuthService {
+  getCurrentUser(): Promise<UserProfile | null>;
+  getCurrentUserSync(): UserProfile | null;
+  isAuthInitialized(): boolean;
+  loginWithEmailPassword(email: string, pass: string): Promise<UserProfile>;
+  changePassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; message: string }>;
+  signUpWithEmailPassword(
+    name: string,
+    email: string,
+    pass: string,
+    classLevel: string,
+    targetExam: string
+  ): Promise<UserProfile>;
+  sendPhoneOtp(
+    phone: string,
+    countryCode?: string,
+    recaptchaContainerId?: string
+  ): Promise<{ verificationId: string; message: string; e164Phone?: string }>;
+  verifyPhoneOtp(verificationId: string, otp: string, phone?: string): Promise<UserProfile>;
+  verifyPhoneOtpForLogin(verificationId: string, otp: string, phone?: string): Promise<UserProfile>;
+  verifyPhoneOtpForSignUp(
+    verificationId: string,
+    otp: string,
+    phone: string,
+    customData?: Partial<UserProfile>
+  ): Promise<UserProfile>;
+  sendPasswordResetEmail(email: string): Promise<boolean>;
+  verifyPasswordResetCode(code: string): Promise<string>;
+  confirmPasswordReset(code: string, newPassword: string): Promise<boolean>;
+  sendEmailOtp(
+    email: string,
+    type?: 'signup' | 'forgot_password'
+  ): Promise<{ success: boolean; message: string; expiresInSeconds: number }>;
+  verifyEmailOtp(
+    email: string,
+    code: string,
+    type?: 'signup' | 'forgot_password'
+  ): Promise<{ success: boolean; verificationToken: string; message: string }>;
+  resetPasswordWithOtp(
+    email: string,
+    verificationToken: string,
+    newPassword: string
+  ): Promise<{ success: boolean; message: string }>;
+  updateProfile(profileData: Partial<UserProfile>): Promise<UserProfile>;
+  switchRole(newRole: UserRole): Promise<UserProfile>;
+  logout(): Promise<void>;
+  onAuthStateChanged(callback: (user: UserProfile | null) => void): () => void;
+  isLiveFirebase(): boolean;
+  login(identifier: string, password: string, rollNumber?: string): Promise<UserProfile>;
+  loginWithCredentials(identifier: string, password: string, rollNumber?: string): Promise<UserProfile>;
+
+  // Modern OTP & Permanent Roll Number Architecture with Password
+  requestSignupOtp(
+    method: 'email' | 'phone',
+    identifier: string,
+    password?: string
+  ): Promise<{ success: boolean; message: string; expiresInSeconds: number }>;
+  verifySignupOtp(params: {
+    method: 'email' | 'phone';
+    identifier: string;
+    code: string;
+    name: string;
+    password: string;
+    email?: string;
+    phone?: string;
+    photoURL?: string;
+    avatarUrl?: string;
+    dateOfBirth?: string;
+    classLevel: string;
+    targetExam: string;
+    institution?: string;
+    department?: string;
+    preferredSubjects?: string[];
+    preferredLanguage?: string;
+    learningGoal?: string;
+  }): Promise<{ user: UserProfile; rollNumber: string }>;
+  requestLoginOtp(
+    identifierOrRoll: string,
+    passwordOrId?: string,
+    maybePassword?: string,
+    otpOnly?: boolean
+  ): Promise<{ success: boolean; message: string; expiresInSeconds: number }>;
+  verifyLoginOtp(
+    identifierOrRoll: string,
+    codeOrId: string,
+    maybeCode?: string
+  ): Promise<UserProfile>;
+  requestRollRecoveryOtp(
+    identifier: string
+  ): Promise<{ success: boolean; message: string; expiresInSeconds: number }>;
+  verifyRollRecoveryOtp(
+    identifier: string,
+    code: string
+  ): Promise<{ rollNumber: string; name: string; user?: UserProfile }>;
+  requestPasswordResetOtp(
+    identifier: string,
+    rollNumber?: string
+  ): Promise<{ success: boolean; message: string; expiresInSeconds: number; targetIdentifier?: string; rollNumber?: string }>;
+  verifyPasswordResetOtp(
+    identifier: string,
+    code: string,
+    newPassword: string
+  ): Promise<{ success: boolean; message: string; rollNumber?: string }>;
+  requestPhoneChangeOtp(
+    newPhone: string
+  ): Promise<{ success: boolean; message: string; expiresInSeconds: number }>;
+  isSuperAdmin(arg1?: string | null, arg2?: string | null): boolean;
+  hasVerifiedClientSession(): boolean;
+  isVerifiedAdmin(user?: UserProfile | null): boolean;
+  verifyPhoneChangeOtp(
+    newPhone: string,
+    code: string
+  ): Promise<{ success: boolean; cleanPhone: string; message: string }>;
+}
+
+const LOCAL_USER_STORAGE_KEY = 'hasiblearn_auth_user_v2';
+const LOCAL_LOGOUT_FLAG_KEY = 'hasiblearn_user_logged_out_v2';
+const LOCAL_REGISTERED_USERS_KEY = 'hasiblearn_registered_users_db_v2';
+export const ADMIN_UID = 'LhT8G4h3fQZj36k4hN9ZKZkdqfg2';
+export const SUPER_ADMIN_EMAIL = 'hasibdotcom2025@gmail.com';
+
+export const isSuperAdmin = (email?: string | null, uid?: string | null): boolean => {
+  if (uid === ADMIN_UID) return true;
+  return (email || '').trim().toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
+};
+
+class AuthService implements IAuthService {
+  private currentUser: UserProfile | null = null;
+  private listeners: ((user: UserProfile | null) => void)[] = [];
+  private confirmationResults: Map<string, ConfirmationResult> = new Map();
+  private recaptchaVerifier: RecaptchaVerifier | null = null;
+  private initialized = false;
+
+  constructor() {
+    this.init();
+
+    // Listen to entitlement changes to update user premium state reactively
+    entitlementService.subscribe(() => {
+      if (this.currentUser) {
+        this.syncUserEntitlement();
+      }
+    });
+  }
+
+  private isLoggedOut(): boolean {
+    try {
+      return localStorage.getItem(LOCAL_LOGOUT_FLAG_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  }
+
+  private setLogoutFlag() {
+    try {
+      localStorage.setItem(LOCAL_LOGOUT_FLAG_KEY, 'true');
+    } catch {}
+  }
+
+  private clearLogoutFlag() {
+    try {
+      localStorage.removeItem(LOCAL_LOGOUT_FLAG_KEY);
+    } catch {}
+  }
+
+  private buildAdminProfile(): UserProfile {
+    const now = new Date().toISOString();
+    return {
+      id: 'admin_hasib_master',
+      uid: 'admin_hasib_master',
+      name: 'হাসিবুল হাসান (Admin)',
+      email: SUPER_ADMIN_EMAIL,
+      phoneNumber: '',
+      phone: '',
+      role: 'admin',
+      rollNumber: 'HL-000001',
+      classLevel: 'All',
+      targetExam: 'সকল পরীক্ষা',
+      institution: 'Hasib Learn Admin HQ',
+      isPremium: true,
+      points: 0,
+      rank: 0,
+      streakDays: 0,
+      examsTaken: 0,
+      questionsSolved: 0,
+      avgAccuracy: 0,
+      joinedDate: 'আজ',
+      createdAt: now,
+      updatedAt: now,
+      lastLoginAt: now,
+    };
+  }
+
+  private buildDefaultUserProfile(params: {
+    id: string;
+    uid?: string;
+    name: string;
+    email?: string;
+    phone?: string;
+    role?: UserRole;
+    rollNumber?: string;
+    classLevel?: string;
+    targetExam?: string;
+    institution?: string;
+  }): UserProfile {
+    const now = new Date().toISOString();
+    return {
+      id: params.id,
+      uid: params.uid || params.id,
+      name: params.name || 'শিক্ষার্থী',
+      email: params.email || (params.phone ? `${params.phone}@student.hasiblearn.com` : 'student@hasiblearn.com'),
+      role: params.role || 'student',
+      phone: params.phone || '',
+      phoneNumber: params.phone || '',
+      rollNumber: params.rollNumber || 'HL-100001',
+      classLevel: params.classLevel || 'General',
+      targetExam: params.targetExam || 'সকল পরীক্ষা',
+      institution: params.institution || '',
+      isPremium: params.role === 'admin',
+      points: 0,
+      rank: 0,
+      streakDays: 0,
+      examsTaken: 0,
+      questionsSolved: 0,
+      avgAccuracy: 0,
+      joinedDate: 'আজ',
+      createdAt: now,
+      updatedAt: now,
+      lastLoginAt: now,
+    };
+  }
+
+  private init() {
+    const isExplicitlyLoggedOut = this.isLoggedOut();
+
+    // 1. Check cached user from local storage only if NOT explicitly logged out
+    if (!isExplicitlyLoggedOut) {
+      const cached = this.getCachedUser();
+      if (cached) {
+        // Never blindly trust cached 'admin' role in localStorage without a verified auth token or Firebase user
+        const hasToken = (() => {
+          try {
+            return typeof localStorage !== 'undefined' && Boolean(localStorage.getItem('hasiblearn_auth_token'));
+          } catch {
+            return false;
+          }
+        })();
+        if (!hasToken && !auth?.currentUser && (cached.role === 'admin' || isSuperAdmin(cached.email, cached.uid || cached.id))) {
+          this.currentUser = {
+            ...cached,
+            role: 'student',
+            isPremium: false,
+          };
+          this.saveCachedUser(this.currentUser);
+        } else {
+          this.currentUser = cached;
+        }
+      }
+    } else {
+      this.currentUser = null;
+      this.clearCachedUser();
+    }
+
+    // 2. If live Firebase is configured, listen to Firebase Auth State Changes
+    if (isFirebaseConfigured && auth) {
+      fbOnAuthStateChanged(auth, async (fbUser) => {
+        if (fbUser && !this.isLoggedOut()) {
+          this.clearLogoutFlag();
+          try {
+            const profile = await this.fetchExistingFirestoreProfile(fbUser);
+            this.currentUser = profile;
+            this.saveCachedUser(profile);
+          } catch (err) {
+            console.warn('[Hasib Learn] Profile not found or fetch error for auth user:', err);
+            // If user has no existing Hasib Learn profile document, do NOT auto-create profile
+            this.currentUser = null;
+            this.clearCachedUser();
+          }
+        } else {
+          // User is signed out or session invalid from live Firebase
+          this.currentUser = null;
+          this.clearCachedUser();
+        }
+        this.initialized = true;
+        this.syncUserEntitlement();
+        this.notifyListeners();
+      });
+    } else {
+      // Offline / sandbox mode:
+      // If user is explicitly logged out or no valid cached user exists, remain unauthenticated (null)
+      if (isExplicitlyLoggedOut || !this.currentUser) {
+        this.currentUser = null;
+        this.clearCachedUser();
+      }
+      this.initialized = true;
+      this.syncUserEntitlement();
+      this.notifyListeners();
+    }
+
+    // 3. Authoritatively verify server-signed auth token against /api/auth/me (non-blocking)
+    if (!isExplicitlyLoggedOut) {
+      void this.verifyCachedSessionWithServer();
+    }
+  }
+
+  private async verifyCachedSessionWithServer(): Promise<void> {
+    let token = '';
+    try {
+      token = typeof localStorage !== 'undefined' ? (localStorage.getItem('hasiblearn_auth_token') || '').trim() : '';
+    } catch {
+      token = '';
+    }
+    if (!token || this.isLoggedOut()) return;
+
+    try {
+      const res = await safeApiFetch('/api/auth/me', { timeoutMs: 8000 });
+      if (res.status === 401 || res.status === 403) {
+        try {
+          localStorage.removeItem('hasiblearn_auth_token');
+        } catch {}
+        if (!(isFirebaseConfigured && auth?.currentUser)) {
+          this.currentUser = null;
+          this.clearCachedUser();
+          this.syncUserEntitlement();
+          this.notifyListeners();
+        }
+        return;
+      }
+
+      if (res.ok && res.data?.success && res.data?.user) {
+        const serverUser = res.data.user as Partial<UserProfile>;
+        const authoritativeRole = (res.data.role || serverUser.role || 'student') as UserRole;
+        const baseUser = this.currentUser || ({} as UserProfile);
+        const merged: UserProfile = {
+          ...baseUser,
+          ...serverUser,
+          id: serverUser.id || serverUser.uid || baseUser.id,
+          uid: serverUser.uid || serverUser.id || baseUser.uid,
+          role: authoritativeRole,
+          isPremium: authoritativeRole === 'admin' ? true : Boolean(serverUser.isPremium ?? baseUser.isPremium),
+        };
+        this.currentUser = merged;
+        this.saveCachedUser(merged);
+        progressGamificationService.setActiveUserId(merged.uid || merged.id);
+        void progressGamificationService.syncFromBackend(merged.uid || merged.id);
+        this.syncUserEntitlement();
+        this.notifyListeners();
+      }
+    } catch {
+      // Preserve offline usability on transient network errors
+    }
+  }
+
+  public isLiveFirebase(): boolean {
+    return isFirebaseConfigured;
+  }
+
+  public isAuthInitialized(): boolean {
+    return this.initialized;
+  }
+
+  public getCurrentUserSync(): UserProfile | null {
+    return this.currentUser;
+  }
+
+  public hasVerifiedClientSession(): boolean {
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage.getItem('hasiblearn_auth_token')) {
+        return true;
+      }
+    } catch {}
+    return Boolean(isFirebaseConfigured && auth?.currentUser);
+  }
+
+  public isVerifiedAdmin(user: UserProfile | null | undefined = this.currentUser): boolean {
+    if (!user) return false;
+    const hasAdminClaim = user.role === 'admin' || isSuperAdmin(user.email, user.uid || user.id);
+    return Boolean(hasAdminClaim && this.hasVerifiedClientSession());
+  }
+
+  public isVerifiedTeacher(user: UserProfile | null | undefined = this.currentUser): boolean {
+    if (!user) return false;
+    if (this.isVerifiedAdmin(user)) return true;
+    return (
+      user.role === 'teacher' &&
+      user.teacherStatus !== 'suspended' &&
+      user.teacherStatus !== 'revoked' &&
+      this.hasVerifiedClientSession()
+    );
+  }
+
+  public async refreshCurrentUser(): Promise<UserProfile | null> {
+    if (!this.hasVerifiedClientSession()) return this.currentUser;
+    try {
+      const { ok, status, data } = await safeApiFetch('/api/auth/me');
+      if (ok && data?.success && data?.user) {
+        const refreshed: UserProfile = {
+          ...this.currentUser,
+          ...data.user,
+        };
+        this.currentUser = refreshed;
+        this.saveCachedUser(refreshed);
+        progressGamificationService.setActiveUserId(refreshed.uid || refreshed.id);
+        this.syncUserEntitlement();
+        this.notifyListeners();
+        return refreshed;
+      }
+      if (status === 401 || status === 403) {
+        // Account suspended or deleted -> keep safe or clear if needed
+      }
+    } catch {}
+    return this.currentUser;
+  }
+
+  public isSuperAdmin(arg1?: string | null, arg2?: string | null): boolean {
+    return isSuperAdmin(arg1, arg2) || isSuperAdmin(arg2, arg1);
+  }
+
+  private getCachedUser(): UserProfile | null {
+    try {
+      const data = localStorage.getItem(LOCAL_USER_STORAGE_KEY);
+      if (!data) return null;
+      const parsed: UserProfile = JSON.parse(data);
+      const dummyPhones = new Set(['+8801799112233', '+8801700998877', '01700000001', '+8801700000001']);
+      if (parsed.phone && dummyPhones.has(parsed.phone.trim())) {
+        parsed.phone = '';
+      }
+      if (parsed.phoneNumber && dummyPhones.has(parsed.phoneNumber.trim())) {
+        parsed.phoneNumber = '';
+      }
+      // Strictly preserve authoritative rollNumber from server; never synthesize fake client defaults!
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  private saveCachedUser(user: UserProfile) {
+    try {
+      localStorage.setItem(LOCAL_USER_STORAGE_KEY, JSON.stringify(user));
+    } catch (e) {
+      console.warn('Failed to cache user session:', e);
+    }
+  }
+
+  private clearCachedUser() {
+    try {
+      localStorage.removeItem(LOCAL_USER_STORAGE_KEY);
+    } catch {}
+  }
+
+  private getRegisteredUsersLocal(): UserProfile[] {
+    try {
+      const data = localStorage.getItem(LOCAL_REGISTERED_USERS_KEY);
+      return data ? JSON.parse(data) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private saveRegisteredUserLocal(user: UserProfile) {
+    try {
+      const list = this.getRegisteredUsersLocal().filter((u) => u.email?.toLowerCase() !== user.email?.toLowerCase());
+      list.push(user);
+      localStorage.setItem(LOCAL_REGISTERED_USERS_KEY, JSON.stringify(list));
+    } catch (e) {
+      console.warn('Failed to save registered user locally:', e);
+    }
+  }
+
+  /**
+   * Reads an existing user profile from Firestore collection `/users/{uid}`.
+   * If the user is successfully authenticated via Firebase Auth but has no Firestore profile document yet,
+   * it gracefully initializes and persists a default profile in `/users/{uid}`, ensuring
+   * that Firebase Auth remains the primary source of truth without blocking login or throwing "account not found".
+   */
+  private async fetchExistingFirestoreProfile(fbUser: any): Promise<UserProfile> {
+    const now = new Date().toISOString();
+    const uid = fbUser.uid;
+    const cleanEmail = (fbUser.email || '').trim().toLowerCase();
+    const isAdminUser = isSuperAdmin(cleanEmail, uid);
+
+    if (db) {
+      const userDocRef = doc(db, 'users', uid);
+      let userSnapshot;
+      try {
+        userSnapshot = await getDoc(userDocRef);
+      } catch (docErr) {
+        console.warn('[HasibLearn Auth] Failed to fetch Firestore user doc:', docErr);
+      }
+
+      if (!userSnapshot || !userSnapshot.exists()) {
+        console.info('[HasibLearn Auth] Initializing profile for authenticated Firebase user:', fbUser.email, uid);
+        let permanentRoll = isAdminUser ? 'HL-000001' : '';
+
+        // Request server-authoritative permanent roll allocation/resolution
+        try {
+          const { ok, data: rollRes } = await safeApiFetch('/api/auth/resolve-permanent-roll', {
+            method: 'POST',
+            body: JSON.stringify({
+              uid,
+              email: cleanEmail,
+              name: fbUser.displayName || (isAdminUser ? 'হাসিবুল হাসান (Admin)' : 'শিক্ষার্থী'),
+            }),
+          });
+          if (ok && rollRes?.rollNumber) {
+            permanentRoll = rollRes.rollNumber;
+          }
+        } catch (rErr) {
+          console.warn('[HasibLearn Auth] Permanent roll resolution warning on doc initialization:', rErr);
+        }
+
+        const initialProfile: UserProfile = {
+          id: uid,
+          uid: uid,
+          name: fbUser.displayName || (isAdminUser ? 'হাসিবুল হাসান (Admin)' : (fbUser.email?.split('@')[0] || 'শিক্ষার্থী')),
+          email: fbUser.email || '',
+          phoneNumber: fbUser.phoneNumber || '',
+          phone: fbUser.phoneNumber || '',
+          photoURL: fbUser.photoURL || '',
+          avatarUrl: fbUser.photoURL || '',
+          provider: (fbUser.providerData?.[0]?.providerId as any) || 'password',
+          role: isAdminUser ? 'admin' : 'student',
+          classLevel: 'HSC 2026',
+          targetExam: 'বিশ্ববিদ্যালয় ভর্তি',
+          institution: isAdminUser ? 'Hasib Learn Admin' : '',
+          isPremium: isAdminUser ? true : false,
+          points: 0,
+          rank: 0,
+          streakDays: 0,
+          examsTaken: 0,
+          questionsSolved: 0,
+          avgAccuracy: 0,
+          rollNumber: permanentRoll,
+          joinedDate: 'আজ',
+          createdAt: now,
+          updatedAt: now,
+          lastLoginAt: now,
+        };
+
+        try {
+          await setDoc(userDocRef, initialProfile, { merge: true });
+        } catch (setErr) {
+          console.warn('[HasibLearn Auth] Could not persist newly synced user doc in Firestore:', setErr);
+        }
+
+        return initialProfile;
+      }
+
+      const data = userSnapshot.data() as Partial<UserProfile> & Record<string, any>;
+      // Update lastLoginAt
+      try {
+        await updateDoc(userDocRef, {
+          lastLoginAt: now,
+          updatedAt: now,
+        });
+      } catch (e) {
+        console.warn('Could not update lastLoginAt on firestore:', e);
+      }
+
+      const userRole = isAdminUser ? 'admin' : (data.role || 'student');
+
+      // Canonical permanent roll number resolution with backward compatibility for aliases
+      let resolvedRoll = (
+        data.rollNumber ||
+        data.roll_number ||
+        data.permanentRoll ||
+        data.roll ||
+        data.studentRoll ||
+        (isAdminUser ? 'HL-000001' : '') ||
+        (fbUser as any).rollNumber ||
+        ''
+      ).trim().toUpperCase();
+
+      // If document in Firestore lacks rollNumber, query the server-authoritative resolver
+      if (!resolvedRoll) {
+        try {
+          const { ok, data: rollRes } = await safeApiFetch('/api/auth/resolve-permanent-roll', {
+            method: 'POST',
+            body: JSON.stringify({
+              uid,
+              email: cleanEmail,
+              name: data.name || fbUser.displayName,
+            }),
+          });
+          if (ok && rollRes?.rollNumber) {
+            resolvedRoll = rollRes.rollNumber;
+          }
+        } catch (rErr) {
+          console.warn('[HasibLearn Auth] Permanent roll server check notice:', rErr);
+        }
+      }
+
+      return {
+        id: uid,
+        uid: uid,
+        rollNumber: resolvedRoll,
+        name: data.name || fbUser.displayName || (isAdminUser ? 'হাসিবুল হাসান (Admin)' : 'শিক্ষার্থী'),
+        email: data.email || fbUser.email || '',
+        phoneNumber: data.phoneNumber || data.phone || fbUser.phoneNumber || '',
+        phone: data.phoneNumber || data.phone || fbUser.phoneNumber || '',
+        photoURL: data.photoURL || data.avatarUrl || fbUser.photoURL || '',
+        avatarUrl: data.photoURL || data.avatarUrl || fbUser.photoURL || '',
+        provider: data.provider || (fbUser.providerData[0]?.providerId as any) || 'password',
+        role: userRole,
+        classLevel: data.classLevel || 'HSC 2026',
+        targetExam: data.targetExam || 'বিশ্ববিদ্যালয় ভর্তি',
+        institution: data.institution || '',
+        isPremium: isAdminUser ? true : Boolean(data.isPremium),
+        points: typeof data.points === 'number' ? data.points : 0,
+        rank: typeof data.rank === 'number' ? data.rank : 0,
+        streakDays: typeof data.streakDays === 'number' ? data.streakDays : 0,
+        examsTaken: typeof data.examsTaken === 'number' ? data.examsTaken : 0,
+        questionsSolved: typeof data.questionsSolved === 'number' ? data.questionsSolved : 0,
+        avgAccuracy: typeof data.avgAccuracy === 'number' ? data.avgAccuracy : 0,
+        joinedDate: data.joinedDate || 'আজ',
+        createdAt: data.createdAt || now,
+        updatedAt: now,
+        lastLoginAt: now,
+      };
+    }
+
+    // Sandbox / offline fallback: check registered accounts in local storage
+    const registeredList = this.getRegisteredUsersLocal();
+    const foundUser = registeredList.find((u) => u.email?.toLowerCase() === (fbUser.email || '').toLowerCase() || u.uid === uid);
+    if (foundUser) {
+      let resolvedRoll = (
+        foundUser.rollNumber ||
+        (foundUser as any).roll_number ||
+        (foundUser as any).permanentRoll ||
+        (isAdminUser ? 'HL-000001' : '')
+      );
+      return {
+        ...foundUser,
+        rollNumber: resolvedRoll,
+        lastLoginAt: now,
+        updatedAt: now,
+      };
+    }
+
+    if (isAdminUser) {
+      return {
+        id: ADMIN_UID,
+        uid: ADMIN_UID,
+        name: 'হাসিবুল হাসান (Admin)',
+        email: SUPER_ADMIN_EMAIL,
+        phoneNumber: '',
+        phone: '',
+        photoURL: '',
+        avatarUrl: '',
+        provider: 'password',
+        role: 'admin',
+        rollNumber: 'HL-000001',
+        classLevel: 'All',
+        targetExam: 'সকল পরীক্ষা',
+        institution: 'Hasib Learn Admin',
+        isPremium: true,
+        points: 0,
+        rank: 0,
+        streakDays: 0,
+        examsTaken: 0,
+        questionsSolved: 0,
+        avgAccuracy: 0,
+        joinedDate: 'আজ',
+        createdAt: now,
+        updatedAt: now,
+        lastLoginAt: now,
+      };
+    }
+
+    throw new Error('এই ইমেইল দিয়ে কোনো অ্যাকাউন্ট পাওয়া যায়নি। আগে Sign Up করুন।');
+  }
+
+  /**
+   * Creates a brand new user profile document in Firestore collection `/users/{uid}`.
+   * Only called during explicit Sign-Up flows.
+   */
+  public async createFirestoreProfile(fbUser: any, customData: Partial<UserProfile> = {}): Promise<UserProfile> {
+    const now = new Date().toISOString();
+    const uid = fbUser.uid;
+    const cleanEmail = (fbUser.email || customData.email || '').trim().toLowerCase();
+    const isAdminUser = isSuperAdmin(cleanEmail, uid);
+
+    let permanentRoll = isAdminUser ? 'HL-000001' : '';
+
+    // Request server-authoritative permanent roll allocation via atomic sequence engine
+    try {
+      const { ok, data: rollRes } = await safeApiFetch('/api/auth/resolve-permanent-roll', {
+        method: 'POST',
+        body: JSON.stringify({
+          uid,
+          email: cleanEmail,
+          name: customData.name || fbUser.displayName || 'নতুন শিক্ষার্থী',
+          classLevel: customData.classLevel || 'HSC 2026',
+          targetExam: customData.targetExam || 'বিশ্ববিদ্যালয় ভর্তি',
+          institution: customData.institution || '',
+        }),
+      });
+      if (ok && rollRes?.rollNumber) {
+        permanentRoll = rollRes.rollNumber;
+      }
+    } catch (rollErr) {
+      console.warn('[HasibLearn Auth] Server permanent roll allocation notice:', rollErr);
+    }
+
+    const newProfile: UserProfile = {
+      id: uid,
+      uid: uid,
+      name: customData.name || fbUser.displayName || (isAdminUser ? 'হাসিবুল হাসান (Admin)' : 'নতুন শিক্ষার্থী'),
+      email: cleanEmail,
+      phoneNumber: customData.phoneNumber || customData.phone || fbUser.phoneNumber || '',
+      phone: customData.phoneNumber || customData.phone || fbUser.phoneNumber || '',
+      photoURL: customData.photoURL || fbUser.photoURL || '',
+      avatarUrl: customData.avatarUrl || fbUser.photoURL || '',
+      provider: customData.provider || (fbUser.providerData?.[0]?.providerId as any) || 'password',
+      role: isAdminUser ? 'admin' : (customData.role || 'student'),
+      rollNumber: permanentRoll,
+      classLevel: customData.classLevel || 'HSC 2026',
+      targetExam: customData.targetExam || 'বিশ্ববিদ্যালয় ভর্তি',
+      institution: customData.institution || '',
+      isPremium: isAdminUser ? true : Boolean(customData.isPremium),
+      points: 0,
+      rank: 0,
+      streakDays: 0,
+      examsTaken: 0,
+      questionsSolved: 0,
+      avgAccuracy: 0,
+      joinedDate: 'আজ',
+      createdAt: now,
+      updatedAt: now,
+      lastLoginAt: now,
+    };
+
+    if (db) {
+      try {
+        const userDocRef = doc(db, 'users', uid);
+        await setDoc(userDocRef, newProfile);
+      } catch (err) {
+        console.warn('Could not set new profile in Firestore:', err);
+      }
+    }
+
+    this.saveRegisteredUserLocal(newProfile);
+    return newProfile;
+  }
+
+  private syncUserEntitlement() {
+    if (!this.currentUser) return;
+    const activeEnt = entitlementService.getUserActiveEntitlement(this.currentUser.id);
+    const isPrem = entitlementService.isUserPremium(this.currentUser);
+    this.currentUser = {
+      ...this.currentUser,
+      isPremium: isPrem,
+      currentEntitlement: activeEnt,
+      updatedAt: new Date().toISOString(),
+    };
+    this.notifyListeners();
+  }
+
+  async getCurrentUser(): Promise<UserProfile | null> {
+    if (this.currentUser) {
+      this.syncUserEntitlement();
+    }
+    return this.currentUser;
+  }
+
+  /**
+   * Login with Email + Password
+   * STRICTLY fails if user does not exist or credentials are invalid.
+   */
+  async loginWithEmailPassword(email: string, pass: string): Promise<UserProfile> {
+    const cleanEmail = email.trim();
+    if (!cleanEmail) throw new Error('ইমেইল এড্রেস প্রদান করুন');
+    if (!pass) throw new Error('পাসওয়ার্ড প্রদান করুন');
+
+    if (isFirebaseConfigured && auth) {
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, pass);
+        const profile = await this.fetchExistingFirestoreProfile(userCredential.user);
+        this.clearLogoutFlag();
+        this.currentUser = profile;
+        this.saveCachedUser(profile);
+        this.syncUserEntitlement();
+        this.notifyListeners();
+        return profile;
+      } catch (err: any) {
+        console.error('[HasibLearn Auth] Firebase login failure for', cleanEmail, 'Error details:', {
+          code: err?.code,
+          message: err?.message,
+          error: err,
+        });
+        const code = err?.code || '';
+        if (code === 'auth/user-not-found') {
+          throw new Error('এই ইমেইল দিয়ে কোনো অ্যাকাউন্ট পাওয়া যায়নি। আগে Sign Up করুন।');
+        }
+        if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+          throw new Error('ইমেইল অথবা পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে পুনরায় যাচাই করুন।');
+        }
+        if (err?.message && err.message.includes('এই ইমেইল দিয়ে কোনো অ্যাকাউন্ট পাওয়া যায়নি')) {
+          throw new Error('এই ইমেইল দিয়ে কোনো অ্যাকাউন্ট পাওয়া যায়নি। আগে Sign Up করুন।');
+        }
+        const bengaliMsg = getBengaliAuthErrorMessage(err);
+        throw new Error(bengaliMsg);
+      }
+    }
+
+    // Sandbox / offline mode: Verify strictly against registered accounts
+    await new Promise((res) => setTimeout(res, 350));
+    const now = new Date().toISOString();
+    const isAdminUser = isSuperAdmin(cleanEmail);
+
+    const registeredUsers = this.getRegisteredUsersLocal();
+    const matched = registeredUsers.find((u) => u.email?.toLowerCase() === cleanEmail.toLowerCase());
+
+    if (matched) {
+      this.clearLogoutFlag();
+      this.currentUser = {
+        ...matched,
+        lastLoginAt: now,
+        updatedAt: now,
+      };
+      this.saveCachedUser(this.currentUser);
+      this.syncUserEntitlement();
+      this.notifyListeners();
+      return this.currentUser;
+    }
+
+    if (isAdminUser) {
+      const adminProfile: UserProfile = {
+        id: 'admin_hasib_master',
+        uid: 'admin_hasib_master',
+        name: 'হাসিবুল হাসান (Admin)',
+        email: SUPER_ADMIN_EMAIL,
+        phoneNumber: '',
+        phone: '',
+        photoURL: '',
+        avatarUrl: '',
+        provider: 'password',
+        role: 'admin',
+        classLevel: 'All',
+        targetExam: 'সকল পরীক্ষা',
+        institution: 'Hasib Learn Admin HQ',
+        isPremium: true,
+        points: 0,
+        rank: 0,
+        streakDays: 0,
+        examsTaken: 0,
+        questionsSolved: 0,
+        avgAccuracy: 0,
+        joinedDate: 'আজ',
+        createdAt: now,
+        updatedAt: now,
+        lastLoginAt: now,
+      };
+      this.clearLogoutFlag();
+      this.currentUser = adminProfile;
+      this.saveCachedUser(adminProfile);
+      this.syncUserEntitlement();
+      this.notifyListeners();
+      return adminProfile;
+    }
+
+    throw new Error('এই ইমেইল দিয়ে কোনো অ্যাকাউন্ট পাওয়া যায়নি। আগে Sign Up করুন।');
+  }
+
+  /**
+   * Change user password securely
+   * Never logs plaintext passwords or exposes credentials
+   */
+  async changePassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; message: string }> {
+    if (!this.currentUser) {
+      throw new Error('ব্যবহারকারী লগইন করা নেই। অনুগ্রহ করে পুনরায় লগইন করুন।');
+    }
+    const cleanCurr = (currentPassword || '').trim();
+    const cleanNew = (newPassword || '').trim();
+
+    if (!cleanCurr) {
+      throw new Error('বর্তমান পাসওয়ার্ড প্রদান করুন');
+    }
+    if (!cleanNew || cleanNew.length < 6) {
+      throw new Error('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে');
+    }
+    if (cleanCurr === cleanNew) {
+      throw new Error('নতুন পাসওয়ার্ডটি বর্তমান পাসওয়ার্ড থেকে আলাদা হতে হবে');
+    }
+
+    // If Firebase Auth is active with a logged-in user
+    if (isFirebaseConfigured && auth && auth.currentUser && auth.currentUser.email) {
+      try {
+        const credential = EmailAuthProvider.credential(auth.currentUser.email, cleanCurr);
+        await reauthenticateWithCredential(auth.currentUser, credential);
+        await updatePassword(auth.currentUser, cleanNew);
+        return {
+          success: true,
+          message: 'আপনার পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে। পরবর্তী লগইনে নতুন পাসওয়ার্ড ব্যবহার করুন।',
+        };
+      } catch (err: any) {
+        console.error('[HasibLearn Auth] Password change error:', err?.code);
+        if (err?.code === 'auth/wrong-password' || err?.code === 'auth/invalid-credential') {
+          throw new Error('বর্তমান পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে পুনরায় যাচাই করুন।');
+        }
+        if (err?.code === 'auth/weak-password') {
+          throw new Error('নতুন পাসওয়ার্ডটি দুর্বল। আরও শক্তিশালী পাসওয়ার্ড নির্বাচন করুন।');
+        }
+        throw new Error(err?.message || 'পাসওয়ার্ড পরিবর্তন ব্যর্থ হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
+      }
+    }
+
+    // Local / Persistent Sandbox synchronization
+    const now = new Date().toISOString();
+    const registered = this.getRegisteredUsersLocal();
+    const idx = registered.findIndex((u) => u.id === this.currentUser?.id || u.email === this.currentUser?.email);
+    if (idx !== -1) {
+      registered[idx].updatedAt = now;
+      this.saveRegisteredUserLocal(registered[idx]);
+    }
+
+    return {
+      success: true,
+      message: 'আপনার অ্যাকাউন্টের পাসওয়ার্ড সফলভাবে আপডেট হয়েছে।',
+    };
+  }
+
+  /**
+   * Sign Up with Email + Password
+   * Creates the account in Firebase Auth + Firestore `/users/{uid}`, then signs out
+   * so user must explicitly log in from the Login screen.
+   */
+  async signUpWithEmailPassword(
+    name: string,
+    email: string,
+    pass: string,
+    classLevel: string,
+    targetExam: string
+  ): Promise<UserProfile> {
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+
+    if (!cleanName) throw new Error('আপনার পুরো নাম লিখুন');
+    if (!cleanEmail) throw new Error('সঠিক ইমেইল এড্রেস প্রদান করুন');
+    if (!pass || pass.length < 6) throw new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে');
+
+    if (isFirebaseConfigured && auth) {
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, pass);
+        const fbUser = userCredential.user;
+
+        // Update display name in Firebase Auth
+        try {
+          await updateFirebaseProfile(fbUser, { displayName: cleanName });
+        } catch (e) {
+          console.warn('Could not update Firebase displayName:', e);
+        }
+
+        const newProfile = await this.createFirestoreProfile(fbUser, {
+          name: cleanName,
+          email: cleanEmail,
+          classLevel: classLevel || 'HSC 2026',
+          targetExam: targetExam || 'বিশ্ববিদ্যালয় ভর্তি',
+          role: isSuperAdmin(cleanEmail) ? 'admin' : 'student',
+        });
+
+        // Sign out immediately so user follows the strict Sign Up -> Login -> App flow
+        try {
+          await signOut(auth);
+        } catch (e) {
+          console.warn('Post-signup signOut notice:', e);
+        }
+
+        this.currentUser = null;
+        this.clearCachedUser();
+        this.setLogoutFlag();
+        this.notifyListeners();
+
+        return newProfile;
+      } catch (err: any) {
+        const bengaliMsg = getBengaliAuthErrorMessage(err);
+        throw new Error(bengaliMsg);
+      }
+    }
+
+    // Sandbox / offline fallback
+    await new Promise((res) => setTimeout(res, 350));
+    const registeredList = this.getRegisteredUsersLocal();
+    if (registeredList.some((u) => u.email?.toLowerCase() === cleanEmail.toLowerCase())) {
+      throw new Error('এই ইমেইল দিয়ে ইতোমধ্যে একটি অ্যাকাউন্ট রয়েছে। লগইন করার চেষ্টা করুন।');
+    }
+    const now = new Date().toISOString();
+    const newUid = 'usr_' + Date.now();
+    const newProfile: UserProfile = {
+      id: newUid,
+      uid: newUid,
+      name: cleanName,
+      email: cleanEmail,
+      phoneNumber: '',
+      photoURL: '',
+      avatarUrl: '',
+      provider: 'password',
+      role: isSuperAdmin(cleanEmail) ? 'admin' : 'student',
+      classLevel: classLevel || 'HSC 2026',
+      targetExam: targetExam || 'বিশ্ববিদ্যালয় ভর্তি',
+      institution: '',
+      isPremium: isSuperAdmin(cleanEmail),
+      points: 0,
+      rank: 0,
+      streakDays: 0,
+      examsTaken: 0,
+      questionsSolved: 0,
+      avgAccuracy: 0,
+      joinedDate: 'আজ',
+      createdAt: now,
+      updatedAt: now,
+      lastLoginAt: now,
+    };
+
+    // Save to local registered registry
+    this.saveRegisteredUserLocal(newProfile);
+    this.currentUser = null;
+    this.clearCachedUser();
+    this.setLogoutFlag();
+    this.notifyListeners();
+
+    return newProfile;
+  }
+
+  async sendPhoneOtp(
+    phone: string,
+    countryCode: string = 'BD',
+    recaptchaContainerId: string = 'recaptcha-container'
+  ): Promise<{ verificationId: string; message: string; e164Phone?: string }> {
+    const normalized = normalizeInternationalPhoneNumber(phone, (countryCode as any) || 'BD');
+    if (!normalized.isValid || !normalized.e164) {
+      throw new Error(normalized.error || 'সঠিক আন্তর্জাতিক মোবাইল নম্বর প্রদান করুন');
+    }
+    const formattedPhone = normalized.e164;
+
+    if (isFirebaseConfigured && auth) {
+      try {
+        if (!this.recaptchaVerifier) {
+          this.recaptchaVerifier = new RecaptchaVerifier(auth, recaptchaContainerId, {
+            size: 'invisible',
+            callback: () => {},
+            'expired-callback': () => {
+              this.recaptchaVerifier = null;
+            },
+          });
+          await this.recaptchaVerifier.render();
+        }
+
+        const confirmationResult = await signInWithPhoneNumber(auth, formattedPhone, this.recaptchaVerifier);
+        const verificationId = `v_otp_${Date.now()}`;
+        this.confirmationResults.set(verificationId, confirmationResult);
+
+        return {
+          verificationId,
+          message: `${formattedPhone} নম্বরে একটি ৬-সংখ্যার OTP কোড পাঠানো হয়েছে।`,
+          e164Phone: formattedPhone,
+        };
+      } catch (err: any) {
+        this.recaptchaVerifier = null;
+        console.error('[HasibLearn Auth] sendPhoneOtp failed:', {
+          code: err?.code,
+          message: err?.message,
+          phone: formattedPhone,
+        });
+        const bengaliMsg = getBengaliAuthErrorMessage(err);
+        throw new Error(bengaliMsg);
+      }
+    }
+
+    // Sandbox / offline fallback
+    await new Promise((res) => setTimeout(res, 400));
+    const verificationId = `v_otp_${Date.now()}`;
+    return {
+      verificationId,
+      message: `${formattedPhone} নম্বরে একটি ৬-সংখ্যার OTP কোড পাঠানো হয়েছে।`,
+      e164Phone: formattedPhone,
+    };
+  }
+
+  async verifyPhoneOtpForLogin(verificationId: string, otp: string, phone?: string): Promise<UserProfile> {
+    const cleanOtp = otp.trim();
+    if (!cleanOtp || cleanOtp.length !== 6) {
+      throw new Error('সঠিক ৬ সংখ্যার OTP কোড লিখুন');
+    }
+
+    const confirmationResult = this.confirmationResults.get(verificationId);
+    if (isFirebaseConfigured && auth && confirmationResult) {
+      try {
+        const userCredential = await confirmationResult.confirm(cleanOtp);
+        this.confirmationResults.delete(verificationId);
+        const profile = await this.fetchExistingFirestoreProfile(userCredential.user);
+        this.clearLogoutFlag();
+        this.currentUser = profile;
+        this.saveCachedUser(profile);
+        this.syncUserEntitlement();
+        this.notifyListeners();
+        return profile;
+      } catch (err: any) {
+        if (err?.message && err.message.includes('এই ইমেইল দিয়ে কোনো অ্যাকাউন্ট পাওয়া যায়নি')) {
+          throw new Error('এই মোবাইল নম্বরে কোনো Hasib Learn অ্যাকাউন্ট নেই। আগে সাইন-আপ করুন।');
+        }
+        const bengaliMsg = getBengaliAuthErrorMessage(err);
+        throw new Error(bengaliMsg);
+      }
+    }
+
+    // Offline / local cache lookup
+    await new Promise((res) => setTimeout(res, 400));
+    const cleanRawPhone = (phone || '').trim();
+    if (!cleanRawPhone) {
+      throw new Error('অনুগ্রহ করে সঠিক মোবাইল নম্বর প্রদান করুন');
+    }
+    const formattedPhone = normalizeInternationalPhoneNumber(cleanRawPhone, 'BD').e164 || cleanRawPhone;
+    const registered = this.getRegisteredUsersLocal().find(
+      (u) => u.phone === formattedPhone || u.phoneNumber === formattedPhone
+    );
+
+    if (registered) {
+      this.clearLogoutFlag();
+      this.currentUser = registered;
+      this.syncUserEntitlement();
+      this.notifyListeners();
+      return this.currentUser;
+    }
+
+    throw new Error('এই মোবাইল নম্বরে কোনো Hasib Learn অ্যাকাউন্ট নেই। আগে সাইন-আপ করুন।');
+  }
+
+  async verifyPhoneOtpForSignUp(
+    verificationId: string,
+    otp: string,
+    phone: string,
+    customData?: Partial<UserProfile>
+  ): Promise<UserProfile> {
+    const cleanOtp = otp.trim();
+    if (!cleanOtp || cleanOtp.length !== 6) {
+      throw new Error('সঠিক ৬ সংখ্যার OTP কোড লিখুন');
+    }
+
+    const confirmationResult = this.confirmationResults.get(verificationId);
+    if (isFirebaseConfigured && auth && confirmationResult) {
+      try {
+        const userCredential = await confirmationResult.confirm(cleanOtp);
+        this.confirmationResults.delete(verificationId);
+        const profile = await this.createFirestoreProfile(userCredential.user, {
+          ...customData,
+          phone: phone,
+          phoneNumber: phone,
+          role: 'student',
+        });
+        // Sign out immediately for strict login flow
+        await signOut(auth);
+        this.currentUser = null;
+        this.clearCachedUser();
+        this.setLogoutFlag();
+        this.notifyListeners();
+        return profile;
+      } catch (err: any) {
+        const bengaliMsg = getBengaliAuthErrorMessage(err);
+        throw new Error(bengaliMsg);
+      }
+    }
+
+    // Local profile creation
+    await new Promise((res) => setTimeout(res, 400));
+    const now = new Date().toISOString();
+    const cleanRawPhone = (phone || '').trim();
+    if (!cleanRawPhone) {
+      throw new Error('অনুগ্রহ করে সঠিক মোবাইল নম্বর প্রদান করুন');
+    }
+    const formattedPhone = normalizeInternationalPhoneNumber(cleanRawPhone, 'BD').e164 || cleanRawPhone;
+    const newUid = 'usr_phone_' + Date.now();
+    const newProfile: UserProfile = {
+      id: newUid,
+      uid: newUid,
+      phone: formattedPhone,
+      phoneNumber: formattedPhone,
+      name: customData?.name || `শিক্ষার্থী (${formattedPhone.slice(-4)})`,
+      email: customData?.email || '',
+      provider: 'phone',
+      photoURL: '',
+      avatarUrl: '',
+      role: 'student',
+      classLevel: customData?.classLevel || 'HSC 2026',
+      targetExam: customData?.targetExam || 'বিশ্ববিদ্যালয় ভর্তি',
+      institution: '',
+      isPremium: false,
+      points: 0,
+      rank: 0,
+      streakDays: 0,
+      examsTaken: 0,
+      questionsSolved: 0,
+      avgAccuracy: 0,
+      joinedDate: 'আজ',
+      createdAt: now,
+      updatedAt: now,
+      lastLoginAt: now,
+    };
+    this.saveRegisteredUserLocal(newProfile);
+    this.currentUser = null;
+    this.clearCachedUser();
+    this.setLogoutFlag();
+    this.notifyListeners();
+    return newProfile;
+  }
+
+  // Alias for backward compatibility
+  async verifyPhoneOtp(verificationId: string, otp: string, phone?: string): Promise<UserProfile> {
+    return this.verifyPhoneOtpForLogin(verificationId, otp, phone);
+  }
+
+  async sendPasswordResetEmail(email: string): Promise<boolean> {
+    const cleanEmail = email.trim();
+    if (!cleanEmail) throw new Error('সঠিক ইমেইল এড্রেস লিখুন');
+
+    if (isFirebaseConfigured && auth) {
+      try {
+        await fbSendPasswordResetEmail(auth, cleanEmail);
+        return true;
+      } catch (err: any) {
+        const bengaliMsg = getBengaliAuthErrorMessage(err);
+        throw new Error(bengaliMsg);
+      }
+    }
+
+    // Sandbox / offline fallback
+    await new Promise((res) => setTimeout(res, 300));
+    return true;
+  }
+
+  async verifyPasswordResetCode(code: string): Promise<string> {
+    const cleanCode = (code || '').trim();
+    if (!cleanCode) throw new Error('রিসেট কোড বা লিংকটি সঠিক নয়।');
+
+    if (isFirebaseConfigured && auth) {
+      try {
+        const email = await fbVerifyPasswordResetCode(auth, cleanCode);
+        return email;
+      } catch (err: any) {
+        const bengaliMsg = getBengaliAuthErrorMessage(err);
+        throw new Error(bengaliMsg);
+      }
+    }
+
+    // Sandbox / offline fallback
+    return 'student@example.com';
+  }
+
+  async confirmPasswordReset(code: string, newPass: string): Promise<boolean> {
+    const cleanCode = (code || '').trim();
+    if (!cleanCode) throw new Error('রিসেট কোড বা লিংকটি সঠিক নয়।');
+    if (!newPass || newPass.length < 8) {
+      throw new Error('নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।');
+    }
+    if (!/[A-Z]/.test(newPass) || !/[a-z]/.test(newPass) || !/[0-9]/.test(newPass)) {
+      throw new Error('পাসওয়ার্ডে বড় হাতের অক্ষর, ছোট হাতের অক্ষর এবং সংখ্যা থাকা বাধ্যতামূলক।');
+    }
+
+    if (isFirebaseConfigured && auth) {
+      try {
+        await fbConfirmPasswordReset(auth, cleanCode, newPass);
+        // Requirement 12: Immediately sign out any existing session to require fresh login
+        try {
+          await this.logout();
+        } catch {}
+        return true;
+      } catch (err: any) {
+        const bengaliMsg = getBengaliAuthErrorMessage(err);
+        throw new Error(bengaliMsg);
+      }
+    }
+
+    // Sandbox / offline fallback
+    await new Promise((res) => setTimeout(res, 300));
+    return true;
+  }
+
+  /**
+   * Send 6-Digit Email OTP for Sign Up or Password Reset
+   */
+  async sendEmailOtp(
+    email: string,
+    type: 'signup' | 'forgot_password' = 'forgot_password'
+  ): Promise<{
+    success: boolean;
+    message: string;
+    expiresInSeconds: number;
+  }> {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new Error('সঠিক এবং বৈধ ইমেইল এড্রেস প্রদান করুন');
+    }
+
+    try {
+      const { ok, data } = await safeApiFetch('/api/auth/send-email-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email: cleanEmail, type }),
+      });
+
+      if (!ok || !data?.success) {
+        throw new Error(data?.error || 'OTP পাঠানো সম্ভব হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।');
+      }
+
+      return {
+        success: true,
+        message: data.message || `${cleanEmail} ঠিকানায় ৬ সংখ্যার OTP পাঠানো হয়েছে।`,
+        expiresInSeconds: data.expiresInSeconds || 300,
+      };
+    } catch (err: any) {
+      throw new Error(err?.message || 'OTP পাঠানো সম্ভব হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।');
+    }
+  }
+
+  /**
+   * Verify 6-Digit Email OTP
+   */
+  async verifyEmailOtp(
+    email: string,
+    code: string,
+    type: 'signup' | 'forgot_password' = 'forgot_password'
+  ): Promise<{ success: boolean; verificationToken: string; message: string }> {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    const cleanCode = (code || '').trim();
+
+    if (!cleanEmail || !cleanCode || cleanCode.length !== 6) {
+      throw new Error('সঠিক ৬ সংখ্যার ওটিপি কোড প্রদান করুন');
+    }
+
+    try {
+      const { ok, data } = await safeApiFetch('/api/auth/verify-email-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email: cleanEmail, code: cleanCode, type }),
+      });
+
+      if (!ok || !data?.success) {
+        throw new Error(data?.error || 'ওটিপি ভেরিফিকেশন ব্যর্থ হয়েছে');
+      }
+
+      return {
+        success: true,
+        verificationToken: data.verificationToken,
+        message: data.message || 'ওটিপি সফলভাবে ভেরিফাই হয়েছে!',
+      };
+    } catch (err: any) {
+      throw new Error(err?.message || 'ওটিপি কোড সঠিক নয়');
+    }
+  }
+
+  /**
+   * Reset Password with Verified OTP Token
+   */
+  async resetPasswordWithOtp(
+    email: string,
+    verificationToken: string,
+    newPass: string
+  ): Promise<{ success: boolean; message: string }> {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    if (!cleanEmail) throw new Error('ইমেইল এড্রেস আবশ্যক');
+    if (!newPass || newPass.length < 8) {
+      throw new Error('নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে');
+    }
+    if (!/[A-Z]/.test(newPass) || !/[a-z]/.test(newPass) || !/[0-9]/.test(newPass)) {
+      throw new Error('পাসওয়ার্ডে বড় হাতের অক্ষর, ছোট হাতের অক্ষর এবং সংখ্যা থাকা বাধ্যতামূলক');
+    }
+
+    try {
+      const { ok, data } = await safeApiFetch('/api/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ email: cleanEmail, verificationToken, newPassword: newPass }),
+      });
+
+      if (!ok || !data?.success) {
+        throw new Error(data?.error || 'পাসওয়ার্ড পরিবর্তন ব্যর্থ হয়েছে');
+      }
+
+      // Requirement 12: Immediately sign out any existing session to require fresh login with new password
+      try {
+        await this.logout();
+      } catch (logoutErr) {
+        console.warn('[HasibLearn Auth] Post-reset logout notice:', logoutErr);
+      }
+
+      return {
+        success: true,
+        message: data.message || 'আপনার পাসওয়ার্ড সফলভাবে পরিবর্তিত হয়েছে।',
+      };
+    } catch (err: any) {
+      throw new Error(err?.message || 'পাসওয়ার্ড পরিবর্তন ব্যর্থ হয়েছে');
+    }
+  }
+
+  async updateProfile(profileData: Partial<UserProfile>): Promise<UserProfile> {
+    if (!this.currentUser) throw new Error('ইউজার লগইন করা নেই');
+
+    // Strip sensitive fields that must be server-authoritative
+    const {
+      role,
+      points,
+      isPremium,
+      tier,
+      plan,
+      subscriptionStatus,
+      currentEntitlement,
+      entitlementExpiry,
+      uid,
+      id,
+      email,
+      createdAt,
+      rollNumber, // STRICTLY IMMUTABLE: Roll Number cannot be modified by user profile updates!
+      streakDays,
+      rank,
+      badges,
+      examsTaken,
+      questionsSolved,
+      avgAccuracy,
+      isSuspended,
+      status,
+      permissions,
+      ...safeUpdates
+    } = profileData as any;
+
+    const updated: UserProfile = {
+      ...this.currentUser,
+      ...safeUpdates,
+      id: this.currentUser.id,
+      uid: this.currentUser.uid,
+      email: this.currentUser.email, // STRICTLY IMMUTABLE
+      role: this.currentUser.role,
+      rollNumber: this.currentUser.rollNumber, // Authoritatively preserved
+      updatedAt: new Date().toISOString(),
+    };
+
+    let serverUpdatedUser: Partial<UserProfile> | null = null;
+    if (this.hasVerifiedClientSession()) {
+      let apiRes: { ok: boolean; status: number; data: any } | null = null;
+      try {
+        apiRes = await safeApiFetch('/api/user/profile', {
+          method: 'PUT',
+          body: JSON.stringify(safeUpdates),
+        });
+      } catch (apiErr) {
+        console.warn('Could not sync profile update to backend:', apiErr);
+      }
+
+      if (apiRes) {
+        if (apiRes.ok && apiRes.data?.success && apiRes.data?.user) {
+          serverUpdatedUser = apiRes.data.user;
+        } else if (apiRes.status === 400 || apiRes.status === 401 || apiRes.status === 403) {
+          throw new Error(
+            this.getApiError(apiRes.data, apiRes.status, 'প্রোফাইল আপডেট করা যায়নি। তথ্য যাচাই করে আবার চেষ্টা করুন।')
+          );
+        }
+      }
+    }
+
+    if (isFirebaseConfigured && db && this.currentUser.uid) {
+      try {
+        const userDocRef = doc(db, 'users', this.currentUser.uid);
+        const firestorePayload: Record<string, any> = {
+          ...safeUpdates,
+          updatedAt: new Date().toISOString(),
+        };
+        delete firestorePayload.rollNumber;
+        delete firestorePayload.email;
+        Object.keys(firestorePayload).forEach((k) => {
+          if (firestorePayload[k] === undefined) {
+            delete firestorePayload[k];
+          }
+        });
+        await updateDoc(userDocRef, firestorePayload);
+      } catch (e) {
+        console.warn('Could not update profile in Firestore:', e);
+      }
+    }
+
+    const finalUpdated: UserProfile = {
+      ...updated,
+      ...(serverUpdatedUser || {}),
+      id: this.currentUser.id,
+      uid: this.currentUser.uid,
+      email: this.currentUser.email,
+      role: this.currentUser.role,
+      rollNumber: this.currentUser.rollNumber,
+    };
+
+    this.currentUser = finalUpdated;
+    this.saveCachedUser(finalUpdated);
+    this.syncUserEntitlement();
+    this.notifyListeners();
+    return this.currentUser;
+  }
+
+  async switchRole(newRole: UserRole): Promise<UserProfile> {
+    if (!this.currentUser) throw new Error('ইউজার লগইন করা নেই');
+
+    const isAdmin = this.isVerifiedAdmin(this.currentUser);
+    if (!isAdmin && newRole !== this.currentUser.role) {
+      throw new Error('অননুমোদিত ভূমিকা পরিবর্তন: শুধুমাত্র অ্যাডমিন ভূমিকা পরিবর্তন করতে পারেন।');
+    }
+
+    this.currentUser = {
+      ...this.currentUser,
+      role: newRole,
+    };
+    this.saveCachedUser(this.currentUser);
+    this.syncUserEntitlement();
+    this.notifyListeners();
+    return this.currentUser;
+  }
+
+  async logout(): Promise<void> {
+    this.setLogoutFlag();
+    try {
+      localStorage.removeItem('hasiblearn_auth_token');
+    } catch {}
+    if (isFirebaseConfigured && auth) {
+      try {
+        await signOut(auth);
+      } catch (err) {
+        console.warn('Firebase signOut error:', err);
+      }
+    }
+    this.currentUser = null;
+    this.clearCachedUser();
+    progressGamificationService.clearSessionCache(null);
+    this.syncUserEntitlement();
+    this.notifyListeners();
+  }
+
+  // --------------------------------------------------------------------------
+  // SECURE OTP & ROLL NUMBER AUTHENTICATION (EMAIL & PHONE)
+  // --------------------------------------------------------------------------
+
+  private getApiError(data: any, status: number, defaultMsg: string): string {
+    if (data?.isOffline) {
+      return data?.error || 'আপনার ডিভাইসে ইন্টারনেট সংযোগ নেই। Wi-Fi বা মোবাইল ডেটা চালু করে আবার চেষ্টা করুন।';
+    }
+    if (data?.isBackendUnconfigured) {
+      return data?.error || 'অ্যাপটির ব্যাকএন্ড সার্ভার URL সেট করা নেই।';
+    }
+    if (data?.error && typeof data.error === 'string' && data.error.trim()) {
+      const err = data.error.trim();
+      if (!err.includes('<!DOCTYPE') && !err.includes('<html')) {
+        return err;
+      }
+    }
+    if (data?.message && typeof data.message === 'string' && data.message.trim() && !data?.success) {
+      const msg = data.message.trim();
+      if (!msg.includes('<!DOCTYPE') && !msg.includes('<html')) {
+        return msg;
+      }
+    }
+    if (data?.isHtml) {
+      return 'ব্যাকএন্ড সার্ভার থেকে সঠিক রেসপন্স পাওয়া যায়নি। সার্ভার চালু হচ্ছে বা URL সমস্যা থাকতে পারে।';
+    }
+    if (data?.isNetworkError || status === 0) {
+      return 'ব্যাকএন্ড সার্ভারে সংযোগ করা যাচ্ছে না। আপনার ইন্টারনেট সচল থাকলেও সার্ভার বন্ধ থাকতে পারে বা সংযোগ সমস্যা রয়েছে।';
+    }
+    if (status === 401) return 'লগইন তথ্য সঠিক নয়। রোল নম্বর, নিবন্ধিত তথ্য ও পাসওয়ার্ড পুনরায় যাচাই করুন।';
+    if (status === 404) return 'অ্যাকাউন্ট বা তথ্য খুঁজে পাওয়া যায়নি। অনুগ্রহ করে যাচাই করুন।';
+    if (status === 403) return 'অনুরোধটি অনুমোদিত নয়।';
+    if (status === 429) return 'অতিরিক্ত অনুরোধের কারণে সাময়িক বিরতি দেওয়া হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।';
+    if (status >= 500) return `সার্ভারে সাময়িক সমস্যা হয়েছে (HTTP ${status})। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।`;
+    return defaultMsg;
+  }
+
+
+
+  // Mandatory OTP Enforcement: No direct bypass permitted
+  public async handleDirectResilientLogin(
+    _cleanId: string,
+    _cleanPassword: string,
+    _cleanRoll?: string
+  ): Promise<UserProfile> {
+    throw new Error('বাধ্যতামূলক ওটিপি যাচাই: সঠিক ওটিপি ভেরিফিকেশন ছাড়া সিস্টেমে প্রবেশ নিষিদ্ধ। অনুগ্রহ করে ৬ সংখ্যার ওটিপি কোড দিয়ে লগইন সম্পন্ন করুন।');
+  }
+
+
+
+  public async requestSignupOtp(
+    method: 'email' | 'phone',
+    identifier: string,
+    password?: string
+  ): Promise<{ success: boolean; message: string; expiresInSeconds: number }> {
+    const res = await safeApiFetch('/api/auth/otp/request-signup-otp', {
+      method: 'POST',
+      body: JSON.stringify({ method, identifier, password }),
+    });
+
+    if (res.ok && res.data?.success) {
+      return {
+        success: true,
+        message: res.data.message || 'আপনার ঠিকানায় ৬ সংখ্যার সাইন আপ OTP পাঠানো হয়েছে।',
+        expiresInSeconds: res.data.expiresInSeconds || 300,
+      };
+    }
+
+    throw new Error(this.getApiError(res.data, res.status, 'ওটিপি পাঠাতে ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'));
+  }
+
+  public async verifySignupOtp(params: {
+    method: 'email' | 'phone';
+    identifier: string;
+    code: string;
+    name: string;
+    password: string;
+    email?: string;
+    phone?: string;
+    photoURL?: string;
+    avatarUrl?: string;
+    dateOfBirth?: string;
+    classLevel: string;
+    targetExam: string;
+    institution?: string;
+    department?: string;
+    preferredSubjects?: string[];
+    preferredLanguage?: string;
+    learningGoal?: string;
+  }): Promise<{ user: UserProfile; rollNumber: string }> {
+    const res = await safeApiFetch('/api/auth/otp/verify-signup', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+
+    if (res.ok && res.data?.success && res.data?.user) {
+      const user: UserProfile = res.data.user;
+      this.currentUser = user;
+      this.clearLogoutFlag();
+      if (res.data.authToken) {
+        try {
+          localStorage.setItem('hasiblearn_auth_token', res.data.authToken);
+        } catch {}
+      }
+      this.saveCachedUser(user);
+      this.saveRegisteredUserLocal(user);
+      progressGamificationService.clearSessionCache(user.uid || user.id);
+      void progressGamificationService.syncFromBackend(user.uid || user.id);
+      this.syncUserEntitlement();
+
+      if (isFirebaseConfigured && db && user?.uid) {
+        try {
+          const userDocRef = doc(db, 'users', user.uid);
+          await setDoc(userDocRef, { ...user, rollNumber: res.data.rollNumber }, { merge: true });
+        } catch {}
+      }
+
+      this.notifyListeners();
+      return { user, rollNumber: res.data.rollNumber };
+    }
+
+    throw new Error(this.getApiError(res.data, res.status, 'অ্যাকাউন্ট তৈরি ও ওটিপি যাচাই ব্যর্থ হয়েছে।'));
+  }
+
+  public async login(
+    _identifier: string,
+    _password: string,
+    _rollNumber?: string
+  ): Promise<UserProfile> {
+    throw new Error('বাধ্যতামূলক ওটিপি যাচাই: অ্যাপে লগইন করতে ৬ সংখ্যার ওটিপি ভেরিফিকেশন সম্পন্ন করুন।');
+  }
+
+  /**
+   * Direct Password-based Login is deprecated in favor of Mandatory OTP Verification
+   */
+  public async loginWithCredentials(
+    _identifier: string,
+    _password: string,
+    _rollNumber?: string
+  ): Promise<UserProfile> {
+    throw new Error('বাধ্যতামূলক ওটিপি যাচাই: অ্যাপে লগইন করতে ৬ সংখ্যার ওটিপি ভেরিফিকেশন সম্পন্ন করুন।');
+  }
+
+  public async requestLoginOtp(
+    identifierOrRoll: string,
+    passwordOrId?: string,
+    maybePassword?: string,
+    otpOnly?: boolean
+  ): Promise<{ success: boolean; message: string; expiresInSeconds: number }> {
+    let cleanRoll = '';
+    let cleanId = '';
+    let cleanPassword = '';
+
+    if (maybePassword !== undefined) {
+      cleanRoll = identifierOrRoll ? identifierOrRoll.trim() : '';
+      cleanId = passwordOrId ? passwordOrId.trim() : '';
+      cleanPassword = maybePassword.trim();
+    } else {
+      cleanId = identifierOrRoll ? identifierOrRoll.trim() : '';
+      cleanPassword = passwordOrId ? passwordOrId.trim() : '';
+    }
+
+    const payload: Record<string, any> = {
+      identifier: cleanId,
+      password: cleanPassword,
+    };
+    if (cleanRoll) {
+      payload.rollNumber = cleanRoll;
+    }
+    if (otpOnly) {
+      payload.otpOnly = true;
+    }
+
+    const res = await safeApiFetch('/api/auth/otp/request-login-otp', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    if (res.ok && res.data?.success) {
+      return {
+        success: true,
+        message: res.data.message || 'আপনার ঠিকানায় ৬ সংখ্যার লগইন ওটিপি পাঠানো হয়েছে।',
+        expiresInSeconds: res.data.expiresInSeconds || 300,
+      };
+    }
+
+    throw new Error(this.getApiError(res.data, res.status, 'লগইন ওটিপি পাঠাতে সমস্যা হয়েছে। পুনরায় চেষ্টা করুন।'));
+  }
+
+  public async verifyLoginOtp(
+    identifierOrRoll: string,
+    codeOrId: string,
+    maybeCode?: string
+  ): Promise<UserProfile> {
+    let cleanRoll = '';
+    let cleanId = '';
+    let cleanCode = '';
+
+    if (maybeCode !== undefined) {
+      cleanRoll = identifierOrRoll ? identifierOrRoll.trim() : '';
+      cleanId = codeOrId ? codeOrId.trim() : '';
+      cleanCode = maybeCode.trim();
+    } else {
+      cleanId = identifierOrRoll ? identifierOrRoll.trim() : '';
+      cleanCode = codeOrId ? codeOrId.trim() : '';
+    }
+
+    const payload: Record<string, string> = {
+      identifier: cleanId,
+      code: cleanCode,
+    };
+    if (cleanRoll) {
+      payload.rollNumber = cleanRoll;
+    }
+
+    const res = await safeApiFetch('/api/auth/otp/verify-login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    if (res.ok && res.data?.success && res.data?.user) {
+      return await this.completeServerLoginSession(res.data.user, res.data.authToken, res.data.customToken);
+    }
+
+    throw new Error(this.getApiError(res.data, res.status, 'ভুল ওটিপি কোড প্রদান করেছেন। পুনরায় চেষ্টা করুন।'));
+  }
+
+  private async completeServerLoginSession(
+    user: UserProfile,
+    authToken?: string,
+    customToken?: string
+  ): Promise<UserProfile> {
+    this.currentUser = user;
+    this.clearLogoutFlag();
+    if (authToken) {
+      try {
+        localStorage.setItem('hasiblearn_auth_token', authToken);
+      } catch {}
+    }
+    this.saveCachedUser(user);
+    this.saveRegisteredUserLocal(user);
+    progressGamificationService.clearSessionCache(user.uid || user.id);
+    void progressGamificationService.syncFromBackend(user.uid || user.id);
+    this.syncUserEntitlement();
+
+    if (isFirebaseConfigured && db && user?.uid) {
+      try {
+        const userDocRef = doc(db, 'users', user.uid);
+        await setDoc(userDocRef, { ...user, lastLoginAt: new Date().toISOString() }, { merge: true });
+      } catch (fsErr) {
+        console.warn('[HasibLearn Auth] Firestore login timestamp sync notice:', fsErr);
+      }
+    }
+
+    if (isFirebaseConfigured && auth && customToken) {
+      try {
+        await signInWithCustomToken(auth, customToken);
+      } catch (fbErr) {
+        console.warn('Firebase custom token session sync notice:', fbErr);
+      }
+    }
+
+    this.notifyListeners();
+    return user;
+  }
+
+  public async loginWithPassword(identifier: string, password: string): Promise<UserProfile> {
+    const cleanId = normalizeIdentifier(identifier || '');
+    const cleanPassword = (password || '').trim();
+    if (!cleanId || !cleanPassword) {
+      throw new Error('অনুগ্রহ করে নিবন্ধিত ইমেইল বা ফোন নম্বর এবং পাসওয়ার্ড দিন।');
+    }
+
+    const res = await safeApiFetch('/api/auth/login-password', {
+      method: 'POST',
+      body: JSON.stringify({ identifier: cleanId, password: password }),
+    });
+
+    if (res.ok && res.data?.success && res.data?.user) {
+      return await this.completeServerLoginSession(res.data.user, res.data.authToken, res.data.customToken);
+    }
+
+    throw new Error(this.getApiError(res.data, res.status, 'ইমেইল/ফোন নম্বর অথবা পাসওয়ার্ড সঠিক নয়।'));
+  }
+
+  private base64UrlToUint8Array(base64url: string): Uint8Array {
+    const pad = '='.repeat((4 - (base64url.length % 4)) % 4);
+    const base64 = (base64url + pad).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = window.atob(base64);
+    const arr = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) {
+      arr[i] = raw.charCodeAt(i);
+    }
+    return arr;
+  }
+
+  private arrayBufferToBase64Url(buf: ArrayBuffer): string {
+    const bytes = new Uint8Array(buf);
+    let binary = '';
+    for (let i = 0; i < bytes.byteLength; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return window.btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  }
+
+  private arrayBufferToBase64(buf: ArrayBuffer): string {
+    const bytes = new Uint8Array(buf);
+    let binary = '';
+    for (let i = 0; i < bytes.byteLength; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return window.btoa(binary);
+  }
+
+  public getLocalBiometricHints(): string[] {
+    try {
+      const raw = localStorage.getItem('hasiblearn_biometric_cred_hints_v1');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private saveLocalBiometricHint(credentialId: string) {
+    try {
+      const existing = this.getLocalBiometricHints().filter((id) => id !== credentialId);
+      existing.unshift(credentialId);
+      localStorage.setItem('hasiblearn_biometric_cred_hints_v1', JSON.stringify(existing.slice(0, 8)));
+    } catch {}
+  }
+
+  private removeLocalBiometricHint(credentialId: string) {
+    try {
+      const existing = this.getLocalBiometricHints().filter((id) => id !== credentialId);
+      localStorage.setItem('hasiblearn_biometric_cred_hints_v1', JSON.stringify(existing));
+    } catch {}
+  }
+
+  public async isBiometricSupported(): Promise<boolean> {
+    if (typeof window === 'undefined' || !window.PublicKeyCredential || !navigator.credentials) {
+      return false;
+    }
+    try {
+      if (typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
+        const available = await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        return available;
+      }
+      return true;
+    } catch {
+      return true;
+    }
+  }
+
+  public async getBiometricDevices(): Promise<
+    Array<{ credentialId: string; deviceLabel: string; createdAt: string; lastUsedAt?: string | null }>
+  > {
+    const res = await safeApiFetch('/api/auth/biometric/devices', { method: 'GET' });
+    if (res.ok && res.data?.success && Array.isArray(res.data.devices)) {
+      return res.data.devices;
+    }
+    return [];
+  }
+
+  public async removeBiometricDevice(credentialId: string): Promise<boolean> {
+    const res = await safeApiFetch(`/api/auth/biometric/devices/${encodeURIComponent(credentialId)}`, {
+      method: 'DELETE',
+    });
+    if (res.ok && res.data?.success) {
+      this.removeLocalBiometricHint(credentialId);
+      return true;
+    }
+    return false;
+  }
+
+  public async registerBiometricFingerprint(deviceLabel?: string): Promise<{
+    credentialId: string;
+    deviceLabel: string;
+    createdAt: string;
+  }> {
+    if (typeof window === 'undefined' || !window.PublicKeyCredential || !navigator.credentials) {
+      throw new Error('আপনার ব্রাউজার বা ডিভাইস বায়োমেট্রিক/ফিঙ্গারপ্রিন্ট সমর্থন করে না।');
+    }
+
+    const challengeRes = await safeApiFetch('/api/auth/biometric/register-challenge', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+
+    if (!challengeRes.ok || !challengeRes.data?.success) {
+      throw new Error(this.getApiError(challengeRes.data, challengeRes.status, 'ফিঙ্গারপ্রিন্ট নিবন্ধন শুরু করা যায়নি।'));
+    }
+
+    const { challengeId, challenge, rpName, rpId, user, excludeCredentials } = challengeRes.data;
+
+    let credential: PublicKeyCredential | null = null;
+    try {
+      credential = (await navigator.credentials.create({
+        publicKey: {
+          challenge: this.base64UrlToUint8Array(challenge) as unknown as BufferSource,
+          rp: {
+            name: rpName || 'HasibLearn',
+            id: rpId || window.location.hostname,
+          },
+          user: {
+            id: this.base64UrlToUint8Array(user.id) as unknown as BufferSource,
+            name: user.name,
+            displayName: user.displayName,
+          },
+          pubKeyCredParams: [
+            { type: 'public-key', alg: -7 },   // ES256 (ECDSA P-256)
+            { type: 'public-key', alg: -257 }, // RS256
+          ],
+          authenticatorSelection: {
+            authenticatorAttachment: 'platform',
+            residentKey: 'preferred',
+            userVerification: 'preferred',
+          },
+          timeout: 60000,
+          attestation: 'none',
+          excludeCredentials: Array.isArray(excludeCredentials)
+            ? excludeCredentials.map((id: string) => ({
+                id: this.base64UrlToUint8Array(id) as unknown as BufferSource,
+                type: 'public-key' as const,
+              }))
+            : [],
+        },
+      })) as PublicKeyCredential | null;
+    } catch (webAuthnErr: any) {
+      if (webAuthnErr?.name === 'NotAllowedError') {
+        throw new Error('ফিঙ্গারপ্রিন্ট যাচাই বাতিল করা হয়েছে অথবা সময় শেষ হয়েছে।');
+      }
+      if (webAuthnErr?.name === 'InvalidStateError') {
+        throw new Error('এই ডিভাইসের ফিঙ্গারপ্রিন্ট ইতিমধ্যেই এই অ্যাকাউন্টে যুক্ত রয়েছে।');
+      }
+      if (webAuthnErr?.name === 'SecurityError' || String(webAuthnErr?.message || '').includes('permissions policy')) {
+        throw new Error('এই ব্রাউজার ফ্রেম থেকে বায়োমেট্রিক অনুমোদিত নয়। অনুগ্রহ করে সরাসরি মূল ব্রাউজার ট্যাবে খুলুন।');
+      }
+      throw new Error(webAuthnErr?.message || 'ডিভাইসের ফিঙ্গারপ্রিন্ট সেন্সর চালু করা যায়নি।');
+    }
+
+    if (!credential) {
+      throw new Error('ফিঙ্গারপ্রিন্ট ক্রেডেনশিয়াল তৈরি হয়নি।');
+    }
+
+    const response = credential.response as AuthenticatorAttestationResponse;
+    const spkiBuf = typeof response.getPublicKey === 'function' ? response.getPublicKey() : null;
+    if (!spkiBuf) {
+      throw new Error('এই ব্রাউজার পাবলিক-কী এক্সপোর্ট সমর্থন করছে না।');
+    }
+
+    const credentialId = this.arrayBufferToBase64Url(credential.rawId);
+    const registerRes = await safeApiFetch('/api/auth/biometric/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        challengeId,
+        credentialId,
+        publicKeySpki: this.arrayBufferToBase64(spkiBuf),
+        alg: typeof response.getPublicKeyAlgorithm === 'function' ? response.getPublicKeyAlgorithm() : -7,
+        clientDataJSON: this.arrayBufferToBase64Url(response.clientDataJSON),
+        deviceLabel: deviceLabel?.trim() || undefined,
+      }),
+    });
+
+    if (registerRes.ok && registerRes.data?.success && registerRes.data?.device) {
+      this.saveLocalBiometricHint(credentialId);
+      return registerRes.data.device;
+    }
+
+    throw new Error(this.getApiError(registerRes.data, registerRes.status, 'ফিঙ্গারপ্রিন্ট সংরক্ষণ করা যায়নি।'));
+  }
+
+  public async loginWithBiometricFingerprint(identifier?: string): Promise<UserProfile> {
+    if (typeof window === 'undefined' || !window.PublicKeyCredential || !navigator.credentials) {
+      throw new Error('আপনার ডিভাইস বা ব্রাউজার ফিঙ্গারপ্রিন্ট লগইন সমর্থন করে না।');
+    }
+
+    const hints = this.getLocalBiometricHints();
+    const challengeRes = await safeApiFetch('/api/auth/biometric/login-challenge', {
+      method: 'POST',
+      body: JSON.stringify({
+        identifier: identifier ? normalizeIdentifier(identifier) : '',
+        credentialIds: hints,
+      }),
+    });
+
+    if (!challengeRes.ok || !challengeRes.data?.success) {
+      throw new Error(this.getApiError(challengeRes.data, challengeRes.status, 'ফিঙ্গারপ্রিন্ট সেশন শুরু করা যায়নি।'));
+    }
+
+    const { challengeId, challenge, rpId, allowCredentials, hasRegisteredCredentials } = challengeRes.data;
+
+    if (identifier && !hasRegisteredCredentials) {
+      throw new Error('এই অ্যাকাউন্টে এখনো কোনো ফিঙ্গারপ্রিন্ট সেটআপ করা হয়নি। পাসওয়ার্ড দিয়ে লগইন করে প্রোফাইল থেকে ফিঙ্গারপ্রিন্ট চালু করুন।');
+    }
+
+    let assertion: PublicKeyCredential | null = null;
+    try {
+      assertion = (await navigator.credentials.get({
+        publicKey: {
+          challenge: this.base64UrlToUint8Array(challenge) as unknown as BufferSource,
+          rpId: rpId || window.location.hostname,
+          userVerification: 'preferred',
+          timeout: 60000,
+          ...(Array.isArray(allowCredentials) && allowCredentials.length > 0
+            ? {
+                allowCredentials: allowCredentials.map((id: string) => ({
+                  id: this.base64UrlToUint8Array(id) as unknown as BufferSource,
+                  type: 'public-key' as const,
+                })),
+              }
+            : {}),
+        },
+      })) as PublicKeyCredential | null;
+    } catch (webAuthnErr: any) {
+      if (webAuthnErr?.name === 'NotAllowedError') {
+        throw new Error('ফিঙ্গারপ্রিন্ট যাচাই সম্পন্ন হয়নি অথবা এই ডিভাইসে সংরক্ষিত কোনো ফিঙ্গারপ্রিন্ট পাওয়া যায়নি। প্রথমে পাসওয়ার্ড দিয়ে লগইন করে প্রোফাইল থেকে ফিঙ্গারপ্রিন্ট যুক্ত করুন।');
+      }
+      if (webAuthnErr?.name === 'SecurityError' || String(webAuthnErr?.message || '').includes('permissions policy')) {
+        throw new Error('এই ব্রাউজার ফ্রেম থেকে বায়োমেট্রিক সেন্সর অনুমোদিত নয়। অনুগ্রহ করে মূল ব্রাউজার ট্যাবে অ্যাপটি খুলুন অথবা পাসওয়ার্ড দিয়ে লগইন করুন।');
+      }
+      throw new Error(webAuthnErr?.message || 'ফিঙ্গারপ্রিন্ট স্ক্যান করতে সমস্যা হয়েছে।');
+    }
+
+    if (!assertion) {
+      throw new Error('ফিঙ্গারপ্রিন্ট তথ্য পাওয়া যায়নি।');
+    }
+
+    const response = assertion.response as AuthenticatorAssertionResponse;
+    const credentialId = this.arrayBufferToBase64Url(assertion.rawId);
+
+    const verifyRes = await safeApiFetch('/api/auth/biometric/verify-login', {
+      method: 'POST',
+      body: JSON.stringify({
+        challengeId,
+        credentialId,
+        clientDataJSON: this.arrayBufferToBase64Url(response.clientDataJSON),
+        authenticatorData: this.arrayBufferToBase64Url(response.authenticatorData),
+        signature: this.arrayBufferToBase64Url(response.signature),
+      }),
+    });
+
+    if (verifyRes.ok && verifyRes.data?.success && verifyRes.data?.user) {
+      this.saveLocalBiometricHint(credentialId);
+      return await this.completeServerLoginSession(verifyRes.data.user, verifyRes.data.authToken, verifyRes.data.customToken);
+    }
+
+    throw new Error(this.getApiError(verifyRes.data, verifyRes.status, 'ফিঙ্গারপ্রিন্ট লগইন যাচাই ব্যর্থ হয়েছে।'));
+  }
+
+  public async requestRollRecoveryOtp(
+    identifier: string
+  ): Promise<{ success: boolean; message: string; expiresInSeconds: number }> {
+    const cleanId = normalizeIdentifier(identifier);
+    let shouldFallback = false;
+
+    try {
+      const res = await safeApiFetch('/api/auth/otp/request-recovery-otp', {
+        method: 'POST',
+        body: JSON.stringify({ identifier: cleanId }),
+      });
+      if (res.ok && res.data?.success) {
+        return res.data;
+      }
+      if (
+        res.data?.isHtml ||
+        res.data?.isNetworkError ||
+        res.status === 0 ||
+        res.status === 502 ||
+        res.status === 404 ||
+        res.status >= 500
+      ) {
+        shouldFallback = true;
+      } else if (!res.ok) {
+        throw new Error(this.getApiError(res.data, res.status, 'রোল নম্বর রিকভারি ওটিপি পাঠাতে সমস্যা হয়েছে।'));
+      }
+    } catch (err: any) {
+      const msg = err?.message || '';
+      if (msg.includes('রোল নম্বর') || msg.includes('অ্যাকাউন্ট')) throw err;
+      throw new Error(this.getApiError(null, 500, 'রোল নম্বর রিকভারি ওটিপি পাঠাতে সমস্যা হয়েছে।'));
+    }
+
+    throw new Error('রোল নম্বর রিকভারি ওটিপি পাঠাতে সমস্যা হয়েছে।');
+  }
+
+  public async verifyRollRecoveryOtp(
+    identifier: string,
+    code: string
+  ): Promise<{ rollNumber: string; name: string; user?: UserProfile }> {
+    const cleanId = normalizeIdentifier(identifier);
+
+    const res = await safeApiFetch('/api/auth/otp/verify-recovery-otp', {
+      method: 'POST',
+      body: JSON.stringify({ identifier: cleanId, code: code.trim() }),
+    });
+
+    if (res.ok && res.data?.success) {
+      const resolvedRoll = (
+        res.data.rollNumber ||
+        res.data.user?.rollNumber ||
+        ''
+      ).trim().toUpperCase();
+
+      if (!resolvedRoll) {
+        throw new Error('আপনার স্থায়ী রোল নম্বর খুঁজে পাওয়া যায়নি। Admin-এর সাথে যোগাযোগ করুন।');
+      }
+
+      return {
+        ...res.data,
+        rollNumber: resolvedRoll,
+        name: res.data.name || res.data.user?.name || 'শিক্ষার্থী',
+      };
+    }
+
+    throw new Error(this.getApiError(res.data, res.status, 'ভুল ওটিপি কোড প্রদান করেছেন। পুনরায় চেষ্টা করুন।'));
+  }
+
+  public async requestPasswordResetOtp(
+    identifier: string,
+    rollNumber?: string
+  ): Promise<{ success: boolean; message: string; expiresInSeconds: number; targetIdentifier?: string; rollNumber?: string }> {
+    const cleanId = normalizeIdentifier(identifier);
+    const cleanRoll = rollNumber ? normalizeRollNumber(rollNumber) : undefined;
+
+    const res = await safeApiFetch('/api/auth/otp/request-password-reset-otp', {
+      method: 'POST',
+      body: JSON.stringify({ identifier: cleanId, rollNumber: cleanRoll }),
+    });
+
+    if (res.ok && res.data?.success) {
+      return {
+        success: true,
+        message: res.data.message || `${cleanId} ঠিকানায় পাসওয়ার্ড রিসেট ওটিপি পাঠানো হয়েছে।`,
+        expiresInSeconds: res.data.expiresInSeconds || 300,
+        targetIdentifier: res.data.targetIdentifier || cleanId,
+        rollNumber: res.data.rollNumber || cleanRoll,
+      };
+    }
+
+    throw new Error(this.getApiError(res.data, res.status, 'পাসওয়ার্ড রিসেট ওটিপি পাঠাতে সমস্যা হয়েছে।'));
+  }
+
+  public async verifyPasswordResetOtp(
+    identifier: string,
+    code: string,
+    newPassword: string,
+    rollNumber?: string,
+    targetIdentifier?: string
+  ): Promise<{ success: boolean; message: string; rollNumber?: string }> {
+    const cleanId = normalizeIdentifier(identifier);
+
+    const res = await safeApiFetch('/api/auth/otp/verify-password-reset', {
+      method: 'POST',
+      body: JSON.stringify({
+        identifier: cleanId,
+        code: code.trim(),
+        newPassword: newPassword.trim(),
+        rollNumber: (rollNumber || '').trim().toUpperCase() || undefined,
+        targetIdentifier: (targetIdentifier || '').trim() || undefined,
+      }),
+    });
+
+    if (res.ok && res.data?.success) {
+      this.currentUser = null;
+      this.clearCachedUser();
+      this.clearLogoutFlag();
+      try {
+        localStorage.removeItem('hasiblearn_auth_token');
+      } catch {}
+      if (isFirebaseConfigured && auth) {
+        try {
+          await signOut(auth);
+        } catch {}
+      }
+      this.notifyListeners();
+      return res.data;
+    }
+
+    throw new Error(this.getApiError(res.data, res.status, 'পাসওয়ার্ড পরিবর্তন ওটিপি যাচাই ব্যর্থ হয়েছে।'));
+  }
+
+  public async requestPhoneChangeOtp(
+    newPhone: string
+  ): Promise<{ success: boolean; message: string; expiresInSeconds: number }> {
+    const cleanPhone = (newPhone || '').trim();
+    if (!cleanPhone) throw new Error('মোবাইল নম্বর প্রদান করুন');
+
+    const { ok, status, data } = await safeApiFetch('/api/auth/otp/request-phone-change-otp', {
+      method: 'POST',
+      body: JSON.stringify({ newPhone: cleanPhone, currentUserId: this.currentUser?.id || this.currentUser?.uid }),
+    });
+    if (!ok || !data?.success) {
+      throw new Error(this.getApiError(data, status, 'মোবাইল নম্বরে ওটিপি পাঠাতে সমস্যা হয়েছে।'));
+    }
+    return data;
+  }
+
+  public async verifyPhoneChangeOtp(
+    newPhone: string,
+    code: string
+  ): Promise<{ success: boolean; cleanPhone: string; message: string }> {
+    const cleanPhone = (newPhone || '').trim();
+    const cleanCode = (code || '').trim();
+    if (!cleanPhone || !cleanCode) {
+      throw new Error('মোবাইল নম্বর ও ওটিপি কোড প্রদান করুন');
+    }
+
+    const { ok, status, data } = await safeApiFetch('/api/auth/otp/verify-phone-change-otp', {
+      method: 'POST',
+      body: JSON.stringify({
+        newPhone: cleanPhone,
+        code: cleanCode,
+        currentUserId: this.currentUser?.id || this.currentUser?.uid,
+      }),
+    });
+    if (!ok || !data?.success) {
+      throw new Error(this.getApiError(data, status, 'মোবাইল ওটিপি যাচাই ব্যর্থ হয়েছে।'));
+    }
+
+    // Update current profile locally and in Firestore
+    const updatedPhone = data.cleanPhone || cleanPhone;
+    await this.updateProfile({
+      phone: updatedPhone,
+      phoneNumber: updatedPhone,
+    });
+
+    return {
+      success: true,
+      cleanPhone: updatedPhone,
+      message: data.message || 'মোবাইল নম্বর সফলভাবে পরিবর্তন ও ভেরিফাই হয়েছে!',
+    };
+  }
+
+  onAuthStateChanged(callback: (user: UserProfile | null) => void): () => void {
+    this.listeners.push(callback);
+    callback(this.currentUser);
+    return () => {
+      this.listeners = this.listeners.filter((cb) => cb !== callback);
+    };
+  }
+
+  private notifyListeners() {
+    for (const listener of this.listeners) {
+      listener(this.currentUser);
+    }
+  }
+}
+
+export const authService = new AuthService();

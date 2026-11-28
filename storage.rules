@@ -1,0 +1,222 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // ===============================================================
+    // HELPER FUNCTIONS (3-Role & Ownership Architecture)
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() &&
+        request.auth.uid == 'LhT8G4h3fQZj36k4hN9ZKZkdqfg2' &&
+        request.auth.token.get('email', '') == 'hasibdotcom2025@gmail.com' &&
+        request.auth.token.get('email_verified', false) == true;
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || (
+        isAuthenticated() &&
+        (request.auth.token.get('role', '') == 'admin' || request.auth.token.get('admin', false) == true) &&
+        request.auth.token.get('status', 'active') != 'suspended'
+      );
+    }
+
+    function isActiveTeacher() {
+      return isAdmin() || (
+        isAuthenticated() &&
+        request.auth.token.get('role', '') == 'teacher' &&
+        request.auth.token.get('teacherStatus', 'none') == 'active' &&
+        request.auth.token.get('status', 'active') != 'suspended'
+      );
+    }
+
+    function isImage() {
+      return request.resource != null &&
+        request.resource.contentType != null &&
+        request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+    }
+
+    function isDocument() {
+      return request.resource != null &&
+        request.resource.contentType != null &&
+        (
+          request.resource.contentType.matches(
+            'application/(pdf|msword|vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document|vnd\\.ms-powerpoint|vnd\\.openxmlformats-officedocument\\.presentationml\\.presentation|vnd\\.ms-excel|vnd\\.openxmlformats-officedocument\\.spreadsheetml\\.sheet|epub\\+zip)'
+          ) ||
+          request.resource.contentType.matches('text/(plain|markdown|csv)')
+        );
+    }
+
+    // ===============================================================
+    // PUBLIC & USER PROFILE MEDIA
+    // ===============================================================
+
+    // User Profile Avatars (Public read, Owner/Admin image write <= 5MB)
+    match /users/{userId}/avatar/{fileName} {
+      allow read: if true;
+      allow create, update: if (isOwner(userId) || isAdmin()) &&
+                               isImage() &&
+                               request.resource.size < 5 * 1024 * 1024;
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // User Private Files (Strict Owner/Admin isolation, <= 10MB)
+    match /users/{userId}/private/{allPaths=**} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) &&
+                               (isImage() || isDocument()) &&
+                               request.resource.size < 10 * 1024 * 1024;
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // ===============================================================
+    // TEACHER FILES & EXAM ATTACHMENTS (OWNERSHIP ENFORCED)
+    // ===============================================================
+
+    // Teacher Profile Media & Credentials (Owner active teacher or Admin, <= 10MB)
+    match /teachers/{teacherId}/{fileName} {
+      allow read: if true;
+      allow create, update: if (
+        isAdmin() ||
+        (isOwner(teacherId) && isActiveTeacher())
+      ) && (
+        isImage() || request.resource.contentType.matches('application/pdf')
+      ) && request.resource.size < 10 * 1024 * 1024;
+      allow delete: if isAdmin() || (isOwner(teacherId) && isActiveTeacher());
+    }
+
+    // Exam Public Question Images (Authenticated read; Owner teacher or Admin write <= 5MB)
+    match /exams/{examId}/public/{fileName} {
+      allow read: if isAuthenticated();
+      allow create: if (
+        isAdmin() ||
+        (
+          isActiveTeacher() &&
+          request.resource.metadata != null &&
+          request.resource.metadata.createdBy == request.auth.uid
+        )
+      ) && isImage() && request.resource.size < 5 * 1024 * 1024;
+      allow update: if (
+        isAdmin() ||
+        (
+          isActiveTeacher() &&
+          resource.metadata != null &&
+          resource.metadata.createdBy == request.auth.uid &&
+          request.resource.metadata != null &&
+          request.resource.metadata.createdBy == request.auth.uid
+        )
+      ) && isImage() && request.resource.size < 5 * 1024 * 1024;
+      allow delete: if isAdmin() || (
+        isActiveTeacher() &&
+        resource.metadata != null &&
+        resource.metadata.createdBy == request.auth.uid
+      );
+    }
+
+    // Exam Private Materials / Answer Sheets (Owner teacher or Admin ONLY, <= 15MB)
+    match /exams/{examId}/private/{fileName} {
+      allow read: if isAdmin() || (
+        isActiveTeacher() &&
+        resource.metadata != null &&
+        resource.metadata.createdBy == request.auth.uid
+      );
+      allow create: if (
+        isAdmin() ||
+        (
+          isActiveTeacher() &&
+          request.resource.metadata != null &&
+          request.resource.metadata.createdBy == request.auth.uid
+        )
+      ) && (isImage() || isDocument()) && request.resource.size < 15 * 1024 * 1024;
+      allow update: if (
+        isAdmin() ||
+        (
+          isActiveTeacher() &&
+          resource.metadata != null &&
+          resource.metadata.createdBy == request.auth.uid &&
+          request.resource.metadata != null &&
+          request.resource.metadata.createdBy == request.auth.uid
+        )
+      ) && (isImage() || isDocument()) && request.resource.size < 15 * 1024 * 1024;
+      allow delete: if isAdmin() || (
+        isActiveTeacher() &&
+        resource.metadata != null &&
+        resource.metadata.createdBy == request.auth.uid
+      );
+    }
+
+    // ===============================================================
+    // ADMIN-ONLY & APPLICATION ASSETS
+    // ===============================================================
+
+    // Admin-only Private Backups, Reports & Exports
+    match /admin/{allPaths=**} {
+      allow read, write: if isAdmin();
+    }
+
+    // Public Application Assets (Max 25MB)
+    match /public/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAdmin() && request.resource.size < 25 * 1024 * 1024;
+      allow delete: if isAdmin();
+    }
+
+    // Question Bank Illustrations (Max 5MB)
+    match /questions/{questionId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isImage() && request.resource.size < 5 * 1024 * 1024;
+      allow delete: if isAdmin();
+    }
+
+    // Course Thumbnails & Posters (Max 5MB)
+    match /courses/{courseId}/public/{fileName} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isImage() && request.resource.size < 5 * 1024 * 1024;
+      allow delete: if isAdmin();
+    }
+
+    // Course Top-Level Materials (Max 50MB)
+    match /courses/{courseId}/materials/{fileName} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isDocument() && request.resource.size < 50 * 1024 * 1024;
+      allow delete: if isAdmin();
+    }
+
+    // Course Nested Class Lecture Materials (Max 50MB)
+    match /courses/{courseId}/classes/{classId}/materials/{fileName} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isDocument() && request.resource.size < 50 * 1024 * 1024;
+      allow delete: if isAdmin();
+    }
+
+    // Student Written Exam Submissions (Max 25MB, Student cannot delete submitted paper)
+    match /submissions/{userId}/{examId}/{fileName} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) &&
+                    (isImage() || request.resource.contentType.matches('application/pdf')) &&
+                    request.resource.size < 25 * 1024 * 1024;
+      allow update, delete: if isAdmin();
+    }
+
+    // Server-Proxied Uploads: PDFs, Notes, Handouts & Universal Media
+    match /uploads/{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // DEFAULT DENY CATCH-ALL
+    // ===============================================================
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

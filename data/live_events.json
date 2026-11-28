@@ -1,0 +1,2648 @@
+[
+  {
+    "type": "notice_published",
+    "payload": {
+      "id": "notice_1794717273017_582440",
+      "titleBn": "এইচএসসি বিশেষ রিভিশন ক্লাস 1794717272611",
+      "messageBn": "উচ্চতর গণিত ও পদার্থবিজ্ঞানের সকল নতুন লেকচার শিট ও লাইভ ক্লাস যুক্ত করা হয়েছে।",
+      "priority": "urgent",
+      "targetGroup": "all",
+      "actionUrl": "screen:classes",
+      "createdAt": "2026-11-15T04:34:33.017Z",
+      "updatedAt": "2026-11-15T04:34:33.017Z",
+      "active": true,
+      "publishedBy": "hasibdotcom2025@gmail.com"
+    },
+    "eventId": "evt_2_1794717273019",
+    "revision": 2,
+    "contentVersion": "v_2_1794717273019",
+    "timestamp": "2026-11-15T04:34:33.019Z"
+  },
+  {
+    "type": "cms_updated",
+    "payload": {
+      "pageKey": "home",
+      "key": "bannerAnnouncementBn",
+      "value": "নতুন লাইভ আপডেট সক্রিয় 1794717273181"
+    },
+    "eventId": "evt_3_1794717273740",
+    "revision": 3,
+    "contentVersion": "v_3_1794717273740",
+    "timestamp": "2026-11-15T04:34:33.740Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "latestNativeVersion": "1.3.0",
+      "minRequiredVersion": "1.0.0",
+      "forceUpdate": false,
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "lastUpdatedAt": "2026-11-15T04:34:33.829Z",
+      "contentSyncActive": true
+    },
+    "eventId": "evt_4_1794717273912",
+    "revision": 4,
+    "contentVersion": "v_4_1794717273912",
+    "timestamp": "2026-11-15T04:34:33.912Z"
+  },
+  {
+    "type": "notice_deleted",
+    "payload": {
+      "id": "notice_1794717273017_582440"
+    },
+    "eventId": "evt_5_1794717274170",
+    "revision": 5,
+    "contentVersion": "v_5_1794717274170",
+    "timestamp": "2026-11-15T04:34:34.170Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "latestNativeVersion": "1.2.0",
+      "minRequiredVersion": "1.0.0",
+      "forceUpdate": false,
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "lastUpdatedAt": "2026-11-15T04:34:34.362Z",
+      "contentSyncActive": true
+    },
+    "eventId": "evt_6_1794717274446",
+    "revision": 6,
+    "contentVersion": "v_6_1794717274446",
+    "timestamp": "2026-11-15T04:34:34.446Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794717375484",
+        "titleBn": "ইটুই টেস্ট পিডিএফ নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794717375482_ff0a0e_e2e_lecture_1.pdf",
+        "isLocked": false,
+        "isPremium": false,
+        "status": "published",
+        "updatedAt": "2026-11-15T04:36:15.567Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:36:15.567Z"
+      }
+    },
+    "eventId": "evt_7_1794717375567",
+    "revision": 7,
+    "contentVersion": "v_7_1794717375567",
+    "timestamp": "2026-11-15T04:36:15.567Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794717375484",
+        "titleBn": "ইটুই প্রিমিয়াম লকড নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794717375657_f34c64_e2e_lecture_2_locked.pdf",
+        "isLocked": true,
+        "isPremium": true,
+        "status": "published",
+        "updatedAt": "2026-11-15T04:36:15.741Z",
+        "updatedBy": "hasibdotcom2025@gmail.com"
+      }
+    },
+    "eventId": "evt_8_1794717375742",
+    "revision": 8,
+    "contentVersion": "v_8_1794717375742",
+    "timestamp": "2026-11-15T04:36:15.742Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "delete",
+      "id": "note_e2e_1794717375484"
+    },
+    "eventId": "evt_9_1794717376078",
+    "revision": 9,
+    "contentVersion": "v_9_1794717376078",
+    "timestamp": "2026-11-15T04:36:16.078Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "create",
+      "id": "fmt_e2e_1794717376085",
+      "key": "e2e_fmt_1794717376085",
+      "status": "draft"
+    },
+    "eventId": "evt_10_1794717376260",
+    "revision": 10,
+    "contentVersion": "v_10_1794717376260",
+    "timestamp": "2026-11-15T04:36:16.260Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "update",
+      "id": "fmt_e2e_1794717376085",
+      "key": "e2e_fmt_1794717376085",
+      "status": "published"
+    },
+    "eventId": "evt_11_1794717376697",
+    "revision": 11,
+    "contentVersion": "v_11_1794717376697",
+    "timestamp": "2026-11-15T04:36:16.697Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "save",
+      "set": {
+        "id": "set_e2e_1794717376780",
+        "titleBn": "ইটুই সেট",
+        "category": "বাংলা",
+        "status": "published",
+        "updatedAt": "2026-11-15T04:36:16.859Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:36:16.859Z"
+      }
+    },
+    "eventId": "evt_12_1794717376859",
+    "revision": 12,
+    "contentVersion": "v_12_1794717376859",
+    "timestamp": "2026-11-15T04:36:16.859Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794717376780",
+        "setId": "set_e2e_1794717376780",
+        "question": "প্রশ্ন ১",
+        "answer": "উত্তর ১",
+        "status": "published",
+        "isDeleted": false,
+        "updatedAt": "2026-11-15T04:36:16.950Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:36:16.950Z"
+      }
+    },
+    "eventId": "evt_13_1794717376951",
+    "revision": 13,
+    "contentVersion": "v_13_1794717376951",
+    "timestamp": "2026-11-15T04:36:16.951Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794717376780",
+        "setId": "set_e2e_1794717376780",
+        "question": "প্রশ্ন ১ আপডেট",
+        "answer": "উত্তর ১",
+        "status": "draft",
+        "isDeleted": false,
+        "updatedAt": "2026-11-15T04:36:17.035Z",
+        "updatedBy": "hasibdotcom2025@gmail.com"
+      }
+    },
+    "eventId": "evt_14_1794717377035",
+    "revision": 14,
+    "contentVersion": "v_14_1794717377035",
+    "timestamp": "2026-11-15T04:36:17.035Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "delete",
+      "id": "set_e2e_1794717376780"
+    },
+    "eventId": "evt_15_1794717377119",
+    "revision": 15,
+    "contentVersion": "v_15_1794717377119",
+    "timestamp": "2026-11-15T04:36:17.119Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794717377125",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব আইটেম",
+        "status": "published",
+        "updatedAt": "2026-11-15T04:36:17.207Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:36:17.207Z"
+      }
+    },
+    "eventId": "evt_16_1794717377207",
+    "revision": 16,
+    "contentVersion": "v_16_1794717377207",
+    "timestamp": "2026-11-15T04:36:17.207Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794717377125",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব ড্রাফট",
+        "status": "draft",
+        "updatedAt": "2026-11-15T04:36:17.292Z",
+        "updatedBy": "hasibdotcom2025@gmail.com"
+      }
+    },
+    "eventId": "evt_17_1794717377293",
+    "revision": 17,
+    "contentVersion": "v_17_1794717377293",
+    "timestamp": "2026-11-15T04:36:17.293Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "delete",
+      "id": "tab_e2e_1794717377125"
+    },
+    "eventId": "evt_18_1794717377456",
+    "revision": 18,
+    "contentVersion": "v_18_1794717377456",
+    "timestamp": "2026-11-15T04:36:17.456Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "delete",
+      "id": "fmt_e2e_1794717376085",
+      "permanent": true
+    },
+    "eventId": "evt_19_1794717377725",
+    "revision": 19,
+    "contentVersion": "v_19_1794717377725",
+    "timestamp": "2026-11-15T04:36:17.725Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794717435700",
+        "titleBn": "ইটুই টেস্ট পিডিএফ নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794717435699_351038_e2e_lecture_1.pdf",
+        "isLocked": false,
+        "isPremium": false,
+        "status": "published",
+        "updatedAt": "2026-11-15T04:37:15.783Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:37:15.783Z"
+      }
+    },
+    "eventId": "evt_20_1794717435784",
+    "revision": 20,
+    "contentVersion": "v_20_1794717435784",
+    "timestamp": "2026-11-15T04:37:15.784Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794717435700",
+        "titleBn": "ইটুই প্রিমিয়াম লকড নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794717435881_9d4585_e2e_lecture_2_locked.pdf",
+        "isLocked": true,
+        "isPremium": true,
+        "status": "published",
+        "updatedAt": "2026-11-15T04:37:16.155Z",
+        "updatedBy": "hasibdotcom2025@gmail.com"
+      }
+    },
+    "eventId": "evt_21_1794717436156",
+    "revision": 21,
+    "contentVersion": "v_21_1794717436156",
+    "timestamp": "2026-11-15T04:37:16.156Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "delete",
+      "id": "note_e2e_1794717435700"
+    },
+    "eventId": "evt_22_1794717436502",
+    "revision": 22,
+    "contentVersion": "v_22_1794717436502",
+    "timestamp": "2026-11-15T04:37:16.502Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "create",
+      "id": "fmt_e2e_1794717436509",
+      "key": "e2e_fmt_1794717436509",
+      "status": "draft"
+    },
+    "eventId": "evt_23_1794717436698",
+    "revision": 23,
+    "contentVersion": "v_23_1794717436698",
+    "timestamp": "2026-11-15T04:37:16.698Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "update",
+      "id": "fmt_e2e_1794717436509",
+      "key": "e2e_fmt_1794717436509",
+      "status": "published"
+    },
+    "eventId": "evt_24_1794717437131",
+    "revision": 24,
+    "contentVersion": "v_24_1794717437131",
+    "timestamp": "2026-11-15T04:37:17.131Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "save",
+      "set": {
+        "id": "set_e2e_1794717437216",
+        "titleBn": "ইটুই সেট",
+        "category": "বাংলা",
+        "status": "published",
+        "updatedAt": "2026-11-15T04:37:17.296Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:37:17.296Z"
+      }
+    },
+    "eventId": "evt_25_1794717437296",
+    "revision": 25,
+    "contentVersion": "v_25_1794717437296",
+    "timestamp": "2026-11-15T04:37:17.296Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794717437216",
+        "setId": "set_e2e_1794717437216",
+        "question": "প্রশ্ন ১",
+        "answer": "উত্তর ১",
+        "status": "published",
+        "isDeleted": false,
+        "updatedAt": "2026-11-15T04:37:17.387Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:37:17.387Z"
+      }
+    },
+    "eventId": "evt_26_1794717437387",
+    "revision": 26,
+    "contentVersion": "v_26_1794717437387",
+    "timestamp": "2026-11-15T04:37:17.387Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794717437216",
+        "setId": "set_e2e_1794717437216",
+        "question": "প্রশ্ন ১ আপডেট",
+        "answer": "উত্তর ১",
+        "status": "draft",
+        "isDeleted": false,
+        "updatedAt": "2026-11-15T04:37:17.473Z",
+        "updatedBy": "hasibdotcom2025@gmail.com"
+      }
+    },
+    "eventId": "evt_27_1794717437474",
+    "revision": 27,
+    "contentVersion": "v_27_1794717437474",
+    "timestamp": "2026-11-15T04:37:17.474Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "delete",
+      "id": "set_e2e_1794717437216"
+    },
+    "eventId": "evt_28_1794717437557",
+    "revision": 28,
+    "contentVersion": "v_28_1794717437557",
+    "timestamp": "2026-11-15T04:37:17.557Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794717437561",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব আইটেম",
+        "status": "published",
+        "updatedAt": "2026-11-15T04:37:17.642Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:37:17.642Z"
+      }
+    },
+    "eventId": "evt_29_1794717437642",
+    "revision": 29,
+    "contentVersion": "v_29_1794717437642",
+    "timestamp": "2026-11-15T04:37:17.642Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794717437561",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব ড্রাফট",
+        "status": "draft",
+        "updatedAt": "2026-11-15T04:37:17.731Z",
+        "updatedBy": "hasibdotcom2025@gmail.com"
+      }
+    },
+    "eventId": "evt_30_1794717437732",
+    "revision": 30,
+    "contentVersion": "v_30_1794717437732",
+    "timestamp": "2026-11-15T04:37:17.732Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "delete",
+      "id": "tab_e2e_1794717437561"
+    },
+    "eventId": "evt_31_1794717437897",
+    "revision": 31,
+    "contentVersion": "v_31_1794717437897",
+    "timestamp": "2026-11-15T04:37:17.897Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "delete",
+      "id": "fmt_e2e_1794717436509",
+      "permanent": true
+    },
+    "eventId": "evt_32_1794717438184",
+    "revision": 32,
+    "contentVersion": "v_32_1794717438184",
+    "timestamp": "2026-11-15T04:37:18.184Z"
+  },
+  {
+    "type": "notice_published",
+    "payload": {
+      "id": "notice_1794717454554_24d536",
+      "titleBn": "এইচএসসি বিশেষ রিভিশন ক্লাস 1794717454468",
+      "messageBn": "উচ্চতর গণিত ও পদার্থবিজ্ঞানের সকল নতুন লেকচার শিট ও লাইভ ক্লাস যুক্ত করা হয়েছে।",
+      "priority": "urgent",
+      "targetGroup": "all",
+      "actionUrl": "screen:classes",
+      "createdAt": "2026-11-15T04:37:34.554Z",
+      "updatedAt": "2026-11-15T04:37:34.554Z",
+      "active": true,
+      "publishedBy": "hasibdotcom2025@gmail.com"
+    },
+    "eventId": "evt_33_1794717454555",
+    "revision": 33,
+    "contentVersion": "v_33_1794717454555",
+    "timestamp": "2026-11-15T04:37:34.555Z"
+  },
+  {
+    "type": "cms_updated",
+    "payload": {
+      "pageKey": "home",
+      "key": "bannerAnnouncementBn",
+      "value": "নতুন লাইভ আপডেট সক্রিয় 1794717454657"
+    },
+    "eventId": "evt_34_1794717454832",
+    "revision": 34,
+    "contentVersion": "v_34_1794717454832",
+    "timestamp": "2026-11-15T04:37:34.832Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "latestNativeVersion": "1.3.0",
+      "minRequiredVersion": "1.0.0",
+      "forceUpdate": false,
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "lastUpdatedAt": "2026-11-15T04:37:34.926Z",
+      "contentSyncActive": true
+    },
+    "eventId": "evt_35_1794717455302",
+    "revision": 35,
+    "contentVersion": "v_35_1794717455302",
+    "timestamp": "2026-11-15T04:37:35.302Z"
+  },
+  {
+    "type": "notice_deleted",
+    "payload": {
+      "id": "notice_1794717454554_24d536"
+    },
+    "eventId": "evt_36_1794717455562",
+    "revision": 36,
+    "contentVersion": "v_36_1794717455562",
+    "timestamp": "2026-11-15T04:37:35.562Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "latestNativeVersion": "1.2.0",
+      "minRequiredVersion": "1.0.0",
+      "forceUpdate": false,
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "lastUpdatedAt": "2026-11-15T04:37:35.762Z",
+      "contentSyncActive": true
+    },
+    "eventId": "evt_37_1794717455853",
+    "revision": 37,
+    "contentVersion": "v_37_1794717455853",
+    "timestamp": "2026-11-15T04:37:35.853Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794718021981",
+        "titleBn": "ইটুই টেস্ট পিডিএফ নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794718021979_3bdfc3_e2e_lecture_1.pdf",
+        "isLocked": false,
+        "isPremium": false,
+        "status": "published",
+        "updatedAt": "2026-11-15T04:47:02.072Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:47:02.072Z"
+      }
+    },
+    "eventId": "evt_38_1794718022073",
+    "revision": 38,
+    "contentVersion": "v_38_1794718022073",
+    "timestamp": "2026-11-15T04:47:02.073Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794718021981",
+        "titleBn": "ইটুই প্রিমিয়াম লকড নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794718022175_940131_e2e_lecture_2_locked.pdf",
+        "isLocked": true,
+        "isPremium": true,
+        "status": "published",
+        "updatedAt": "2026-11-15T04:47:02.266Z",
+        "updatedBy": "hasibdotcom2025@gmail.com"
+      }
+    },
+    "eventId": "evt_39_1794718022267",
+    "revision": 39,
+    "contentVersion": "v_39_1794718022267",
+    "timestamp": "2026-11-15T04:47:02.267Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794718021981",
+        "titleBn": "ইটুই ড্রাফট নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794718022175_940131_e2e_lecture_2_locked.pdf",
+        "isLocked": false,
+        "isPremium": false,
+        "status": "draft",
+        "updatedAt": "2026-11-15T04:47:02.562Z",
+        "updatedBy": "hasibdotcom2025@gmail.com"
+      }
+    },
+    "eventId": "evt_40_1794718022562",
+    "revision": 40,
+    "contentVersion": "v_40_1794718022562",
+    "timestamp": "2026-11-15T04:47:02.562Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "delete",
+      "id": "note_e2e_1794718021981"
+    },
+    "eventId": "evt_41_1794718022828",
+    "revision": 41,
+    "contentVersion": "v_41_1794718022828",
+    "timestamp": "2026-11-15T04:47:02.828Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "create",
+      "id": "fmt_e2e_1794718022836",
+      "key": "e2e_fmt_1794718022836",
+      "status": "draft"
+    },
+    "eventId": "evt_42_1794718023018",
+    "revision": 42,
+    "contentVersion": "v_42_1794718023017",
+    "timestamp": "2026-11-15T04:47:03.018Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "update",
+      "id": "fmt_e2e_1794718022836",
+      "key": "e2e_fmt_1794718022836",
+      "status": "published"
+    },
+    "eventId": "evt_43_1794718023456",
+    "revision": 43,
+    "contentVersion": "v_43_1794718023456",
+    "timestamp": "2026-11-15T04:47:03.456Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "save",
+      "set": {
+        "id": "set_e2e_1794718023626",
+        "titleBn": "ইটুই সেট",
+        "category": "বাংলা",
+        "status": "published",
+        "updatedAt": "2026-11-15T04:47:03.710Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:47:03.710Z"
+      }
+    },
+    "eventId": "evt_44_1794718023711",
+    "revision": 44,
+    "contentVersion": "v_44_1794718023711",
+    "timestamp": "2026-11-15T04:47:03.711Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794718023626",
+        "setId": "set_e2e_1794718023626",
+        "question": "প্রশ্ন ১",
+        "answer": "উত্তর ১",
+        "status": "published",
+        "isDeleted": false,
+        "updatedAt": "2026-11-15T04:47:03.796Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:47:03.796Z"
+      }
+    },
+    "eventId": "evt_45_1794718023797",
+    "revision": 45,
+    "contentVersion": "v_45_1794718023797",
+    "timestamp": "2026-11-15T04:47:03.797Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794718023626",
+        "setId": "set_e2e_1794718023626",
+        "question": "প্রশ্ন ১ আপডেট",
+        "answer": "উত্তর ১",
+        "status": "draft",
+        "isDeleted": false,
+        "updatedAt": "2026-11-15T04:47:03.888Z",
+        "updatedBy": "hasibdotcom2025@gmail.com"
+      }
+    },
+    "eventId": "evt_46_1794718023888",
+    "revision": 46,
+    "contentVersion": "v_46_1794718023888",
+    "timestamp": "2026-11-15T04:47:03.888Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "delete",
+      "id": "set_e2e_1794718023626"
+    },
+    "eventId": "evt_47_1794718023977",
+    "revision": 47,
+    "contentVersion": "v_47_1794718023977",
+    "timestamp": "2026-11-15T04:47:03.977Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794718023992",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব আইটেম",
+        "status": "published",
+        "updatedAt": "2026-11-15T04:47:04.076Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:47:04.076Z"
+      }
+    },
+    "eventId": "evt_48_1794718024076",
+    "revision": 48,
+    "contentVersion": "v_48_1794718024076",
+    "timestamp": "2026-11-15T04:47:04.076Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794718023992",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব ড্রাফট",
+        "status": "draft",
+        "updatedAt": "2026-11-15T04:47:04.161Z",
+        "updatedBy": "hasibdotcom2025@gmail.com"
+      }
+    },
+    "eventId": "evt_49_1794718024161",
+    "revision": 49,
+    "contentVersion": "v_49_1794718024161",
+    "timestamp": "2026-11-15T04:47:04.161Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "delete",
+      "id": "tab_e2e_1794718023992"
+    },
+    "eventId": "evt_50_1794718024340",
+    "revision": 50,
+    "contentVersion": "v_50_1794718024340",
+    "timestamp": "2026-11-15T04:47:04.340Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "delete",
+      "id": "fmt_e2e_1794718022836",
+      "permanent": true
+    },
+    "eventId": "evt_51_1794718024624",
+    "revision": 51,
+    "contentVersion": "v_51_1794718024623",
+    "timestamp": "2026-11-15T04:47:04.624Z"
+  },
+  {
+    "type": "notice_published",
+    "payload": {
+      "id": "notice_1794718036454_3ea0fa",
+      "titleBn": "এইচএসসি বিশেষ রিভিশন ক্লাস 1794718036370",
+      "messageBn": "উচ্চতর গণিত ও পদার্থবিজ্ঞানের সকল নতুন লেকচার শিট ও লাইভ ক্লাস যুক্ত করা হয়েছে।",
+      "priority": "urgent",
+      "targetGroup": "all",
+      "actionUrl": "screen:classes",
+      "createdAt": "2026-11-15T04:47:16.454Z",
+      "updatedAt": "2026-11-15T04:47:16.454Z",
+      "active": true,
+      "publishedBy": "hasibdotcom2025@gmail.com"
+    },
+    "eventId": "evt_52_1794718036456",
+    "revision": 52,
+    "contentVersion": "v_52_1794718036456",
+    "timestamp": "2026-11-15T04:47:16.456Z"
+  },
+  {
+    "type": "cms_updated",
+    "payload": {
+      "pageKey": "home",
+      "key": "bannerAnnouncementBn",
+      "value": "নতুন লাইভ আপডেট সক্রিয় 1794718036542"
+    },
+    "eventId": "evt_53_1794718036714",
+    "revision": 53,
+    "contentVersion": "v_53_1794718036714",
+    "timestamp": "2026-11-15T04:47:16.714Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "latestNativeVersion": "1.3.0",
+      "minRequiredVersion": "1.0.0",
+      "forceUpdate": false,
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "lastUpdatedAt": "2026-11-15T04:47:16.802Z",
+      "contentSyncActive": true
+    },
+    "eventId": "evt_54_1794718036887",
+    "revision": 54,
+    "contentVersion": "v_54_1794718036887",
+    "timestamp": "2026-11-15T04:47:16.887Z"
+  },
+  {
+    "type": "notice_deleted",
+    "payload": {
+      "id": "notice_1794718036454_3ea0fa"
+    },
+    "eventId": "evt_55_1794718037149",
+    "revision": 55,
+    "contentVersion": "v_55_1794718037149",
+    "timestamp": "2026-11-15T04:47:17.149Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "latestNativeVersion": "1.2.0",
+      "minRequiredVersion": "1.0.0",
+      "forceUpdate": false,
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "lastUpdatedAt": "2026-11-15T04:47:17.317Z",
+      "contentSyncActive": true
+    },
+    "eventId": "evt_56_1794718037402",
+    "revision": 56,
+    "contentVersion": "v_56_1794718037402",
+    "timestamp": "2026-11-15T04:47:17.402Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794718061423",
+        "titleBn": "ইটুই টেস্ট পিডিএফ নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794718061420_f75de4_e2e_lecture_1.pdf",
+        "isLocked": false,
+        "isPremium": false,
+        "status": "published",
+        "updatedAt": "2026-11-15T04:47:41.507Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:47:41.507Z"
+      }
+    },
+    "eventId": "evt_57_1794718061507",
+    "revision": 57,
+    "contentVersion": "v_57_1794718061507",
+    "timestamp": "2026-11-15T04:47:41.507Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794718061423",
+        "titleBn": "ইটুই প্রিমিয়াম লকড নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794718061597_1e0436_e2e_lecture_2_locked.pdf",
+        "isLocked": true,
+        "isPremium": true,
+        "status": "published",
+        "updatedAt": "2026-11-15T04:47:41.680Z",
+        "updatedBy": "hasibdotcom2025@gmail.com"
+      }
+    },
+    "eventId": "evt_58_1794718061681",
+    "revision": 58,
+    "contentVersion": "v_58_1794718061681",
+    "timestamp": "2026-11-15T04:47:41.681Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794718061423",
+        "titleBn": "ইটুই ড্রাফট নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794718061597_1e0436_e2e_lecture_2_locked.pdf",
+        "isLocked": false,
+        "isPremium": false,
+        "status": "draft",
+        "updatedAt": "2026-11-15T04:47:41.939Z",
+        "updatedBy": "hasibdotcom2025@gmail.com"
+      }
+    },
+    "eventId": "evt_59_1794718061940",
+    "revision": 59,
+    "contentVersion": "v_59_1794718061940",
+    "timestamp": "2026-11-15T04:47:41.940Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "delete",
+      "id": "note_e2e_1794718061423"
+    },
+    "eventId": "evt_60_1794718062192",
+    "revision": 60,
+    "contentVersion": "v_60_1794718062192",
+    "timestamp": "2026-11-15T04:47:42.192Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "create",
+      "id": "fmt_e2e_1794718062200",
+      "key": "e2e_fmt_1794718062200",
+      "status": "draft"
+    },
+    "eventId": "evt_61_1794718062369",
+    "revision": 61,
+    "contentVersion": "v_61_1794718062369",
+    "timestamp": "2026-11-15T04:47:42.369Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "update",
+      "id": "fmt_e2e_1794718062200",
+      "key": "e2e_fmt_1794718062200",
+      "status": "published"
+    },
+    "eventId": "evt_62_1794718062814",
+    "revision": 62,
+    "contentVersion": "v_62_1794718062814",
+    "timestamp": "2026-11-15T04:47:42.814Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "save",
+      "set": {
+        "id": "set_e2e_1794718062986",
+        "titleBn": "ইটুই সেট",
+        "category": "বাংলা",
+        "status": "published",
+        "updatedAt": "2026-11-15T04:47:43.072Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:47:43.072Z"
+      }
+    },
+    "eventId": "evt_63_1794718063072",
+    "revision": 63,
+    "contentVersion": "v_63_1794718063072",
+    "timestamp": "2026-11-15T04:47:43.072Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794718062986",
+        "setId": "set_e2e_1794718062986",
+        "question": "প্রশ্ন ১",
+        "answer": "উত্তর ১",
+        "status": "published",
+        "isDeleted": false,
+        "updatedAt": "2026-11-15T04:47:43.156Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:47:43.156Z"
+      }
+    },
+    "eventId": "evt_64_1794718063156",
+    "revision": 64,
+    "contentVersion": "v_64_1794718063156",
+    "timestamp": "2026-11-15T04:47:43.156Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794718062986",
+        "setId": "set_e2e_1794718062986",
+        "question": "প্রশ্ন ১ আপডেট",
+        "answer": "উত্তর ১",
+        "status": "draft",
+        "isDeleted": false,
+        "updatedAt": "2026-11-15T04:47:43.246Z",
+        "updatedBy": "hasibdotcom2025@gmail.com"
+      }
+    },
+    "eventId": "evt_65_1794718063246",
+    "revision": 65,
+    "contentVersion": "v_65_1794718063246",
+    "timestamp": "2026-11-15T04:47:43.246Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "delete",
+      "id": "set_e2e_1794718062986"
+    },
+    "eventId": "evt_66_1794718063333",
+    "revision": 66,
+    "contentVersion": "v_66_1794718063333",
+    "timestamp": "2026-11-15T04:47:43.333Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794718063337",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব আইটেম",
+        "status": "published",
+        "updatedAt": "2026-11-15T04:47:43.420Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T04:47:43.420Z"
+      }
+    },
+    "eventId": "evt_67_1794718063421",
+    "revision": 67,
+    "contentVersion": "v_67_1794718063421",
+    "timestamp": "2026-11-15T04:47:43.421Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794718063337",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব ড্রাফট",
+        "status": "draft",
+        "updatedAt": "2026-11-15T04:47:43.584Z",
+        "updatedBy": "hasibdotcom2025@gmail.com"
+      }
+    },
+    "eventId": "evt_68_1794718063586",
+    "revision": 68,
+    "contentVersion": "v_68_1794718063586",
+    "timestamp": "2026-11-15T04:47:43.586Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "delete",
+      "id": "tab_e2e_1794718063337"
+    },
+    "eventId": "evt_69_1794718063763",
+    "revision": 69,
+    "contentVersion": "v_69_1794718063763",
+    "timestamp": "2026-11-15T04:47:43.763Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "delete",
+      "id": "fmt_e2e_1794718062200",
+      "permanent": true
+    },
+    "eventId": "evt_70_1794718064033",
+    "revision": 70,
+    "contentVersion": "v_70_1794718064033",
+    "timestamp": "2026-11-15T04:47:44.033Z"
+  },
+  {
+    "type": "notice_published",
+    "payload": {
+      "id": "notice_1794723094637_9249d6",
+      "titleBn": "এইচএসসি বিশেষ রিভিশন ক্লাস 1794723094558",
+      "messageBn": "উচ্চতর গণিত ও পদার্থবিজ্ঞানের সকল নতুন লেকচার শিট ও লাইভ ক্লাস যুক্ত করা হয়েছে।",
+      "priority": "urgent",
+      "targetGroup": "all",
+      "actionUrl": "screen:classes",
+      "createdAt": "2026-11-15T06:11:34.637Z",
+      "updatedAt": "2026-11-15T06:11:34.637Z",
+      "active": true,
+      "publishedBy": "hasibdotcom2025@gmail.com"
+    },
+    "eventId": "evt_71_1794723094722",
+    "revision": 71,
+    "contentVersion": "v_71_1794723094722",
+    "timestamp": "2026-11-15T06:11:34.722Z"
+  },
+  {
+    "type": "cms_updated",
+    "payload": {
+      "pageKey": "home",
+      "key": "bannerAnnouncementBn",
+      "value": "নতুন লাইভ আপডেট সক্রিয় 1794723094800"
+    },
+    "eventId": "evt_72_1794723095061",
+    "revision": 72,
+    "contentVersion": "v_72_1794723095061",
+    "timestamp": "2026-11-15T06:11:35.061Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "forceUpdate": false,
+      "minRequiredVersion": "1.0.0",
+      "contentSyncActive": true,
+      "latestNativeVersion": "1.3.0",
+      "lastUpdatedAt": "2026-11-15T06:11:35.142Z"
+    },
+    "eventId": "evt_73_1794723095227",
+    "revision": 73,
+    "contentVersion": "v_73_1794723095227",
+    "timestamp": "2026-11-15T06:11:35.227Z"
+  },
+  {
+    "type": "notice_deleted",
+    "payload": {
+      "id": "notice_1794723094637_9249d6"
+    },
+    "eventId": "evt_74_1794723095515",
+    "revision": 74,
+    "contentVersion": "v_74_1794723095515",
+    "timestamp": "2026-11-15T06:11:35.515Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "forceUpdate": false,
+      "minRequiredVersion": "1.0.0",
+      "contentSyncActive": true,
+      "latestNativeVersion": "1.2.0",
+      "lastUpdatedAt": "2026-11-15T06:11:35.678Z"
+    },
+    "eventId": "evt_75_1794723095765",
+    "revision": 75,
+    "contentVersion": "v_75_1794723095765",
+    "timestamp": "2026-11-15T06:11:35.765Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794723263361",
+        "titleBn": "ইটুই টেস্ট পিডিএফ নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794723262323_641d50_e2e_lecture_1.pdf",
+        "isLocked": false,
+        "isPremium": false,
+        "status": "published",
+        "updatedAt": "2026-11-15T06:14:23.440Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T06:14:23.440Z"
+      }
+    },
+    "eventId": "evt_76_1794723263561",
+    "revision": 76,
+    "contentVersion": "v_76_1794723263561",
+    "timestamp": "2026-11-15T06:14:23.561Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794723263361",
+        "titleBn": "ইটুই প্রিমিয়াম লকড নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794723263658_886e2a_e2e_lecture_2_locked.pdf",
+        "isLocked": true,
+        "isPremium": true,
+        "status": "published",
+        "updatedAt": "2026-11-15T06:14:24.754Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T06:14:23.440Z"
+      }
+    },
+    "eventId": "evt_77_1794723264852",
+    "revision": 77,
+    "contentVersion": "v_77_1794723264852",
+    "timestamp": "2026-11-15T06:14:24.852Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794723263361",
+        "titleBn": "ইটুই ড্রাফট নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794723263658_886e2a_e2e_lecture_2_locked.pdf",
+        "isLocked": false,
+        "isPremium": false,
+        "status": "draft",
+        "updatedAt": "2026-11-15T06:14:25.155Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T06:14:23.440Z"
+      }
+    },
+    "eventId": "evt_78_1794723265249",
+    "revision": 78,
+    "contentVersion": "v_78_1794723265249",
+    "timestamp": "2026-11-15T06:14:25.249Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "delete",
+      "id": "note_e2e_1794723263361"
+    },
+    "eventId": "evt_79_1794723265608",
+    "revision": 79,
+    "contentVersion": "v_79_1794723265608",
+    "timestamp": "2026-11-15T06:14:25.608Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "create",
+      "id": "fmt_e2e_1794723265615",
+      "key": "e2e_fmt_1794723265615",
+      "status": "draft"
+    },
+    "eventId": "evt_80_1794723265940",
+    "revision": 80,
+    "contentVersion": "v_80_1794723265940",
+    "timestamp": "2026-11-15T06:14:25.940Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "update",
+      "id": "fmt_e2e_1794723265615",
+      "key": "e2e_fmt_1794723265615",
+      "status": "published"
+    },
+    "eventId": "evt_81_1794723266453",
+    "revision": 81,
+    "contentVersion": "v_81_1794723266453",
+    "timestamp": "2026-11-15T06:14:26.453Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "save",
+      "set": {
+        "id": "set_e2e_1794723266623",
+        "titleBn": "ইটুই সেট",
+        "category": "বাংলা",
+        "status": "published",
+        "updatedAt": "2026-11-15T06:14:26.702Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T06:14:26.702Z"
+      }
+    },
+    "eventId": "evt_82_1794723266793",
+    "revision": 82,
+    "contentVersion": "v_82_1794723266793",
+    "timestamp": "2026-11-15T06:14:26.793Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794723266623",
+        "setId": "set_e2e_1794723266623",
+        "question": "প্রশ্ন ১",
+        "answer": "উত্তর ১",
+        "status": "published",
+        "isDeleted": false,
+        "updatedAt": "2026-11-15T06:14:26.880Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T06:14:26.880Z"
+      }
+    },
+    "eventId": "evt_83_1794723266973",
+    "revision": 83,
+    "contentVersion": "v_83_1794723266973",
+    "timestamp": "2026-11-15T06:14:26.973Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794723266623",
+        "setId": "set_e2e_1794723266623",
+        "question": "প্রশ্ন ১ আপডেট",
+        "answer": "উত্তর ১",
+        "status": "draft",
+        "isDeleted": false,
+        "updatedAt": "2026-11-15T06:14:27.067Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T06:14:26.880Z"
+      }
+    },
+    "eventId": "evt_84_1794723267156",
+    "revision": 84,
+    "contentVersion": "v_84_1794723267156",
+    "timestamp": "2026-11-15T06:14:27.156Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "delete",
+      "id": "set_e2e_1794723266623"
+    },
+    "eventId": "evt_85_1794723267357",
+    "revision": 85,
+    "contentVersion": "v_85_1794723267357",
+    "timestamp": "2026-11-15T06:14:27.357Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794723267360",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব আইটেম",
+        "status": "published",
+        "updatedAt": "2026-11-15T06:14:27.459Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T06:14:27.459Z"
+      }
+    },
+    "eventId": "evt_86_1794723267554",
+    "revision": 86,
+    "contentVersion": "v_86_1794723267554",
+    "timestamp": "2026-11-15T06:14:27.554Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794723267360",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব ড্রাফট",
+        "status": "draft",
+        "updatedAt": "2026-11-15T06:14:27.654Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-15T06:14:27.459Z"
+      }
+    },
+    "eventId": "evt_87_1794723267753",
+    "revision": 87,
+    "contentVersion": "v_87_1794723267753",
+    "timestamp": "2026-11-15T06:14:27.753Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "delete",
+      "id": "tab_e2e_1794723267360"
+    },
+    "eventId": "evt_88_1794723268046",
+    "revision": 88,
+    "contentVersion": "v_88_1794723268046",
+    "timestamp": "2026-11-15T06:14:28.046Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "delete",
+      "id": "fmt_e2e_1794723265615",
+      "permanent": true
+    },
+    "eventId": "evt_89_1794723268354",
+    "revision": 89,
+    "contentVersion": "v_89_1794723268354",
+    "timestamp": "2026-11-15T06:14:28.354Z"
+  },
+  {
+    "type": "notice_published",
+    "payload": {
+      "id": "notice_1794723309844_b0317d",
+      "titleBn": "এইচএসসি বিশেষ রিভিশন ক্লাস 1794723309759",
+      "messageBn": "উচ্চতর গণিত ও পদার্থবিজ্ঞানের সকল নতুন লেকচার শিট ও লাইভ ক্লাস যুক্ত করা হয়েছে।",
+      "priority": "urgent",
+      "targetGroup": "all",
+      "actionUrl": "screen:classes",
+      "createdAt": "2026-11-15T06:15:09.844Z",
+      "updatedAt": "2026-11-15T06:15:09.844Z",
+      "active": true,
+      "publishedBy": "hasibdotcom2025@gmail.com"
+    },
+    "eventId": "evt_90_1794723309936",
+    "revision": 90,
+    "contentVersion": "v_90_1794723309936",
+    "timestamp": "2026-11-15T06:15:09.936Z"
+  },
+  {
+    "type": "cms_updated",
+    "payload": {
+      "pageKey": "home",
+      "key": "bannerAnnouncementBn",
+      "value": "নতুন লাইভ আপডেট সক্রিয় 1794723310024"
+    },
+    "eventId": "evt_91_1794723310297",
+    "revision": 91,
+    "contentVersion": "v_91_1794723310297",
+    "timestamp": "2026-11-15T06:15:10.297Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "forceUpdate": false,
+      "minRequiredVersion": "1.0.0",
+      "contentSyncActive": true,
+      "latestNativeVersion": "1.3.0",
+      "lastUpdatedAt": "2026-11-15T06:15:10.385Z"
+    },
+    "eventId": "evt_92_1794723310471",
+    "revision": 92,
+    "contentVersion": "v_92_1794723310471",
+    "timestamp": "2026-11-15T06:15:10.471Z"
+  },
+  {
+    "type": "notice_deleted",
+    "payload": {
+      "id": "notice_1794723309844_b0317d"
+    },
+    "eventId": "evt_93_1794723310717",
+    "revision": 93,
+    "contentVersion": "v_93_1794723310717",
+    "timestamp": "2026-11-15T06:15:10.717Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "forceUpdate": false,
+      "minRequiredVersion": "1.0.0",
+      "contentSyncActive": true,
+      "latestNativeVersion": "1.2.0",
+      "lastUpdatedAt": "2026-11-15T06:15:10.888Z"
+    },
+    "eventId": "evt_94_1794723310976",
+    "revision": 94,
+    "contentVersion": "v_94_1794723310976",
+    "timestamp": "2026-11-15T06:15:10.976Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794912483046",
+        "titleBn": "ইটুই টেস্ট পিডিএফ নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794912482132_575d24_e2e_lecture_1.pdf",
+        "isLocked": false,
+        "isPremium": false,
+        "status": "published",
+        "updatedAt": "2026-11-17T10:48:03.134Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:48:03.134Z"
+      }
+    },
+    "eventId": "evt_95_1794912483226",
+    "revision": 95,
+    "contentVersion": "v_95_1794912483226",
+    "timestamp": "2026-11-17T10:48:03.226Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794912483046",
+        "titleBn": "ইটুই প্রিমিয়াম লকড নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794912483322_f14a33_e2e_lecture_2_locked.pdf",
+        "isLocked": true,
+        "isPremium": true,
+        "status": "published",
+        "updatedAt": "2026-11-17T10:48:04.319Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:48:03.134Z"
+      }
+    },
+    "eventId": "evt_96_1794912484420",
+    "revision": 96,
+    "contentVersion": "v_96_1794912484420",
+    "timestamp": "2026-11-17T10:48:04.420Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794912483046",
+        "titleBn": "ইটুই ড্রাফট নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794912483322_f14a33_e2e_lecture_2_locked.pdf",
+        "isLocked": false,
+        "isPremium": false,
+        "status": "draft",
+        "updatedAt": "2026-11-17T10:48:04.683Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:48:03.134Z"
+      }
+    },
+    "eventId": "evt_97_1794912484775",
+    "revision": 97,
+    "contentVersion": "v_97_1794912484775",
+    "timestamp": "2026-11-17T10:48:04.775Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "delete",
+      "id": "note_e2e_1794912483046"
+    },
+    "eventId": "evt_98_1794912485135",
+    "revision": 98,
+    "contentVersion": "v_98_1794912485135",
+    "timestamp": "2026-11-17T10:48:05.135Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "create",
+      "id": "fmt_e2e_1794912485143",
+      "key": "e2e_fmt_1794912485143",
+      "status": "draft"
+    },
+    "eventId": "evt_99_1794912485413",
+    "revision": 99,
+    "contentVersion": "v_99_1794912485413",
+    "timestamp": "2026-11-17T10:48:05.413Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "update",
+      "id": "fmt_e2e_1794912485143",
+      "key": "e2e_fmt_1794912485143",
+      "status": "published"
+    },
+    "eventId": "evt_100_1794912485869",
+    "revision": 100,
+    "contentVersion": "v_100_1794912485869",
+    "timestamp": "2026-11-17T10:48:05.869Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "save",
+      "set": {
+        "id": "set_e2e_1794912486043",
+        "titleBn": "ইটুই সেট",
+        "category": "বাংলা",
+        "status": "published",
+        "updatedAt": "2026-11-17T10:48:06.130Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:48:06.130Z"
+      }
+    },
+    "eventId": "evt_101_1794912486222",
+    "revision": 101,
+    "contentVersion": "v_101_1794912486222",
+    "timestamp": "2026-11-17T10:48:06.222Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794912486043",
+        "setId": "set_e2e_1794912486043",
+        "question": "প্রশ্ন ১",
+        "answer": "উত্তর ১",
+        "status": "published",
+        "isDeleted": false,
+        "updatedAt": "2026-11-17T10:48:06.314Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:48:06.314Z"
+      }
+    },
+    "eventId": "evt_102_1794912486402",
+    "revision": 102,
+    "contentVersion": "v_102_1794912486402",
+    "timestamp": "2026-11-17T10:48:06.402Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794912486043",
+        "setId": "set_e2e_1794912486043",
+        "question": "প্রশ্ন ১ আপডেট",
+        "answer": "উত্তর ১",
+        "status": "draft",
+        "isDeleted": false,
+        "updatedAt": "2026-11-17T10:48:06.494Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:48:06.314Z"
+      }
+    },
+    "eventId": "evt_103_1794912486585",
+    "revision": 103,
+    "contentVersion": "v_103_1794912486585",
+    "timestamp": "2026-11-17T10:48:06.585Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "delete",
+      "id": "set_e2e_1794912486043"
+    },
+    "eventId": "evt_104_1794912486831",
+    "revision": 104,
+    "contentVersion": "v_104_1794912486831",
+    "timestamp": "2026-11-17T10:48:06.831Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794912486834",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব আইটেম",
+        "status": "published",
+        "updatedAt": "2026-11-17T10:48:06.922Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:48:06.922Z"
+      }
+    },
+    "eventId": "evt_105_1794912487013",
+    "revision": 105,
+    "contentVersion": "v_105_1794912487013",
+    "timestamp": "2026-11-17T10:48:07.013Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794912486834",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব ড্রাফট",
+        "status": "draft",
+        "updatedAt": "2026-11-17T10:48:07.103Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:48:06.922Z"
+      }
+    },
+    "eventId": "evt_106_1794912487186",
+    "revision": 106,
+    "contentVersion": "v_106_1794912487186",
+    "timestamp": "2026-11-17T10:48:07.186Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "delete",
+      "id": "tab_e2e_1794912486834"
+    },
+    "eventId": "evt_107_1794912487457",
+    "revision": 107,
+    "contentVersion": "v_107_1794912487457",
+    "timestamp": "2026-11-17T10:48:07.457Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "delete",
+      "id": "fmt_e2e_1794912485143",
+      "permanent": true
+    },
+    "eventId": "evt_108_1794912487736",
+    "revision": 108,
+    "contentVersion": "v_108_1794912487736",
+    "timestamp": "2026-11-17T10:48:07.736Z"
+  },
+  {
+    "type": "notice_published",
+    "payload": {
+      "id": "notice_1794912496763_9c2409",
+      "titleBn": "এইচএসসি বিশেষ রিভিশন ক্লাস 1794912496674",
+      "messageBn": "উচ্চতর গণিত ও পদার্থবিজ্ঞানের সকল নতুন লেকচার শিট ও লাইভ ক্লাস যুক্ত করা হয়েছে।",
+      "priority": "urgent",
+      "targetGroup": "all",
+      "actionUrl": "screen:classes",
+      "createdAt": "2026-11-17T10:48:16.763Z",
+      "updatedAt": "2026-11-17T10:48:16.763Z",
+      "active": true,
+      "publishedBy": "hasibdotcom2025@gmail.com"
+    },
+    "eventId": "evt_109_1794912496849",
+    "revision": 109,
+    "contentVersion": "v_109_1794912496849",
+    "timestamp": "2026-11-17T10:48:16.849Z"
+  },
+  {
+    "type": "cms_updated",
+    "payload": {
+      "pageKey": "home",
+      "key": "bannerAnnouncementBn",
+      "value": "নতুন লাইভ আপডেট সক্রিয় 1794912496935"
+    },
+    "eventId": "evt_110_1794912497200",
+    "revision": 110,
+    "contentVersion": "v_110_1794912497200",
+    "timestamp": "2026-11-17T10:48:17.200Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "forceUpdate": false,
+      "minRequiredVersion": "1.0.0",
+      "contentSyncActive": true,
+      "latestNativeVersion": "1.3.0",
+      "lastUpdatedAt": "2026-11-17T10:48:17.289Z"
+    },
+    "eventId": "evt_111_1794912497382",
+    "revision": 111,
+    "contentVersion": "v_111_1794912497382",
+    "timestamp": "2026-11-17T10:48:17.382Z"
+  },
+  {
+    "type": "notice_deleted",
+    "payload": {
+      "id": "notice_1794912496763_9c2409"
+    },
+    "eventId": "evt_112_1794912497643",
+    "revision": 112,
+    "contentVersion": "v_112_1794912497643",
+    "timestamp": "2026-11-17T10:48:17.643Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "forceUpdate": false,
+      "minRequiredVersion": "1.0.0",
+      "contentSyncActive": true,
+      "latestNativeVersion": "1.2.0",
+      "lastUpdatedAt": "2026-11-17T10:48:17.816Z"
+    },
+    "eventId": "evt_113_1794912497906",
+    "revision": 113,
+    "contentVersion": "v_113_1794912497906",
+    "timestamp": "2026-11-17T10:48:17.906Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794912889086",
+        "titleBn": "ইটুই টেস্ট পিডিএফ নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794912888281_6c4bdd_e2e_lecture_1.pdf",
+        "isLocked": false,
+        "isPremium": false,
+        "status": "published",
+        "updatedAt": "2026-11-17T10:54:49.173Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:54:49.173Z"
+      }
+    },
+    "eventId": "evt_114_1794912889267",
+    "revision": 114,
+    "contentVersion": "v_114_1794912889267",
+    "timestamp": "2026-11-17T10:54:49.267Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794912889086",
+        "titleBn": "ইটুই প্রিমিয়াম লকড নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794912889360_3b733e_e2e_lecture_2_locked.pdf",
+        "isLocked": true,
+        "isPremium": true,
+        "status": "published",
+        "updatedAt": "2026-11-17T10:54:50.431Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:54:49.173Z"
+      }
+    },
+    "eventId": "evt_115_1794912890520",
+    "revision": 115,
+    "contentVersion": "v_115_1794912890520",
+    "timestamp": "2026-11-17T10:54:50.520Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794912889086",
+        "titleBn": "ইটুই ড্রাফট নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794912889360_3b733e_e2e_lecture_2_locked.pdf",
+        "isLocked": false,
+        "isPremium": false,
+        "status": "draft",
+        "updatedAt": "2026-11-17T10:54:50.783Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:54:49.173Z"
+      }
+    },
+    "eventId": "evt_116_1794912890870",
+    "revision": 116,
+    "contentVersion": "v_116_1794912890870",
+    "timestamp": "2026-11-17T10:54:50.870Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "delete",
+      "id": "note_e2e_1794912889086"
+    },
+    "eventId": "evt_117_1794912891219",
+    "revision": 117,
+    "contentVersion": "v_117_1794912891219",
+    "timestamp": "2026-11-17T10:54:51.219Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "create",
+      "id": "fmt_e2e_1794912891227",
+      "key": "e2e_fmt_1794912891227",
+      "status": "draft"
+    },
+    "eventId": "evt_118_1794912891494",
+    "revision": 118,
+    "contentVersion": "v_118_1794912891494",
+    "timestamp": "2026-11-17T10:54:51.494Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "update",
+      "id": "fmt_e2e_1794912891227",
+      "key": "e2e_fmt_1794912891227",
+      "status": "published"
+    },
+    "eventId": "evt_119_1794912891931",
+    "revision": 119,
+    "contentVersion": "v_119_1794912891931",
+    "timestamp": "2026-11-17T10:54:51.931Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "save",
+      "set": {
+        "id": "set_e2e_1794912892109",
+        "titleBn": "ইটুই সেট",
+        "category": "বাংলা",
+        "status": "published",
+        "updatedAt": "2026-11-17T10:54:52.211Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:54:52.211Z"
+      }
+    },
+    "eventId": "evt_120_1794912892296",
+    "revision": 120,
+    "contentVersion": "v_120_1794912892296",
+    "timestamp": "2026-11-17T10:54:52.296Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794912892109",
+        "setId": "set_e2e_1794912892109",
+        "question": "প্রশ্ন ১",
+        "answer": "উত্তর ১",
+        "status": "published",
+        "isDeleted": false,
+        "updatedAt": "2026-11-17T10:54:52.386Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:54:52.386Z"
+      }
+    },
+    "eventId": "evt_121_1794912892477",
+    "revision": 121,
+    "contentVersion": "v_121_1794912892477",
+    "timestamp": "2026-11-17T10:54:52.477Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794912892109",
+        "setId": "set_e2e_1794912892109",
+        "question": "প্রশ্ন ১ আপডেট",
+        "answer": "উত্তর ১",
+        "status": "draft",
+        "isDeleted": false,
+        "updatedAt": "2026-11-17T10:54:52.561Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:54:52.386Z"
+      }
+    },
+    "eventId": "evt_122_1794912892656",
+    "revision": 122,
+    "contentVersion": "v_122_1794912892656",
+    "timestamp": "2026-11-17T10:54:52.656Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "delete",
+      "id": "set_e2e_1794912892109"
+    },
+    "eventId": "evt_123_1794912892846",
+    "revision": 123,
+    "contentVersion": "v_123_1794912892846",
+    "timestamp": "2026-11-17T10:54:52.846Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794912892849",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব আইটেম",
+        "status": "published",
+        "updatedAt": "2026-11-17T10:54:52.935Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:54:52.935Z"
+      }
+    },
+    "eventId": "evt_124_1794912893028",
+    "revision": 124,
+    "contentVersion": "v_124_1794912893028",
+    "timestamp": "2026-11-17T10:54:53.028Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794912892849",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব ড্রাফট",
+        "status": "draft",
+        "updatedAt": "2026-11-17T10:54:53.120Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T10:54:52.935Z"
+      }
+    },
+    "eventId": "evt_125_1794912893208",
+    "revision": 125,
+    "contentVersion": "v_125_1794912893208",
+    "timestamp": "2026-11-17T10:54:53.208Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "delete",
+      "id": "tab_e2e_1794912892849"
+    },
+    "eventId": "evt_126_1794912893475",
+    "revision": 126,
+    "contentVersion": "v_126_1794912893475",
+    "timestamp": "2026-11-17T10:54:53.475Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "delete",
+      "id": "fmt_e2e_1794912891227",
+      "permanent": true
+    },
+    "eventId": "evt_127_1794912893747",
+    "revision": 127,
+    "contentVersion": "v_127_1794912893747",
+    "timestamp": "2026-11-17T10:54:53.747Z"
+  },
+  {
+    "type": "notice_published",
+    "payload": {
+      "id": "notice_1794912902728_98b5a4",
+      "titleBn": "এইচএসসি বিশেষ রিভিশন ক্লাস 1794912902642",
+      "messageBn": "উচ্চতর গণিত ও পদার্থবিজ্ঞানের সকল নতুন লেকচার শিট ও লাইভ ক্লাস যুক্ত করা হয়েছে।",
+      "priority": "urgent",
+      "targetGroup": "all",
+      "actionUrl": "screen:classes",
+      "createdAt": "2026-11-17T10:55:02.728Z",
+      "updatedAt": "2026-11-17T10:55:02.728Z",
+      "active": true,
+      "publishedBy": "hasibdotcom2025@gmail.com"
+    },
+    "eventId": "evt_128_1794912902817",
+    "revision": 128,
+    "contentVersion": "v_128_1794912902817",
+    "timestamp": "2026-11-17T10:55:02.817Z"
+  },
+  {
+    "type": "cms_updated",
+    "payload": {
+      "pageKey": "home",
+      "key": "bannerAnnouncementBn",
+      "value": "নতুন লাইভ আপডেট সক্রিয় 1794912902905"
+    },
+    "eventId": "evt_129_1794912903170",
+    "revision": 129,
+    "contentVersion": "v_129_1794912903170",
+    "timestamp": "2026-11-17T10:55:03.170Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "forceUpdate": false,
+      "minRequiredVersion": "1.0.0",
+      "contentSyncActive": true,
+      "latestNativeVersion": "1.3.0",
+      "lastUpdatedAt": "2026-11-17T10:55:03.254Z"
+    },
+    "eventId": "evt_130_1794912903346",
+    "revision": 130,
+    "contentVersion": "v_130_1794912903346",
+    "timestamp": "2026-11-17T10:55:03.346Z"
+  },
+  {
+    "type": "notice_deleted",
+    "payload": {
+      "id": "notice_1794912902728_98b5a4"
+    },
+    "eventId": "evt_131_1794912903610",
+    "revision": 131,
+    "contentVersion": "v_131_1794912903610",
+    "timestamp": "2026-11-17T10:55:03.610Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "forceUpdate": false,
+      "minRequiredVersion": "1.0.0",
+      "contentSyncActive": true,
+      "latestNativeVersion": "1.2.0",
+      "lastUpdatedAt": "2026-11-17T10:55:03.779Z"
+    },
+    "eventId": "evt_132_1794912903869",
+    "revision": 132,
+    "contentVersion": "v_132_1794912903869",
+    "timestamp": "2026-11-17T10:55:03.869Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794914318945",
+        "titleBn": "ইটুই টেস্ট পিডিএফ নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794914317607_1b7d92_e2e_lecture_1.pdf",
+        "isLocked": false,
+        "isPremium": false,
+        "status": "published",
+        "updatedAt": "2026-11-17T11:18:39.035Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T11:18:39.035Z"
+      }
+    },
+    "eventId": "evt_133_1794914319134",
+    "revision": 133,
+    "contentVersion": "v_133_1794914319134",
+    "timestamp": "2026-11-17T11:18:39.134Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794914318945",
+        "titleBn": "ইটুই প্রিমিয়াম লকড নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794914319234_bdafc0_e2e_lecture_2_locked.pdf",
+        "isLocked": true,
+        "isPremium": true,
+        "status": "published",
+        "updatedAt": "2026-11-17T11:18:40.133Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T11:18:39.035Z"
+      }
+    },
+    "eventId": "evt_134_1794914320234",
+    "revision": 134,
+    "contentVersion": "v_134_1794914320234",
+    "timestamp": "2026-11-17T11:18:40.234Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "save",
+      "note": {
+        "id": "note_e2e_1794914318945",
+        "titleBn": "ইটুই ড্রাফট নোট",
+        "subject": "বাংলা",
+        "fileSize": "0.00 MB",
+        "pdfDownloadUrl": "/uploads/1794914319234_bdafc0_e2e_lecture_2_locked.pdf",
+        "isLocked": false,
+        "isPremium": false,
+        "status": "draft",
+        "updatedAt": "2026-11-17T11:18:40.502Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T11:18:39.035Z"
+      }
+    },
+    "eventId": "evt_135_1794914320597",
+    "revision": 135,
+    "contentVersion": "v_135_1794914320597",
+    "timestamp": "2026-11-17T11:18:40.597Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "notes_pdf",
+      "action": "delete",
+      "id": "note_e2e_1794914318945"
+    },
+    "eventId": "evt_136_1794914320974",
+    "revision": 136,
+    "contentVersion": "v_136_1794914320974",
+    "timestamp": "2026-11-17T11:18:40.974Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "create",
+      "id": "fmt_e2e_1794914320981",
+      "key": "e2e_fmt_1794914320981",
+      "status": "draft"
+    },
+    "eventId": "evt_137_1794914321318",
+    "revision": 137,
+    "contentVersion": "v_137_1794914321317",
+    "timestamp": "2026-11-17T11:18:41.318Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "update",
+      "id": "fmt_e2e_1794914320981",
+      "key": "e2e_fmt_1794914320981",
+      "status": "published"
+    },
+    "eventId": "evt_138_1794914321769",
+    "revision": 138,
+    "contentVersion": "v_138_1794914321769",
+    "timestamp": "2026-11-17T11:18:41.769Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "save",
+      "set": {
+        "id": "set_e2e_1794914321950",
+        "titleBn": "ইটুই সেট",
+        "category": "বাংলা",
+        "status": "published",
+        "updatedAt": "2026-11-17T11:18:42.037Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T11:18:42.037Z"
+      }
+    },
+    "eventId": "evt_139_1794914322131",
+    "revision": 139,
+    "contentVersion": "v_139_1794914322131",
+    "timestamp": "2026-11-17T11:18:42.131Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794914321950",
+        "setId": "set_e2e_1794914321950",
+        "question": "প্রশ্ন ১",
+        "answer": "উত্তর ১",
+        "status": "published",
+        "isDeleted": false,
+        "updatedAt": "2026-11-17T11:18:42.219Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T11:18:42.219Z"
+      }
+    },
+    "eventId": "evt_140_1794914322307",
+    "revision": 140,
+    "contentVersion": "v_140_1794914322307",
+    "timestamp": "2026-11-17T11:18:42.307Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_card",
+      "action": "save",
+      "card": {
+        "id": "fc_e2e_1794914321950",
+        "setId": "set_e2e_1794914321950",
+        "question": "প্রশ্ন ১ আপডেট",
+        "answer": "উত্তর ১",
+        "status": "draft",
+        "isDeleted": false,
+        "updatedAt": "2026-11-17T11:18:42.468Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T11:18:42.219Z"
+      }
+    },
+    "eventId": "evt_141_1794914322560",
+    "revision": 141,
+    "contentVersion": "v_141_1794914322560",
+    "timestamp": "2026-11-17T11:18:42.560Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "flashcard_set",
+      "action": "delete",
+      "id": "set_e2e_1794914321950"
+    },
+    "eventId": "evt_142_1794914322751",
+    "revision": 142,
+    "contentVersion": "v_142_1794914322751",
+    "timestamp": "2026-11-17T11:18:42.751Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794914322755",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব আইটেম",
+        "status": "published",
+        "updatedAt": "2026-11-17T11:18:42.840Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T11:18:42.840Z"
+      }
+    },
+    "eventId": "evt_143_1794914322927",
+    "revision": 143,
+    "contentVersion": "v_143_1794914322927",
+    "timestamp": "2026-11-17T11:18:42.927Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "save",
+      "item": {
+        "id": "tab_e2e_1794914322755",
+        "categoryId": "bcs",
+        "tabType": "left",
+        "titleBn": "ইটুই ট্যাব ড্রাফট",
+        "status": "draft",
+        "updatedAt": "2026-11-17T11:18:43.018Z",
+        "updatedBy": "hasibdotcom2025@gmail.com",
+        "createdAt": "2026-11-17T11:18:42.840Z"
+      }
+    },
+    "eventId": "evt_144_1794914323107",
+    "revision": 144,
+    "contentVersion": "v_144_1794914323107",
+    "timestamp": "2026-11-17T11:18:43.107Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "tab_item",
+      "action": "delete",
+      "id": "tab_e2e_1794914322755"
+    },
+    "eventId": "evt_145_1794914323375",
+    "revision": 145,
+    "contentVersion": "v_145_1794914323375",
+    "timestamp": "2026-11-17T11:18:43.375Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "delete",
+      "id": "fmt_e2e_1794914320981",
+      "permanent": true
+    },
+    "eventId": "evt_146_1794914323654",
+    "revision": 146,
+    "contentVersion": "v_146_1794914323654",
+    "timestamp": "2026-11-17T11:18:43.654Z"
+  },
+  {
+    "type": "notice_published",
+    "payload": {
+      "id": "notice_1794914342770_ddc6d2",
+      "titleBn": "এইচএসসি বিশেষ রিভিশন ক্লাস 1794914342680",
+      "messageBn": "উচ্চতর গণিত ও পদার্থবিজ্ঞানের সকল নতুন লেকচার শিট ও লাইভ ক্লাস যুক্ত করা হয়েছে।",
+      "priority": "urgent",
+      "targetGroup": "all",
+      "actionUrl": "screen:classes",
+      "createdAt": "2026-11-17T11:19:02.770Z",
+      "updatedAt": "2026-11-17T11:19:02.770Z",
+      "active": true,
+      "publishedBy": "hasibdotcom2025@gmail.com"
+    },
+    "eventId": "evt_147_1794914342856",
+    "revision": 147,
+    "contentVersion": "v_147_1794914342856",
+    "timestamp": "2026-11-17T11:19:02.856Z"
+  },
+  {
+    "type": "cms_updated",
+    "payload": {
+      "pageKey": "home",
+      "key": "bannerAnnouncementBn",
+      "value": "নতুন লাইভ আপডেট সক্রিয় 1794914342944"
+    },
+    "eventId": "evt_148_1794914343204",
+    "revision": 148,
+    "contentVersion": "v_148_1794914343204",
+    "timestamp": "2026-11-17T11:19:03.204Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "forceUpdate": false,
+      "minRequiredVersion": "1.0.0",
+      "contentSyncActive": true,
+      "latestNativeVersion": "1.3.0",
+      "lastUpdatedAt": "2026-11-17T11:19:03.292Z"
+    },
+    "eventId": "evt_149_1794914343376",
+    "revision": 149,
+    "contentVersion": "v_149_1794914343376",
+    "timestamp": "2026-11-17T11:19:03.376Z"
+  },
+  {
+    "type": "notice_deleted",
+    "payload": {
+      "id": "notice_1794914342770_ddc6d2"
+    },
+    "eventId": "evt_150_1794914343634",
+    "revision": 150,
+    "contentVersion": "v_150_1794914343634",
+    "timestamp": "2026-11-17T11:19:03.634Z"
+  },
+  {
+    "type": "app_version_updated",
+    "payload": {
+      "currentNativeVersion": "1.2.0",
+      "updateUrl": "https://play.google.com/store/apps/details?id=com.hasiblearn.app",
+      "releaseNotesBn": "নতুন নেটিভ সিকিউরিটি আপডেট উপলব্ধ। লাইভ কন্টেন্ট স্বয়ংক্রিয়ভাবে সক্রিয় রয়েছে।",
+      "forceUpdate": false,
+      "minRequiredVersion": "1.0.0",
+      "contentSyncActive": true,
+      "latestNativeVersion": "1.2.0",
+      "lastUpdatedAt": "2026-11-17T11:19:03.817Z"
+    },
+    "eventId": "evt_151_1794914343905",
+    "revision": 151,
+    "contentVersion": "v_151_1794914343905",
+    "timestamp": "2026-11-17T11:19:03.905Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "create",
+      "id": "bcs_model_e2e_1795075972780",
+      "key": "bcs_model_e2e_1795075972780",
+      "status": "published"
+    },
+    "eventId": "evt_152_1795075973090",
+    "revision": 152,
+    "contentVersion": "v_152_1795075973090",
+    "timestamp": "2026-11-19T08:12:53.090Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "delete",
+      "id": "bcs_model_e2e_1795075972780",
+      "permanent": true
+    },
+    "eventId": "evt_153_1795075973704",
+    "revision": 153,
+    "contentVersion": "v_153_1795075973704",
+    "timestamp": "2026-11-19T08:12:53.704Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "create",
+      "id": "bcs_model_e2e_1795076118767",
+      "key": "bcs_model_e2e_1795076118767",
+      "status": "published"
+    },
+    "eventId": "evt_154_1795076119077",
+    "revision": 154,
+    "contentVersion": "v_154_1795076119077",
+    "timestamp": "2026-11-19T08:15:19.077Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "update",
+      "id": "bcs_model_e2e_1795076118767",
+      "key": "bcs_model_e2e_1795076118767",
+      "status": "draft"
+    },
+    "eventId": "evt_155_1795076119350",
+    "revision": 155,
+    "contentVersion": "v_155_1795076119350",
+    "timestamp": "2026-11-19T08:15:19.350Z"
+  },
+  {
+    "type": "content_updated",
+    "payload": {
+      "entity": "universal_format",
+      "action": "delete",
+      "id": "bcs_model_e2e_1795076118767",
+      "permanent": true
+    },
+    "eventId": "evt_156_1795076119879",
+    "revision": 156,
+    "contentVersion": "v_156_1795076119879",
+    "timestamp": "2026-11-19T08:15:19.879Z"
+  }
+]

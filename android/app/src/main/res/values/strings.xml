@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HasibLearn</string>
+    <string name="title_activity_main">HasibLearn</string>
+    <string name="package_name">com.hasiblearn.ai</string>
+    <string name="custom_url_scheme">com.hasiblearn.ai</string>
+</resources>
