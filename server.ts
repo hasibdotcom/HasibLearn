@@ -5,7 +5,6 @@ import fs from 'fs';
 import os from 'os';
 import nodemailer from 'nodemailer';
 import { createFirebasePersistenceAdapter, resolveContentTypeByFileName } from './server/firebasePersistence';
-import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
 import { initializeApp as initAdminApp, cert as adminCert, getApps as getAdminApps, App as AdminApp } from 'firebase-admin/app';
 import { getAuth as getAdminAuthSdk, Auth as AdminAuth } from 'firebase-admin/auth';
@@ -13277,6 +13276,8 @@ async function startServer() {
   const isProd = isProduction();
 
   if (!isProd) {
+    // Loaded lazily so production servers never pull in the Vite dev toolchain
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false },
       appType: 'spa',
