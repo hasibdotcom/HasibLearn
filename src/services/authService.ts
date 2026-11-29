@@ -109,6 +109,7 @@ export interface IAuthService {
     photoURL?: string;
     avatarUrl?: string;
     dateOfBirth?: string;
+    gender?: string;
     classLevel: string;
     targetExam: string;
     institution?: string;
@@ -1652,6 +1653,7 @@ class AuthService implements IAuthService {
     photoURL?: string;
     avatarUrl?: string;
     dateOfBirth?: string;
+    gender?: string;
     classLevel: string;
     targetExam: string;
     institution?: string;

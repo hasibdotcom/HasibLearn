@@ -1,5 +1,15 @@
 [
   {
+    "id": "evt_1795964664085_7ccx",
+    "timestamp": "2026-11-29T15:04:24.085Z",
+    "category": "auth",
+    "severity": "warning",
+    "moduleName": "Authentication/OTP",
+    "messageBn": "POST /api/api/auth/otp/verify-signup → HTTP 400",
+    "endpoint": "/api/api/auth/otp/verify-signup",
+    "statusCode": 400
+  },
+  {
     "id": "evt_1795538925280_3m8l",
     "timestamp": "2026-11-24T16:48:45.280Z",
     "category": "auth",

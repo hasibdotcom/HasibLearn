@@ -262,7 +262,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     ];
 
     if (protectedScreens.includes(screen) && !currentUser) {
-      setAuthBannerMessage('এই পেজে প্রবেশ করতে ওটিপি ভেরিফিকেশন সম্পন্ন করে লগইন করুন।');
+      setAuthBannerMessage('Please sign in to access this page.');
       setCurrentScreen('login');
       setCurrentTab('home');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -491,15 +491,20 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
   const isAuthScreen = ['splash', 'login', 'signup', 'forgot_password'].includes(currentScreen);
   const activeScreen: ScreenType = currentUser
     ? (isAuthScreen ? 'home' : currentScreen)
-    : (isAuthScreen ? currentScreen : 'login');
+    : (isAuthScreen ? currentScreen : 'splash');
   const isActiveAuthSurface = ['splash', 'login', 'signup', 'forgot_password'].includes(activeScreen);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const useDarkAuthBg = isActiveAuthSurface || (authLoading && !showIntro);
-    const rootBg = useDarkAuthBg
-      ? '#05090c'
-      : document.documentElement.classList.contains('dark')
+    const isDarkDoc = document.documentElement.classList.contains('dark');
+    const isLandingOrIntro = activeScreen === 'splash' || showIntro;
+    const rootBg = isLandingOrIntro
+      ? '#030711'
+      : isActiveAuthSurface || (authLoading && !showIntro)
+      ? isDarkDoc
+        ? '#050B1D'
+        : '#F2F6FF'
+      : isDarkDoc
       ? '#090D16'
       : '#F1F4F8';
 
@@ -510,14 +515,18 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     if (themeMeta) {
       themeMeta.setAttribute(
         'content',
-        useDarkAuthBg
-          ? '#05090c'
-          : document.documentElement.classList.contains('dark')
+        isLandingOrIntro
+          ? '#030711'
+          : isActiveAuthSurface || (authLoading && !showIntro)
+          ? isDarkDoc
+            ? '#050B1D'
+            : '#2563EB'
+          : isDarkDoc
           ? '#090D16'
           : '#10B981'
       );
     }
-  }, [isActiveAuthSurface, authLoading, showIntro]);
+  }, [activeScreen, isActiveAuthSurface, authLoading, showIntro]);
 
   const getScreenTitle = (): { titleBn?: string; subtitleBn?: string } => {
     switch (activeScreen) {
@@ -578,23 +587,21 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
 
   if (authLoading && !showIntro) {
     return (
-      <MobileContainer isDarkSurface={true}>
-        <div className="flex-1 flex flex-col items-center justify-center min-h-[100dvh] bg-[#EEF4FF] dark:bg-[#050B1D] p-6 text-center space-y-4">
-          <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-lg shadow-blue-500/25 flex items-center justify-center animate-pulse">
-            <img
-              src="/assets/branding/hasiblearn-logo-icon.png"
-              alt="HasibLearn"
-              width="64"
-              height="64"
-              className="w-full h-full object-contain rounded-2xl"
-            />
-          </div>
-          <div className="space-y-1">
-            <h1 className="text-xl font-black text-slate-900 dark:text-white tracking-tight font-english">Hasib <span className="text-blue-600 dark:text-sky-400">Learn</span></h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">নিরাপদ সেশন যাচাই করা হচ্ছে...</p>
-          </div>
+      <div className="min-h-screen min-h-[100dvh] w-full flex flex-col items-center justify-center bg-[#030711] p-6 text-center space-y-4">
+        <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-lg shadow-cyan-500/25 flex items-center justify-center animate-pulse">
+          <img
+            src="/assets/branding/hasiblearn-logo-icon.png"
+            alt="HasibLearn"
+            width="64"
+            height="64"
+            className="w-full h-full object-contain rounded-2xl"
+          />
         </div>
-      </MobileContainer>
+        <div className="space-y-1">
+          <h1 className="text-xl font-black text-white tracking-tight font-english">Hasib<span className="text-[#22D3EE]">Learn</span></h1>
+          <p className="text-xs text-slate-400 font-medium font-english">Verifying secure session...</p>
+        </div>
+      </div>
     );
   }
 
@@ -608,7 +615,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     return (
       <div className="min-h-screen w-full overflow-x-clip">
         {showIntro && (
-          <LogoIntroAnimation minDurationMs={10000} onComplete={() => setShowIntro(false)} />
+          <LogoIntroAnimation minDurationMs={7000} onComplete={() => setShowIntro(false)} />
         )}
         <AdminPanelScreen
           user={currentUser}
@@ -634,11 +641,77 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     );
   }
 
+  if (isActiveAuthSurface) {
+    return (
+      <div className="min-h-screen min-h-[100dvh] w-full flex flex-col overflow-x-clip">
+        {showIntro && (
+          <LogoIntroAnimation minDurationMs={7000} onComplete={() => setShowIntro(false)} />
+        )}
+
+        <main key={activeScreen} className="flex-1 flex flex-col w-full overflow-x-clip">
+          {activeScreen === 'splash' && (
+            <SplashScreen onNavigate={(screen) => navigateTo(screen)} />
+          )}
+
+          {activeScreen === 'login' && (
+            <LoginScreen
+              onNavigate={(screen) => {
+                if (screen !== 'login') setAuthBannerMessage('');
+                navigateTo(screen);
+              }}
+              initialMessage={authBannerMessage}
+              initialRollNumber={initialRollNumber}
+              initialIdentifier={initialIdentifier}
+              onLoginSuccess={(user) => {
+                setAuthBannerMessage('');
+                setInitialRollNumber('');
+                setInitialIdentifier('');
+                setCurrentUser(user);
+                navigateTo('home', true);
+              }}
+            />
+          )}
+
+          {activeScreen === 'signup' && (
+            <SignUpScreen
+              onNavigate={(screen) => {
+                setAuthBannerMessage('');
+                navigateTo(screen);
+              }}
+              onSignUpSuccess={(user) => {
+                setAuthBannerMessage(`আপনার অ্যাকাউন্ট তৈরি সফল হয়েছে! আপনার স্থায়ী রোল: ${user.rollNumber || ''}`);
+                setInitialRollNumber(user.rollNumber || '');
+                setInitialIdentifier(user.email || user.phoneNumber || '');
+                setCurrentUser(user);
+                navigateTo('home', true);
+              }}
+            />
+          )}
+
+          {activeScreen === 'forgot_password' && (
+            <ForgotPasswordScreen
+              onNavigate={(screen, payload) => {
+                if (screen === 'login' && payload) {
+                  if (payload.rollNumber) setInitialRollNumber(payload.rollNumber);
+                  if (payload.identifier) setInitialIdentifier(payload.identifier);
+                  if (payload.message) setAuthBannerMessage(payload.message);
+                }
+                navigateTo(screen);
+              }}
+            />
+          )}
+        </main>
+
+        <AppUpdateModal />
+      </div>
+    );
+  }
+
   return (
-    <MobileContainer isDarkSurface={isActiveAuthSurface}>
-      {/* Premium 10-Second Opening Logo Intro Animation (App Launch Only) */}
+    <MobileContainer isDarkSurface={false}>
+      {/* Brand-New Opening Logo Intro Animation (App Launch Only) */}
       {showIntro && (
-        <LogoIntroAnimation minDurationMs={10000} onComplete={() => setShowIntro(false)} />
+        <LogoIntroAnimation minDurationMs={7000} onComplete={() => setShowIntro(false)} />
       )}
 
       {/* Live Admin Announcement & Critical Over-The-Air Update Banner */}
@@ -658,66 +731,13 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       {/* Screen Router with bottom spacing for global fixed bottom nav */}
       <main
         key={activeScreen}
-        className={`flex-1 flex flex-col overflow-x-clip ${
-          isActiveAuthSurface ? 'bg-[#EEF4FF] dark:bg-[#050B1D]' : 'animate-fade-up'
-        }`}
+        className="flex-1 flex flex-col overflow-x-clip animate-fade-up"
         style={{
-          paddingBottom: ['splash', 'login', 'signup', 'forgot_password', 'exam'].includes(activeScreen)
+          paddingBottom: activeScreen === 'exam'
             ? '0px'
             : 'calc(68px + env(safe-area-inset-bottom, 0px))',
         }}
       >
-        {activeScreen === 'splash' && (
-          <SplashScreen onNavigate={(screen) => navigateTo(screen, true)} />
-        )}
-
-        {activeScreen === 'login' && (
-          <LoginScreen
-            onNavigate={(screen) => {
-              if (screen !== 'login') setAuthBannerMessage('');
-              navigateTo(screen);
-            }}
-            initialMessage={authBannerMessage}
-            initialRollNumber={initialRollNumber}
-            initialIdentifier={initialIdentifier}
-            onLoginSuccess={(user) => {
-              setAuthBannerMessage('');
-              setInitialRollNumber('');
-              setInitialIdentifier('');
-              setCurrentUser(user);
-              navigateTo('home', true);
-            }}
-          />
-        )}
-
-        {activeScreen === 'signup' && (
-          <SignUpScreen
-            onNavigate={(screen) => {
-              setAuthBannerMessage('');
-              navigateTo(screen);
-            }}
-            onSignUpSuccess={(user) => {
-              setAuthBannerMessage(`আপনার অ্যাকাউন্ট তৈরি সফল হয়েছে! আপনার স্থায়ী রোল: ${user.rollNumber || ''}`);
-              setInitialRollNumber(user.rollNumber || '');
-              setInitialIdentifier(user.email || user.phoneNumber || '');
-              setCurrentUser(user);
-              navigateTo('home', true);
-            }}
-          />
-        )}
-
-        {activeScreen === 'forgot_password' && (
-          <ForgotPasswordScreen
-            onNavigate={(screen, payload) => {
-              if (screen === 'login' && payload) {
-                if (payload.rollNumber) setInitialRollNumber(payload.rollNumber);
-                if (payload.identifier) setInitialIdentifier(payload.identifier);
-                if (payload.message) setAuthBannerMessage(payload.message);
-              }
-              navigateTo(screen);
-            }}
-          />
-        )}
 
         {activeScreen === 'home' && (
           <HomeScreen

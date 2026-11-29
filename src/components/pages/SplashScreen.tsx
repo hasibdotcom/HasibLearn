@@ -1,6 +1,5 @@
 import React from 'react';
-import { BookOpen, Sparkles, Award, ArrowRight, ShieldCheck } from 'lucide-react';
-import { Button } from '../common/Button';
+import { ChevronRight } from 'lucide-react';
 import { ScreenType } from '../../types';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
@@ -10,176 +9,183 @@ interface SplashScreenProps {
 }
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onNavigate }) => {
-  const { isEditModeActive } = useEditablePage(
+  useEditablePage(
     {
       pageKey: 'splash',
-      pageTitleBn: 'ওয়েলকাম ও স্প্ল্যাশ স্ক্রিন',
+      pageTitleBn: 'HasibLearn হোম পেজ',
       pageType: 'onboarding',
     },
     {
-      pageTitleBn: 'ওয়েলকাম ও স্প্ল্যাশ স্ক্রিন',
+      pageTitleBn: 'HasibLearn হোম পেজ',
       pageType: 'onboarding',
     }
   );
+
   return (
-    <div className="flex-1 flex flex-col justify-between p-6 bg-gradient-to-b from-[#F2F6FF] via-[#F8FAFF] to-[#E6F0FF] dark:from-[#050B1D] dark:via-[#081330] dark:to-[#040917] text-slate-900 dark:text-white min-h-[100dvh] lg:min-h-full relative overflow-hidden">
-      {/* Decorative background glow circles */}
-      <div className="absolute top-10 -right-20 w-72 h-72 bg-sky-300/30 dark:bg-sky-500/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-20 -left-20 w-80 h-80 bg-blue-400/20 dark:bg-blue-500/15 rounded-full blur-3xl pointer-events-none" />
+    <div className="min-h-[100dvh] w-full flex flex-col justify-between bg-[#030711] text-white relative overflow-x-clip">
+      {/* Ambient Deep Obsidian & Electric Cyan Radial Backdrop */}
+      <div
+        aria-hidden="true"
+        className="hl-landing-aurora pointer-events-none fixed inset-0 z-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 68% 54% at 50% 42%, rgba(6, 182, 212, 0.16) 0%, rgba(14, 116, 144, 0.06) 46%, transparent 74%)',
+        }}
+      />
 
-      {/* Top Header */}
-      <div className="pt-8 flex items-center justify-between z-10">
-        <EditableElement
-          elementKey="splash_header_badge"
-          titleBn="টপ হেডার ব্যাজ"
-          type="text"
-          initialData={{ titleBn: 'স্মার্ট বাংলাদেশ এডুকেশন ২০২৬', icon: 'Sparkles' }}
-        >
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-sky-300">
-            <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
-            <span>স্মার্ট বাংলাদেশ এডুকেশন ২০২৬</span>
-          </div>
-        </EditableElement>
+      {/* Subtle Ambient Horizon Grid */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 opacity-[0.14]"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, rgba(34, 211, 238, 0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(34, 211, 238, 0.12) 1px, transparent 1px)',
+          backgroundSize: '56px 56px',
+          maskImage: 'radial-gradient(ellipse 75% 58% at 50% 44%, #000 12%, transparent 78%)',
+          WebkitMaskImage:
+            'radial-gradient(ellipse 75% 58% at 50% 44%, #000 12%, transparent 78%)',
+        }}
+      />
 
+      {/* Top Navigation Bar (Brand Left — সাইন ইন & সাইন আপ Right) */}
+      <header className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-10 py-5 flex items-center justify-between gap-4">
         <button
-          onClick={() => onNavigate('home')}
-          className="text-xs text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white font-semibold underline-offset-4 hover:underline cursor-pointer"
+          type="button"
+          onClick={() => onNavigate('splash')}
+          className="flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-xl"
         >
-          গেস্ট হিসেবে দেখুন
-        </button>
-      </div>
-
-      {/* Center Branding & Illustration */}
-      <div className="flex flex-col items-center text-center my-auto py-8 z-10">
-        <div className="relative mb-6">
-          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl overflow-hidden shadow-2xl shadow-blue-500/25 border border-blue-100 dark:border-white/10 flex items-center justify-center bg-white dark:bg-[#0B1530]">
+          <div className="w-9 h-9 rounded-xl overflow-hidden shadow-[0_6px_20px_rgba(6,182,212,0.32)] border border-white/15 flex items-center justify-center shrink-0 bg-[#071526] group-hover:scale-105 transition-transform duration-200">
             <img
               src="/assets/branding/hasiblearn-logo-icon.png"
-              alt="HasibLearn Logo"
-              width="100"
-              height="100"
-              className="w-full h-full object-contain rounded-2xl"
+              alt="HasibLearn"
+              width={36}
+              height={36}
+              className="w-full h-full object-contain rounded-xl"
             />
           </div>
-          <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-lg border-2 border-white dark:border-slate-900">
-            <Award className="w-4 h-4" />
-          </div>
-        </div>
+          <span className="text-lg sm:text-xl font-bold tracking-tight text-white font-english">
+            Hasib<span className="text-[#22D3EE]">Learn</span>
+          </span>
+        </button>
+
+        {/* Sign In & Sign Up Actions */}
+        <nav className="flex items-center gap-3 sm:gap-4 shrink-0 font-hind">
+          <button
+            type="button"
+            onClick={() => onNavigate('login')}
+            className="px-3.5 py-2 text-sm font-semibold text-slate-200 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            সাইন ইন
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('signup')}
+            className="px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#06B6D4] to-[#22D3EE] hover:brightness-110 active:scale-[0.98] text-[#03131F] text-sm font-bold shadow-[0_0_24px_rgba(34,211,238,0.38)] transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            সাইন আপ
+          </button>
+        </nav>
+      </header>
+
+      {/* Center Hero Focal Stage */}
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 sm:px-8 py-10 sm:py-14 text-center max-w-4xl mx-auto w-full font-hind">
+        <EditableElement
+          elementKey="splash_header_badge"
+          titleBn="হিরো কিকার"
+          type="text"
+          initialData={{ titleBn: 'বাংলাদেশের শিক্ষার্থীদের পূর্ণাঙ্গ ডিজিটাল একাডেমি' }}
+        >
+          <p className="hl-hero-stagger-1 text-xs sm:text-[13px] font-medium text-[#38BDF8] tracking-wide mb-6 px-4 py-1.5 rounded-full border border-cyan-400/25 bg-[#071628]/80">
+            বাংলাদেশের শিক্ষার্থীদের পূর্ণাঙ্গ ডিজিটাল একাডেমি
+          </p>
+        </EditableElement>
 
         <EditableElement
           elementKey="splash_brand_title"
-          titleBn="স্প্ল্যাশ অ্যাপ টাইটেল ও ট্যাগলাইন"
+          titleBn="হিরো শিরোনাম ও বিবরণ"
           type="text"
           initialData={{
-            titleBn: 'Hasib Learn',
-            subtitleBn: 'শিক্ষা ও পরীক্ষার পূর্ণাঙ্গ ডিজিটাল প্ল্যাটফর্ম',
-            descriptionBn: 'এসএসসি, এইচএসসি, ভর্তি পরীক্ষা ও বিসিএস প্রস্তুতির জন্য এআই চালিত স্মার্ট স্টাডি অ্যাসিস্ট্যান্ট ও লাইভ কুইজ।',
+            titleBn: 'নিয়মিত অনুশীলনে স্বপ্নের সেরা প্রস্তুতি।',
+            subtitleBn:
+              'এসএসসি, এইচএসসি, বিশ্ববিদ্যালয় ভর্তি ও বিসিএস—সকল পরীক্ষার জন্য অধ্যায়ভিত্তিক হ্যান্ডনোট, ১৫,০০০+ প্রশ্নব্যাংক, লাইভ মডেল টেস্ট এবং এআই স্টাডি গাইড এখন এক প্ল্যাটফর্মে।',
           }}
         >
-          <div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-2 font-english text-slate-900 dark:text-white">
-              Hasib <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-sky-500 dark:from-sky-400 dark:to-blue-400">Learn</span>
+          <div className="flex flex-col items-center">
+            <h1
+              className="hl-hero-stagger-2 font-hind font-bold tracking-tight leading-[1.16] text-white max-w-3xl"
+              style={{
+                fontSize: 'clamp(2.25rem, 5.1vw, 4.1rem)',
+                textWrap: 'balance',
+              }}
+            >
+              নিয়মিত অনুশীলনে
+              <br />
+              <span className="text-[#22D3EE]">স্বপ্নের সেরা প্রস্তুতি।</span>
             </h1>
-            <p className="text-xl font-bold text-slate-800 dark:text-sky-100 mb-3">
-              শিক্ষা ও পরীক্ষার পূর্ণাঙ্গ ডিজিটাল প্ল্যাটফর্ম
-            </p>
-            <p className="text-sm text-slate-600 dark:text-slate-300 max-w-xs leading-relaxed">
-              এসএসসি, এইচএসসি, ভর্তি পরীক্ষা ও বিসিএস প্রস্তুতির জন্য এআই চালিত স্মার্ট স্টাডি অ্যাসিস্ট্যান্ট ও লাইভ কুইজ।
+
+            <p className="hl-hero-stagger-3 mt-6 text-sm sm:text-base text-slate-300/90 max-w-2xl leading-relaxed">
+              এসএসসি, এইচএসসি, বিশ্ববিদ্যালয় ভর্তি ও বিসিএস—সকল পরীক্ষার জন্য অধ্যায়ভিত্তিক হ্যান্ডনোট,
+              ১৫,০০০+ প্রশ্নব্যাংক, লাইভ মডেল টেস্ট এবং এআই স্টাডি গাইড এখন এক প্ল্যাটফর্মে।
             </p>
           </div>
         </EditableElement>
 
-        {/* Feature Cards */}
-        <div className="grid grid-cols-2 gap-2.5 mt-6 w-full max-w-xs">
+        {/* Primary & Secondary Hero CTAs */}
+        <div className="hl-hero-stagger-4 mt-9 flex flex-wrap items-center justify-center gap-3.5 sm:gap-4">
           <EditableElement
-            elementKey="splash_feature_pill_1"
-            titleBn="ফিচার ১: AI সমাধানকারী"
+            elementKey="splash_signup_btn"
+            titleBn="প্রাইমারি সাইন আপ বাটন"
             type="ui_config"
-            initialData={{ titleBn: 'AI গণিত সমাধানকারী', icon: 'Sparkles' }}
+            initialData={{ titleBn: 'বিনামূল্যে একাউন্ট খুলুন' }}
           >
-            <div className="p-2.5 rounded-xl bg-white/90 dark:bg-white/5 border border-blue-100 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-200 text-left shadow-2xs">
-              AI গণিত সমাধানকারী
-            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('signup')}
+              className="min-h-[48px] px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#06B6D4] to-[#22D3EE] hover:brightness-110 active:scale-[0.98] text-[#03131F] font-bold text-sm sm:text-[15px] shadow-[0_0_28px_rgba(34,211,238,0.4)] transition-all duration-200 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+            >
+              <span>বিনামূল্যে একাউন্ট খুলুন</span>
+              <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+            </button>
           </EditableElement>
 
           <EditableElement
-            elementKey="splash_feature_pill_2"
-            titleBn="ফিচার ২: MCQ টেস্ট"
+            elementKey="splash_login_btn"
+            titleBn="সাইন ইন বাটন"
             type="ui_config"
-            initialData={{ titleBn: 'বোর্ড স্ট্যান্ডার্ড MCQ', icon: 'Award' }}
+            initialData={{ titleBn: 'সাইন ইন' }}
           >
-            <div className="p-2.5 rounded-xl bg-white/90 dark:bg-white/5 border border-blue-100 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-200 text-left shadow-2xs">
-              বোর্ড স্ট্যান্ডার্ড MCQ
-            </div>
-          </EditableElement>
-
-          <EditableElement
-            elementKey="splash_feature_pill_3"
-            titleBn="ফিচার ৩: হ্যান্ডনোট"
-            type="ui_config"
-            initialData={{ titleBn: 'সেরা হ্যান্ডনোট ও PDF', icon: 'FileText' }}
-          >
-            <div className="p-2.5 rounded-xl bg-white/90 dark:bg-white/5 border border-blue-100 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-200 text-left shadow-2xs">
-              সেরা হ্যান্ডনোট ও PDF
-            </div>
-          </EditableElement>
-
-          <EditableElement
-            elementKey="splash_feature_pill_4"
-            titleBn="ফিচার ৪: র‍্যাঙ্কিং"
-            type="ui_config"
-            initialData={{ titleBn: 'সারাদেশে র‍্যাঙ্কিং', icon: 'Trophy' }}
-          >
-            <div className="p-2.5 rounded-xl bg-white/90 dark:bg-white/5 border border-blue-100 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-200 text-left shadow-2xs">
-              সারাদেশে র‍্যাঙ্কিং
-            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('login')}
+              className="min-h-[48px] px-7 py-3.5 rounded-xl bg-[#0A1324]/90 hover:bg-[#111D35] border border-white/15 hover:border-cyan-400/40 text-white font-semibold text-sm sm:text-[15px] transition-all duration-200 inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
+            >
+              সাইন ইন
+            </button>
           </EditableElement>
         </div>
-      </div>
+      </main>
 
-      {/* Bottom Actions */}
-      <div className="flex flex-col gap-3 pb-4 z-10">
-        <EditableElement
-          elementKey="splash_login_btn"
-          titleBn="শুরু করুন বাটন"
-          type="ui_config"
-          initialData={{ titleBn: 'শুরু করুন (লগইন)' }}
-        >
-          <Button
-            variant="primary"
-            size="lg"
-            fullWidth
-            icon={ArrowRight}
-            iconPosition="right"
+      {/* Quiet Footer */}
+      <footer className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-10 py-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-hind">
+        <span>© {new Date().getFullYear()} HasibLearn · শিক্ষা ও পরীক্ষার ডিজিটাল একাডেমি</span>
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
             onClick={() => onNavigate('login')}
-            className="bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#0284C7] hover:from-[#1E40AF] hover:to-[#0369A1] text-white font-bold text-base py-3.5 shadow-lg shadow-blue-500/30 border-none"
+            className="hover:text-white transition-colors cursor-pointer"
           >
-            শুরু করুন (লগইন)
-          </Button>
-        </EditableElement>
-
-        <EditableElement
-          elementKey="splash_signup_btn"
-          titleBn="নতুন অ্যাকাউন্ট বাটন"
-          type="ui_config"
-          initialData={{ titleBn: 'নতুন অ্যাকাউন্ট তৈরি করুন' }}
-        >
-          <Button
-            variant="outline"
-            size="md"
-            fullWidth
+            সাইন ইন
+          </button>
+          <button
+            type="button"
             onClick={() => onNavigate('signup')}
-            className="bg-white/90 dark:bg-[#0B1530]/90 border-blue-200 dark:border-blue-400/30 text-blue-700 dark:text-sky-300 hover:bg-blue-50 dark:hover:bg-[#11224D] hover:border-blue-400"
+            className="text-cyan-300 hover:text-cyan-200 font-semibold transition-colors cursor-pointer"
           >
-            নতুন অ্যাকাউন্ট তৈরি করুন
-          </Button>
-        </EditableElement>
-
-        <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 pt-2">
-          <ShieldCheck className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
-          <span>১০০% নিরাপদ ও শিক্ষার্থী বান্ধব ইন্টারফেস</span>
+            সাইন আপ
+          </button>
         </div>
-      </div>
+      </footer>
     </div>
   );
 };

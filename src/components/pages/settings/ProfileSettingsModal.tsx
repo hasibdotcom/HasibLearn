@@ -331,8 +331,8 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
                 className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#182238] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
               >
                 <option value="">নির্বাচন করুন</option>
-                <option value="পুরুষ">পুরুষ (Male)</option>
-                <option value="মহিলা">মহিলা (Female)</option>
+                <option value="পুরুষ">ছেলে / পুরুষ (Male)</option>
+                <option value="মহিলা">মেয়ে / মহিলা (Female)</option>
                 <option value="অন্যান্য">অন্যান্য (Other)</option>
               </select>
             </div>

@@ -28,16 +28,16 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
   useEditablePage(
     {
       pageKey: 'forgot_password',
-      pageTitleBn: 'পাসওয়ার্ড রিসেট',
+      pageTitleBn: 'Password Reset',
       pageType: 'auth',
     },
     {
-      pageTitleBn: 'পাসওয়ার্ড রিসেট',
+      pageTitleBn: 'Password Reset',
       pageType: 'auth',
     }
   );
 
-  // Form states: Identifier (Email or Phone number)
+  // Form states: Identifier (Email or Mobile Number)
   const [identifier, setIdentifier] = useState('');
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
 
@@ -98,11 +98,12 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
     const formElement = e.currentTarget;
     const formData = formElement ? new FormData(formElement) : null;
 
-    const rawId = identifier || identifierInputRef.current?.value || (formData?.get('identifier') as string) || '';
+    const rawId =
+      identifier || identifierInputRef.current?.value || (formData?.get('identifier') as string) || '';
     const cleanId = normalizeIdentifier(rawId);
 
     if (!cleanId) {
-      setErrorMsg('অনুগ্রহ করে আপনার নিবন্ধিত ইমেইল এড্রেস অথবা মোবাইল নম্বর প্রদান করুন।');
+      setErrorMsg('Please enter your registered email address or mobile number.');
       triggerShake();
       identifierInputRef.current?.focus();
       return;
@@ -115,7 +116,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
 
     try {
       const res = await authService.requestPasswordResetOtp(cleanId);
-      setStatusMsg(res.message || 'আপনার ঠিকানায় ৬ সংখ্যার পাসওয়ার্ড রিসেট ওটিপি পাঠানো হয়েছে।');
+      setStatusMsg(res.message || 'A 6-digit password reset OTP has been sent to your address.');
       if (res.targetIdentifier) setTargetIdentifier(res.targetIdentifier);
 
       setCountdown(60);
@@ -125,7 +126,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
         otpInputRefs.current[0]?.focus();
       }, 150);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'প্রদত্ত তথ্যের বিপরীতে কোনো সক্রিয় অ্যাকাউন্ট পাওয়া যায়নি।');
+      setErrorMsg(err?.message || 'No active account found matching the provided details.');
       triggerShake();
     } finally {
       setIsLoading(false);
@@ -193,23 +194,24 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
 
     const code = otpDigits.join('');
     if (code.length !== 6) {
-      setErrorMsg('৬ সংখ্যার ওটিপি কোডটি সম্পূর্ণ লিখুন');
+      setErrorMsg('Please enter the complete 6-digit OTP code.');
       triggerShake();
       return;
     }
 
     if (!newPassword || newPassword.length < 6) {
-      setErrorMsg('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে');
+      setErrorMsg('New password must be at least 6 characters long.');
       triggerShake();
       return;
     }
     if (newPassword !== confirmNewPassword) {
-      setErrorMsg('নতুন পাসওয়ার্ড এবং নিশ্চিতকরণ পাসওয়ার্ড দুটি একই হতে হবে');
+      setErrorMsg('New password and confirm password do not match.');
       triggerShake();
       return;
     }
 
-    const effectiveId = submittedIdentifier || normalizeIdentifier(identifier || identifierInputRef.current?.value);
+    const effectiveId =
+      submittedIdentifier || normalizeIdentifier(identifier || identifierInputRef.current?.value);
 
     inFlightRef.current = true;
     setIsLoading(true);
@@ -221,10 +223,10 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
         undefined,
         targetIdentifier || undefined
       );
-      setStatusMsg(res.message || 'পাসওয়ার্ড সফলভাবে পরিবর্তিত হয়েছে!');
+      setStatusMsg(res.message || 'Password updated successfully!');
       setStep('success');
     } catch (err: any) {
-      setErrorMsg(err?.message || 'ভুল ওটিপি কোড প্রদান করেছেন। পুনরায় চেষ্টা করুন।');
+      setErrorMsg(err?.message || 'Invalid OTP code. Please try again.');
       triggerShake();
     } finally {
       setIsLoading(false);
@@ -234,7 +236,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
 
   return (
     <WaterDropletsBackground>
-      <div className="relative z-10 w-full max-w-md mx-auto my-auto animate-auth-card">
+      <div className="relative z-10 w-full max-w-md mx-auto my-auto animate-auth-card font-english">
         {/* Top Header Navigation */}
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4 px-1">
           <button
@@ -245,12 +247,12 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-blue-400/25 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:border-blue-500 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-all shrink-0 shadow-2xs">
               <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
             </div>
-            <span className="text-xs font-semibold whitespace-nowrap">লগইন পেজে ফিরুন</span>
+            <span className="text-xs font-semibold whitespace-nowrap">Back to Sign In</span>
           </button>
 
           <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-blue-700 dark:text-sky-300 font-semibold shrink-0">
             <ShieldCheck className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0" />
-            <span className="whitespace-nowrap">সুরক্ষিত পাসওয়ার্ড রিসেট</span>
+            <span className="whitespace-nowrap">Secure Password Reset</span>
           </div>
         </div>
 
@@ -262,8 +264,13 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
         >
           {/* Top Brand Header matching Login & Signup */}
           <div className="flex items-center justify-between gap-2 border-b border-blue-100/80 dark:border-blue-400/15 px-4 sm:px-8 py-3.5 sm:py-4 bg-gradient-to-r from-[#F5F9FF] via-white to-[#F2F7FF] dark:from-[#0F1E42]/80 dark:via-[#0B1530]/80 dark:to-[#0F1E42]/80">
-            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl overflow-hidden shadow-[0_4px_14px_rgba(37,99,235,0.28)] flex items-center justify-center shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('splash')}
+              className="flex items-center gap-2 sm:gap-2.5 min-w-0 group cursor-pointer text-left"
+              title="Back to Home"
+            >
+              <div className="w-8 h-8 rounded-xl overflow-hidden shadow-[0_4px_14px_rgba(37,99,235,0.28)] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <img
                   src="/assets/branding/hasiblearn-logo-icon.png"
                   alt="HasibLearn"
@@ -275,7 +282,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
               <h1 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-1 font-english truncate">
                 Hasib<span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-sky-500 dark:from-sky-400 dark:to-blue-400">Learn</span>
               </h1>
-            </div>
+            </button>
             <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold text-blue-600/85 dark:text-sky-300/85 font-english tracking-wide uppercase">
               Security Portal
             </span>
@@ -304,10 +311,10 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                 <div className="text-center mb-5">
                   <EditableElement
                     elementKey="forgot_step_title"
-                    titleBn="স্টেপ শিরোনাম ও বিবরণ"
+                    titleBn="Reset Password Header"
                     type="text"
                     initialData={{
-                      titleBn: 'পাসওয়ার্ড রিসেট করুন',
+                      titleBn: 'Reset Your Password',
                       icon: 'KeyRound',
                     }}
                   >
@@ -315,11 +322,11 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                       <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#1D4ED8] to-[#0EA5E9] text-white font-black shadow-[0_8px_22px_rgba(37,99,235,0.3)] mb-2.5">
                         <KeyRound className="w-6 h-6" />
                       </div>
-                      <h2 className="text-xl font-bold text-slate-900 dark:text-white">পাসওয়ার্ড রিসেট করুন</h2>
+                      <h2 className="text-xl font-bold text-slate-900 dark:text-white">Reset Your Password</h2>
                     </div>
                   </EditableElement>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    আপনার নিবন্ধিত ইমেইল বা মোবাইল নম্বরে ৬ সংখ্যার ওটিপি পাঠিয়ে নতুন পাসওয়ার্ড সেট করুন
+                    Receive a 6-digit OTP code on your registered email or mobile number to set a new password.
                   </p>
                 </div>
 
@@ -327,7 +334,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                   {/* Identifier (Email or Mobile) */}
                   <div className="space-y-1.5">
                     <label htmlFor="fp-identifier" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
-                      নিবন্ধিত ইমেইল অথবা মোবাইল নম্বর <span className="text-rose-500">*</span>
+                      Registered Email or Mobile Number <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative group">
                       <Mail className="w-4 h-4 text-blue-600/75 dark:text-sky-400/80 group-focus-within:text-blue-600 dark:group-focus-within:text-sky-400 transition-all duration-200 absolute left-3.5 top-3.5 pointer-events-none" />
@@ -351,7 +358,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                           const norm = normalizeIdentifier(e.target.value);
                           if (norm && norm !== identifier) setIdentifier(norm);
                         }}
-                        placeholder="যেমন: student@example.com অথবা 01712345678"
+                        placeholder="e.g. student@example.com or 01712345678"
                         className="w-full pl-10 pr-3.5 py-3 bg-[#F8FAFC] dark:bg-[#081128]/90 hover:bg-white dark:hover:bg-[#0D1A3B] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-blue-400/20 hover:border-blue-300 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 focus:ring-4 focus:ring-blue-500/12 outline-none transition-all"
                         required
                       />
@@ -368,11 +375,11 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                     {isLoading ? (
                       <div className="flex items-center gap-2">
                         <div className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
-                        <span>ওটিপি পাঠানো হচ্ছে...</span>
+                        <span>Sending OTP...</span>
                       </div>
                     ) : (
                       <>
-                        <span>ওটিপি পাঠান ও পরবর্তী ধাপ</span>
+                        <span>Send OTP &amp; Continue</span>
                         <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                       </>
                     )}
@@ -388,9 +395,9 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                   <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#1D4ED8] to-[#0EA5E9] text-white shadow-[0_8px_22px_rgba(37,99,235,0.3)] mb-2.5">
                     <ShieldCheck className="w-6 h-6" />
                   </div>
-                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">ওটিপি ও নতুন পাসওয়ার্ড দিন</h2>
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">Enter OTP &amp; New Password</h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    <span className="text-blue-600 dark:text-sky-400 font-semibold">{identifier}</span> ঠিকানায় পাঠানো ৬ সংখ্যার কোড লিখুন
+                    Enter the 6-digit code sent to <span className="text-blue-600 dark:text-sky-400 font-semibold">{identifier}</span>
                   </p>
                 </div>
 
@@ -398,7 +405,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                   {/* OTP Inputs */}
                   <div className="space-y-1.5">
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 text-center">
-                      ৬ ডিজিটের ওটিপি কোড <span className="text-rose-500">*</span>
+                      6-Digit OTP Code <span className="text-rose-500">*</span>
                     </label>
                     <div className="grid grid-cols-6 gap-1.5 sm:gap-2 w-full max-w-[330px] mx-auto py-1">
                       {otpDigits.map((digit, idx) => (
@@ -429,7 +436,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                     {/* New Password */}
                     <div className="space-y-1.5">
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                        নতুন পাসওয়ার্ড <span className="text-rose-500">*</span>
+                        New Password <span className="text-rose-500">*</span>
                       </label>
                       <div className="relative group">
                         <Lock className="w-4 h-4 text-blue-600/75 dark:text-sky-400/80 group-focus-within:text-blue-600 transition-colors absolute left-3.5 top-3.5 pointer-events-none" />
@@ -438,7 +445,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                           disabled={isLoading}
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
-                          placeholder="কমপক্ষে ৬ অক্ষর"
+                          placeholder="At least 6 characters"
                           className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#081128]/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-blue-400/20 focus:bg-white dark:focus:bg-[#0D1A3B] group-focus-within:border-blue-600 dark:group-focus-within:border-sky-400 group-focus-within:ring-4 group-focus-within:ring-blue-500/12 outline-none transition-all"
                           required
                           minLength={6}
@@ -456,7 +463,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                     {/* Confirm New Password */}
                     <div className="space-y-1.5">
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                        নতুন পাসওয়ার্ড নিশ্চিত করুন <span className="text-rose-500">*</span>
+                        Confirm New Password <span className="text-rose-500">*</span>
                       </label>
                       <div className="relative group">
                         <KeyRound className="w-4 h-4 text-blue-600/75 dark:text-sky-400/80 group-focus-within:text-blue-600 transition-colors absolute left-3.5 top-3.5 pointer-events-none" />
@@ -465,7 +472,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                           disabled={isLoading}
                           value={confirmNewPassword}
                           onChange={(e) => setConfirmNewPassword(e.target.value)}
-                          placeholder="একই নতুন পাসওয়ার্ড আবার দিন"
+                          placeholder="Re-enter your new password"
                           className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#081128]/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-blue-400/20 focus:bg-white dark:focus:bg-[#0D1A3B] group-focus-within:border-blue-600 dark:group-focus-within:border-sky-400 group-focus-within:ring-4 group-focus-within:ring-blue-500/12 outline-none transition-all"
                           required
                           minLength={6}
@@ -489,11 +496,11 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                     {isLoading ? (
                       <div className="flex items-center gap-2">
                         <div className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
-                        <span>যাচাই করা হচ্ছে...</span>
+                        <span>Verifying...</span>
                       </div>
                     ) : (
                       <>
-                        <span>পাসওয়ার্ড পরিবর্তন ও সম্পন্ন করুন</span>
+                        <span>Verify &amp; Update Password</span>
                         <CheckCircle2 className="w-4 h-4" />
                       </>
                     )}
@@ -507,7 +514,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                       className="text-blue-600 dark:text-sky-400 hover:text-blue-700 font-semibold disabled:text-slate-400 cursor-pointer flex items-center gap-1 transition-colors"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>{countdown > 0 ? `${countdown}s পর পুনরায় পাঠান` : 'পুনরায় ওটিপি পাঠান'}</span>
+                      <span>{countdown > 0 ? `Resend in ${countdown}s` : 'Resend OTP'}</span>
                     </button>
 
                     <button
@@ -519,7 +526,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                       }}
                       className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 underline cursor-pointer"
                     >
-                      তথ্য পরিবর্তন
+                      Change Details
                     </button>
                   </div>
                 </form>
@@ -534,11 +541,11 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                 </div>
 
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-                  পাসওয়ার্ড সফলভাবে পরিবর্তিত হয়েছে!
+                  Password Reset Successful!
                 </h3>
 
                 <p className="text-xs text-slate-500 dark:text-slate-300 leading-relaxed mb-6">
-                  আপনার অ্যাকাউন্টের নিরাপত্তা নিশ্চিত করা হয়েছে। এখন আপনার নিবন্ধিত ইমেইল বা মোবাইল নম্বর এবং নতুন পাসওয়ার্ড দিয়ে লগইন করুন।
+                  Your account security has been updated. Please sign in using your registered email or mobile number and your new password.
                 </p>
 
                 <button
@@ -546,12 +553,12 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                   onClick={() =>
                     onNavigate('login', {
                       identifier: targetIdentifier || identifier,
-                      message: 'আপনার পাসওয়ার্ড সফলভাবে পরিবর্তিত হয়েছে! নতুন পাসওয়ার্ড দিয়ে লগইন করুন।',
+                      message: 'Your password has been updated successfully! Please sign in with your new password.',
                     })
                   }
                   className="relative w-full overflow-hidden group flex items-center justify-center gap-2 font-bold py-3.5 px-4 text-sm rounded-2xl text-white bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#0284C7] hover:from-[#1E40AF] hover:via-[#1D4ED8] hover:to-[#0369A1] shadow-[0_12px_28px_-6px_rgba(37,99,235,0.45)] hover:shadow-[0_16px_34px_-6px_rgba(37,99,235,0.58)] active:scale-[0.985] transition-all duration-200 cursor-pointer"
                 >
-                  <span>লগইন পেজে যান</span>
+                  <span>Go to Sign In</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </button>
               </div>

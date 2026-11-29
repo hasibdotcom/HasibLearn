@@ -912,8 +912,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                           className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
                         >
                           <option value="">নির্বাচন করুন</option>
-                          <option value="পুরুষ">পুরুষ (Male)</option>
-                          <option value="মহিলা">মহিলা (Female)</option>
+                          <option value="পুরুষ">ছেলে / পুরুষ (Male)</option>
+                          <option value="মহিলা">মেয়ে / মহিলা (Female)</option>
                           <option value="অন্যান্য">অন্যান্য (Other)</option>
                         </select>
                       </div>

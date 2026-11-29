@@ -18,6 +18,7 @@ import {
   Sparkles,
   Copy,
   Check,
+  Calendar,
 } from 'lucide-react';
 import { ScreenType, UserProfile } from '../../types';
 import { authService } from '../../services/authService';
@@ -90,6 +91,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [gender, setGender] = useState<'পুরুষ' | 'মহিলা' | ''>('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -109,6 +112,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
+  const dobRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const inFlightOtpRequestRef = useRef(false);
@@ -188,6 +192,20 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       return;
     }
 
+    if (!gender) {
+      setErrorMsg('Please select your gender.');
+      triggerShake();
+      return;
+    }
+
+    const cleanDob = (dateOfBirth || dobRef.current?.value || '').trim();
+    if (!cleanDob) {
+      setErrorMsg('Please select your date of birth.');
+      triggerShake();
+      dobRef.current?.focus();
+      return;
+    }
+
     const cleanPw = (password || passwordRef.current?.value || '').trim();
     if (!cleanPw || cleanPw.length < 6) {
       setErrorMsg('Password must be at least 6 characters long.');
@@ -207,6 +225,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     setName(cleanName);
     setEmail(cleanEmail);
     setPhone(cleanPhone);
+    setDateOfBirth(cleanDob);
     setPassword(cleanPw);
     setConfirmPassword(cleanConfirm);
 
@@ -287,6 +306,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
         institution: institution.trim(),
         email: email.trim(),
         phone: phone.trim(),
+        dateOfBirth: dateOfBirth.trim(),
+        gender: gender || undefined,
         photoURL: avatar,
         avatarUrl: avatar,
         department: department || undefined,
@@ -327,14 +348,19 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     <WaterDropletsBackground>
       {/* Main Frosted Glass Container with Royal Sapphire & Porcelain-Sky Palette */}
       <div
-        className={`w-full max-w-xl mx-auto rounded-3xl bg-white/95 dark:bg-[#0B1530]/92 backdrop-blur-2xl border border-blue-100 dark:border-blue-400/20 shadow-[0_24px_64px_-16px_rgba(30,64,175,0.14),0_8px_24px_-8px_rgba(15,23,42,0.06)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_45px_rgba(37,99,235,0.22)] overflow-hidden transition-all duration-300 font-english ${
+        className={`w-full max-w-[500px] mx-auto rounded-3xl bg-white/96 dark:bg-[#0B1530]/92 backdrop-blur-2xl border border-blue-100 dark:border-blue-400/20 shadow-[0_24px_64px_-16px_rgba(30,64,175,0.14),0_8px_24px_-8px_rgba(15,23,42,0.06)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_45px_rgba(37,99,235,0.22)] overflow-hidden transition-all duration-300 font-english ${
           hasShaked ? 'animate-shake' : ''
         }`}
       >
         {/* Top Brand Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-blue-100/80 dark:border-blue-400/15 px-4 sm:px-8 py-3.5 sm:py-4 bg-gradient-to-r from-[#F5F9FF] via-white to-[#F2F7FF] dark:from-[#0F1E42]/80 dark:via-[#0B1530]/80 dark:to-[#0F1E42]/80">
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl overflow-hidden shadow-[0_4px_14px_rgba(37,99,235,0.28)] flex items-center justify-center shrink-0">
+        <div className="flex items-center justify-between gap-2 border-b border-blue-100/80 dark:border-blue-400/15 px-4 sm:px-7 py-3.5 sm:py-4 bg-gradient-to-r from-[#F5F9FF] via-white to-[#F2F7FF] dark:from-[#0F1E42]/80 dark:via-[#0B1530]/80 dark:to-[#0F1E42]/80">
+          <button
+            type="button"
+            onClick={() => onNavigate('splash')}
+            className="flex items-center gap-2 sm:gap-2.5 min-w-0 group cursor-pointer text-left"
+            title="Back to Home"
+          >
+            <div className="w-8 h-8 rounded-xl overflow-hidden shadow-[0_4px_14px_rgba(37,99,235,0.28)] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <img
                 src="/assets/branding/hasiblearn-logo-icon.png"
                 alt="HasibLearn"
@@ -346,11 +372,13 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
             <h1 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-1 font-english truncate">
               Hasib<span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-sky-500 dark:from-sky-400 dark:to-blue-400">Learn</span>
             </h1>
-          </div>
+          </button>
 
-          <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-blue-600/85 dark:text-sky-300/85 font-english tracking-wide">
-            Student Registration
-          </span>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span className="whitespace-nowrap text-[11px] font-semibold text-blue-600/85 dark:text-sky-300/85 font-english tracking-wide">
+              Student Registration
+            </span>
+          </div>
         </div>
 
         {/* Step Indicator (Steps 1 to 3) */}
@@ -465,7 +493,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                 </div>
               )}
 
-              <form onSubmit={handleProceedToAcademic} className="space-y-3.5">
+              <form noValidate onSubmit={handleProceedToAcademic} className="space-y-3.5">
                 {/* Full Name */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -488,15 +516,15 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   </div>
                 </div>
 
-                {/* Email Address & Mobile Number */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                {/* Email Address & Mobile Number (Side-by-Side as in Reference 3) */}
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                  <div className="min-w-0">
+                    <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
                       Email Address <span className="text-blue-600 dark:text-sky-400">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80">
-                        <Mail className="w-4 h-4" />
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80">
+                        <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       </div>
                       <input
                         ref={emailRef}
@@ -506,18 +534,18 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         placeholder="student@example.com"
                         autoComplete="email"
                         required
-                        className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-300 dark:hover:border-blue-400/40 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-blue-500/12 transition-all"
+                        className="w-full pl-8 sm:pl-9 pr-2.5 sm:pr-3 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-300 dark:hover:border-blue-400/40 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-blue-500/12 transition-all"
                       />
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <div className="min-w-0">
+                    <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
                       Mobile Number <span className="text-blue-600 dark:text-sky-400">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80">
-                        <Phone className="w-4 h-4" />
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80">
+                        <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       </div>
                       <input
                         ref={phoneRef}
@@ -527,20 +555,83 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         placeholder="01XXXXXXXXX"
                         autoComplete="tel"
                         required
-                        className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-300 dark:hover:border-blue-400/40 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-blue-500/12 transition-all"
+                        className="w-full pl-8 sm:pl-9 pr-2.5 sm:pr-3 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-300 dark:hover:border-blue-400/40 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-blue-500/12 transition-all"
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Password & Confirm Password */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Password (min. 6 characters) <span className="text-blue-600 dark:text-sky-400">*</span>
+                {/* Gender (Male / Female) & Date of Birth — Directly Above Password, Side-by-Side */}
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 items-end">
+                  <div className="min-w-0">
+                    <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
+                      Gender <span className="text-blue-600 dark:text-sky-400">*</span>
+                    </label>
+                    <div
+                      role="radiogroup"
+                      aria-label="Gender"
+                      className="grid grid-cols-2 gap-1.5"
+                    >
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={gender === 'পুরুষ'}
+                        onClick={() => setGender('পুরুষ')}
+                        className={`min-h-[42px] px-2 py-2 rounded-2xl border text-xs font-semibold transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
+                          gender === 'পুরুষ'
+                            ? 'bg-blue-50 dark:bg-blue-500/25 border-blue-500 dark:border-sky-400 text-blue-700 dark:text-white shadow-2xs'
+                            : 'bg-[#F8FAFC] dark:bg-[#081128]/90 border-slate-200 dark:border-blue-400/20 text-slate-600 dark:text-slate-300 hover:border-blue-300'
+                        }`}
+                      >
+                        Male
+                      </button>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={gender === 'মহিলা'}
+                        onClick={() => setGender('মহিলা')}
+                        className={`min-h-[42px] px-2 py-2 rounded-2xl border text-xs font-semibold transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
+                          gender === 'মহিলা'
+                            ? 'bg-blue-50 dark:bg-blue-500/25 border-blue-500 dark:border-sky-400 text-blue-700 dark:text-white shadow-2xs'
+                            : 'bg-[#F8FAFC] dark:bg-[#081128]/90 border-slate-200 dark:border-blue-400/20 text-slate-600 dark:text-slate-300 hover:border-blue-300'
+                        }`}
+                      >
+                        Female
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="min-w-0">
+                    <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
+                      Date of Birth <span className="text-blue-600 dark:text-sky-400">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80">
+                      <div className="absolute inset-y-0 left-0 pl-2.5 sm:pl-3 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80">
+                        <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      </div>
+                      <input
+                        ref={dobRef}
+                        type="date"
+                        value={dateOfBirth}
+                        min="1950-01-01"
+                        max={new Date().toISOString().split('T')[0]}
+                        onChange={(e) => setDateOfBirth(e.target.value)}
+                        required
+                        aria-label="Date of Birth"
+                        className="w-full min-h-[42px] pl-7 sm:pl-9 pr-1.5 sm:pr-2.5 py-2 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-300 dark:hover:border-blue-400/40 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-[11px] sm:text-sm text-slate-900 dark:text-white [color-scheme:light] dark:[color-scheme:dark] focus:outline-none focus:ring-4 focus:ring-blue-500/12 transition-all"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Password & Confirm Password (Side-by-Side, Aligned) */}
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 items-end">
+                  <div className="min-w-0">
+                    <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
+                      Password <span className="text-slate-400 font-normal">(6+ chars)</span> <span className="text-blue-600 dark:text-sky-400">*</span>
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80">
                         <Lock className="w-3.5 h-3.5" />
                       </div>
                       <input
@@ -548,28 +639,28 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         type={showPassword ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="At least 6 characters"
+                        placeholder="At least 6 chars"
                         autoComplete="new-password"
                         required
-                        className="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-300 dark:hover:border-blue-400/40 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-blue-500/12 transition-all"
+                        className="w-full pl-8 sm:pl-9 pr-8 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-300 dark:hover:border-blue-400/40 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-blue-500/12 transition-all"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-blue-600 dark:hover:text-sky-300 cursor-pointer"
+                        className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-blue-600 dark:hover:text-sky-300 cursor-pointer"
                       >
                         {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       </button>
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <div className="min-w-0">
+                    <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
                       Confirm Password <span className="text-blue-600 dark:text-sky-400">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80">
                         <Lock className="w-3.5 h-3.5" />
                       </div>
                       <input
@@ -577,16 +668,16 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         type={showConfirmPassword ? 'text' : 'password'}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Re-enter password"
+                        placeholder="Re-enter"
                         autoComplete="new-password"
                         required
-                        className="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-300 dark:hover:border-blue-400/40 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-blue-500/12 transition-all"
+                        className="w-full pl-8 sm:pl-9 pr-8 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-300 dark:hover:border-blue-400/40 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-blue-500/12 transition-all"
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                         aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-blue-600 dark:hover:text-sky-300 cursor-pointer"
+                        className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-blue-600 dark:hover:text-sky-300 cursor-pointer"
                       >
                         {showConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       </button>
@@ -599,7 +690,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Choose OTP Delivery Method:
                   </label>
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                     <button
                       type="button"
                       onClick={() => setOtpDeliveryChannel('email')}
@@ -627,7 +718,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     </button>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-                    Date of birth, gender, location (Upazila, District, Division, Capital, Country), and profile photo can be added anytime from your Profile after sign up.
+                    Location (Upazila, District, Division, Capital, Country) and profile photo can be added anytime from your Profile after sign up.
                   </p>
                 </div>
 

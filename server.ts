@@ -10535,6 +10535,7 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
       preferredSubjects,
       preferredLanguage,
       learningGoal,
+      gender,
       email,
       phone,
     } = req.body || {};
@@ -10630,6 +10631,7 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
       photoURL: photoURL || avatarUrl || '',
       avatarUrl: avatarUrl || photoURL || '',
       dateOfBirth: (dateOfBirth || '').trim(),
+      gender: (gender || '').trim(),
       department: (department || '').trim(),
       preferredSubjects: Array.isArray(preferredSubjects) ? preferredSubjects : [],
       preferredLanguage: preferredLanguage || 'বাংলা',
@@ -10668,6 +10670,7 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
           photoURL: newUser.photoURL,
           avatarUrl: newUser.avatarUrl,
           dateOfBirth: newUser.dateOfBirth,
+          gender: newUser.gender,
           department: newUser.department,
           preferredSubjects: newUser.preferredSubjects,
           preferredLanguage: newUser.preferredLanguage,

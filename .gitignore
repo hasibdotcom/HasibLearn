@@ -14,6 +14,7 @@ out/
 .env
 .env.*
 !.env.example
+.secrets/
 
 # Cache, Temp & Tooling Folders
 .vite/
