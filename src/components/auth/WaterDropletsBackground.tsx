@@ -11,15 +11,15 @@ export const WaterDropletsBackground: React.FC<{ children: React.ReactNode }> = 
       {/* 1. Soft Atmospheric Sapphire & Sky Aurora Glows */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <div
-          className="absolute -top-36 -left-28 w-[420px] h-[420px] rounded-full blur-[120px] bg-sky-300/35 dark:bg-sky-500/18"
+          className="absolute -top-36 -left-28 w-[420px] h-[420px] rounded-full blur-[120px] bg-sky-300/35 dark:bg-sky-500/18 animate-blob-1"
           aria-hidden="true"
         />
         <div
-          className="absolute top-1/4 -right-28 w-[360px] h-[360px] rounded-full blur-[110px] bg-blue-400/25 dark:bg-blue-600/18"
+          className="absolute top-1/4 -right-28 w-[360px] h-[360px] rounded-full blur-[110px] bg-blue-400/25 dark:bg-blue-600/18 animate-blob-2"
           aria-hidden="true"
         />
         <div
-          className="absolute -bottom-36 left-1/4 w-[480px] h-[320px] rounded-full blur-[130px] bg-indigo-300/25 dark:bg-indigo-500/15"
+          className="absolute -bottom-36 left-1/4 w-[480px] h-[320px] rounded-full blur-[130px] bg-indigo-300/25 dark:bg-indigo-500/15 animate-blob-3"
           aria-hidden="true"
         />
       </div>

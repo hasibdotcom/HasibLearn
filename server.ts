@@ -487,13 +487,31 @@ function verifyPassword(password: string, hash: string, salt: string): boolean {
 
 function validatePasswordStrength(password: string): { valid: boolean; error?: string } {
   if (!password || typeof password !== 'string') {
-    return { valid: false, error: 'পাসওয়ার্ড প্রদান করা আবশ্যক।' };
+    return { valid: false, error: 'Please enter a password.' };
   }
-  if (password.length < 6) {
-    return { valid: false, error: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' };
+  if (/\s/.test(password)) {
+    return { valid: false, error: 'Password cannot contain spaces.' };
+  }
+  if (password.length < 8) {
+    return {
+      valid: false,
+      error: 'Password must be more than 6 characters (at least 8 characters long).',
+    };
   }
   if (password.length > 64) {
-    return { valid: false, error: 'পাসওয়ার্ড সর্বোচ্চ ৬৪ অক্ষরের হতে পারে।' };
+    return { valid: false, error: 'Password must be at most 64 characters long.' };
+  }
+  if (
+    !/[A-Z]/.test(password) ||
+    !/[a-z]/.test(password) ||
+    !/\d/.test(password) ||
+    !/[^A-Za-z0-9\s]/.test(password)
+  ) {
+    return {
+      valid: false,
+      error:
+        'Password must be strong: include at least 1 uppercase letter (A-Z), 1 lowercase letter (a-z), 1 number (0-9), and 1 special symbol (!@#$%).',
+    };
   }
   return { valid: true };
 }
@@ -2236,6 +2254,19 @@ async function findUserByIdentifierStrict(identifier: string, method?: 'email' |
   const cachedUser = getCachedUserLookup(cacheKey);
   if (cachedUser) return cachedUser;
 
+  const cleanPhone = !isEmail ? normalizePhoneNumber(cleanId) : '';
+  const phoneCandidates = !isEmail && cleanPhone
+    ? Array.from(
+        new Set(
+          [
+            cleanPhone,
+            cleanPhone.startsWith('+880') ? `0${cleanPhone.slice(4)}` : '',
+            cleanPhone.startsWith('01') ? `+88${cleanPhone}` : '',
+          ].filter(Boolean)
+        )
+      )
+    : [];
+
   const adminFs = isFirestoreQuotaCooldownActive() ? null : getAdminFirestore();
   if (adminFs) {
     try {
@@ -2257,7 +2288,7 @@ async function findUserByIdentifierStrict(identifier: string, method?: 'email' |
           if (!userRoll && (cleanId.toLowerCase() === 'hasibdotcom2025@gmail.com' || doc.id === 'LhT8G4h3fQZj36k4hN9ZKZkdqfg2')) {
             userRoll = 'HL-000001';
           }
-          return {
+          const matched: StoredUser = {
             id: doc.id,
             uid: d.uid || doc.id,
             rollNumber: userRoll,
@@ -2265,7 +2296,10 @@ async function findUserByIdentifierStrict(identifier: string, method?: 'email' |
             email: d.email || cleanId.toLowerCase(),
             phone: d.phone || d.phoneNumber || '',
             phoneNumber: d.phoneNumber || d.phone || '',
+            dateOfBirth: d.dateOfBirth || '',
+            gender: d.gender || '',
             role: d.role || 'student',
+            status: d.status || 'active',
             provider: d.provider || 'otp_password',
             classLevel: d.classLevel || 'HSC 2026',
             targetExam: d.targetExam || 'বিশ্ববিদ্যালয় ভর্তি',
@@ -2284,12 +2318,22 @@ async function findUserByIdentifierStrict(identifier: string, method?: 'email' |
             passwordHash: d.passwordHash || d.password_hash,
             passwordSalt: d.passwordSalt || d.password_salt,
           };
+          if (d.isDeleted) (matched as any).isDeleted = true;
+          cacheUserLookup(matched);
+          return matched;
         }
-      } else {
-        const cleanPhone = normalizePhoneNumber(cleanId);
-        let qSnap = await adminFs.collection('users').where('phone', '==', cleanPhone).limit(1).get();
+      } else if (phoneCandidates.length > 0) {
+        let qSnap = await adminFs
+          .collection('users')
+          .where('phone', 'in', phoneCandidates.slice(0, 10))
+          .limit(1)
+          .get();
         if (qSnap.empty) {
-          qSnap = await adminFs.collection('users').where('phoneNumber', '==', cleanPhone).limit(1).get();
+          qSnap = await adminFs
+            .collection('users')
+            .where('phoneNumber', 'in', phoneCandidates.slice(0, 10))
+            .limit(1)
+            .get();
         }
         if (!qSnap.empty) {
           const doc = qSnap.docs[0];
@@ -2304,7 +2348,7 @@ async function findUserByIdentifierStrict(identifier: string, method?: 'email' |
               }
             } catch {}
           }
-          return {
+          const matched: StoredUser = {
             id: doc.id,
             uid: d.uid || doc.id,
             rollNumber: userRoll,
@@ -2312,7 +2356,10 @@ async function findUserByIdentifierStrict(identifier: string, method?: 'email' |
             email: d.email || '',
             phone: d.phone || d.phoneNumber || cleanPhone,
             phoneNumber: d.phoneNumber || d.phone || cleanPhone,
+            dateOfBirth: d.dateOfBirth || '',
+            gender: d.gender || '',
             role: d.role || 'student',
+            status: d.status || 'active',
             provider: d.provider || 'otp_password',
             classLevel: d.classLevel || 'HSC 2026',
             targetExam: d.targetExam || 'বিশ্ববিদ্যালয় ভর্তি',
@@ -2331,6 +2378,9 @@ async function findUserByIdentifierStrict(identifier: string, method?: 'email' |
             passwordHash: d.passwordHash || d.password_hash,
             passwordSalt: d.passwordSalt || d.password_salt,
           };
+          if (d.isDeleted) (matched as any).isDeleted = true;
+          cacheUserLookup(matched);
+          return matched;
         }
       }
     } catch (fsErr: any) {
@@ -2344,20 +2394,20 @@ async function findUserByIdentifierStrict(identifier: string, method?: 'email' |
     if (match) {
       const r = extractRollNumberFromUserData(match) || (match.email === 'hasibdotcom2025@gmail.com' ? 'HL-000001' : '');
       if (r) match.rollNumber = r;
+      cacheUserLookup(match);
     }
     return match;
   } else {
-    const cleanPhone = normalizePhoneNumber(cleanId);
-    const match = (
+    const match =
       users.find((u) => {
         const p1 = normalizePhoneNumber(u.phone || '');
         const p2 = normalizePhoneNumber(u.phoneNumber || '');
-        return p1 === cleanPhone || p2 === cleanPhone;
-      }) || null
-    );
+        return phoneCandidates.includes(p1) || phoneCandidates.includes(p2);
+      }) || null;
     if (match) {
       const r = extractRollNumberFromUserData(match);
       if (r) match.rollNumber = r;
+      cacheUserLookup(match);
     }
     return match;
   }
@@ -10396,8 +10446,340 @@ app.post('/api/auth/verify-email-otp', async (req, res) => {
 });
 
 // ============================================================================
-// HASIBLEARN SECURE OTP & PERMANENT ROLL NUMBER AUTHENTICATION SYSTEM
+// HASIBLEARN SECURE OTP, DIRECT SIGNUP & PERMANENT ROLL NUMBER AUTHENTICATION
 // ============================================================================
+
+// Feature Toggle: Keep OTP endpoints & format 100% preserved, while currently paused in Sign Up flow.
+// Set ENABLE_OTP_AUTH=true in environment to re-enable mandatory signup OTP.
+const SIGNUP_OTP_ENABLED = process.env.ENABLE_OTP_AUTH === 'true';
+
+// Concurrent duplicate signup guard (prevents race-condition double account creation per email/phone)
+const inFlightSignupLocks = new Set<string>();
+
+async function checkEmailAndPhoneAvailability(
+  cleanEmail: string,
+  cleanPhone: string
+): Promise<{ available: boolean; field?: 'email' | 'phone'; message?: string }> {
+  if (cleanEmail) {
+    const existingByEmail = await findUserByIdentifierStrict(cleanEmail, 'email');
+    if (existingByEmail) {
+      return {
+        available: false,
+        field: 'email',
+        message: 'An account already exists with this email address. Only one account is allowed per email.',
+      };
+    }
+    const adminAuth = getAdminAuth();
+    if (adminAuth) {
+      try {
+        const fbUser = await adminAuth.getUserByEmail(cleanEmail.toLowerCase());
+        if (fbUser) {
+          return {
+            available: false,
+            field: 'email',
+            message: 'An account already exists with this email address. Only one account is allowed per email.',
+          };
+        }
+      } catch (err: any) {
+        if (err?.code && err.code !== 'auth/user-not-found') {
+          console.warn('[HasibLearn Uniqueness Check] Firebase Auth email lookup notice:', err?.message);
+        }
+      }
+    }
+  }
+
+  if (cleanPhone) {
+    const existingByPhone = await findUserByIdentifierStrict(cleanPhone, 'phone');
+    if (existingByPhone) {
+      return {
+        available: false,
+        field: 'phone',
+        message: 'An account already exists with this mobile number. Only one account is allowed per mobile number.',
+      };
+    }
+  }
+
+  return { available: true };
+}
+
+// 0. Direct Email OR Phone + Strong Password Signup (Active while SIGNUP_OTP_ENABLED === false)
+app.post('/api/auth/signup-direct', async (req, res) => {
+  const lockKeys: string[] = [];
+  try {
+    if (SIGNUP_OTP_ENABLED) {
+      return res.status(403).json({
+        success: false,
+        error: 'OTP verification is currently required for registration.',
+        message: 'OTP verification is currently required for registration.',
+      });
+    }
+
+    const {
+      name,
+      password,
+      email,
+      phone,
+      classLevel,
+      targetExam,
+      institution,
+      photoURL,
+      avatarUrl,
+      dateOfBirth,
+      department,
+      preferredSubjects,
+      preferredLanguage,
+      learningGoal,
+      gender,
+    } = req.body || {};
+
+    const cleanName = cleanInvisibleChars(typeof name === 'string' ? name : '').trim();
+    if (!cleanName || cleanName.length < 2) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please enter your full name (at least 2 characters).',
+        message: 'Please enter your full name (at least 2 characters).',
+      });
+    }
+
+    if (!password || typeof password !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: 'Please enter a password.',
+        message: 'Please enter a password.',
+      });
+    }
+
+    const pwdCheck = validatePasswordStrength(password);
+    if (!pwdCheck.valid) {
+      return res.status(400).json({
+        success: false,
+        error: pwdCheck.error,
+        message: pwdCheck.error,
+      });
+    }
+
+    const cleanEmail = typeof email === 'string' && email.trim() ? normalizeEmail(email) : '';
+    const cleanPhone = typeof phone === 'string' && phone.trim() ? normalizePhoneNumber(phone) : '';
+
+    if (!cleanEmail && !cleanPhone) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please provide an email address or a mobile number (or both).',
+        message: 'Please provide an email address or a mobile number (or both).',
+      });
+    }
+
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please enter a valid email address.',
+        message: 'Please enter a valid email address.',
+      });
+    }
+
+    if (cleanPhone && !/^\+8801[3-9]\d{8}$/.test(cleanPhone)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please enter a valid 11-digit mobile number (e.g. 01XXXXXXXXX).',
+        message: 'Please enter a valid 11-digit mobile number (e.g. 01XXXXXXXXX).',
+      });
+    }
+
+    // Acquire per-email and per-phone locks to guarantee strictly 1 account per email & per phone
+    if (cleanEmail) {
+      const k = `email:${cleanEmail}`;
+      if (inFlightSignupLocks.has(k)) {
+        return res.status(409).json({
+          success: false,
+          error: 'An account creation with this email address is already in progress.',
+          message: 'An account creation with this email address is already in progress.',
+        });
+      }
+      inFlightSignupLocks.add(k);
+      lockKeys.push(k);
+    }
+    if (cleanPhone) {
+      const k = `phone:${cleanPhone}`;
+      if (inFlightSignupLocks.has(k)) {
+        return res.status(409).json({
+          success: false,
+          error: 'An account creation with this mobile number is already in progress.',
+          message: 'An account creation with this mobile number is already in progress.',
+        });
+      }
+      inFlightSignupLocks.add(k);
+      lockKeys.push(k);
+    }
+
+    // Strict uniqueness check across BOTH email and phone
+    const availability = await checkEmailAndPhoneAvailability(cleanEmail, cleanPhone);
+    if (!availability.available) {
+      return res.status(409).json({
+        success: false,
+        error: availability.message,
+        message: availability.message,
+      });
+    }
+
+    // Rate limit protection
+    const rateCheck = await checkAndApplyOtpRateLimits('signup', cleanEmail || cleanPhone);
+    if (!rateCheck.allowed) {
+      return res.status(rateCheck.statusCode || 429).json({
+        success: false,
+        error: rateCheck.error || 'Too many signup attempts. Please wait a moment and try again.',
+        message: rateCheck.error || 'Too many signup attempts. Please wait a moment and try again.',
+      });
+    }
+
+    const newUid = `usr_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const adminFs = getAdminFirestore();
+
+    // Permanent Unique Roll Number Allocation (Server-Authoritative Only)
+    let cleanRoll = '';
+    if (adminFs) {
+      try {
+        cleanRoll = await allocateAndReserveRollNumber(adminFs, newUid);
+      } catch (allocErr: any) {
+        return res.status(400).json({
+          success: false,
+          error: allocErr.message || 'Failed to allocate permanent Roll Number.',
+          message: allocErr.message || 'Failed to allocate permanent Roll Number.',
+        });
+      }
+    } else {
+      cleanRoll = await getNextUniqueRollNumber();
+    }
+
+    const { hash: passwordHash, salt: passwordSalt } = hashPassword(password);
+    const isSuper = cleanEmail === 'hasibdotcom2025@gmail.com';
+    const nowIso = new Date().toISOString();
+
+    const newUser: StoredUser = {
+      id: newUid,
+      uid: newUid,
+      rollNumber: cleanRoll,
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      phoneNumber: cleanPhone,
+      photoURL: photoURL || avatarUrl || '',
+      avatarUrl: avatarUrl || photoURL || '',
+      dateOfBirth: (dateOfBirth || '').trim(),
+      gender: (gender || '').trim(),
+      department: (department || '').trim(),
+      preferredSubjects: Array.isArray(preferredSubjects) ? preferredSubjects : [],
+      preferredLanguage: preferredLanguage || 'English',
+      learningGoal: (learningGoal || '').trim(),
+      role: isSuper ? 'admin' : 'student',
+      provider: 'password',
+      classLevel: classLevel || 'HSC 2026',
+      targetExam: targetExam || 'HSC 2026',
+      institution: (institution || '').trim(),
+      isPremium: isSuper,
+      points: 0,
+      rank: 0,
+      streakDays: 0,
+      examsTaken: 0,
+      questionsSolved: 0,
+      avgAccuracy: 0,
+      joinedDate: 'আজ',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      lastLoginAt: nowIso,
+      passwordHash,
+      passwordSalt,
+    };
+
+    if (adminFs) {
+      try {
+        const firestoreProfile: Record<string, any> = {
+          ...newUser,
+          password_hash: passwordHash,
+          password_salt: passwordSalt,
+        };
+        await adminFs.collection('users').doc(newUid).set(firestoreProfile, { merge: true });
+        await adminFs.collection('roll_registry').doc(cleanRoll).set({
+          uid: newUid,
+          rollNumber: cleanRoll,
+          createdAt: nowIso,
+        }, { merge: true });
+        console.log(`[HasibLearn Registration] Direct signup profile saved atomically for UID: ${newUid} (Roll: ${cleanRoll})`);
+      } catch (fsErr: any) {
+        console.error('[HasibLearn Registration] Direct signup Firestore write failed:', fsErr);
+        if (isProduction()) {
+          return res.status(500).json({
+            success: false,
+            error: 'Failed to save your account profile. Please try again.',
+            message: 'Failed to save your account profile. Please try again.',
+          });
+        }
+      }
+    } else if (isProduction()) {
+      return res.status(500).json({
+        success: false,
+        error: 'Server database connection unavailable. Account could not be created.',
+        message: 'Server database connection unavailable. Account could not be created.',
+      });
+    }
+
+    let customToken: string | undefined = undefined;
+    const adminAuth = getAdminAuth();
+    if (adminAuth && cleanEmail) {
+      try {
+        await adminAuth.createUser({
+          uid: newUid,
+          email: cleanEmail,
+          password: password,
+          displayName: newUser.name,
+        });
+      } catch (fbAuthErr: any) {
+        console.warn('[HasibLearn Registration] Firebase Auth createUser notice:', fbAuthErr?.message);
+      }
+    }
+    if (adminAuth && newUid) {
+      try {
+        customToken = await adminAuth.createCustomToken(newUid, {
+          role: newUser.role,
+          rollNumber: newUser.rollNumber,
+        });
+      } catch {}
+    }
+
+    if (!isProduction()) {
+      const users = getStoredUsers();
+      users.push(newUser);
+      saveStoredUsers(users);
+    }
+
+    invalidateUserLookupCaches(newUser);
+    cacheUserLookup(newUser);
+
+    console.log(`[HasibLearn Registration] Direct account created: ${newUser.name} (Roll: ${cleanRoll})`);
+
+    const authToken = generateServerAuthToken(newUser);
+
+    return res.status(200).json({
+      success: true,
+      user: sanitizeUserForResponse(newUser),
+      rollNumber: cleanRoll,
+      authToken,
+      customToken,
+      message: 'Account created successfully!',
+    });
+  } catch (err: any) {
+    console.error('Direct signup error:', err);
+    const errMsg = err?.message || 'Failed to create account. Please try again.';
+    return res.status(500).json({
+      success: false,
+      error: errMsg,
+      message: errMsg,
+    });
+  } finally {
+    for (const k of lockKeys) {
+      inFlightSignupLocks.delete(k);
+    }
+  }
+});
 
 // 1. Request Signup OTP (Email/Phone + Password with pre-checks)
 app.post('/api/auth/otp/request-signup-otp', async (req, res) => {
@@ -10410,8 +10792,8 @@ app.post('/api/auth/otp/request-signup-otp', async (req, res) => {
     if (!method || !identifier) {
       return res.status(400).json({
         success: false,
-        error: 'পদ্ধতি (Email/Phone) এবং ঠিকানা উভয়ই আবশ্যক।',
-        message: 'পদ্ধতি (Email/Phone) এবং ঠিকানা উভয়ই আবশ্যক।',
+        error: 'Method (Email/Phone) and identifier are both required.',
+        message: 'Method (Email/Phone) and identifier are both required.',
       });
     }
 
@@ -10419,8 +10801,8 @@ app.post('/api/auth/otp/request-signup-otp', async (req, res) => {
     if (!password || typeof password !== 'string') {
       return res.status(400).json({
         success: false,
-        error: 'পাসওয়ার্ড প্রদান করা আবশ্যক।',
-        message: 'পাসওয়ার্ড প্রদান করা আবশ্যক।',
+        error: 'Please enter a password.',
+        message: 'Please enter a password.',
       });
     }
 
@@ -10441,28 +10823,31 @@ app.post('/api/auth/otp/request-signup-otp', async (req, res) => {
       if (!cleanId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanId)) {
         return res.status(400).json({
           success: false,
-          error: 'সঠিক এবং কার্যকর ইমেইল ঠিকানা প্রদান করুন।',
-          message: 'সঠিক এবং কার্যকর ইমেইল ঠিকানা প্রদান করুন।',
+          error: 'Please enter a valid email address.',
+          message: 'Please enter a valid email address.',
         });
       }
     } else {
       cleanId = normalizePhoneNumber(identifier);
-      if (!cleanId || cleanId.length < 11) {
+      if (!cleanId || !/^\+8801[3-9]\d{8}$/.test(cleanId)) {
         return res.status(400).json({
           success: false,
-          error: 'সঠিক এবং কার্যকর মোবাইল নম্বর প্রদান করুন (যেমন: 01712345678)।',
-          message: 'সঠিক এবং কার্যকর মোবাইল নম্বর প্রদান করুন (যেমন: 01712345678)।',
+          error: 'Please enter a valid 11-digit mobile number (e.g. 01XXXXXXXXX).',
+          message: 'Please enter a valid 11-digit mobile number (e.g. 01XXXXXXXXX).',
         });
       }
     }
 
     // Check if an account already exists with this email or phone
-    const existingIdUser = await findUserByIdentifierStrict(cleanId, cleanMethod);
-    if (existingIdUser) {
+    const availability = await checkEmailAndPhoneAvailability(
+      cleanMethod === 'email' ? cleanId : '',
+      cleanMethod === 'phone' ? cleanId : ''
+    );
+    if (!availability.available) {
       return res.status(409).json({
         success: false,
-        error: `এই ${cleanMethod === 'email' ? 'ইমেইল এড্রেস' : 'মোবাইল নম্বর'} দিয়ে ইতোমধ্যে একটি অ্যাকাউন্ট তৈরি করা হয়েছে। দয়া করে আপনার পাসওয়ার্ড দিয়ে লগইন করুন।`,
-        message: `এই ${cleanMethod === 'email' ? 'ইমেইল এড্রেস' : 'মোবাইল নম্বর'} দিয়ে ইতোমধ্যে একটি অ্যাকাউন্ট তৈরি করা হয়েছে। দয়া করে আপনার পাসওয়ার্ড দিয়ে লগইন করুন।`,
+        error: availability.message,
+        message: availability.message,
       });
     }
 
@@ -10506,7 +10891,7 @@ app.post('/api/auth/otp/request-signup-otp', async (req, res) => {
     });
   } catch (err: any) {
     console.error('Request signup OTP error:', err);
-    const errMsg = err?.message || 'ওটিপি পাঠাতে সমস্যা হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।';
+    const errMsg = err?.message || 'Failed to send OTP code. Please try again shortly.';
     return res.status(500).json({
       success: false,
       error: errMsg,
@@ -10543,8 +10928,8 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
     if (!identifier || !code || !password) {
       return res.status(400).json({
         success: false,
-        error: 'তথ্য, ওটিপি কোড এবং পাসওয়ার্ড—সবগুলোই প্রদান করুন।',
-        message: 'তথ্য, ওটিপি কোড এবং পাসওয়ার্ড—সবগুলোই প্রদান করুন।',
+        error: 'Identifier, OTP code, and password are all required.',
+        message: 'Identifier, OTP code, and password are all required.',
       });
     }
 
@@ -10578,12 +10963,26 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
       });
     }
 
+    const resolvedEmail = cleanMethod === 'email' ? cleanId : (email ? normalizeEmail(email) : '');
+    const resolvedPhone = cleanMethod === 'phone' ? cleanId : (phone ? normalizePhoneNumber(phone) : '');
+    const otpDocId = computeOtpDocId('signup', cleanId);
+
+    // Authoritative check: verify BOTH Email and Phone are not already taken
+    const availability = await checkEmailAndPhoneAvailability(resolvedEmail, resolvedPhone);
+    if (!availability.available) {
+      await removeOtpSession(otpDocId);
+      return res.status(409).json({
+        success: false,
+        error: availability.message,
+        message: availability.message,
+      });
+    }
+
     const newUid = `usr_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
     const adminFs = getAdminFirestore();
 
     // Permanent Unique Roll Number Allocation via Atomic Registry Reservation (Server-Authoritative Only)
     // Any client-supplied roll number is strictly ignored to guarantee uniqueness and prevent tampering.
-    const otpDocId = computeOtpDocId('signup', cleanId);
     let cleanRoll = '';
     if (adminFs) {
       try {
@@ -10592,39 +10991,25 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
         await removeOtpSession(otpDocId);
         return res.status(400).json({
           success: false,
-          error: allocErr.message || 'রোল নম্বর বরাদ্দে সমস্যা হয়েছে।',
-          message: allocErr.message || 'রোল নম্বর বরাদ্দে সমস্যা হয়েছে।',
+          error: allocErr.message || 'Failed to allocate Roll Number.',
+          message: allocErr.message || 'Failed to allocate Roll Number.',
         });
       }
     } else {
       cleanRoll = await getNextUniqueRollNumber();
     }
 
-    // Authoritative check: verify Email/Phone is not already taken
-    const duplicateIdCheck = await findUserByIdentifierStrict(cleanId, cleanMethod);
-    if (duplicateIdCheck) {
-      await removeOtpSession(otpDocId);
-      return res.status(409).json({
-        success: false,
-        error: 'এই তথ্যের বিপরীতে ইতোমধ্যে একটি অ্যাকাউন্ট বিদ্যমান রয়েছে।',
-        message: 'এই তথ্যের বিপরীতে ইতোমধ্যে একটি অ্যাকাউন্ট বিদ্যমান রয়েছে।',
-      });
-    }
-
     // OTP Verified! Now securely hash password using crypto.scryptSync + random salt
     const { hash: passwordHash, salt: passwordSalt } = hashPassword(password);
-    const isSuper = cleanMethod === 'email' && cleanId === 'hasibdotcom2025@gmail.com';
+    const isSuper = resolvedEmail === 'hasibdotcom2025@gmail.com';
 
     const users = getStoredUsers();
-
-    const resolvedEmail = cleanMethod === 'email' ? cleanId : (email ? normalizeEmail(email) : '');
-    const resolvedPhone = cleanMethod === 'phone' ? cleanId : (phone ? normalizePhoneNumber(phone) : '');
 
     const newUser: StoredUser = {
       id: newUid,
       uid: newUid,
       rollNumber: cleanRoll,
-      name: (name || 'শিক্ষার্থী').trim(),
+      name: (name || 'Student').trim(),
       email: resolvedEmail,
       phone: resolvedPhone,
       phoneNumber: resolvedPhone,
@@ -10634,7 +11019,7 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
       gender: (gender || '').trim(),
       department: (department || '').trim(),
       preferredSubjects: Array.isArray(preferredSubjects) ? preferredSubjects : [],
-      preferredLanguage: preferredLanguage || 'বাংলা',
+      preferredLanguage: preferredLanguage || 'English',
       learningGoal: (learningGoal || '').trim(),
       role: isSuper ? 'admin' : 'student',
       provider: 'otp_password',
@@ -10710,26 +11095,26 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
         if (isProduction()) {
           return res.status(500).json({
             success: false,
-            error: 'প্রোফাইল ডাটাবেসে সংরক্ষণ করতে ব্যর্থ হয়েছে। পুনরায় চেষ্টা করুন।',
-            message: 'প্রোফাইল ডাটাবেসে সংরক্ষণ করতে ব্যর্থ হয়েছে। পুনরায় চেষ্টা করুন।',
+            error: 'Failed to save your account profile. Please try again.',
+            message: 'Failed to save your account profile. Please try again.',
           });
         }
       }
     } else if (isProduction()) {
       return res.status(500).json({
         success: false,
-        error: 'সার্ভার ত্রুটি: ডাটাবেস সংযোগ অনুপস্থিত। অ্যাকাউন্ট তৈরি করা সম্ভব হয়নি।',
-        message: 'সার্ভার ত্রুটি: ডাটাবেস সংযোগ অনুপস্থিত। অ্যাকাউন্ট তৈরি করা সম্ভব হয়নি।',
+        error: 'Server database connection unavailable. Account could not be created.',
+        message: 'Server database connection unavailable. Account could not be created.',
       });
     }
 
-    // Also sync to Firebase Auth user account if Admin Auth is available
+    // Also sync to Firebase Auth user account if Admin Auth is available and email exists
     const adminAuth = getAdminAuth();
-    if (adminAuth && cleanMethod === 'email') {
+    if (adminAuth && resolvedEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resolvedEmail)) {
       try {
         await adminAuth.createUser({
           uid: newUid,
-          email: cleanId,
+          email: resolvedEmail,
           password: password,
           displayName: newUser.name,
         });
@@ -10745,7 +11130,8 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
       saveStoredUsers(users);
     }
 
-    // OTP session already consumed atomically by verifyAndConsumeOtpAtomic
+    invalidateUserLookupCaches(newUser);
+    cacheUserLookup(newUser);
 
     console.log(`[HasibLearn Registration] New account created: ${newUser.name} with Permanent Roll Number: ${cleanRoll}`);
 
@@ -10756,11 +11142,11 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
       user: sanitizeUserForResponse(newUser),
       rollNumber: cleanRoll,
       authToken,
-      message: 'অভিনন্দন! আপনার অ্যাকাউন্ট এবং স্থায়ী রোল নম্বর সফলভাবে তৈরি হয়েছে!',
+      message: 'Congratulations! Your account and permanent Roll Number have been created.',
     });
   } catch (err: any) {
     console.error('Verify signup error:', err);
-    const errMsg = err?.message || 'অ্যাকাউন্ট তৈরিতে সমস্যা হয়েছে।';
+    const errMsg = err?.message || 'Failed to create account.';
     return res.status(500).json({
       success: false,
       error: errMsg,
@@ -11149,7 +11535,7 @@ app.post('/api/auth/login-password', async (req, res) => {
     if (typeof rawIdentifier !== 'string' || typeof rawPassword !== 'string') {
       return res.status(400).json({
         success: false,
-        error: 'সঠিক ফরম্যাটে ইমেইল/ফোন নম্বর এবং পাসওয়ার্ড দিন।',
+        error: 'Please enter your email address or mobile number and password.',
       });
     }
 
@@ -11159,7 +11545,7 @@ app.post('/api/auth/login-password', async (req, res) => {
     if (!cleanId || !cleanPassword) {
       return res.status(400).json({
         success: false,
-        error: 'অনুগ্রহ করে ইমেইল বা ফোন নম্বর এবং পাসওয়ার্ড লিখুন।',
+        error: 'Please enter your email address or mobile number and password.',
       });
     }
 
@@ -11167,24 +11553,25 @@ app.post('/api/auth/login-password', async (req, res) => {
     if (lockout.locked) {
       return res.status(429).json({
         success: false,
-        error: lockout.message || 'অতিরিক্ত ভুল চেষ্টার কারণে অ্যাকাউন্ট সাময়িকভাবে লক করা হয়েছে।',
+        error: lockout.message || 'Too many failed login attempts. Your account is temporarily locked.',
         waitSeconds: lockout.waitSeconds,
       });
     }
 
+    // Block login completely if no account has been created with this email or mobile number
     const user = await findUserByIdentifierStrict(cleanId);
     if (!user) {
       await recordFailedLoginAttempt(cleanId, cleanId);
       return res.status(401).json({
         success: false,
-        error: 'ইমেইল/ফোন নম্বর অথবা পাসওয়ার্ড সঠিক নয়।',
+        error: 'No account found with this email or mobile number. Please create an account first.',
       });
     }
 
     if ((user as any).isDeleted || user.status === 'suspended') {
       return res.status(403).json({
         success: false,
-        error: 'আপনার অ্যাকাউন্টটি স্থগিত বা নিষ্ক্রিয় করা হয়েছে।',
+        error: 'Your account has been suspended or deactivated. Please contact support.',
         code: 'account_suspended',
       });
     }
@@ -11193,8 +11580,8 @@ app.post('/api/auth/login-password', async (req, res) => {
     if (!isPasswordValid) {
       const attemptResult = await recordFailedLoginAttempt(cleanId, cleanId);
       const remainingMsg = attemptResult.locked
-        ? 'অতিরিক্ত ভুল চেষ্টার কারণে অ্যাকাউন্ট ১৫ মিনিটের জন্য সাময়িকভাবে লক করা হয়েছে।'
-        : `প্রদত্ত পাসওয়ার্ডটি সঠিক নয়। আর ${attemptResult.remainingAttempts} বার চেষ্টা করতে পারবেন।`;
+        ? 'Too many incorrect attempts. Your account is locked for 15 minutes.'
+        : `Incorrect password. ${attemptResult.remainingAttempts} attempt(s) remaining.`;
       return res.status(401).json({
         success: false,
         error: remainingMsg,
@@ -11226,13 +11613,13 @@ app.post('/api/auth/login-password', async (req, res) => {
       user: sanitizeUserForResponse({ ...user, rank: liveRank }),
       authToken,
       customToken,
-      message: 'সফলভাবে লগইন সম্পন্ন হয়েছে!',
+      message: 'Signed in successfully!',
     });
   } catch (err: any) {
     console.error('Password login error:', err);
     return res.status(500).json({
       success: false,
-      error: 'লগইন প্রক্রিয়ায় সার্ভার ত্রুটি হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।',
+      error: 'Unable to complete sign in right now. Please try again shortly.',
     });
   }
 });

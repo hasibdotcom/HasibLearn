@@ -1026,6 +1026,155 @@ html.hl-focus-mode .hl-hide-in-focus {
   display: none !important;
 }
 
+/* ==========================================================================
+   SignUp & Premier Calendar – Smooth Motion & Live Color Animations
+   ========================================================================== */
 
+@keyframes hlColorFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
 
+@keyframes hlCardAuraGlow {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.992);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.006);
+  }
+}
 
+@keyframes hlStaggerEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes hlCalendarPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes hlDayPop {
+  0% {
+    transform: scale(0.8);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes hlStepPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(14, 165, 233, 0);
+  }
+}
+
+.hl-color-flow {
+  background: linear-gradient(120deg, #1d4ed8, #0ea5e9, #6366f1, #2563eb);
+  background-size: 240% 240%;
+  animation: hlColorFlow 5.5s ease infinite;
+}
+
+.hl-color-flow-male {
+  background: linear-gradient(120deg, #1d4ed8, #0284c7, #06b6d4, #2563eb);
+  background-size: 240% 240%;
+  animation: hlColorFlow 4.2s ease infinite;
+}
+
+.hl-color-flow-female {
+  background: linear-gradient(120deg, #4f46e5, #8b5cf6, #ec4899, #6366f1);
+  background-size: 240% 240%;
+  animation: hlColorFlow 4.2s ease infinite;
+}
+
+.hl-color-flow-calendar {
+  background: linear-gradient(130deg, #0f172a, #1d4ed8, #0284c7, #4f46e5);
+  background-size: 260% 260%;
+  animation: hlColorFlow 7s ease infinite;
+}
+
+.hl-color-flow-text {
+  background: linear-gradient(110deg, #2563eb, #06b6d4, #6366f1, #2563eb);
+  background-size: 240% 240%;
+  animation: hlColorFlow 5s ease infinite;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.dark .hl-color-flow-text {
+  background: linear-gradient(110deg, #38bdf8, #818cf8, #22d3ee, #60a5fa);
+  background-size: 240% 240%;
+  animation: hlColorFlow 5s ease infinite;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hl-card-aura-ring {
+  animation: hlCardAuraGlow 4.5s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+.hl-stagger-enter {
+  opacity: 0;
+  animation: hlStaggerEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity, transform;
+}
+
+.hl-calendar-pop {
+  animation: hlCalendarPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity, transform;
+}
+
+.hl-day-pop {
+  animation: hlDayPop 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hl-step-pulse {
+  animation: hlStepPulse 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-color-flow,
+  .hl-color-flow-male,
+  .hl-color-flow-female,
+  .hl-color-flow-calendar,
+  .hl-color-flow-text,
+  .hl-card-aura-ring,
+  .hl-stagger-enter,
+  .hl-calendar-pop,
+  .hl-day-pop,
+  .hl-step-pulse {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

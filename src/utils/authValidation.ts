@@ -147,3 +147,72 @@ export const normalizeIdentifier = (raw?: string): string => {
   return normalizePhoneNumber(cleaned);
 };
 
+export interface PasswordStrengthChecks {
+  minLength: boolean;
+  maxLength: boolean;
+  noSpaces: boolean;
+  hasUpper: boolean;
+  hasLower: boolean;
+  hasDigit: boolean;
+  hasSpecial: boolean;
+  isValid: boolean;
+}
+
+/**
+ * Evaluates strong password criteria:
+ * - Strictly more than 6 characters (minimum 8 characters, max 64)
+ * - No spaces/whitespace
+ * - At least 1 uppercase letter (A-Z)
+ * - At least 1 lowercase letter (a-z)
+ * - At least 1 number (0-9)
+ * - At least 1 special character (!@#$%^&* etc.)
+ */
+export const getPasswordStrengthChecks = (password?: string): PasswordStrengthChecks => {
+  const pw = typeof password === 'string' ? password : '';
+  const minLength = pw.length >= 8;
+  const maxLength = pw.length <= 64;
+  const noSpaces = pw.length > 0 && !/\s/.test(pw);
+  const hasUpper = /[A-Z]/.test(pw);
+  const hasLower = /[a-z]/.test(pw);
+  const hasDigit = /\d/.test(pw);
+  const hasSpecial = /[^A-Za-z0-9\s]/.test(pw);
+  return {
+    minLength,
+    maxLength,
+    noSpaces,
+    hasUpper,
+    hasLower,
+    hasDigit,
+    hasSpecial,
+    isValid: minLength && maxLength && noSpaces && hasUpper && hasLower && hasDigit && hasSpecial,
+  };
+};
+
+export const validateStrongPassword = (password?: string): { valid: boolean; error?: string } => {
+  if (!password || typeof password !== 'string') {
+    return { valid: false, error: 'Please enter a password.' };
+  }
+  const checks = getPasswordStrengthChecks(password);
+  if (!checks.noSpaces) {
+    return { valid: false, error: 'Password cannot contain spaces.' };
+  }
+  if (!checks.minLength) {
+    return {
+      valid: false,
+      error: 'Password must be more than 6 characters (at least 8 characters long).',
+    };
+  }
+  if (!checks.maxLength) {
+    return { valid: false, error: 'Password must be at most 64 characters long.' };
+  }
+  if (!checks.hasUpper || !checks.hasLower || !checks.hasDigit || !checks.hasSpecial) {
+    return {
+      valid: false,
+      error:
+        'Password must be strong: include at least 1 uppercase letter (A-Z), 1 lowercase letter (a-z), 1 number (0-9), and 1 special symbol (!@#$%).',
+    };
+  }
+  return { valid: true };
+};
+
+

@@ -39,6 +39,7 @@ import {
   normalizeRollNumber,
   normalizeIdentifier,
   isValidRollNumber,
+  validateStrongPassword,
 } from '../utils/authValidation';
 
 export interface IAuthService {
@@ -920,8 +921,9 @@ class AuthService implements IAuthService {
     if (!cleanCurr) {
       throw new Error('বর্তমান পাসওয়ার্ড প্রদান করুন');
     }
-    if (!cleanNew || cleanNew.length < 6) {
-      throw new Error('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে');
+    const newPwdCheck = validateStrongPassword(cleanNew);
+    if (!newPwdCheck.valid) {
+      throw new Error(newPwdCheck.error || 'Please choose a stronger password (at least 8 characters with uppercase, lowercase, number, and symbol).');
     }
     if (cleanCurr === cleanNew) {
       throw new Error('নতুন পাসওয়ার্ডটি বর্তমান পাসওয়ার্ড থেকে আলাদা হতে হবে');
@@ -981,7 +983,10 @@ class AuthService implements IAuthService {
 
     if (!cleanName) throw new Error('আপনার পুরো নাম লিখুন');
     if (!cleanEmail) throw new Error('সঠিক ইমেইল এড্রেস প্রদান করুন');
-    if (!pass || pass.length < 6) throw new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে');
+    const pwdCheck = validateStrongPassword(pass);
+    if (!pwdCheck.valid) {
+      throw new Error(pwdCheck.error || 'Password must be at least 8 characters with uppercase, lowercase, number, and symbol.');
+    }
 
     if (isFirebaseConfigured && auth) {
       try {
@@ -1693,7 +1698,46 @@ class AuthService implements IAuthService {
       return { user, rollNumber: res.data.rollNumber };
     }
 
-    throw new Error(this.getApiError(res.data, res.status, 'অ্যাকাউন্ট তৈরি ও ওটিপি যাচাই ব্যর্থ হয়েছে।'));
+    throw new Error(this.getApiError(res.data, res.status, 'Failed to verify OTP and create account.'));
+  }
+
+  /**
+   * Direct Email OR Phone + Strong Password Sign Up (used when OTP verification is paused)
+   */
+  public async registerWithoutOtp(params: {
+    name: string;
+    password: string;
+    email?: string;
+    phone?: string;
+    photoURL?: string;
+    avatarUrl?: string;
+    dateOfBirth?: string;
+    gender?: string;
+    classLevel: string;
+    targetExam: string;
+    institution?: string;
+    department?: string;
+    preferredSubjects?: string[];
+    preferredLanguage?: string;
+    learningGoal?: string;
+  }): Promise<{ user: UserProfile; rollNumber: string }> {
+    const res = await safeApiFetch('/api/auth/signup-direct', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+
+    if (res.ok && res.data?.success && res.data?.user) {
+      const user = await this.completeServerLoginSession(
+        res.data.user,
+        res.data.authToken,
+        res.data.customToken
+      );
+      return { user, rollNumber: res.data.rollNumber };
+    }
+
+    throw new Error(
+      this.getApiError(res.data, res.status, 'Failed to create account. Please check your details and try again.')
+    );
   }
 
   public async login(
@@ -1842,7 +1886,7 @@ class AuthService implements IAuthService {
     const cleanId = normalizeIdentifier(identifier || '');
     const cleanPassword = (password || '').trim();
     if (!cleanId || !cleanPassword) {
-      throw new Error('অনুগ্রহ করে নিবন্ধিত ইমেইল বা ফোন নম্বর এবং পাসওয়ার্ড দিন।');
+      throw new Error('Please enter your registered email address or mobile number and password.');
     }
 
     const res = await safeApiFetch('/api/auth/login-password', {
@@ -1854,7 +1898,9 @@ class AuthService implements IAuthService {
       return await this.completeServerLoginSession(res.data.user, res.data.authToken, res.data.customToken);
     }
 
-    throw new Error(this.getApiError(res.data, res.status, 'ইমেইল/ফোন নম্বর অথবা পাসওয়ার্ড সঠিক নয়।'));
+    throw new Error(
+      this.getApiError(res.data, res.status, 'No account found with this email or mobile number, or incorrect password.')
+    );
   }
 
   private base64UrlToUint8Array(base64url: string): Uint8Array {

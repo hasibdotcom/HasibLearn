@@ -15,7 +15,11 @@ import {
 import { ScreenType } from '../../types';
 import { authService } from '../../services/authService';
 import { navigationService } from '../../services/navigationService';
-import { normalizeIdentifier } from '../../utils/authValidation';
+import {
+  normalizeIdentifier,
+  getPasswordStrengthChecks,
+  validateStrongPassword,
+} from '../../utils/authValidation';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { WaterDropletsBackground } from '../auth/WaterDropletsBackground';
@@ -199,8 +203,12 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
       return;
     }
 
-    if (!newPassword || newPassword.length < 6) {
-      setErrorMsg('New password must be at least 6 characters long.');
+    const pwdCheck = validateStrongPassword(newPassword);
+    if (!pwdCheck.valid) {
+      setErrorMsg(
+        pwdCheck.error ||
+          'New password must be more than 6 characters (8+ chars) with uppercase, lowercase, number, and symbol.'
+      );
       triggerShake();
       return;
     }
@@ -436,7 +444,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                     {/* New Password */}
                     <div className="space-y-1.5">
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                        New Password <span className="text-rose-500">*</span>
+                        New Password <span className="text-slate-400 font-normal">(8+ strong)</span> <span className="text-rose-500">*</span>
                       </label>
                       <div className="relative group">
                         <Lock className="w-4 h-4 text-blue-600/75 dark:text-sky-400/80 group-focus-within:text-blue-600 transition-colors absolute left-3.5 top-3.5 pointer-events-none" />
@@ -445,10 +453,10 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                           disabled={isLoading}
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
-                          placeholder="At least 6 characters"
+                          placeholder="Min 8 chars (Aa1@...)"
                           className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#081128]/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-blue-400/20 focus:bg-white dark:focus:bg-[#0D1A3B] group-focus-within:border-blue-600 dark:group-focus-within:border-sky-400 group-focus-within:ring-4 group-focus-within:ring-blue-500/12 outline-none transition-all"
                           required
-                          minLength={6}
+                          minLength={8}
                         />
                         <button
                           type="button"
@@ -459,6 +467,39 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                         </button>
                       </div>
                     </div>
+
+                    {/* Live Strong Password Checklist */}
+                    {(() => {
+                      const pwChecks = getPasswordStrengthChecks(newPassword);
+                      const items = [
+                        { ok: pwChecks.minLength, label: '8+ chars' },
+                        { ok: pwChecks.hasUpper, label: 'A-Z' },
+                        { ok: pwChecks.hasLower, label: 'a-z' },
+                        { ok: pwChecks.hasDigit, label: '0-9' },
+                        { ok: pwChecks.hasSpecial, label: 'Symbol' },
+                      ];
+                      return (
+                        <div className="grid grid-cols-5 gap-1.5 px-2.5 py-2 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/70 border border-slate-200/80 dark:border-blue-400/15">
+                          {items.map((item) => (
+                            <div
+                              key={item.label}
+                              className={`flex items-center justify-center gap-1 text-[10px] font-semibold transition-colors duration-200 ${
+                                item.ok
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-slate-400 dark:text-slate-500'
+                              }`}
+                            >
+                              <CheckCircle2
+                                className={`w-3 h-3 shrink-0 transition-transform duration-200 ${
+                                  item.ok ? 'scale-110' : 'opacity-50'
+                                }`}
+                              />
+                              <span className="truncate">{item.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
 
                     {/* Confirm New Password */}
                     <div className="space-y-1.5">
@@ -475,7 +516,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                           placeholder="Re-enter your new password"
                           className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#081128]/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-blue-400/20 focus:bg-white dark:focus:bg-[#0D1A3B] group-focus-within:border-blue-600 dark:group-focus-within:border-sky-400 group-focus-within:ring-4 group-focus-within:ring-blue-500/12 outline-none transition-all"
                           required
-                          minLength={6}
+                          minLength={8}
                         />
                         <button
                           type="button"
