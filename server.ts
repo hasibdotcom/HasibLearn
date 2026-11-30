@@ -2929,80 +2929,132 @@ async function sendOtpEmail(
 
   const plainText = `${subject}: আপনার ৬ সংখ্যার ওটিপি কোড হল: ${code}। মেয়াদ ৫ মিনিট। এটি কারো সাথে শেয়ার করবেন না।`;
 
-  const htmlContent = `
+  const logoCandidates = [
+    path.join(process.cwd(), 'public', 'assets', 'branding', 'hasiblearn-logo-icon-64.png'),
+    path.join(process.cwd(), 'dist', 'assets', 'branding', 'hasiblearn-logo-icon-64.png'),
+  ];
+  let logoBuffer: Buffer | null = null;
+  for (const candidate of logoCandidates) {
+    try {
+      if (fs.existsSync(candidate)) {
+        logoBuffer = fs.readFileSync(candidate);
+        break;
+      }
+    } catch {
+      // Ignore missing local icon file
+    }
+  }
+
+  const rawEnvBase = (
+    process.env.PUBLIC_APP_URL ||
+    process.env.RENDER_EXTERNAL_URL ||
+    (process.env.APP_URL &&
+    !process.env.APP_URL.includes('ais-dev-') &&
+    !process.env.APP_URL.includes('localhost') &&
+    !process.env.APP_URL.includes('127.0.0.1')
+      ? process.env.APP_URL
+      : '') ||
+    'https://hasiblearn.onrender.com'
+  )
+    .trim()
+    .replace(/\/+$/, '');
+  const publicLogoUrl = `${rawEnvBase}/assets/branding/hasiblearn-logo-icon-64.png`;
+
+  const headingText =
+    type === 'forgot_password'
+      ? 'পাসওয়ার্ড রিসেট ওটিপি কোড'
+      : type === 'login'
+      ? 'লগইন ভেরিফিকেশন ওটিপি কোড'
+      : 'অ্যাকাউন্ট ভেরিফিকেশন ওটিপি কোড';
+
+  const subtitleText =
+    type === 'forgot_password'
+      ? 'পাসওয়ার্ড পরিবর্তনের জন্য নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:'
+      : type === 'login'
+      ? 'নিরাপদ লগইনের জন্য নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:'
+      : 'অ্যাকাউন্ট ভেরিফাই করতে নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:';
+
+  const buildOtpEmailHtml = (logoSrc: string) => `
   <!DOCTYPE html>
-  <html>
+  <html lang="bn">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${subject}</title>
   </head>
-  <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #070e11; color: #f8fafc;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #070e11; padding: 40px 16px;">
+  <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; color: #0f172a;">
+    <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #f1f5f9; padding: 12px 10px;">
       <tr>
         <td align="center">
-          <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 540px; background-color: #091518; border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 24px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 30px rgba(16, 185, 129, 0.15);">
-            <!-- Header -->
+          <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width: 420px; background-color: #ffffff; border: 1px solid #dbeafe; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px -6px rgba(37, 99, 235, 0.14);">
+            <!-- Compact Brand Header -->
             <tr>
-              <td style="padding: 32px 28px 24px 28px; text-align: center; background: linear-gradient(180deg, #0d1f23 0%, #091518 100%); border-bottom: 1px solid rgba(16, 185, 129, 0.15);">
-                <div style="display: inline-block; width: 56px; height: 56px; border-radius: 16px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(52, 211, 153, 0.35); text-align: center; line-height: 56px; font-size: 28px; margin-bottom: 12px;">
-                  🎓
-                </div>
-                <h1 style="margin: 0; font-size: 26px; font-weight: 800; color: #ffffff; letter-spacing: -0.5px;">
-                  Hasib<span style="color: #34d399;">Learn</span>
-                </h1>
-                <p style="margin: 6px 0 0 0; font-size: 13px; color: #94a3b8; font-weight: 500;">
-                  Learn • Grow • Succeed
-                </p>
+              <td style="padding: 12px 16px; background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%); border-bottom: 1px solid #e2e8f0;">
+                <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+                  <tr>
+                    <td align="left" valign="middle">
+                      <table cellpadding="0" cellspacing="0" role="presentation">
+                        <tr>
+                          <td valign="middle" style="padding-right: 10px;">
+                            <div style="width: 34px; height: 34px; border-radius: 9px; background-color: #2563eb; overflow: hidden;">
+                              <img src="${logoSrc}" width="34" height="34" alt="HL" style="display: block; width: 34px; height: 34px; border: 0; border-radius: 9px; color: #ffffff; font-size: 13px; font-weight: 800; line-height: 34px; text-align: center;" />
+                            </div>
+                          </td>
+                          <td valign="middle">
+                            <div style="font-size: 16px; font-weight: 800; color: #0f172a; letter-spacing: -0.3px; line-height: 1.15;">
+                              Hasib<span style="color: #2563eb;">Learn</span>
+                            </div>
+                            <div style="font-size: 10px; color: #64748b; font-weight: 600; margin-top: 1px;">
+                              Learn &bull; Grow &bull; Succeed
+                            </div>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                    <td align="right" valign="middle">
+                      <span style="display: inline-block; padding: 3px 8px; border-radius: 6px; background-color: #dbeafe; color: #1d4ed8; font-size: 10px; font-weight: 700;">
+                        নিরাপদ OTP
+                      </span>
+                    </td>
+                  </tr>
+                </table>
               </td>
             </tr>
 
-            <!-- Content -->
+            <!-- Compact Content -->
             <tr>
-              <td style="padding: 32px 28px 24px 28px;">
-                <h2 style="margin: 0 0 10px 0; font-size: 20px; font-weight: 700; color: #ffffff; text-align: center;">
-                  ${
-                    type === 'forgot_password'
-                      ? 'পাসওয়ার্ড রিসেট ওটিপি কোড'
-                      : type === 'login'
-                      ? 'লগইন ভেরিফিকেশন ওটিপি কোড'
-                      : 'অ্যাকাউন্ট ভেরিফিকেশন ওটিপি কোড'
-                  }
+              <td style="padding: 14px 16px 12px 16px; text-align: center;">
+                <h2 style="margin: 0 0 4px 0; font-size: 15px; font-weight: 800; color: #0f172a; line-height: 1.3;">
+                  ${headingText}
                 </h2>
-                <p style="margin: 0 0 24px 0; font-size: 14px; line-height: 1.6; color: #cbd5e1; text-align: center;">
-                  ${
-                    type === 'forgot_password'
-                      ? 'আপনার HasibLearn অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তনের জন্য নিচের ৬ সংখ্যার গোপন ওটিপি কোডটি ব্যবহার করুন:'
-                      : type === 'login'
-                      ? 'আপনার HasibLearn অ্যাকাউন্টে নিরাপদ লগইনের জন্য নিচের ৬ সংখ্যার গোপন ওটিপি কোডটি ব্যবহার করুন:'
-                      : 'আপনার HasibLearn অ্যাকাউন্ট সক্রিয় করার জন্য নিচের ৬ সংখ্যার গোপন ওটিপি কোডটি ব্যবহার করুন:'
-                  }
+                <p style="margin: 0 0 12px 0; font-size: 12px; line-height: 1.45; color: #475569;">
+                  ${subtitleText}
                 </p>
-                
-                <!-- OTP Box -->
-                <div style="background: #060d0f; border: 2px solid rgba(52, 211, 153, 0.4); border-radius: 18px; padding: 22px; text-align: center; margin: 24px 0; box-shadow: 0 0 25px rgba(16, 185, 129, 0.15) inset;">
-                  <div style="font-size: 40px; font-weight: 900; letter-spacing: 12px; color: #34d399; font-family: monospace;">
+
+                <!-- Highlighted OTP Box -->
+                <div style="background: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 100%); border: 1.5px solid #93c5fd; border-radius: 14px; padding: 12px 10px; margin: 0 0 10px 0;">
+                  <div style="font-size: 30px; font-weight: 900; letter-spacing: 8px; padding-left: 8px; color: #1d4ed8; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; line-height: 1.15;">
                     ${code}
                   </div>
-                  <p style="margin: 10px 0 0 0; font-size: 12px; color: #94a3b8;">
-                    ⏳ এই ওটিপি কোডটির মেয়াদ মাত্র <strong>৫ মিনিট</strong> থাকবে।
+                  <p style="margin: 6px 0 0 0; font-size: 11px; color: #475569; line-height: 1.3;">
+                    ⏳ মেয়াদ: মাত্র <strong>৫ মিনিট</strong>
                   </p>
                 </div>
 
-                <!-- Security Warning -->
-                <div style="background-color: rgba(16, 185, 129, 0.08); border-left: 4px solid #10b981; border-radius: 8px; padding: 14px 16px; margin: 20px 0 0 0;">
-                  <p style="margin: 0; font-size: 12px; color: #e2e8f0; line-height: 1.6;">
-                    🔒 <strong>নিরাপত্তা সতর্কতা:</strong> এই ওটিপি কোডটি কাউকে জানাবেন না। আপনি নিজে এই অনুরোধ না করে থাকলে অবিলম্বে পাসওয়ার্ড পরিবর্তন করুন।
+                <!-- Compact Security Warning -->
+                <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 8px 10px; text-align: left;">
+                  <p style="margin: 0; font-size: 11px; color: #78350f; line-height: 1.4;">
+                    🔒 <strong>সতর্কতা:</strong> কোডটি কাউকে জানাবেন না। আপনি অনুরোধ না করে থাকলে অবিলম্বে পাসওয়ার্ড পরিবর্তন করুন।
                   </p>
                 </div>
               </td>
             </tr>
 
-            <!-- Footer -->
+            <!-- Compact Footer -->
             <tr>
-              <td style="padding: 20px 28px; background-color: #060d0f; border-top: 1px solid rgba(255, 255, 255, 0.08); text-align: center;">
-                <p style="margin: 0; font-size: 11px; color: #64748b;">
-                  © ${new Date().getFullYear()} HasibLearn. All rights reserved.
+              <td style="padding: 8px 16px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
+                <p style="margin: 0; font-size: 10px; color: #64748b;">
+                  &copy; ${new Date().getFullYear()} HasibLearn &middot; All rights reserved.
                 </p>
               </td>
             </tr>
@@ -3013,6 +3065,9 @@ async function sendOtpEmail(
   </body>
   </html>
   `;
+
+  const htmlContent = buildOtpEmailHtml(publicLogoUrl);
+  const inlineCidHtmlContent = logoBuffer ? buildOtpEmailHtml('cid:hasiblearn-logo') : htmlContent;
 
   let lastProviderError = '';
 
@@ -3098,7 +3153,19 @@ async function sendOtpEmail(
         to: toEmail.trim(),
         subject,
         text: plainText,
-        html: htmlContent,
+        html: inlineCidHtmlContent,
+        ...(logoBuffer
+          ? {
+              attachments: [
+                {
+                  filename: 'hasiblearn-logo.png',
+                  content: logoBuffer,
+                  cid: 'hasiblearn-logo',
+                  contentType: 'image/png',
+                },
+              ],
+            }
+          : {}),
       });
       lastEmailDispatchMeta = {
         provider: 'nodemailer_smtp',
@@ -3133,8 +3200,19 @@ async function sendOtpEmail(
           from: resendFrom,
           to: [toEmail.trim()],
           subject,
-          html: htmlContent,
+          html: inlineCidHtmlContent,
           text: plainText,
+          ...(logoBuffer
+            ? {
+                attachments: [
+                  {
+                    filename: 'hasiblearn-logo.png',
+                    content: logoBuffer.toString('base64'),
+                    content_id: 'hasiblearn-logo',
+                  },
+                ],
+              }
+            : {}),
         }),
         signal: controller.signal,
       });

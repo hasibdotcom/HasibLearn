@@ -71,24 +71,24 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
       titleBn="হোম সিলেবাস ও অগ্রগতি সেকশন"
       type="section"
     >
-      <section className="space-y-3.5 my-2">
+      <section className="space-y-2.5 my-0.5">
         {/* 1. Header Bar with Clean Typography */}
         <div className="flex items-center justify-between px-0.5">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           {/* Minimal Education Icon (Open Book) — soft, clean, non-competing with top Header logo */}
-          <div className="w-8 h-8 rounded-xl bg-[#E7F0FF] border border-[#C9DDFB] text-[#3478E5] flex items-center justify-center shadow-xs">
-            <BookOpen className="w-4 h-4 stroke-[2.2]" />
+          <div className="w-7 h-7 rounded-lg bg-[#E7F0FF] border border-[#C9DDFB] text-[#3478E5] flex items-center justify-center shadow-xs">
+            <BookOpen className="w-3.5 h-3.5 stroke-[2.2]" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-extrabold text-[#1F2937] tracking-tight">
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-[15px] font-extrabold text-[#1F2937] tracking-tight">
                 সিলেবাস
               </h2>
-              <span className="px-2 py-0.5 text-[10px] font-bold bg-[#EAF2FF] text-[#3478E5] border border-[#C9DDFB] rounded-full">
+              <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#EAF2FF] text-[#3478E5] border border-[#C9DDFB] rounded-md">
                 সম্পূর্ণ গাইড
               </span>
             </div>
-            <p className="text-xs text-[#64748B] font-medium leading-none mt-0.5">
+            <p className="text-[11px] text-[#64748B] font-medium leading-none mt-0.5">
               ক্লাস, বিষয় ও প্রতিযোগিতামূলক সম্পূর্ণ প্রস্তুতি
             </p>
           </div>
@@ -97,20 +97,20 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
         {/* Replaced 'সব দেখুন' with the essential Target / Progress Action Shortcut from the removed Welcome card */}
         <button
           onClick={() => (onNavigate ? onNavigate('progress') : onOpenSyllabus())}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#FAFBFD] border border-[#E1E7EE] text-[#3478E5] text-xs font-bold transition-all shadow-xs hover:border-[#C9DDFB] active:scale-95 cursor-pointer shrink-0"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-[#FAFBFD] border border-[#E1E7EE] text-[#3478E5] text-[11px] font-bold transition-all shadow-xs hover:border-[#C9DDFB] active:scale-95 cursor-pointer shrink-0"
           title="আপনার লক্ষ্য ও সার্বিক অগ্রগতি দেখুন"
           aria-label="টার্গেট অগ্রগতি"
         >
-          <Target className="w-3.5 h-3.5 text-[#3478E5] shrink-0" />
+          <Target className="w-3 h-3 text-[#3478E5] shrink-0" />
           <span className="font-bold">টার্গেট ও অগ্রগতি</span>
-          <ChevronRight className="w-3.5 h-3.5 text-[#3478E5] shrink-0" />
+          <ChevronRight className="w-3 h-3 text-[#3478E5] shrink-0" />
         </button>
       </div>
 
       {/* 2. Interactive Real-Time Search Bar */}
       <div className="relative" ref={searchAnchorRef}>
         <div className="relative flex items-center">
-          <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
@@ -120,7 +120,7 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
             }}
             onFocus={() => setIsSearching(true)}
             placeholder="সিলেবাস, বিষয় বা অধ্যায় খুঁজুন..."
-            className="w-full pl-10 pr-9 py-2.5 bg-white border border-[#E1E7EE] rounded-2xl text-xs font-medium text-[#475569] placeholder-[#A0AAB8] focus:outline-none focus:border-[#3478E5] focus:ring-2 focus:ring-blue-500/15 shadow-[0_1px_3px_rgba(30,41,59,0.04)] transition-all"
+            className="w-full pl-9 pr-8 py-2 bg-white border border-[#E1E7EE] rounded-xl text-xs font-medium text-[#475569] placeholder-[#A0AAB8] focus:outline-none focus:border-[#3478E5] focus:ring-2 focus:ring-blue-500/15 shadow-[0_1px_2px_rgba(30,41,59,0.04)] transition-all"
           />
           {searchQuery && (
             <button
@@ -180,57 +180,57 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
       {/* 3. Main Focal Hero Card — "📖 সকল পাঠ্যবিষয়" (Smooth Blue -> Indigo -> Violet Gradient) */}
       <div
         onClick={() => onOpenSyllabus()}
-        className="relative overflow-hidden p-4 rounded-2xl bg-gradient-to-r from-[#2F6DF6] via-[#4C46F5] to-[#4A3FEF] text-white shadow-lg shadow-indigo-500/20 cursor-pointer group hover:brightness-[1.03] active:scale-[0.99] transition-all border border-indigo-400/20"
+        className="relative overflow-hidden p-3 sm:p-3.5 rounded-2xl bg-gradient-to-r from-[#2F6DF6] via-[#4C46F5] to-[#4A3FEF] text-white shadow-md shadow-indigo-500/15 cursor-pointer group hover:brightness-[1.03] active:scale-[0.99] transition-all border border-indigo-400/20"
       >
         {/* Subtle background graphics */}
-        <div className="absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-white/10 blur-2xl pointer-events-none" />
-        <div className="absolute right-4 top-4 text-white/20 group-hover:text-white/25 transition-opacity">
-          <BookOpen className="w-20 h-20" />
+        <div className="absolute -right-8 -bottom-8 w-32 h-32 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+        <div className="absolute right-3 top-3 text-white/20 group-hover:text-white/25 transition-opacity">
+          <BookOpen className="w-16 h-16" />
         </div>
 
-        <div className="relative z-10 space-y-2.5">
+        <div className="relative z-10 space-y-2">
           {/* Level tags badge */}
-          <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-white">
-            <span className="bg-white/[0.14] backdrop-blur-xs px-2 py-0.5 rounded-md border border-white/20 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-1 text-[10px] font-semibold text-white">
+            <span className="bg-white/[0.14] px-1.5 py-0.5 rounded border border-white/20">
               প্রাথমিক
             </span>
             <span className="text-white/40">•</span>
-            <span className="bg-white/[0.14] backdrop-blur-xs px-2 py-0.5 rounded-md border border-white/20 shadow-2xs">
+            <span className="bg-white/[0.14] px-1.5 py-0.5 rounded border border-white/20">
               মাধ্যমিক
             </span>
             <span className="text-white/40">•</span>
-            <span className="bg-white/[0.14] backdrop-blur-xs px-2 py-0.5 rounded-md border border-white/20 shadow-2xs">
+            <span className="bg-white/[0.14] px-1.5 py-0.5 rounded border border-white/20">
               SSC
             </span>
             <span className="text-white/40">•</span>
-            <span className="bg-white/[0.14] backdrop-blur-xs px-2 py-0.5 rounded-md border border-white/20 shadow-2xs">
+            <span className="bg-white/[0.14] px-1.5 py-0.5 rounded border border-white/20">
               HSC
             </span>
             <span className="text-white/40">•</span>
-            <span className="bg-white/[0.14] backdrop-blur-xs px-2 py-0.5 rounded-md border border-white/20 shadow-2xs">
+            <span className="bg-white/[0.14] px-1.5 py-0.5 rounded border border-white/20">
               ভর্তি
             </span>
             <span className="text-white/40">•</span>
-            <span className="bg-white/[0.14] backdrop-blur-xs px-2 py-0.5 rounded-md border border-white/20 shadow-2xs">
+            <span className="bg-white/[0.14] px-1.5 py-0.5 rounded border border-white/20">
               চাকরি
             </span>
           </div>
 
           <div>
-            <h3 className="text-lg font-black tracking-tight text-white flex items-center gap-2">
+            <h3 className="text-base sm:text-lg font-black tracking-tight text-white flex items-center gap-1.5">
               📖 সকল পাঠ্যবিষয়
             </h3>
-            <p className="text-xs text-white/90 font-medium leading-relaxed max-w-[85%] mt-0.5">
-              প্রাথমিক থেকে উচ্চশিক্ষা ও প্রতিযোগিতামূলক পরীক্ষা পর্যন্ত প্রয়োজনীয় সকল বিষয়, অধ্যায় ও গুরুত্বপূর্ণ প্রশ্ন
+            <p className="text-[11px] text-white/90 font-medium leading-snug max-w-[90%] mt-0.5">
+              প্রাথমিক থেকে উচ্চশিক্ষা ও প্রতিযোগিতামূলক পরীক্ষার সকল বিষয়, অধ্যায় ও প্রশ্ন
             </p>
           </div>
 
-          <div className="pt-1 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-white text-[#2563EB] px-3.5 py-1.5 rounded-xl shadow-xs hover:bg-slate-50 transition-colors">
+          <div className="pt-0.5 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-white text-[#2563EB] px-3 py-1 rounded-lg shadow-xs hover:bg-slate-50 transition-colors">
               সকল বিষয় দেখুন
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+              <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
             </span>
-            <span className="text-[11px] font-semibold text-white/90">
+            <span className="text-[10.5px] font-semibold text-white/90">
               ৫০+ বিষয় ও ১০০০+ অধ্যায়
             </span>
           </div>
@@ -238,24 +238,24 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
       </div>
 
       {/* 4. Quick Access Row (3 Interactive Summary Cards — All Pure White Cards with Unique Accents) */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
         {/* Card 1: আমার সিলেবাস (Blue Accent) */}
         <div
           onClick={() => {
             setActiveTab('my');
             onOpenSyllabus('academic');
           }}
-          className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between bg-white shadow-[0_2px_8px_rgba(30,41,59,0.05)] ${
+          className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between bg-white shadow-[0_1px_4px_rgba(30,41,59,0.04)] ${
             activeTab === 'my'
               ? 'border-[#3478E5] ring-1 ring-[#3478E5]/20'
               : 'border-[#E1E7EE] hover:border-[#C9DDFB]'
           }`}
         >
-          <div className="w-8 h-8 rounded-xl bg-[#E7F0FF] border border-[#C9DDFB] text-[#3478E5] flex items-center justify-center font-bold text-sm mb-2 shadow-2xs">
-            <BookOpen className="w-4 h-4 text-[#3478E5]" />
+          <div className="w-7 h-7 rounded-lg bg-[#E7F0FF] border border-[#C9DDFB] text-[#3478E5] flex items-center justify-center font-bold text-sm mb-1">
+            <BookOpen className="w-3.5 h-3.5 text-[#3478E5]" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-[#1F2937] leading-tight">আমার সিলেবাস</h4>
+            <h4 className="text-[11.5px] font-bold text-[#1F2937] leading-tight">আমার সিলেবাস</h4>
             <p className="text-[10px] text-[#64748B] mt-0.5 line-clamp-1">নির্বাচিত বিষয়</p>
           </div>
         </div>
@@ -267,17 +267,17 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
             if (onContinueLearning) onContinueLearning();
             else onOpenSyllabus();
           }}
-          className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between bg-white shadow-[0_2px_8px_rgba(30,41,59,0.05)] ${
+          className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between bg-white shadow-[0_1px_4px_rgba(30,41,59,0.04)] ${
             activeTab === 'ongoing'
               ? 'border-[#D99016] ring-1 ring-[#D99016]/20'
               : 'border-[#E1E7EE] hover:border-[#F2DEA3]'
           }`}
         >
-          <div className="w-8 h-8 rounded-xl bg-[#FFF3CF] border border-[#F2DEA3] text-[#D99016] flex items-center justify-center font-bold text-sm mb-2 shadow-2xs">
-            <Target className="w-4 h-4 text-[#D99016]" />
+          <div className="w-7 h-7 rounded-lg bg-[#FFF3CF] border border-[#F2DEA3] text-[#D99016] flex items-center justify-center font-bold text-sm mb-1">
+            <Target className="w-3.5 h-3.5 text-[#D99016]" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-[#1F2937] leading-tight">চলমান অধ্যায়</h4>
+            <h4 className="text-[11.5px] font-bold text-[#1F2937] leading-tight">চলমান অধ্যায়</h4>
             <p className="text-[10px] text-[#64748B] mt-0.5 line-clamp-1">{ongoingTitle}</p>
           </div>
         </div>
@@ -288,14 +288,14 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
             setActiveTab('progress');
             onNavigate ? onNavigate('progress') : onOpenSyllabus();
           }}
-          className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between bg-white shadow-[0_2px_8px_rgba(30,41,59,0.05)] ${
+          className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between bg-white shadow-[0_1px_4px_rgba(30,41,59,0.04)] ${
             activeTab === 'progress'
               ? 'border-[#16A36F] ring-1 ring-[#16A36F]/20'
               : 'border-[#E1E7EE] hover:border-[#BFEBD8]'
           }`}
         >
-          <div className="w-8 h-8 rounded-xl bg-[#DDF7EA] border border-[#BFEBD8] text-[#16A36F] flex items-center justify-center font-bold text-sm mb-2 shadow-2xs">
-            <TrendingUp className="w-4 h-4 text-[#16A36F]" />
+          <div className="w-7 h-7 rounded-lg bg-[#DDF7EA] border border-[#BFEBD8] text-[#16A36F] flex items-center justify-center font-bold text-sm mb-1">
+            <TrendingUp className="w-3.5 h-3.5 text-[#16A36F]" />
           </div>
           <div>
             <h4 className="text-xs font-bold text-[#1F2937] leading-tight">আমার অগ্রগতি</h4>
