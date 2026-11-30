@@ -5,7 +5,6 @@ import { courseService } from './courseService';
 import { examService } from './examService';
 import { teamPermissionService } from './teamPermissionService';
 import { adminService } from './adminService';
-import { sampleStudentsList } from '../data/mockData';
 
 const BACKUPS_STORAGE_KEY = 'hasiblearn_db_backups_list_v1';
 
@@ -21,18 +20,12 @@ class BackupService {
     try {
       const stored = localStorage.getItem(BACKUPS_STORAGE_KEY);
       if (stored) {
-        this.backups = JSON.parse(stored);
+        const parsed = JSON.parse(stored);
+        this.backups = Array.isArray(parsed)
+          ? parsed.filter((b: any) => b?.id !== 'backup_initial_v1')
+          : [];
       } else {
-        this.backups = [
-          {
-            id: 'backup_initial_v1',
-            name: 'Hasib Learn Production Baseline Snapshot',
-            createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-            sizeKb: 248,
-            itemsCount: 380,
-          },
-        ];
-        this.persist();
+        this.backups = [];
       }
     } catch {
       this.backups = [];
@@ -68,7 +61,7 @@ class BackupService {
     const snapshot: DatabaseBackupSnapshot = {
       version: '2.0',
       createdAt: new Date().toISOString(),
-      createdBy: currentUser.email || 'hasibdotcom2025@gmail.com',
+      createdBy: currentUser.email || currentUser.name,
       itemCounts: {
         questions: questions.length,
         subjects: subjects.length,
@@ -76,7 +69,7 @@ class BackupService {
         subtopics: subtopics.length,
         exams: exams.length,
         courses: courses.length,
-        users: sampleStudentsList.length,
+        users: adminService.getAllStudents().length,
         teamMembers: teamMembers.length,
       },
       data: {

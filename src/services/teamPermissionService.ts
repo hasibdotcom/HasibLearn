@@ -1,7 +1,7 @@
 import { TeamMember, TeamPermissionKey, TeamPermissionGroup, UserProfile } from '../types';
 import { auth, db, isFirebaseConfigured, doc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where } from './firebase';
 import { adminService } from './adminService';
-import { authService } from './authService';
+import { authService, isAdminEmail } from './authService';
 import { safeApiFetch } from './apiConfig';
 
 export const ADMIN_UID = 'LhT8G4h3fQZj36k4hN9ZKZkdqfg2';
@@ -234,7 +234,7 @@ class TeamPermissionService {
 
   public hasPermission(user: UserProfile | null | undefined, permission: TeamPermissionKey): boolean {
     if (!user) return false;
-    if (this.isOwner(user)) return true;
+    if (this.isOwner(user) || isAdminEmail(user.email)) return true;
 
     const email = (user.email || '').trim().toLowerCase();
     const uid = user.uid || user.id;

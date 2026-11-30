@@ -319,10 +319,24 @@ export function registerEnterpriseAdminRoutes(
     atomicWriteFileSync(SETTINGS_FILE, JSON.stringify(next, null, 2));
   }
 
+  const DESIGNATED_ADMIN_EMAILS = new Set([
+    'hasibdotcom2025@gmail.com',
+    'hasiburrahman839089@gmail.com',
+    'hasibbhaiadmin@gmail.com',
+    'hasibdotcomadmin@gmail.com',
+    'hasiblearnsupport@gmail.com',
+  ]);
+
   function checkAdminCapability(req: any, capability: string): boolean {
     const auth = req.auth;
     if (!auth) return false;
-    if (auth.isSuperAdmin || auth.uid === ADMIN_UID || (auth.email || '').toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
+    const authEmailLower = (auth.email || '').trim().toLowerCase();
+    if (
+      auth.isSuperAdmin ||
+      auth.uid === ADMIN_UID ||
+      authEmailLower === SUPER_ADMIN_EMAIL.toLowerCase() ||
+      DESIGNATED_ADMIN_EMAILS.has(authEmailLower)
+    ) {
       return true;
     }
     const rbac = securityState.loadRbacState();
@@ -437,11 +451,11 @@ export function registerEnterpriseAdminRoutes(
       }).length;
 
       const periodSubmissions = submissions.filter((s) => {
-        const ts = new Date(s.submittedAt || s.startedAt || 0).getTime();
+        const ts = new Date(s.submittedAtIso || s.createdAt || s.startedAt || s.submittedAt || 0).getTime();
         return rangeKey === 'all' || (!isNaN(ts) && ts >= startMs && ts <= endMs);
       });
       const prevPeriodSubmissions = submissions.filter((s) => {
-        const ts = new Date(s.submittedAt || s.startedAt || 0).getTime();
+        const ts = new Date(s.submittedAtIso || s.createdAt || s.startedAt || s.submittedAt || 0).getTime();
         return !isNaN(ts) && ts >= prevStartMs && ts <= prevEndMs;
       });
 
@@ -501,7 +515,7 @@ export function registerEnterpriseAdminRoutes(
         }).length;
 
         const subsOnDay = submissions.filter((s) => {
-          const ts = new Date(s.submittedAt || s.startedAt || 0).getTime();
+          const ts = new Date(s.submittedAtIso || s.createdAt || s.startedAt || s.submittedAt || 0).getTime();
           return !isNaN(ts) && ts >= dayStart && ts <= dayEnd;
         });
 
@@ -697,7 +711,11 @@ export function registerEnterpriseAdminRoutes(
       }
       const submissions = Array.from(examSubmissionsStore.values())
         .filter((s) => s.userId === targetUid)
-        .sort((a, b) => new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime());
+        .sort(
+          (a, b) =>
+            new Date(b.submittedAtIso || b.createdAt || b.startedAt || b.submittedAt || 0).getTime() -
+            new Date(a.submittedAtIso || a.createdAt || a.startedAt || a.submittedAt || 0).getTime()
+        );
 
       const progress = userProgressStore.get(targetUid) || null;
       const studyTracker = studyTrackerStore.get(targetUid) || null;
@@ -1888,7 +1906,7 @@ export function registerEnterpriseAdminRoutes(
         titleBn = 'পরীক্ষা অংশগ্রহণ ও ফলাফল রিপোর্ট';
         rows = submissions
           .filter((s) => {
-            const ts = new Date(s.submittedAt || 0).getTime();
+            const ts = new Date(s.submittedAtIso || s.createdAt || s.startedAt || s.submittedAt || 0).getTime();
             return rangeKey === 'all' || (!isNaN(ts) && ts >= startMs && ts <= endMs);
           })
           .map((s) => ({
@@ -1961,7 +1979,7 @@ export function registerEnterpriseAdminRoutes(
         return rangeKey === 'all' || (!isNaN(ts) && ts >= startMs && ts <= endMs);
       }).length;
       const periodSubs = submissions.filter((s) => {
-        const ts = new Date(s.submittedAt || 0).getTime();
+        const ts = new Date(s.submittedAtIso || s.createdAt || s.startedAt || s.submittedAt || 0).getTime();
         return rangeKey === 'all' || (!isNaN(ts) && ts >= startMs && ts <= endMs);
       });
       const notesList = loadNotesPdfFromDisk();

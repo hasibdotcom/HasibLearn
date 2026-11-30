@@ -180,7 +180,7 @@ class ContentService {
 
     return {
       totalNotes,
-      totalBooks: totalBooks > 0 ? totalBooks : Math.max(3, Math.floor(totalNotes * 0.4)),
+      totalBooks,
       totalPdfs,
       totalDownloads,
       premiumNotes,

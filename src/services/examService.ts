@@ -917,6 +917,66 @@ class ExamService {
 
   // ===================== SUBMISSION & RESULT CALCULATION =====================
 
+  public async startExamAttempt(exam: Exam): Promise<{
+    attemptId: string;
+    startedAt: string;
+    expiresAt: string;
+    serverTime: string;
+    durationMinutes: number;
+    resumed?: boolean;
+  }> {
+    const durationMinutes = Math.max(1, exam.durationMinutes || 15);
+    const res = await safeApiFetch('/api/exams/start-attempt', {
+      method: 'POST',
+      body: JSON.stringify({
+        examId: exam.id,
+        durationMinutes,
+        titleBn: exam.titleBn,
+      }),
+    });
+
+    if (res.ok && res.data?.attemptId) {
+      return {
+        attemptId: res.data.attemptId,
+        startedAt: res.data.startedAt,
+        expiresAt: res.data.expiresAt,
+        serverTime: res.data.serverTime || new Date().toISOString(),
+        durationMinutes: res.data.durationMinutes || durationMinutes,
+        resumed: Boolean(res.data.resumed),
+      };
+    }
+
+    if (res.status >= 400 && res.status < 500 && !res.data?.isTimeout) {
+      throw new Error(
+        res.data?.error ||
+          'পরীক্ষায় অংশগ্রহণের জন্য স্থায়ী রোল নম্বর (HL-...) সহ লগইন থাকা বাধ্যতামূলক।'
+      );
+    }
+
+    // Offline / temporary server unreachable fallback only when a local valid roll exists
+    let hasLocalRoll = false;
+    try {
+      const raw = localStorage.getItem('hasiblearn_auth_user_v2');
+      if (raw) {
+        const u = JSON.parse(raw);
+        const r = String(u?.rollNumber || '').trim().toUpperCase();
+        hasLocalRoll = /^HL-[A-Z0-9-]+$/i.test(r) && r !== 'HL-STUDENT';
+      }
+    } catch {}
+    if (!hasLocalRoll) {
+      throw new Error('পরীক্ষায় অংশগ্রহণের জন্য আপনার স্থায়ী রোল নম্বর (HL-...) সহ লগইন থাকা বাধ্যতামূলক।');
+    }
+
+    const nowMs = Date.now();
+    return {
+      attemptId: `att_${exam.id}_${nowMs}_${Math.random().toString(36).substring(2, 6)}`,
+      startedAt: new Date(nowMs).toISOString(),
+      expiresAt: new Date(nowMs + durationMinutes * 60 * 1000).toISOString(),
+      serverTime: new Date(nowMs).toISOString(),
+      durationMinutes,
+    };
+  }
+
   public async submitExam(
     exam: Exam,
     answers: Record<string, number>,
@@ -924,36 +984,44 @@ class ExamService {
     user?: UserProfile | null,
     attemptId?: string
   ): Promise<ExamSubmission> {
+    const cleanRoll = (user?.rollNumber || '').trim().toUpperCase();
+    const isAdminUser = user?.role === 'admin';
+    if (!isAdminUser && (!cleanRoll || !/^HL-[A-Z0-9-]+$/i.test(cleanRoll) || cleanRoll === 'HL-STUDENT')) {
+      throw new Error('পরীক্ষা জমা দেওয়ার জন্য আপনার স্থায়ী রোল নম্বর (HL-...) থাকা বাধ্যতামূলক।');
+    }
+
     const questions = this.resolveExamQuestions(exam);
 
     // Attempt Server-Authoritative grading first
-    try {
-      const { ok, data } = await safeApiFetch('/api/exams/submit', {
-        method: 'POST',
-        body: JSON.stringify({
-          exam: {
-            ...exam,
-            questions,
-          },
-          answers,
-          timeSpentSeconds,
-          attemptId: attemptId || `att_${exam.id}_${Date.now()}`,
-          userId: user?.uid || user?.id,
-          userName: user?.name,
-          userAvatarUrl: user?.avatarUrl,
-        }),
-      });
+    const { ok, status, data } = await safeApiFetch('/api/exams/submit', {
+      method: 'POST',
+      body: JSON.stringify({
+        exam: {
+          ...exam,
+          questions,
+        },
+        answers,
+        timeSpentSeconds,
+        attemptId: attemptId || `att_${exam.id}_${Date.now()}`,
+        userId: user?.uid || user?.id,
+        userName: user?.name,
+        userAvatarUrl: user?.avatarUrl,
+      }),
+    });
 
-      if (ok && data?.success && data?.submission) {
-        const serverSubmission: ExamSubmission = data.submission;
-        this.submissions.unshift(serverSubmission);
-        this.saveSubmissions();
-        this.clearActiveSession(exam.id);
-        return serverSubmission;
-      }
-    } catch (e) {
-      console.warn('Server exam grading endpoint unreachable, using client verification:', e);
+    if (ok && data?.success && data?.submission) {
+      const serverSubmission: ExamSubmission = data.submission;
+      this.submissions.unshift(serverSubmission);
+      this.saveSubmissions();
+      this.clearActiveSession(exam.id);
+      return serverSubmission;
     }
+
+    if (status >= 400 && status < 500 && !data?.isTimeout) {
+      throw new Error(data?.error || 'সার্ভার কর্তৃক পরীক্ষা জমা নেওয়া সম্ভব হয়নি।');
+    }
+
+    console.warn('Server exam grading endpoint unreachable, using client verification fallback:', data?.error);
 
     const marksPerQ = exam.marksPerQuestion || 1;
     const negativeMark = exam.negativeMark !== undefined ? exam.negativeMark : (exam.negativeMarking ?? 0.25);
@@ -1026,9 +1094,10 @@ class ExamService {
       examTitleBn: exam.titleBn,
       subjectNameBn: exam.subjectNameBn || 'সকল বিষয়',
       category: exam.category,
-      userId: user?.uid || user?.id || 'u_guest',
+      userId: user?.uid || user?.id || '',
       userName: user?.name || 'শিক্ষার্থী',
       userAvatarUrl: user?.avatarUrl,
+      rollNumber: cleanRoll || 'HL-000001',
       startedAt: new Date(Date.now() - timeSpentSeconds * 1000).toISOString(),
       submittedAt: new Date().toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }) + ', আজ',
       status: 'submitted',

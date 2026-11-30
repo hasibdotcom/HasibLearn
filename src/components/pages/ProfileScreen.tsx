@@ -84,6 +84,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [activeTab, setActiveTab] = useState<'profile' | 'achievements' | 'activity' | 'purchases' | 'certificates'>('profile');
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(user?.name || '');
+  const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || user?.phoneNumber || '');
   const [classLevel, setClassLevel] = useState(user?.classLevel || '');
   const [targetExam, setTargetExam] = useState(user?.targetExam || '');
@@ -102,6 +103,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [address, setAddress] = useState(user?.address || '');
   const [bio, setBio] = useState(user?.bio || '');
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || user?.photoURL || '');
+  const [editIsPremium, setEditIsPremium] = useState<boolean>(Boolean(user?.isPremium));
+  const [editPoints, setEditPoints] = useState<string>(String(user?.points ?? 0));
+  const [editRank, setEditRank] = useState<string>(String(user?.rank ?? 0));
+  const [editStreakDays, setEditStreakDays] = useState<string>(String(user?.streakDays ?? 0));
+  const [editExamsTaken, setEditExamsTaken] = useState<string>(String(user?.examsTaken ?? 0));
+  const [editAvgAccuracy, setEditAvgAccuracy] = useState<string>(String(user?.avgAccuracy ?? 0));
+  const [editJoinedDate, setEditJoinedDate] = useState<string>(user?.joinedDate || '');
+  const [editTeacherTitleBn, setEditTeacherTitleBn] = useState<string>(user?.teacherTitleBn || '');
   const [profileError, setProfileError] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [copyRollSuccess, setCopyRollSuccess] = useState(false);
@@ -148,6 +157,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   useEffect(() => {
     setName(user?.name || '');
+    setEmail(user?.email || '');
     setPhone(user?.phone || user?.phoneNumber || '');
     setClassLevel(user?.classLevel || '');
     setTargetExam(user?.targetExam || '');
@@ -166,10 +176,19 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     setAddress(user?.address || '');
     setBio(user?.bio || '');
     setAvatarUrl(user?.avatarUrl || user?.photoURL || '');
+    setEditIsPremium(Boolean(user?.isPremium));
+    setEditPoints(String(user?.points ?? 0));
+    setEditRank(String(user?.rank ?? 0));
+    setEditStreakDays(String(user?.streakDays ?? 0));
+    setEditExamsTaken(String(user?.examsTaken ?? 0));
+    setEditAvgAccuracy(String(user?.avgAccuracy ?? 0));
+    setEditJoinedDate(user?.joinedDate || '');
+    setEditTeacherTitleBn(user?.teacherTitleBn || '');
     setShowOnLeaderboard(user?.showOnPublicLeaderboard ?? true);
   }, [
     user?.id,
     user?.name,
+    user?.email,
     user?.phone,
     user?.phoneNumber,
     user?.classLevel,
@@ -190,6 +209,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     user?.bio,
     user?.avatarUrl,
     user?.photoURL,
+    user?.isPremium,
+    user?.points,
+    user?.rank,
+    user?.streakDays,
+    user?.examsTaken,
+    user?.avgAccuracy,
+    user?.joinedDate,
+    user?.teacherTitleBn,
     user?.showOnPublicLeaderboard,
   ]);
 
@@ -322,6 +349,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     );
   };
 
+  const isVerifiedAdminUser = authService.isVerifiedAdmin(user);
+
   const handleSaveProfile = async () => {
     if (isPreviewMode) {
       setIsEditing(false);
@@ -331,6 +360,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
     if (!name.trim() || name.trim().length < 2) {
       setProfileError('অনুগ্রহ করে আপনার পূর্ণ নাম লিখুন (কমপক্ষে ২ অক্ষর)।');
+      return;
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (isVerifiedAdminUser && (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail))) {
+      setProfileError('অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।');
       return;
     }
 
@@ -344,6 +379,19 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       const cleanAvatar = avatarUrl.trim();
       const updated = await authService.updateProfile({
         name: name.trim(),
+        ...(isVerifiedAdminUser
+          ? {
+              email: cleanEmail,
+              isPremium: editIsPremium,
+              points: Math.max(0, Number(editPoints) || 0),
+              rank: Math.max(0, Number(editRank) || 0),
+              streakDays: Math.max(0, Number(editStreakDays) || 0),
+              examsTaken: Math.max(0, Number(editExamsTaken) || 0),
+              avgAccuracy: Math.min(100, Math.max(0, Number(editAvgAccuracy) || 0)),
+              joinedDate: editJoinedDate.trim() || user?.joinedDate || 'আজ',
+              teacherTitleBn: editTeacherTitleBn.trim(),
+            }
+          : {}),
         phone: cleanPhone,
         phoneNumber: cleanPhone,
         classLevel: classLevel.trim(),
@@ -473,11 +521,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const displayName = user.name?.trim() || 'শিক্ষার্থী';
   const avatarSrc = user.photoURL || user.avatarUrl || '';
   const initialLetter = displayName.charAt(0);
-  const totalPoints = progress?.totalPoints ?? user.points ?? 0;
+  const totalPoints = isVerifiedAdminUser
+    ? (user.points ?? progress?.totalPoints ?? 0)
+    : (progress?.totalPoints ?? user.points ?? 0);
   const currentRank = user.rank && user.rank > 0 ? `#${user.rank}` : '—';
-  const currentStreak = streak?.currentStreak ?? progress?.currentStreak ?? user.streakDays ?? 0;
+  const currentStreak = isVerifiedAdminUser
+    ? (user.streakDays ?? streak?.currentStreak ?? progress?.currentStreak ?? 0)
+    : (streak?.currentStreak ?? progress?.currentStreak ?? user.streakDays ?? 0);
   const longestStreak = streak?.longestStreak ?? progress?.longestStreak ?? 0;
-  const accuracy = progress?.accuracy ?? user.avgAccuracy ?? 0;
+  const accuracy = isVerifiedAdminUser
+    ? (user.avgAccuracy ?? progress?.accuracy ?? 0)
+    : (progress?.accuracy ?? user.avgAccuracy ?? 0);
   const totalMinutes = progress?.totalStudyTimeMinutes ?? 0;
   const studyHours = Math.floor(totalMinutes / 60);
   const studyMinutes = totalMinutes % 60;
@@ -489,12 +543,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const unlockedCount = achievements.filter((a) => a.isUnlocked).length;
   const isPremiumUser =
     Boolean(user.isPremium) ||
-    user.role === 'admin' ||
     user.role === 'teacher' ||
-    activeEntitlement !== null;
+    activeEntitlement !== null ||
+    (isVerifiedAdminUser && user.isPremium !== false);
   const certificates = certificateService.getStudentCertificates(user.id || '', user.rollNumber);
 
   const formattedJoinedDate = (() => {
+    if (isVerifiedAdminUser && user.joinedDate && user.joinedDate !== 'আজ') {
+      return user.joinedDate;
+    }
     const raw = user.createdAt || user.joinedDate;
     if (!raw) return '—';
     const dt = new Date(raw);
@@ -513,14 +570,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         elementKey="profile_header_card"
         titleBn="প্রোফাইল হেডার ও স্ট্যাটাস কার্ড"
         type="header"
-        initialData={{ titleBn: displayName, subtitleBn: user.classLevel || 'শিক্ষার্থী' }}
+        initialData={{ titleBn: displayName, subtitleBn: user.teacherTitleBn || user.classLevel || 'শিক্ষার্থী' }}
       >
         <div className="bg-gradient-to-br from-[#1E40AF] via-[#2563EB] to-[#6D28D9] text-white px-4 pt-5 pb-6 rounded-b-3xl shadow-md">
           <div className="max-w-3xl mx-auto">
             {/* Top Bar Actions (Settings shortcut) */}
             <div className="flex items-center justify-between mb-3">
               <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/15 border border-white/20">
-                শিক্ষার্থী প্রোফাইল
+                {isVerifiedAdminUser ? 'অ্যাডমিন প্রোফাইল' : 'শিক্ষার্থী প্রোফাইল'}
               </span>
               <button
                 type="button"
@@ -575,6 +632,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
 
               <p className="text-xs text-blue-100 mt-1">
+                {user.teacherTitleBn ? `${user.teacherTitleBn} · ` : ''}
                 {user.classLevel || 'শ্রেণি নির্ধারিত নেই'}
                 {user.institution ? ` · ${user.institution}` : ''}
               </p>
@@ -838,21 +896,27 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       </div>
                     )}
 
-                    {/* Locked Read-Only Identifiers (Roll Number & Email) */}
+                    {/* Locked Read-Only Identifiers (Only Roll Number for Admin; Roll + Email for regular users) */}
                     <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] space-y-2 text-xs">
                       <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8]">
                         <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                        <span>রোল নম্বর এবং ইমেইল অপরিবর্তনীয় (পরিবর্তন করা যাবে না)</span>
+                        <span>
+                          {isVerifiedAdminUser
+                            ? 'স্থায়ী রোল নম্বর অপরিবর্তনীয় (অ্যাডমিন রোল নম্বর ছাড়া প্রোফাইলের সব তথ্য পরিবর্তন করতে পারবেন)'
+                            : 'রোল নম্বর এবং ইমেইল অপরিবর্তনীয় (পরিবর্তন করা যাবে না)'}
+                        </span>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className={`grid grid-cols-1 ${isVerifiedAdminUser ? '' : 'sm:grid-cols-2'} gap-2`}>
                         <div className="px-2.5 py-2 rounded-lg bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] flex items-center justify-between gap-2">
-                          <span className="text-[#64748B] dark:text-[#94A3B8]">রোল নম্বর:</span>
+                          <span className="text-[#64748B] dark:text-[#94A3B8]">রোল নম্বর (অপরিবর্তনীয়):</span>
                           <span className="font-mono font-bold text-[#2563EB] dark:text-[#60A5FA]">{user.rollNumber || '—'}</span>
                         </div>
-                        <div className="px-2.5 py-2 rounded-lg bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] flex items-center justify-between gap-2 min-w-0">
-                          <span className="text-[#64748B] dark:text-[#94A3B8] shrink-0">ইমেইল:</span>
-                          <span className="font-mono font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate">{user.email || '—'}</span>
-                        </div>
+                        {!isVerifiedAdminUser && (
+                          <div className="px-2.5 py-2 rounded-lg bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] flex items-center justify-between gap-2 min-w-0">
+                            <span className="text-[#64748B] dark:text-[#94A3B8] shrink-0">ইমেইল:</span>
+                            <span className="font-mono font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate">{user.email || '—'}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -888,6 +952,21 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         />
                       </div>
                     </div>
+
+                    {isVerifiedAdminUser && (
+                      <div>
+                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                          ইমেইল ঠিকানা (অ্যাডমিন সম্পাদনাযোগ্য)
+                        </label>
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="admin@example.com"
+                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                        />
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
@@ -1157,18 +1236,140 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       </div>
                     </div>
 
-                    <div>
-                      <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                        প্রোফাইল ফটো লিংক (URL) বা ইমোজি (ঐচ্ছিক)
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block">
+                        প্রোফাইল ফটো লিংক (URL) বা গ্যালারি থেকে ছবি আপলোড (ঐচ্ছিক)
                       </label>
-                      <input
-                        type="text"
-                        value={avatarUrl}
-                        onChange={(e) => setAvatarUrl(e.target.value)}
-                        placeholder="https://... অথবা 🎓"
-                        className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                      />
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          value={avatarUrl}
+                          onChange={(e) => setAvatarUrl(e.target.value)}
+                          placeholder="https://... অথবা নিচ থেকে ছবি বাছাই করুন"
+                          className="flex-1 p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                        />
+                        <label className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-[#F8FAFC] dark:bg-[#0B1221] hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-[#2563EB] dark:text-[#60A5FA] cursor-pointer inline-flex items-center justify-center shrink-0">
+                          <span>ছবি আপলোড</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              if (file.size > 512 * 1024) {
+                                setProfileError('ছবির সাইজ ৫১২ KB-এর কম হতে হবে।');
+                                return;
+                              }
+                              const reader = new FileReader();
+                              reader.onload = () => {
+                                if (typeof reader.result === 'string') {
+                                  setAvatarUrl(reader.result);
+                                  setProfileError(null);
+                                }
+                              };
+                              reader.readAsDataURL(file);
+                            }}
+                          />
+                        </label>
+                      </div>
                     </div>
+
+                    {isVerifiedAdminUser && (
+                      <div className="space-y-3 pt-2 border-t border-[#E2E8F0] dark:border-[#24324E]">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                          অ্যাডমিন প্রোফাইল স্ট্যাটাস ও ডিসপ্লে সেটিংস (রোল নম্বর ছাড়া সব পরিবর্তনযোগ্য)
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                              পদবি / প্রোফাইল টাইটেল
+                            </label>
+                            <input
+                              type="text"
+                              value={editTeacherTitleBn}
+                              onChange={(e) => setEditTeacherTitleBn(e.target.value)}
+                              placeholder="যেমন: Founder & Lead Admin"
+                              className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                              যুক্ত হওয়ার তারিখ (প্রদর্শিত)
+                            </label>
+                            <input
+                              type="text"
+                              value={editJoinedDate}
+                              onChange={(e) => setEditJoinedDate(e.target.value)}
+                              placeholder="যেমন: ২০২৫ বা আজ"
+                              className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                            />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                          <div>
+                            <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                              পয়েন্ট (XP)
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              value={editPoints}
+                              onChange={(e) => setEditPoints(e.target.value)}
+                              className="w-full p-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                              র‍্যাংক
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              value={editRank}
+                              onChange={(e) => setEditRank(e.target.value)}
+                              className="w-full p-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                              স্ট্রিক (দিন)
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              value={editStreakDays}
+                              onChange={(e) => setEditStreakDays(e.target.value)}
+                              className="w-full p-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                              নির্ভুলতা (%)
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={editAvgAccuracy}
+                              onChange={(e) => setEditAvgAccuracy(e.target.value)}
+                              className="w-full p-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                            />
+                          </div>
+                        </div>
+                        <label className="flex items-center justify-between p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] cursor-pointer">
+                          <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                            PRO মেম্বারশিপ ব্যাজ সক্রিয়
+                          </span>
+                          <input
+                            type="checkbox"
+                            checked={editIsPremium}
+                            onChange={(e) => setEditIsPremium(e.target.checked)}
+                            className="w-4 h-4 accent-[#2563EB]"
+                          />
+                        </label>
+                      </div>
+                    )}
 
                     <Button
                       variant="primary"
@@ -1212,11 +1413,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       </div>
                     </div>
 
-                    {/* Locked Email Row */}
+                    {/* Email Row (Editable for Admin, Locked for Regular Users) */}
                     <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221]">
                       <span className="text-[#64748B] dark:text-[#94A3B8] font-medium flex items-center gap-1 shrink-0">
-                        <Lock className="w-3 h-3 text-amber-500" />
-                        <span>ইমেইল (অপরিবর্তনীয়):</span>
+                        {!isVerifiedAdminUser && <Lock className="w-3 h-3 text-amber-500" />}
+                        <span>{isVerifiedAdminUser ? 'ইমেইল:' : 'ইমেইল (অপরিবর্তনীয়):'}</span>
                       </span>
                       <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate max-w-[60%]">
                         {user.email || 'যুক্ত করা নেই'}

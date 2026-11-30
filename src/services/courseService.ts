@@ -228,7 +228,7 @@ class CourseService {
   private classes: ClassItem[] = [];
   private liveClasses: LiveClassItem[] = [];
   private teachers: TeacherProfile[] = [...teachersData];
-  private enrolledCourseIds: Set<string> = new Set(['course_hsc_math', 'course_bcs_special']);
+  private enrolledCourseIds: Set<string> = new Set();
   private classProgressMap: Record<string, ClassProgress> = {};
   private bookmarks: BookmarkItem[] = [];
   private quizResults: ClassQuizResult[] = [];
@@ -256,57 +256,26 @@ class CourseService {
 
       const savedProg = localStorage.getItem(STORAGE_KEYS.CLASS_PROGRESS);
       if (savedProg) {
-        this.classProgressMap = JSON.parse(savedProg);
-      } else {
-        // Seed initial progress for demo
-        this.classProgressMap['cls_rec_01'] = {
-          userId: 'usr_hasib_01',
-          classId: 'cls_rec_01',
-          courseId: 'course_hsc_math',
-          watchedSeconds: 1020,
-          totalDurationSeconds: 48 * 60,
-          watchPercentage: 35,
-          isCompleted: false,
-          lastWatchedAt: new Date().toISOString(),
-        };
-        this.classProgressMap['cls_rec_02'] = {
-          userId: 'usr_hasib_01',
-          classId: 'cls_rec_02',
-          courseId: 'course_hsc_math',
-          watchedSeconds: 42 * 60,
-          totalDurationSeconds: 42 * 60,
-          watchPercentage: 100,
-          isCompleted: true,
-          lastWatchedAt: new Date().toISOString(),
-        };
+        const parsedProg = JSON.parse(savedProg);
+        const filteredProg: Record<string, ClassProgress> = {};
+        if (parsedProg && typeof parsedProg === 'object') {
+          Object.keys(parsedProg).forEach((k) => {
+            if (parsedProg[k]?.userId && parsedProg[k].userId !== 'usr_hasib_01') {
+              filteredProg[k] = parsedProg[k];
+            }
+          });
+        }
+        this.classProgressMap = filteredProg;
       }
 
       const savedBookmarks = localStorage.getItem(STORAGE_KEYS.BOOKMARKS);
       if (savedBookmarks) {
-        this.bookmarks = JSON.parse(savedBookmarks);
+        const parsedBm: BookmarkItem[] = JSON.parse(savedBookmarks);
+        this.bookmarks = Array.isArray(parsedBm)
+          ? parsedBm.filter((b) => b?.userId !== 'usr_hasib_01')
+          : [];
       } else {
-        this.bookmarks = [
-          {
-            id: 'bm_01',
-            userId: 'usr_hasib_01',
-            itemType: 'course',
-            itemId: 'course_hsc_math',
-            titleBn: 'HSC উচ্চতর গণিত সম্পূর্ণ A to Z মাস্টার প্রোগ্রাম',
-            subtitleBn: 'হাসিবুল হাসান (Hasib Sir) • উচ্চতর গণিত',
-            thumbnailUrl: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=600&q=80',
-            createdAt: new Date().toISOString(),
-          },
-          {
-            id: 'bm_02',
-            userId: 'usr_hasib_01',
-            itemType: 'class',
-            itemId: 'cls_rec_01',
-            titleBn: 'ক্লাস ০১: লিমিটের ধারণা ও মূল নিয়মে অন্তরীকরণ',
-            subtitleBn: 'HSC উচ্চতর গণিত • ৪৫ মিনিট',
-            thumbnailUrl: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=600&q=80',
-            createdAt: new Date().toISOString(),
-          },
-        ];
+        this.bookmarks = [];
       }
 
       const savedQuizRes = localStorage.getItem(STORAGE_KEYS.QUIZ_RESULTS);
@@ -422,7 +391,7 @@ class CourseService {
     return this.enrolledCourseIds.has(courseId);
   }
 
-  public enrollCourse(courseId: string, userId: string = 'usr_hasib_01'): boolean {
+  public enrollCourse(courseId: string, userId: string = ''): boolean {
     this.enrolledCourseIds.add(courseId);
     const crs = this.courses.find((c) => c.id === courseId);
     if (crs) crs.enrolledStudents += 1;
@@ -439,7 +408,7 @@ class CourseService {
     return { hasAccess: false, reason: 'এই প্রিমিয়াম কোর্সের ক্লাসে যুক্ত হতে এনরোলমেন্ট বা প্রিমিয়াম সাবস্ক্রিপশন প্রয়োজন' };
   }
 
-  public getEnrolledCourses(userId: string = 'usr_hasib_01'): CourseProgressSummary[] {
+  public getEnrolledCourses(userId: string = ''): CourseProgressSummary[] {
     const enrolled: CourseProgressSummary[] = [];
 
     this.courses.forEach((c) => {
@@ -514,7 +483,7 @@ class CourseService {
   public saveVideoProgress(
     classId: string,
     watchedSeconds: number,
-    userId: string = 'usr_hasib_01'
+    userId: string = ''
   ): ClassProgress {
     const cls = this.classes.find((c) => c.id === classId);
     const totalSec = cls ? cls.durationMinutes * 60 : 3600;
@@ -543,7 +512,7 @@ class CourseService {
     return progress;
   }
 
-  public markClassCompleted(classId: string, userId: string = 'usr_hasib_01'): void {
+  public markClassCompleted(classId: string, userId: string = ''): void {
     const cls = this.classes.find((c) => c.id === classId);
     const totalSec = cls ? cls.durationMinutes * 60 : 3600;
     this.classProgressMap[classId] = {
@@ -560,7 +529,7 @@ class CourseService {
     this.saveToStorage();
   }
 
-  public getContinueLearning(userId: string = 'usr_hasib_01'): {
+  public getContinueLearning(userId: string = ''): {
     classItem: ClassItem;
     course?: Course;
     watchedSeconds: number;
@@ -668,8 +637,8 @@ class CourseService {
     classId: string,
     courseId: string,
     userAnswers: Record<string, number>,
-    userId: string = 'usr_hasib_01',
-    userName: string = 'হাসিবুল হাসান'
+    userId: string = '',
+    userName: string = 'শিক্ষার্থী'
   ): ClassQuizResult {
     const cls = this.getClassById(classId);
     const quiz = cls?.quiz || sampleClassQuizHSC;
@@ -714,7 +683,7 @@ class CourseService {
     return result;
   }
 
-  public getClassQuizResult(classId: string, userId: string = 'usr_hasib_01'): ClassQuizResult | undefined {
+  public getClassQuizResult(classId: string, userId: string = ''): ClassQuizResult | undefined {
     return this.quizResults.find((r) => r.classId === classId && r.userId === userId);
   }
 
@@ -742,9 +711,17 @@ class CourseService {
       this.saveToStorage();
       return false;
     } else {
+      let resolvedUserId = '';
+      try {
+        const raw = localStorage.getItem('hasiblearn_auth_user_v2');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          resolvedUserId = parsed?.uid || parsed?.id || '';
+        }
+      } catch {}
       this.bookmarks.unshift({
         id: `bm_${Date.now()}`,
-        userId: 'usr_hasib_01',
+        userId: resolvedUserId,
         itemType,
         itemId,
         titleBn,

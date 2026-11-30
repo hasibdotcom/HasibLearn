@@ -292,6 +292,20 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     navigationService.back();
   };
 
+  useEffect(() => {
+    const onGlobalNavigate = (e: Event) => {
+      const detail = (e as CustomEvent<{ screen?: ScreenType }>)?.detail;
+      if (detail?.screen) {
+        if (detail.screen === 'login') {
+          setAuthBannerMessage('পরীক্ষায় অংশগ্রহণের জন্য আপনার স্থায়ী রোল নম্বরসহ লগইন করুন।');
+        }
+        navigateTo(detail.screen);
+      }
+    };
+    window.addEventListener('hasiblearn:navigate', onGlobalNavigate);
+    return () => window.removeEventListener('hasiblearn:navigate', onGlobalNavigate);
+  }, [currentUser]);
+
   const handleBottomTabChange = (tab: BottomNavTab) => {
     if (tab === 'classes') {
       setShowCoursesComingSoonModal(true);
@@ -1018,6 +1032,8 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
             exam={activeExam}
             onSubmitExam={handleSubmitExam}
             onCancelExam={handleBack}
+            isPreviewMode={isRealAdmin && previewMode !== 'admin'}
+            studentRollNumber={effectiveUser?.rollNumber || currentUser?.rollNumber}
           />
         )}
 

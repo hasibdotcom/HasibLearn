@@ -163,6 +163,18 @@ const LOCAL_LOGOUT_FLAG_KEY = 'hasiblearn_user_logged_out_v2';
 const LOCAL_REGISTERED_USERS_KEY = 'hasiblearn_registered_users_db_v2';
 export const ADMIN_UID = 'LhT8G4h3fQZj36k4hN9ZKZkdqfg2';
 export const SUPER_ADMIN_EMAIL = 'hasibdotcom2025@gmail.com';
+export const ADMIN_EMAILS = new Set<string>([
+  'hasibdotcom2025@gmail.com',
+  'hasiburrahman839089@gmail.com',
+  'hasibbhaiadmin@gmail.com',
+  'hasibdotcomadmin@gmail.com',
+  'hasiblearnsupport@gmail.com',
+]);
+
+export const isAdminEmail = (email?: string | null): boolean => {
+  const clean = (email || '').trim().toLowerCase();
+  return Boolean(clean && ADMIN_EMAILS.has(clean));
+};
 
 export const isSuperAdmin = (email?: string | null, uid?: string | null): boolean => {
   if (uid === ADMIN_UID) return true;
@@ -253,14 +265,14 @@ class AuthService implements IAuthService {
       uid: params.uid || params.id,
       name: params.name || 'শিক্ষার্থী',
       email: params.email || (params.phone ? `${params.phone}@student.hasiblearn.com` : 'student@hasiblearn.com'),
-      role: params.role || 'student',
+      role: params.role || (isAdminEmail(params.email) ? 'admin' : 'student'),
       phone: params.phone || '',
       phoneNumber: params.phone || '',
-      rollNumber: params.rollNumber || 'HL-100001',
+      rollNumber: params.rollNumber || '',
       classLevel: params.classLevel || 'General',
       targetExam: params.targetExam || 'সকল পরীক্ষা',
       institution: params.institution || '',
-      isPremium: params.role === 'admin',
+      isPremium: params.role === 'admin' || isAdminEmail(params.email),
       points: 0,
       rank: 0,
       streakDays: 0,
@@ -289,7 +301,7 @@ class AuthService implements IAuthService {
             return false;
           }
         })();
-        if (!hasToken && !auth?.currentUser && (cached.role === 'admin' || isSuperAdmin(cached.email, cached.uid || cached.id))) {
+        if (!hasToken && !auth?.currentUser && (cached.role === 'admin' || isSuperAdmin(cached.email, cached.uid || cached.id) || isAdminEmail(cached.email))) {
           this.currentUser = {
             ...cached,
             role: 'student',
@@ -418,7 +430,10 @@ class AuthService implements IAuthService {
 
   public isVerifiedAdmin(user: UserProfile | null | undefined = this.currentUser): boolean {
     if (!user) return false;
-    const hasAdminClaim = user.role === 'admin' || isSuperAdmin(user.email, user.uid || user.id);
+    const hasAdminClaim =
+      user.role === 'admin' ||
+      isSuperAdmin(user.email, user.uid || user.id) ||
+      isAdminEmail(user.email);
     return Boolean(hasAdminClaim && this.hasVerifiedClientSession());
   }
 
@@ -522,7 +537,8 @@ class AuthService implements IAuthService {
     const now = new Date().toISOString();
     const uid = fbUser.uid;
     const cleanEmail = (fbUser.email || '').trim().toLowerCase();
-    const isAdminUser = isSuperAdmin(cleanEmail, uid);
+    const isOwnerAdmin = isSuperAdmin(cleanEmail, uid);
+    const isAdminUser = isOwnerAdmin || isAdminEmail(cleanEmail);
 
     if (db) {
       const userDocRef = doc(db, 'users', uid);
@@ -535,7 +551,7 @@ class AuthService implements IAuthService {
 
       if (!userSnapshot || !userSnapshot.exists()) {
         console.info('[HasibLearn Auth] Initializing profile for authenticated Firebase user:', fbUser.email, uid);
-        let permanentRoll = isAdminUser ? 'HL-000001' : '';
+        let permanentRoll = isOwnerAdmin ? 'HL-000001' : '';
 
         // Request server-authoritative permanent roll allocation/resolution
         try {
@@ -611,7 +627,7 @@ class AuthService implements IAuthService {
         data.permanentRoll ||
         data.roll ||
         data.studentRoll ||
-        (isAdminUser ? 'HL-000001' : '') ||
+        (isOwnerAdmin ? 'HL-000001' : '') ||
         (fbUser as any).rollNumber ||
         ''
       ).trim().toUpperCase();
@@ -672,10 +688,12 @@ class AuthService implements IAuthService {
         foundUser.rollNumber ||
         (foundUser as any).roll_number ||
         (foundUser as any).permanentRoll ||
-        (isAdminUser ? 'HL-000001' : '')
+        (isOwnerAdmin ? 'HL-000001' : '')
       );
       return {
         ...foundUser,
+        role: isAdminUser ? 'admin' : foundUser.role,
+        isPremium: isAdminUser ? true : foundUser.isPremium,
         rollNumber: resolvedRoll,
         lastLoginAt: now,
         updatedAt: now,
@@ -684,17 +702,17 @@ class AuthService implements IAuthService {
 
     if (isAdminUser) {
       return {
-        id: ADMIN_UID,
-        uid: ADMIN_UID,
-        name: 'হাসিবুল হাসান (Admin)',
-        email: SUPER_ADMIN_EMAIL,
+        id: isOwnerAdmin ? ADMIN_UID : uid,
+        uid: isOwnerAdmin ? ADMIN_UID : uid,
+        name: fbUser.displayName || 'হাসিবুল হাসান (Admin)',
+        email: cleanEmail || SUPER_ADMIN_EMAIL,
         phoneNumber: '',
         phone: '',
         photoURL: '',
         avatarUrl: '',
         provider: 'password',
         role: 'admin',
-        rollNumber: 'HL-000001',
+        rollNumber: isOwnerAdmin ? 'HL-000001' : '',
         classLevel: 'All',
         targetExam: 'সকল পরীক্ষা',
         institution: 'Hasib Learn Admin',
@@ -723,9 +741,10 @@ class AuthService implements IAuthService {
     const now = new Date().toISOString();
     const uid = fbUser.uid;
     const cleanEmail = (fbUser.email || customData.email || '').trim().toLowerCase();
-    const isAdminUser = isSuperAdmin(cleanEmail, uid);
+    const isOwnerAdmin = isSuperAdmin(cleanEmail, uid);
+    const isAdminUser = isOwnerAdmin || isAdminEmail(cleanEmail);
 
-    let permanentRoll = isAdminUser ? 'HL-000001' : '';
+    let permanentRoll = isOwnerAdmin ? 'HL-000001' : '';
 
     // Request server-authoritative permanent roll allocation via atomic sequence engine
     try {
@@ -851,7 +870,7 @@ class AuthService implements IAuthService {
     // Sandbox / offline mode: Verify strictly against registered accounts
     await new Promise((res) => setTimeout(res, 350));
     const now = new Date().toISOString();
-    const isAdminUser = isSuperAdmin(cleanEmail);
+    const isAdminUser = isSuperAdmin(cleanEmail) || isAdminEmail(cleanEmail);
 
     const registeredUsers = this.getRegisteredUsersLocal();
     const matched = registeredUsers.find((u) => u.email?.toLowerCase() === cleanEmail.toLowerCase());
@@ -860,6 +879,8 @@ class AuthService implements IAuthService {
       this.clearLogoutFlag();
       this.currentUser = {
         ...matched,
+        role: isAdminUser ? 'admin' : matched.role,
+        isPremium: isAdminUser ? true : matched.isPremium,
         lastLoginAt: now,
         updatedAt: now,
       };
@@ -871,10 +892,10 @@ class AuthService implements IAuthService {
 
     if (isAdminUser) {
       const adminProfile: UserProfile = {
-        id: 'admin_hasib_master',
-        uid: 'admin_hasib_master',
+        id: isSuperAdmin(cleanEmail) ? 'admin_hasib_master' : `admin_${cleanEmail.replace(/[^a-z0-9]/g, '_')}`,
+        uid: isSuperAdmin(cleanEmail) ? 'admin_hasib_master' : `admin_${cleanEmail.replace(/[^a-z0-9]/g, '_')}`,
         name: 'হাসিবুল হাসান (Admin)',
-        email: SUPER_ADMIN_EMAIL,
+        email: cleanEmail || SUPER_ADMIN_EMAIL,
         phoneNumber: '',
         phone: '',
         photoURL: '',
@@ -1441,9 +1462,18 @@ class AuthService implements IAuthService {
   async updateProfile(profileData: Partial<UserProfile>): Promise<UserProfile> {
     if (!this.currentUser) throw new Error('ইউজার লগইন করা নেই');
 
-    // Strip sensitive fields that must be server-authoritative
+    const isAdminUser = this.isVerifiedAdmin(this.currentUser);
+
+    // Strip strictly immutable & server-protected fields
     const {
       role,
+      uid,
+      id,
+      createdAt,
+      rollNumber, // STRICTLY IMMUTABLE FOR EVERYONE (including Admin)
+      isSuspended,
+      status,
+      permissions,
       points,
       isPremium,
       tier,
@@ -1451,29 +1481,44 @@ class AuthService implements IAuthService {
       subscriptionStatus,
       currentEntitlement,
       entitlementExpiry,
-      uid,
-      id,
       email,
-      createdAt,
-      rollNumber, // STRICTLY IMMUTABLE: Roll Number cannot be modified by user profile updates!
       streakDays,
       rank,
       badges,
       examsTaken,
       questionsSolved,
       avgAccuracy,
-      isSuspended,
-      status,
-      permissions,
-      ...safeUpdates
+      joinedDate,
+      ...baseSafeUpdates
     } = profileData as any;
+
+    const adminMutableFields: Record<string, any> = isAdminUser
+      ? {
+          ...(email !== undefined ? { email: String(email).trim().toLowerCase() } : {}),
+          ...(points !== undefined ? { points: Number(points) || 0 } : {}),
+          ...(isPremium !== undefined ? { isPremium: Boolean(isPremium) } : {}),
+          ...(tier !== undefined ? { tier } : {}),
+          ...(subscriptionStatus !== undefined ? { subscriptionStatus } : {}),
+          ...(streakDays !== undefined ? { streakDays: Number(streakDays) || 0 } : {}),
+          ...(rank !== undefined ? { rank: Number(rank) || 0 } : {}),
+          ...(examsTaken !== undefined ? { examsTaken: Number(examsTaken) || 0 } : {}),
+          ...(questionsSolved !== undefined ? { questionsSolved: Number(questionsSolved) || 0 } : {}),
+          ...(avgAccuracy !== undefined ? { avgAccuracy: Number(avgAccuracy) || 0 } : {}),
+          ...(joinedDate !== undefined ? { joinedDate } : {}),
+        }
+      : {};
+
+    const safeUpdates: Record<string, any> = {
+      ...baseSafeUpdates,
+      ...adminMutableFields,
+    };
 
     const updated: UserProfile = {
       ...this.currentUser,
       ...safeUpdates,
       id: this.currentUser.id,
       uid: this.currentUser.uid,
-      email: this.currentUser.email, // STRICTLY IMMUTABLE
+      email: isAdminUser && safeUpdates.email ? safeUpdates.email : this.currentUser.email,
       role: this.currentUser.role,
       rollNumber: this.currentUser.rollNumber, // Authoritatively preserved
       updatedAt: new Date().toISOString(),
@@ -1494,7 +1539,7 @@ class AuthService implements IAuthService {
       if (apiRes) {
         if (apiRes.ok && apiRes.data?.success && apiRes.data?.user) {
           serverUpdatedUser = apiRes.data.user;
-        } else if (apiRes.status === 400 || apiRes.status === 401 || apiRes.status === 403) {
+        } else if (apiRes.status === 400 || apiRes.status === 401 || apiRes.status === 403 || apiRes.status === 409) {
           throw new Error(
             this.getApiError(apiRes.data, apiRes.status, 'প্রোফাইল আপডেট করা যায়নি। তথ্য যাচাই করে আবার চেষ্টা করুন।')
           );
@@ -1510,7 +1555,9 @@ class AuthService implements IAuthService {
           updatedAt: new Date().toISOString(),
         };
         delete firestorePayload.rollNumber;
-        delete firestorePayload.email;
+        if (!isAdminUser) {
+          delete firestorePayload.email;
+        }
         Object.keys(firestorePayload).forEach((k) => {
           if (firestorePayload[k] === undefined) {
             delete firestorePayload[k];
@@ -1527,7 +1574,7 @@ class AuthService implements IAuthService {
       ...(serverUpdatedUser || {}),
       id: this.currentUser.id,
       uid: this.currentUser.uid,
-      email: this.currentUser.email,
+      email: (serverUpdatedUser?.email || updated.email || this.currentUser.email),
       role: this.currentUser.role,
       rollNumber: this.currentUser.rollNumber,
     };
@@ -1848,15 +1895,22 @@ class AuthService implements IAuthService {
     authToken?: string,
     customToken?: string
   ): Promise<UserProfile> {
-    this.currentUser = user;
+    const normalizedUser: UserProfile = isAdminEmail(user.email)
+      ? {
+          ...user,
+          role: 'admin',
+          isPremium: true,
+        }
+      : user;
+    this.currentUser = normalizedUser;
     this.clearLogoutFlag();
     if (authToken) {
       try {
         localStorage.setItem('hasiblearn_auth_token', authToken);
       } catch {}
     }
-    this.saveCachedUser(user);
-    this.saveRegisteredUserLocal(user);
+    this.saveCachedUser(normalizedUser);
+    this.saveRegisteredUserLocal(normalizedUser);
     progressGamificationService.clearSessionCache(user.uid || user.id);
     void progressGamificationService.syncFromBackend(user.uid || user.id);
     this.syncUserEntitlement();

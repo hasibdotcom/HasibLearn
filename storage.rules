@@ -24,7 +24,20 @@ service firebase.storage {
     function isAdmin() {
       return isSuperAdmin() || (
         isAuthenticated() &&
-        (request.auth.token.get('role', '') == 'admin' || request.auth.token.get('admin', false) == true) &&
+        (
+          request.auth.token.get('role', '') == 'admin' ||
+          request.auth.token.get('admin', false) == true ||
+          (
+            request.auth.token.get('email_verified', false) == true &&
+            request.auth.token.get('email', '') in [
+              'hasibdotcom2025@gmail.com',
+              'hasiburrahman839089@gmail.com',
+              'hasibbhaiadmin@gmail.com',
+              'hasibdotcomadmin@gmail.com',
+              'hasiblearnsupport@gmail.com'
+            ]
+          )
+        ) &&
         request.auth.token.get('status', 'active') != 'suspended'
       );
     }

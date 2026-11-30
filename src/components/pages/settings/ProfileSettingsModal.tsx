@@ -44,7 +44,9 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
   currentUser,
   onUpdateUser,
 }) => {
+  const isVerifiedAdminUser = authService.isVerifiedAdmin(currentUser);
   const [name, setName] = useState(currentUser?.name || '');
+  const [email, setEmail] = useState(currentUser?.email || '');
   const [phone, setPhone] = useState(currentUser?.phone || currentUser?.phoneNumber || '');
   const [dateOfBirth, setDateOfBirth] = useState(currentUser?.dateOfBirth || '');
   const [gender, setGender] = useState(currentUser?.gender || '');
@@ -69,6 +71,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
   useEffect(() => {
     if (currentUser) {
       setName(currentUser.name || '');
+      setEmail(currentUser.email || '');
       setPhone(currentUser.phone || currentUser.phoneNumber || '');
       setDateOfBirth(currentUser.dateOfBirth || '');
       setGender(currentUser.gender || '');
@@ -107,10 +110,17 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
       return;
     }
 
+    const cleanEmail = email.trim().toLowerCase();
+    if (isVerifiedAdminUser && (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail))) {
+      setError('অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা প্রদান করুন');
+      return;
+    }
+
     try {
       setIsLoading(true);
       const updated = await authService.updateProfile({
         name: name.trim(),
+        ...(isVerifiedAdminUser ? { email: cleanEmail } : {}),
         phone: cleanPhone,
         phoneNumber: cleanPhone,
         dateOfBirth: dateOfBirth.trim(),
@@ -158,7 +168,9 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">প্রোফাইল সম্পাদনা</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                রোল নম্বর ও ইমেইল ছাড়া ব্যক্তিগত ও একাডেমিক সব তথ্য পরিবর্তন করুন
+                {isVerifiedAdminUser
+                  ? 'অ্যাডমিন রোল নম্বর ছাড়া ইমেইলসহ ব্যক্তিগত ও একাডেমিক সব তথ্য পরিবর্তন করুন'
+                  : 'রোল নম্বর ও ইমেইল ছাড়া ব্যক্তিগত ও একাডেমিক সব তথ্য পরিবর্তন করুন'}
               </p>
             </div>
           </div>
@@ -206,15 +218,17 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
               </div>
 
               <div className="grid grid-cols-1 gap-2 pt-2 border-t border-slate-200 dark:border-[#27354F] text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                    <Mail className="w-3.5 h-3.5 text-slate-400" />
-                    নিবন্ধিত ইমেইল
-                  </span>
-                  <span className="font-mono font-semibold text-slate-700 dark:text-slate-200 truncate max-w-[210px]">
-                    {currentUser?.email || 'যুক্ত করা নেই'}
-                  </span>
-                </div>
+                {!isVerifiedAdminUser && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                      <Mail className="w-3.5 h-3.5 text-slate-400" />
+                      নিবন্ধিত ইমেইল
+                    </span>
+                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-200 truncate max-w-[210px]">
+                      {currentUser?.email || 'যুক্ত করা নেই'}
+                    </span>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1">
@@ -240,7 +254,11 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
 
               <div className="flex items-center gap-1.5 text-[10px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200/80 dark:border-amber-900/50">
                 <Lock className="w-3 h-3 shrink-0 text-amber-600 dark:text-amber-400" />
-                <span>স্থায়ী রোল নম্বর এবং নিবন্ধিত ইমেইল পরিবর্তন করা যাবে না। বাকি সকল তথ্য পরিবর্তনযোগ্য।</span>
+                <span>
+                  {isVerifiedAdminUser
+                    ? 'স্থায়ী রোল নম্বর অপরিবর্তনীয়। অ্যাডমিন হিসেবে রোল নম্বর ছাড়া বাকি সব তথ্য পরিবর্তন করতে পারবেন।'
+                    : 'স্থায়ী রোল নম্বর এবং নিবন্ধিত ইমেইল পরিবর্তন করা যাবে না। বাকি সকল তথ্য পরিবর্তনযোগ্য।'}
+                </span>
               </div>
             </div>
           </EditableElement>
@@ -307,6 +325,23 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
               />
             </div>
           </div>
+
+          {isVerifiedAdminUser && (
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                <Mail className="w-3 h-3 text-slate-400" />
+                ইমেইল ঠিকানা (অ্যাডমিন সম্পাদনাযোগ্য)
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@example.com"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#182238] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                required
+              />
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">

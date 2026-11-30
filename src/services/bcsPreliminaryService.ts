@@ -231,21 +231,32 @@ class BcsPreliminaryService {
     durationMinutes: number;
     negativeMarking: number;
   }): Promise<{ attemptId: string; startedAt: string; expiresAt: string; durationMinutes: number }> {
-    try {
-      const res = await safeApiFetch('/api/bcs/model-tests/start', {
-        method: 'POST',
-        body: JSON.stringify(params),
-        timeoutMs: 5000,
-      });
-      if (res.ok && res.data?.attemptId) {
-        return {
-          attemptId: res.data.attemptId,
-          startedAt: res.data.startedAt,
-          expiresAt: res.data.expiresAt,
-          durationMinutes: res.data.durationMinutes || params.durationMinutes,
-        };
-      }
-    } catch {}
+    const user = authService.getCurrentUserSync();
+    const cleanRoll = (user?.rollNumber || '').trim().toUpperCase();
+    const isAdminUser = authService.isVerifiedAdmin(user);
+    if (!isAdminUser && (!cleanRoll || !/^HL-[A-Z0-9-]+$/i.test(cleanRoll) || cleanRoll === 'HL-STUDENT')) {
+      throw new Error('পরীক্ষায় অংশগ্রহণের জন্য আপনার স্থায়ী রোল নম্বর (HL-...) সহ লগইন থাকা বাধ্যতামূলক।');
+    }
+
+    const res = await safeApiFetch('/api/bcs/model-tests/start', {
+      method: 'POST',
+      body: JSON.stringify(params),
+      timeoutMs: 5000,
+    });
+    if (res.ok && res.data?.attemptId) {
+      return {
+        attemptId: res.data.attemptId,
+        startedAt: res.data.startedAt,
+        expiresAt: res.data.expiresAt,
+        durationMinutes: res.data.durationMinutes || params.durationMinutes,
+      };
+    }
+
+    if (res.status >= 400 && res.status < 500 && !res.data?.isTimeout) {
+      throw new Error(
+        res.data?.error || 'পরীক্ষায় অংশগ্রহণের জন্য স্থায়ী রোল নম্বর (HL-...) সহ লগইন থাকা বাধ্যতামূলক।'
+      );
+    }
 
     const nowMs = Date.now();
     return {
@@ -269,20 +280,28 @@ class BcsPreliminaryService {
     timeSpentSeconds: number;
   }): Promise<BcsModelTestAttempt> {
     const uid = this.getActiveUid();
-    try {
-      const res = await safeApiFetch('/api/bcs/model-tests/submit', {
-        method: 'POST',
-        body: JSON.stringify(params),
-        timeoutMs: 6000,
-      });
-      if (res.ok && (res.data?.submission || res.data?.attempt)) {
-        const sub: BcsModelTestAttempt = res.data.submission || res.data.attempt;
-        const cached = this.getCachedAttempts().filter((a) => a.attemptId !== sub.attemptId);
-        const next = [sub, ...cached];
-        localStorage.setItem(this.getAttemptsStorageKey(uid), JSON.stringify(next));
-        return sub;
-      }
-    } catch {}
+    const user = authService.getCurrentUserSync();
+    const cleanRoll = (user?.rollNumber || '').trim().toUpperCase();
+    const isAdminUser = authService.isVerifiedAdmin(user);
+    if (!isAdminUser && (!cleanRoll || !/^HL-[A-Z0-9-]+$/i.test(cleanRoll) || cleanRoll === 'HL-STUDENT')) {
+      throw new Error('পরীক্ষা জমা দেওয়ার জন্য আপনার স্থায়ী রোল নম্বর (HL-...) থাকা বাধ্যতামূলক।');
+    }
+
+    const res = await safeApiFetch('/api/bcs/model-tests/submit', {
+      method: 'POST',
+      body: JSON.stringify(params),
+      timeoutMs: 6000,
+    });
+    if (res.ok && (res.data?.submission || res.data?.attempt)) {
+      const sub: BcsModelTestAttempt = res.data.submission || res.data.attempt;
+      const cached = this.getCachedAttempts().filter((a) => a.attemptId !== sub.attemptId);
+      const next = [sub, ...cached];
+      localStorage.setItem(this.getAttemptsStorageKey(uid), JSON.stringify(next));
+      return sub;
+    }
+    if (res.status >= 400 && res.status < 500 && !res.data?.isTimeout) {
+      throw new Error(res.data?.error || 'সার্ভার কর্তৃক পরীক্ষা জমা নেওয়া সম্ভব হয়নি।');
+    }
 
     // Local fallback calculation when offline
     const marksPerQ = Math.max(0.5, params.marksPerQuestion || 1);
@@ -312,7 +331,6 @@ class BcsPreliminaryService {
     const answerAccuracyPercentage = answeredCount > 0 ? +((correctCount / answeredCount) * 100).toFixed(1) : 0;
     const wrongPercentage = params.questions.length > 0 ? +((incorrectCount / params.questions.length) * 100).toFixed(1) : 0;
     const prevCount = this.getCachedAttempts().filter((a) => a.testId === params.testId).length;
-    const user = authService.getCurrentUserSync();
 
     const fallbackAttempt: BcsModelTestAttempt = {
       id: params.attemptId,
@@ -324,7 +342,7 @@ class BcsPreliminaryService {
       examDate: params.examDate,
       userId: uid,
       userName: user?.name || 'শিক্ষার্থী',
-      studentRollNumber: user?.rollNumber || 'HL-STUDENT',
+      studentRollNumber: cleanRoll || 'HL-000001',
       startedAt: new Date(Date.now() - params.timeSpentSeconds * 1000).toISOString(),
       createdAt: new Date().toISOString(),
       submittedAt: new Date().toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }) + ', আজ',

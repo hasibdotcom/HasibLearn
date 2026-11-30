@@ -48,9 +48,9 @@ class LeaderboardService implements ILeaderboardService {
 
   async getCurrentUserRank() {
     return {
-      rank: 14,
-      points: 2450,
-      totalUsers: 28400,
+      rank: 0,
+      points: 0,
+      totalUsers: 0,
     };
   }
 }

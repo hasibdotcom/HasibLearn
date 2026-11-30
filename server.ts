@@ -574,20 +574,30 @@ function getStoredUsers(): StoredUser[] {
             modified = true;
           }
 
+          // Authoritatively normalize 5 platform admin emails
+          const normEmail = (u.email || '').trim().toLowerCase();
+          if (
+            normEmail === 'hasibdotcom2025@gmail.com' ||
+            normEmail === 'hasiburrahman839089@gmail.com' ||
+            normEmail === 'hasibbhaiadmin@gmail.com' ||
+            normEmail === 'hasibdotcomadmin@gmail.com' ||
+            normEmail === 'hasiblearnsupport@gmail.com'
+          ) {
+            if (u.role !== 'admin' || !u.isPremium) {
+              u.role = 'admin';
+              u.isPremium = true;
+              modified = true;
+            }
+          }
+
           // Authoritatively preserve permanent Roll Number
           const existingRoll = extractRollNumberFromUserData(u);
           if (existingRoll && u.rollNumber !== existingRoll) {
             u.rollNumber = existingRoll;
             modified = true;
           }
-          if ((!u.rollNumber || u.rollNumber === '') && (u.email === 'hasibdotcom2025@gmail.com' || u.id === 'LhT8G4h3fQZj36k4hN9ZKZkdqfg2')) {
+          if ((!u.rollNumber || u.rollNumber === '') && (normEmail === 'hasibdotcom2025@gmail.com' || u.id === 'LhT8G4h3fQZj36k4hN9ZKZkdqfg2')) {
             u.rollNumber = 'HL-000001';
-            modified = true;
-          }
-          if ((!u.rollNumber || u.rollNumber === '') && (u.id === 'usr_test_hl_001' || u.uid === 'usr_test_hl_001')) {
-            u.rollNumber = 'HL-TEST-001';
-            u.name = u.name || 'টেস্ট শিক্ষার্থী';
-            u.email = u.email || 'test.student@hasiblearn.com';
             modified = true;
           }
           const dummyPhones = new Set(['+8801799112233', '+8801700998877', '01700000001', '+8801700000001']);
@@ -597,15 +607,18 @@ function getStoredUsers(): StoredUser[] {
             modified = true;
           }
         }
-        if (modified) saveStoredUsers(data);
-        return data;
+        // Remove legacy synthetic test account from local store so admin counts stay 100% real
+        const filteredData = data.filter((u) => u.id !== 'usr_test_hl_001' && u.uid !== 'usr_test_hl_001');
+        if (filteredData.length !== data.length) modified = true;
+        if (modified) saveStoredUsers(filteredData);
+        return filteredData;
       }
     }
   } catch (e) {
     console.error('Error reading users DB:', e);
   }
 
-  // Default seed with Admin HL-000001 and Test User HL-TEST-001
+  // Default seed with Super Admin HL-000001 only (zero fake student accounts)
   const adminPwdInfo = ADMIN_INITIAL_KEY ? hashPassword(ADMIN_INITIAL_KEY) : { hash: '', salt: '' };
 
   const defaultAdmin: StoredUser = {
@@ -636,35 +649,7 @@ function getStoredUsers(): StoredUser[] {
     passwordSalt: adminPwdInfo.salt,
   };
 
-  const defaultTestUser: StoredUser = {
-    id: 'usr_test_hl_001',
-    uid: 'usr_test_hl_001',
-    rollNumber: 'HL-TEST-001',
-    name: 'টেস্ট শিক্ষার্থী',
-    email: 'test.student@hasiblearn.com',
-    phone: '',
-    phoneNumber: '',
-    role: 'student',
-    provider: 'otp_password',
-    classLevel: 'HSC 2026',
-    targetExam: 'বিশ্ববিদ্যালয় ভর্তি',
-    institution: 'Hasib Learn Academy',
-    isPremium: false,
-    points: 0,
-    rank: 0,
-    streakDays: 0,
-    examsTaken: 0,
-    questionsSolved: 0,
-    avgAccuracy: 0,
-    joinedDate: 'আজ',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    lastLoginAt: new Date().toISOString(),
-    passwordHash: '',
-    passwordSalt: '',
-  };
-
-  const initialUsers = [defaultAdmin, defaultTestUser];
+  const initialUsers = [defaultAdmin];
   saveStoredUsers(initialUsers);
   return initialUsers;
 }
@@ -1710,6 +1695,18 @@ async function clearFailedLoginAttempts(limiterKey: string, identifier?: string)
 // ============================================================================
 const ADMIN_UID = 'LhT8G4h3fQZj36k4hN9ZKZkdqfg2';
 const SUPER_ADMIN_EMAIL = 'hasibdotcom2025@gmail.com';
+const ADMIN_EMAILS = new Set([
+  'hasibdotcom2025@gmail.com',
+  'hasiburrahman839089@gmail.com',
+  'hasibbhaiadmin@gmail.com',
+  'hasibdotcomadmin@gmail.com',
+  'hasiblearnsupport@gmail.com',
+]);
+
+function isAdminEmail(email?: string | null): boolean {
+  const clean = (email || '').trim().toLowerCase();
+  return Boolean(clean && ADMIN_EMAILS.has(clean));
+}
 
 interface AuthContext {
   uid: string;
@@ -1778,18 +1775,24 @@ async function verifyServerAuthToken(token: string): Promise<AuthContext | null>
     // Check authoritative user from DB to verify user exists and get fresh role
     const user = await findUserByAnyIdentifier({ uid: payload.uid });
 
+    // Reject tokens whose user record was deleted (unless bootstrapping Super Admin)
+    const isSuperAdmin =
+      payload.uid === ADMIN_UID ||
+      (payload.email && payload.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) ||
+      (user?.email && user.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase());
+
+    if (!user && !isSuperAdmin && !isAdminEmail(payload.email)) {
+      return null;
+    }
+
     // Soft-delete / suspension defense: block access if account is deleted or suspended
     if (user && ((user as any).isDeleted || user.status === 'suspended')) {
       return null;
     }
 
-    // Strict Super Admin identification: ONLY the genuine Super Admin UID or Email
-    const isSuperAdmin = 
-      payload.uid === ADMIN_UID ||
-      (payload.email && payload.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) ||
-      (user?.email && user.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase());
-
-    const isRegularAdmin = user ? user.role === 'admin' : payload.role === 'admin';
+    const isRegularAdmin =
+      isAdminEmail(user?.email || payload.email) ||
+      (user ? user.role === 'admin' : false);
     const isAdmin = isSuperAdmin || isRegularAdmin;
 
     const isPremium = Boolean(
@@ -1802,7 +1805,7 @@ async function verifyServerAuthToken(token: string): Promise<AuthContext | null>
       uid: payload.uid,
       email: user?.email || payload.email,
       rollNumber: user?.rollNumber || payload.rollNumber,
-      role: isSuperAdmin ? 'admin' : (user ? user.role : (payload.role || 'student')),
+      role: isAdmin ? 'admin' : (user ? user.role : (payload.role || 'student')),
       teacherStatus: user?.teacherStatus || 'none',
       canDirectPublish: Boolean(user?.canDirectPublish),
       isAdmin,
@@ -1839,10 +1842,11 @@ async function getAuthContext(req: express.Request): Promise<AuthContext | null>
         return null;
       }
 
-      const isSuperAdmin = 
+      const isSuperAdmin =
         decoded.uid === ADMIN_UID ||
         decoded.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
       const isRegularAdmin =
+        isAdminEmail(decoded.email || dbUser?.email) ||
         (decoded as any).admin === true ||
         (decoded as any).role === 'admin' ||
         dbUser?.role === 'admin';
@@ -1855,6 +1859,7 @@ async function getAuthContext(req: express.Request): Promise<AuthContext | null>
       return {
         uid: decoded.uid,
         email: decoded.email,
+        rollNumber: dbUser?.rollNumber || (isSuperAdmin ? 'HL-000001' : ''),
         role: isAdmin ? 'admin' : (dbUser?.role || (decoded as any).role || 'student'),
         teacherStatus: dbUser?.teacherStatus || 'none',
         canDirectPublish: Boolean(dbUser?.canDirectPublish),
@@ -2496,8 +2501,6 @@ async function findUserByAnyIdentifier(query: {
           }
           if (!userRoll && (d.email === 'hasibdotcom2025@gmail.com' || targetUid === 'LhT8G4h3fQZj36k4hN9ZKZkdqfg2')) {
             userRoll = 'HL-000001';
-          } else if (!userRoll && (targetUid === 'usr_test_hl_001' || d.email === 'test.student@hasiblearn.com')) {
-            userRoll = 'HL-TEST-001';
           }
           const localU = getStoredUsers().find((u) => u.uid === targetUid || u.id === targetUid);
           if (!userRoll && localU && localU.rollNumber) {
@@ -2819,7 +2822,8 @@ async function saveAdminUserUpdate(user: StoredUser, updates: Record<string, any
 
 // Mail transporter factory with graceful configuration verification
 function getMailTransporter() {
-  const host = process.env.SMTP_HOST || 'smtp.gmail.com';
+  const rawHost = (process.env.SMTP_HOST || 'smtp.gmail.com').trim().replace(/^[a-zA-Z]*:?\/\//, '');
+  const host = !rawHost || rawHost.toLowerCase() === 'gmail.com' ? 'smtp.gmail.com' : rawHost;
   const port = parseInt(process.env.SMTP_PORT || '587', 10);
   const secure = process.env.SMTP_SECURE === 'true' || port === 465;
   const user = process.env.SMTP_USER;
@@ -3642,28 +3646,26 @@ app.get('/api/health', (req, res) => {
 app.post('/api/auth/resolve-permanent-roll', async (req, res) => {
   try {
     const { uid, email, name, classLevel, targetExam, institution } = req.body || {};
-    const authHeader = req.headers.authorization;
-    let authUid = '';
-
-    // Verify token if provided (handles both server tokens and Firebase ID tokens)
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-      if (token.startsWith('hlt_')) {
-        const serverAuth = await verifyServerAuthToken(token);
-        if (serverAuth) authUid = serverAuth.uid;
-      } else {
-        const adminAuth = getAdminAuth();
-        if (adminAuth) {
-          try {
-            const decoded = await adminAuth.verifyIdToken(token);
-            if (decoded) authUid = decoded.uid;
-          } catch {}
-        }
-      }
+    const authCtx = await getAuthContext(req);
+    if (!authCtx) {
+      return res.status(401).json({
+        success: false,
+        error: 'অনুমোদন প্রয়োজন: রোল নম্বর যাচাই বা বরাদ্দের জন্য লগইন টোকেন আবশ্যক।',
+        message: 'অনুমোদন প্রয়োজন: রোল নম্বর যাচাই বা বরাদ্দের জন্য লগইন টোকেন আবশ্যক।',
+      });
     }
 
-    const targetUid = (authUid || uid || '').trim();
-    const cleanEmail = (email || '').trim().toLowerCase();
+    const requestedUid = (uid || '').trim();
+    if (requestedUid && requestedUid !== authCtx.uid && !authCtx.isAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: 'অননুমোদিত অনুরোধ: অন্য ব্যবহারকারীর রোল নম্বর বরাদ্দ বা পরিবর্তন করা যাবে না।',
+        message: 'অননুমোদিত অনুরোধ: অন্য ব্যবহারকারীর রোল নম্বর বরাদ্দ বা পরিবর্তন করা যাবে না।',
+      });
+    }
+
+    const targetUid = (requestedUid && authCtx.isAdmin ? requestedUid : authCtx.uid).trim();
+    const cleanEmail = (email || authCtx.email || '').trim().toLowerCase();
 
     if (!targetUid && !cleanEmail) {
       return res.status(400).json({
@@ -3675,6 +3677,7 @@ app.post('/api/auth/resolve-permanent-roll', async (req, res) => {
 
     const adminFs = getAdminFirestore();
     const isSuperAdminUser = cleanEmail === SUPER_ADMIN_EMAIL.toLowerCase() || targetUid === ADMIN_UID;
+    const isAdminUser = isSuperAdminUser || isAdminEmail(cleanEmail);
 
     let existingRoll = '';
     let existingDoc: any = null;
@@ -3765,7 +3768,10 @@ app.post('/api/auth/resolve-permanent-roll', async (req, res) => {
         if (classLevel) patchData.classLevel = classLevel;
         if (targetExam) patchData.targetExam = targetExam;
         if (institution) patchData.institution = institution;
-        if (isSuperAdminUser) patchData.role = 'admin';
+        if (isAdminUser) {
+          patchData.role = 'admin';
+          patchData.isPremium = true;
+        }
 
         await userDocRef.set(patchData, { merge: true });
 
@@ -3787,6 +3793,10 @@ app.post('/api/auth/resolve-permanent-roll', async (req, res) => {
       let matchIdx = users.findIndex((u) => (targetUid && (u.uid === targetUid || u.id === targetUid)) || (cleanEmail && u.email?.toLowerCase() === cleanEmail));
       if (matchIdx !== -1) {
         users[matchIdx].rollNumber = finalRoll;
+        if (isAdminUser) {
+          users[matchIdx].role = 'admin';
+          users[matchIdx].isPremium = true;
+        }
         saveStoredUsers(users);
       } else if (targetUid) {
         users.push({
@@ -3796,12 +3806,12 @@ app.post('/api/auth/resolve-permanent-roll', async (req, res) => {
           name: name || 'শিক্ষার্থী',
           email: cleanEmail,
           phone: '',
-          role: isSuperAdminUser ? 'admin' : 'student',
+          role: isAdminUser ? 'admin' : 'student',
           provider: 'password',
           classLevel: classLevel || 'HSC 2026',
           targetExam: targetExam || 'বিশ্ববিদ্যালয় ভর্তি',
           institution: institution || '',
-          isPremium: isSuperAdminUser,
+          isPremium: isAdminUser,
           points: 0,
           rank: 0,
           streakDays: 0,
@@ -4756,6 +4766,16 @@ app.post('/api/exams/start-attempt', requireAuth, async (req: AuthenticatedReque
       return res.status(400).json({ error: 'পরীক্ষার আইডি (examId) আবশ্যক।' });
     }
 
+    // Enforce mandatory permanent roll number for students taking exams
+    const studentUser = await findUserByAnyIdentifier({ uid: authUid });
+    const boundStudentRoll = extractRollNumberFromUserData(studentUser) || req.auth?.rollNumber || '';
+    if (!req.auth!.isAdmin && (!boundStudentRoll || !isValidRollNumber(boundStudentRoll))) {
+      return res.status(403).json({
+        error: 'পরীক্ষায় অংশগ্রহণের জন্য আপনার স্থায়ী রোল নম্বর (HL-...) থাকা বাধ্যতামূলক। অনুগ্রহ করে প্রোফাইল থেকে রোল নম্বর যাচাই করুন অথবা পুনরায় লগইন করুন।',
+        code: 'roll_number_required',
+      });
+    }
+
     // Enforce admin-controlled exam status and scheduling window
     let managedExam = roleManagedExamsStore.get(examId);
     if (!managedExam) {
@@ -5081,9 +5101,17 @@ app.post('/api/exams/submit', requireAuth, async (req: AuthenticatedRequest, res
     const negativeMark = exam.negativeMark !== undefined ? exam.negativeMark : (exam.negativeMarking ?? 0.25);
     const passMarks = exam.passMarks || exam.passingMarks || Math.ceil(questions.length * 0.5);
 
-    // Look up authenticated student profile to authoritatively bind permanent rollNumber
+    // Look up authenticated student profile to authoritatively enforce and bind permanent rollNumber
     const studentUser = await findUserByAnyIdentifier({ uid: authUid });
-    const boundRollNumber = studentUser?.rollNumber || (req.auth as any)?.rollNumber || 'HL-STUDENT';
+    const rawBoundRoll = extractRollNumberFromUserData(studentUser) || (req.auth as any)?.rollNumber || '';
+    if (!req.auth!.isAdmin && (!rawBoundRoll || !isValidRollNumber(rawBoundRoll))) {
+      inFlightExamSubmissions.delete(attemptDedupeKey);
+      return res.status(403).json({
+        error: 'পরীক্ষা জমা দেওয়ার জন্য আপনার স্থায়ী রোল নম্বর (HL-...) থাকা বাধ্যতামূলক।',
+        code: 'roll_number_required',
+      });
+    }
+    const boundRollNumber = rawBoundRoll || (req.auth!.isAdmin ? 'HL-000001' : '');
     const boundUserName = studentUser?.name || userName || 'শিক্ষার্থী';
 
     let correctCount = 0;
@@ -5160,6 +5188,7 @@ app.post('/api/exams/submit', requireAuth, async (req: AuthenticatedRequest, res
       rollNumber: boundRollNumber,
       userAvatarUrl,
       startedAt: startedAtIso,
+      submittedAtIso: new Date().toISOString(),
       submittedAt: new Date().toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }) + ', আজ',
       status: 'submitted',
       totalQuestions: questions.length,
@@ -5429,6 +5458,14 @@ app.post('/api/bcs/progress/mark-read', requireAuth, async (req: AuthenticatedRe
 app.post('/api/bcs/model-tests/start', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const authUid = req.auth!.uid;
+    const studentUser = await findUserByAnyIdentifier({ uid: authUid });
+    const rawRoll = extractRollNumberFromUserData(studentUser) || (req.auth as any)?.rollNumber || '';
+    if (!req.auth!.isAdmin && (!rawRoll || !isValidRollNumber(rawRoll))) {
+      return res.status(403).json({
+        error: 'পরীক্ষায় অংশগ্রহণের জন্য স্থায়ী রোল নম্বর (HL-...) সহ লগইন থাকা বাধ্যতামূলক।',
+        code: 'roll_number_required',
+      });
+    }
     const { testId, titleBn, totalQuestions, durationMinutes, negativeMarking } = req.body || {};
     if (!testId) {
       return res.status(400).json({ error: 'মডেল টেস্ট আইডি (testId) আবশ্যক।' });
@@ -5531,7 +5568,14 @@ app.post('/api/bcs/model-tests/submit', requireAuth, async (req: AuthenticatedRe
     const passMarks = Math.ceil(questions.length * marksPerQ * 0.5);
 
     const studentUser = await findUserByAnyIdentifier({ uid: authUid });
-    const boundRollNumber = studentUser?.rollNumber || (req.auth as any)?.rollNumber || 'HL-STUDENT';
+    const rawBoundRoll = extractRollNumberFromUserData(studentUser) || (req.auth as any)?.rollNumber || '';
+    if (!req.auth!.isAdmin && (!rawBoundRoll || !isValidRollNumber(rawBoundRoll))) {
+      return res.status(403).json({
+        error: 'পরীক্ষা জমা দেওয়ার জন্য আপনার স্থায়ী রোল নম্বর (HL-...) থাকা বাধ্যতামূলক।',
+        code: 'roll_number_required',
+      });
+    }
+    const boundRollNumber = rawBoundRoll || (req.auth!.isAdmin ? 'HL-000001' : '');
     const boundUserName = studentUser?.name || 'শিক্ষার্থী';
 
     let correctCount = 0;
@@ -5665,13 +5709,13 @@ app.post('/api/bcs/model-tests/submit', requireAuth, async (req: AuthenticatedRe
 
     const progressSync = await applyActivityToUserProgress(authUid, {
       type: 'exam_completed',
-      titleBn: submission.testTitleBn || 'বিসিএস মডেল টেস্ট সম্পন্ন',
-      descriptionBn: `${correctCount}টি সঠিক, ${wrongCount}টি ভুল (${accuracy}% নির্ভুলতা)`,
+      titleBn: submission.examTitleBn || 'বিসিএস মডেল টেস্ট সম্পন্ন',
+      descriptionBn: `${correctCount}টি সঠিক, ${incorrectCount}টি ভুল (${scorePercentage}% নির্ভুলতা)`,
       questionsCount: answeredCount || submission.totalQuestions || 0,
       correctCount,
-      wrongCount,
+      wrongCount: incorrectCount,
       studyMinutes: Math.max(1, Math.round((submission.timeSpentSeconds || 60) / 60)),
-      scorePercentage: accuracy,
+      scorePercentage: scorePercentage,
     });
 
     return res.json({
@@ -6259,6 +6303,28 @@ const ALLOWED_PROFILE_UPDATE_FIELDS = [
   'showOnPublicLeaderboard',
 ];
 
+const ADMIN_SELF_PROFILE_UPDATE_FIELDS = [
+  ...ALLOWED_PROFILE_UPDATE_FIELDS,
+  'email',
+  'isPremium',
+  'tier',
+  'subscriptionStatus',
+  'points',
+  'rank',
+  'streakDays',
+  'studyStreak',
+  'longestStreak',
+  'examsTaken',
+  'questionsSolved',
+  'avgAccuracy',
+  'studyTimeMinutes',
+  'joinedDate',
+  'teacherTitleBn',
+  'teacherSubjects',
+  'teacherInstitution',
+  'experienceYears',
+];
+
 // Profile Read (Own profile or targeted profile with authorization check)
 app.get(['/api/user/profile', '/api/user/profile/:uid', '/api/user'], requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
@@ -6285,7 +6351,7 @@ app.get(['/api/user/profile', '/api/user/profile/:uid', '/api/user'], requireAut
   }
 });
 
-// Profile Update (Safe allowlist, strictly immutable rollNumber, points, role, isPremium)
+// Profile Update (Safe allowlist for regular users; full profile editability except rollNumber for Admin)
 app.put(['/api/user/profile', '/api/user/profile/:uid', '/api/user'], requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const targetUid = req.params.uid || (req.query.uid as string) || (req.body.uid as string) || req.auth!.uid;
@@ -6302,8 +6368,11 @@ app.put(['/api/user/profile', '/api/user/profile/:uid', '/api/user'], requireAut
       return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি।' });
     }
 
+    const isAdminUpdater = Boolean(req.auth!.isAdmin);
+    const allowedFields = isAdminUpdater ? ADMIN_SELF_PROFILE_UPDATE_FIELDS : ALLOWED_PROFILE_UPDATE_FIELDS;
+
     const updates: Record<string, any> = {};
-    for (const field of ALLOWED_PROFILE_UPDATE_FIELDS) {
+    for (const field of allowedFields) {
       if (req.body[field] !== undefined) {
         if (field === 'phone' || field === 'phoneNumber') {
           const rawP = typeof req.body[field] === 'string' ? req.body[field].trim() : '';
@@ -6326,14 +6395,37 @@ app.put(['/api/user/profile', '/api/user/profile/:uid', '/api/user'], requireAut
           }
           continue;
         }
+        if (field === 'email' && isAdminUpdater) {
+          const rawEmail = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+          if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+            return res.status(400).json({ error: 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।' });
+          }
+          if (rawEmail !== (user.email || '').trim().toLowerCase()) {
+            const existingByEmail = await findUserByAnyIdentifier({ email: rawEmail });
+            if (existingByEmail && existingByEmail.uid !== user.uid && existingByEmail.id !== user.id) {
+              return res.status(409).json({ error: 'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি অ্যাকাউন্ট রয়েছে।' });
+            }
+            const adminAuth = getAdminAuth();
+            if (adminAuth && user.uid) {
+              try {
+                await adminAuth.updateUser(user.uid, { email: rawEmail });
+              } catch (fbEmailErr: any) {
+                if (fbEmailErr?.code === 'auth/email-already-exists') {
+                  return res.status(409).json({ error: 'এই ইমেইলটি ইতোমধ্যে অন্য অ্যাকাউন্টে ব্যবহৃত হচ্ছে।' });
+                }
+              }
+            }
+          }
+          updates.email = rawEmail;
+          user.email = rawEmail;
+          continue;
+        }
         updates[field] = req.body[field];
         (user as any)[field] = req.body[field];
       }
     }
 
-    // Ensure Permanent Roll Number & Registered Email are strictly preserved and NEVER mutated
-    // If client attempted to modify forbidden fields (rollNumber, email, role, isAdmin, points, isPremium, uid),
-    // they are strictly discarded/ignored.
+    // Ensure Permanent Roll Number & UID/Role are strictly preserved and NEVER mutated via profile updates
     const nowIso = new Date().toISOString();
     updates.updatedAt = nowIso;
     user.updatedAt = nowIso;
@@ -7353,19 +7445,28 @@ app.delete('/api/admin/users/:uid', requireAdmin, async (req: AuthenticatedReque
 // 🎓 Teacher Applications, Teacher Accounts & 3-Role Permission Control APIs
 // ============================================================================
 async function listAllUsersMerged(): Promise<StoredUser[]> {
-  const map = new Map<string, StoredUser>();
-  for (const u of getStoredUsers()) {
-    const k = u.uid || u.id;
-    if (k) map.set(k, u);
-  }
   const now = Date.now();
   const adminFs = isFirestoreQuotaCooldownActive() ? null : getAdminFirestore();
+
+  const normalizeAdminAndRoll = (u: StoredUser): StoredUser => {
+    const emailLower = (u.email || '').trim().toLowerCase();
+    const isAdm = isAdminEmail(emailLower) || u.uid === ADMIN_UID || u.id === ADMIN_UID || u.role === 'admin';
+    const existingRoll = extractRollNumberFromUserData(u);
+    return {
+      ...u,
+      rollNumber: existingRoll || (emailLower === SUPER_ADMIN_EMAIL.toLowerCase() || u.uid === ADMIN_UID ? 'HL-000001' : u.rollNumber || ''),
+      role: isAdm ? 'admin' : (u.role || 'student'),
+      isPremium: isAdm ? true : Boolean(u.isPremium),
+    };
+  };
+
   if (firestoreUsersSnapshotCache && (firestoreUsersSnapshotCache.expiresAt > now || !adminFs)) {
-    for (const d of firestoreUsersSnapshotCache.docs) {
-      const k = d.uid || d.id;
-      if (k) map.set(k, { ...map.get(k), ...d, id: d.id || k, uid: d.uid || k });
-    }
-  } else if (adminFs) {
+    return firestoreUsersSnapshotCache.docs
+      .filter((u) => !(u as any).isDeleted)
+      .map(normalizeAdminAndRoll);
+  }
+
+  if (adminFs) {
     try {
       const snap = await adminFs.collection('users').get();
       const fsDocs: StoredUser[] = [];
@@ -7373,24 +7474,26 @@ async function listAllUsersMerged(): Promise<StoredUser[]> {
         const d = doc.data() as StoredUser;
         const k = d.uid || d.id || doc.id;
         if (k) {
-          const mergedDoc = { ...d, id: d.id || k, uid: d.uid || k };
+          const mergedDoc = normalizeAdminAndRoll({ ...d, id: d.id || k, uid: d.uid || k });
           fsDocs.push(mergedDoc);
-          map.set(k, { ...map.get(k), ...mergedDoc });
           cacheUserLookup(mergedDoc);
         }
       });
       firestoreUsersSnapshotCache = { docs: fsDocs, expiresAt: now + MERGED_SNAPSHOT_CACHE_TTL_MS };
+      return fsDocs.filter((u) => !(u as any).isDeleted);
     } catch (err: any) {
       handleFirestoreReadError('HasibLearn Users Sync', err);
       if (firestoreUsersSnapshotCache?.docs) {
-        for (const d of firestoreUsersSnapshotCache.docs) {
-          const k = d.uid || d.id;
-          if (k) map.set(k, { ...map.get(k), ...d, id: d.id || k, uid: d.uid || k });
-        }
+        return firestoreUsersSnapshotCache.docs
+          .filter((u) => !(u as any).isDeleted)
+          .map(normalizeAdminAndRoll);
       }
     }
   }
-  return Array.from(map.values()).filter((u) => !(u as any).isDeleted);
+
+  return getStoredUsers()
+    .filter((u) => !(u as any).isDeleted)
+    .map(normalizeAdminAndRoll);
 }
 
 async function listAllTeacherApplicationsMerged(): Promise<any[]> {
@@ -10449,9 +10552,9 @@ app.post('/api/auth/verify-email-otp', async (req, res) => {
 // HASIBLEARN SECURE OTP, DIRECT SIGNUP & PERMANENT ROLL NUMBER AUTHENTICATION
 // ============================================================================
 
-// Feature Toggle: Keep OTP endpoints & format 100% preserved, while currently paused in Sign Up flow.
-// Set ENABLE_OTP_AUTH=true in environment to re-enable mandatory signup OTP.
-const SIGNUP_OTP_ENABLED = process.env.ENABLE_OTP_AUTH === 'true';
+// Feature Toggle: Mandatory OTP authentication is active for both Sign Up and Login by default.
+// Set ENABLE_OTP_AUTH=false in environment only to explicitly pause OTP verification.
+const SIGNUP_OTP_ENABLED = process.env.ENABLE_OTP_AUTH !== 'false';
 
 // Concurrent duplicate signup guard (prevents race-condition double account creation per email/phone)
 const inFlightSignupLocks = new Set<string>();
@@ -10651,7 +10754,7 @@ app.post('/api/auth/signup-direct', async (req, res) => {
     }
 
     const { hash: passwordHash, salt: passwordSalt } = hashPassword(password);
-    const isSuper = cleanEmail === 'hasibdotcom2025@gmail.com';
+    const isAdminAcct = isAdminEmail(cleanEmail);
     const nowIso = new Date().toISOString();
 
     const newUser: StoredUser = {
@@ -10670,12 +10773,12 @@ app.post('/api/auth/signup-direct', async (req, res) => {
       preferredSubjects: Array.isArray(preferredSubjects) ? preferredSubjects : [],
       preferredLanguage: preferredLanguage || 'English',
       learningGoal: (learningGoal || '').trim(),
-      role: isSuper ? 'admin' : 'student',
+      role: isAdminAcct ? 'admin' : 'student',
       provider: 'password',
       classLevel: classLevel || 'HSC 2026',
       targetExam: targetExam || 'HSC 2026',
       institution: (institution || '').trim(),
-      isPremium: isSuper,
+      isPremium: isAdminAcct,
       points: 0,
       rank: 0,
       streakDays: 0,
@@ -11001,7 +11104,7 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
 
     // OTP Verified! Now securely hash password using crypto.scryptSync + random salt
     const { hash: passwordHash, salt: passwordSalt } = hashPassword(password);
-    const isSuper = resolvedEmail === 'hasibdotcom2025@gmail.com';
+    const isAdminAcct = isAdminEmail(resolvedEmail);
 
     const users = getStoredUsers();
 
@@ -11021,12 +11124,12 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
       preferredSubjects: Array.isArray(preferredSubjects) ? preferredSubjects : [],
       preferredLanguage: preferredLanguage || 'English',
       learningGoal: (learningGoal || '').trim(),
-      role: isSuper ? 'admin' : 'student',
+      role: isAdminAcct ? 'admin' : 'student',
       provider: 'otp_password',
       classLevel: classLevel || 'HSC 2026',
       targetExam: targetExam || 'HSC 2026',
       institution: (institution || '').trim(),
-      isPremium: isSuper,
+      isPremium: isAdminAcct,
       points: 0,
       rank: 0,
       streakDays: 0,
@@ -11334,16 +11437,23 @@ app.post('/api/auth/otp/request-login-otp', async (req, res) => {
       });
     }
 
-    // 3. PASSWORD VERIFICATION (If password is provided)
-    if (password && !otpOnly) {
+    // 3. PASSWORD VERIFICATION (Mandatory unless explicit passwordless OTP request)
+    if (!otpOnly) {
+      if (!password || typeof password !== 'string' || !password.trim()) {
+        return res.status(400).json({
+          success: false,
+          error: 'Please enter your password.',
+          message: 'Please enter your password.',
+        });
+      }
       const isPasswordValid = await verifyUserPasswordAuthoritative(user, password);
 
       if (!isPasswordValid) {
         // ❌ PASSWORD WRONG: Record failed attempt for brute-force tracking and REJECT
         const attemptResult = await recordFailedLoginAttempt(lockoutKey, effectiveId);
         const remainingMsg = attemptResult.locked
-          ? 'অতিরিক্ত ভুল চেষ্টার কারণে অ্যাকাউন্ট ১৫ মিনিটের জন্য সাময়িকভাবে লক করা হয়েছে।'
-          : `প্রদত্ত পাসওয়ার্ডটি সঠিক নয়। আর ${attemptResult.remainingAttempts} বার চেষ্টা করতে পারবেন।`;
+          ? 'Too many incorrect attempts. Your account is temporarily locked for 15 minutes.'
+          : `Incorrect password. ${attemptResult.remainingAttempts} attempt(s) remaining.`;
         return res.status(401).json({
           success: false,
           error: remainingMsg,
@@ -11480,7 +11590,14 @@ app.post('/api/auth/otp/verify-login', async (req, res) => {
 
     const lastLoginAt = new Date().toISOString();
     user.lastLoginAt = lastLoginAt;
-    await saveUserDocument(user, { lastLoginAt });
+    if (isAdminEmail(user.email) || user.uid === ADMIN_UID || user.id === ADMIN_UID) {
+      user.role = 'admin';
+      user.isPremium = true;
+    }
+    await saveUserDocument(user, {
+      lastLoginAt,
+      ...(user.role === 'admin' ? { role: 'admin', isPremium: true } : {}),
+    });
 
     // Clear failed login attempts (OTP session already consumed atomically)
     const effectiveId = cleanId || user.email || user.phone || user.phoneNumber || '';
@@ -11529,6 +11646,14 @@ app.post('/api/auth/otp/verify-login', async (req, res) => {
 
 app.post('/api/auth/login-password', async (req, res) => {
   try {
+    if (SIGNUP_OTP_ENABLED) {
+      return res.status(403).json({
+        success: false,
+        code: 'otp_required',
+        error: 'OTP verification is required to sign in. Please verify the 6-digit OTP code sent to your email or mobile number.',
+      });
+    }
+
     const rawIdentifier = req.body?.identifier;
     const rawPassword = req.body?.password;
 
@@ -12090,12 +12215,13 @@ app.get('/api/auth/me', requireAuth, async (req: AuthenticatedRequest, res) => {
     if (dbUser && ((dbUser as any).isDeleted || dbUser.status === 'suspended')) {
       return res.status(403).json({ success: false, error: 'অ্যাকাউন্ট স্থগিত বা মুছে ফেলা হয়েছে।' });
     }
-    const liveRank = await computeRankForUser(authCtx.uid, authCtx.isSuperAdmin ? 'admin' : (dbUser?.role || authCtx.role));
+    const liveRank = await computeRankForUser(authCtx.uid, authCtx.isAdmin ? 'admin' : (dbUser?.role || authCtx.role));
     const safeUser = dbUser
       ? sanitizeUserForResponse({
           ...dbUser,
           rank: liveRank,
-          role: authCtx.isSuperAdmin ? 'admin' : (dbUser.role || authCtx.role),
+          role: authCtx.isAdmin ? 'admin' : (dbUser.role || authCtx.role),
+          isPremium: Boolean(authCtx.isAdmin || dbUser.isPremium),
         })
       : {
           id: authCtx.uid,
@@ -12255,8 +12381,10 @@ async function resolveUserForRecovery(identifier: string): Promise<StoredUser | 
     permanentRoll = 'HL-000001';
   }
 
-  // Preserve existing role (ROLE RULE: separate from Roll Number, student/admin preserved)
-  const resolvedRole = userRecordData.role || (userRecordData.email === 'hasibdotcom2025@gmail.com' ? 'admin' : 'student');
+  // Preserve existing role (and elevate any of the 5 designated platform admins)
+  const resolvedRole = isAdminEmail(userRecordData.email)
+    ? 'admin'
+    : (userRecordData.role || 'student');
 
   return {
     id: targetUid || userRecordData.id || userRecordData.uid,
@@ -12271,7 +12399,7 @@ async function resolveUserForRecovery(identifier: string): Promise<StoredUser | 
     classLevel: userRecordData.classLevel || 'HSC 2026',
     targetExam: userRecordData.targetExam || 'বিশ্ববিদ্যালয় ভর্তি',
     institution: userRecordData.institution || '',
-    isPremium: Boolean(userRecordData.isPremium),
+    isPremium: Boolean(resolvedRole === 'admin' || userRecordData.isPremium),
     points: typeof userRecordData.points === 'number' ? userRecordData.points : 0,
     rank: typeof userRecordData.rank === 'number' ? userRecordData.rank : 0,
     streakDays: typeof userRecordData.streakDays === 'number' ? userRecordData.streakDays : 0,
@@ -13622,7 +13750,10 @@ async function startServer() {
       saveStoredUsers,
       sanitizeUserForResponse,
       hashPassword,
-      allocateRollNumber: async (_uid: string) => getNextUniqueRollNumber(),
+      allocateRollNumber: async (uid: string) => {
+        const af = getAdminFirestore();
+        return af ? allocateAndReserveRollNumber(af, uid) : getNextUniqueRollNumber();
+      },
       normalizeEmail,
       normalizePhoneNumber,
       examSubmissionsStore,

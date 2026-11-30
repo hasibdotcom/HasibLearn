@@ -21,14 +21,18 @@ import { Exam, MCQQuestion, QuestionPaletteState } from '../../types';
 import { Button } from '../common/Button';
 import { UniversalModal } from '../common/UniversalModal';
 import { examService, ActiveExamSession } from '../../services/examService';
+import { authService } from '../../services/authService';
+import { useAdminEdit } from '../../context/AdminEditContext';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { toBengaliDigits } from '../../utils/bengali';
 
 interface MCQExamScreenProps {
   exam: Exam;
-  onSubmitExam: (answers: Record<string, number>, timeSpentSeconds: number, attemptId?: string) => void;
+  onSubmitExam: (answers: Record<string, number>, timeSpentSeconds: number, attemptId?: string) => void | Promise<void>;
   onCancelExam: () => void;
+  isPreviewMode?: boolean;
+  studentRollNumber?: string;
 }
 
 const BANGLA_INDEX_LABELS = ['ক', 'খ', 'গ', 'ঘ', 'ঙ'];
@@ -202,6 +206,8 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
   exam,
   onSubmitExam,
   onCancelExam,
+  isPreviewMode: isPreviewModeProp,
+  studentRollNumber: studentRollNumberProp,
 }) => {
   useEditablePage(
     {
@@ -216,6 +222,17 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
     }
   );
 
+  const { isPreviewMode: ctxPreviewMode } = useAdminEdit();
+  const currentUser = authService.getCurrentUserSync();
+  const isVerifiedAdminUser = authService.isVerifiedAdmin(currentUser);
+  const effectivePreviewMode = Boolean(isPreviewModeProp ?? ctxPreviewMode);
+  const resolvedStudentRoll = (studentRollNumberProp || currentUser?.rollNumber || '').trim().toUpperCase();
+  const hasValidRoll = Boolean(
+    resolvedStudentRoll &&
+      /^HL-[A-Z0-9-]+$/i.test(resolvedStudentRoll) &&
+      resolvedStudentRoll !== 'HL-STUDENT'
+  );
+
   const questions: MCQQuestion[] =
     exam.questions && exam.questions.length > 0 ? exam.questions : [];
 
@@ -226,6 +243,10 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
   const [markedForReview, setMarkedForReview] = useState<Record<string, boolean>>({});
   const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(totalDurationSeconds);
   const [timeSpentSeconds, setTimeSpentSeconds] = useState<number>(0);
+
+  // Authoritative gate & error state
+  const [attemptError, setAttemptError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Progressive mount for huge exams (> 25 questions) so initial open is instant (<16ms)
   // while mounting ALL questions sequentially on the single continuous page within ~100ms
@@ -264,28 +285,71 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [exam.id, questions.length]);
 
-  // Initialize and restore active session if available
+  // Enforce mandatory Roll Number & synchronize authoritative server attempt session
   useEffect(() => {
-    const existingSession = examService.getActiveSession(exam.id);
-    if (existingSession) {
-      setSelectedAnswers(existingSession.answers || {});
-      const reviewMap: Record<string, boolean> = {};
-      (existingSession.markedForReview || []).forEach((id) => {
-        reviewMap[id] = true;
-      });
-      setMarkedForReview(reviewMap);
+    let cancelled = false;
 
-      if (existingSession.remainingSeconds > 0) {
-        setTimeLeftSeconds(existingSession.remainingSeconds);
-        setTimeSpentSeconds(
-          Math.max(0, totalDurationSeconds - existingSession.remainingSeconds)
+    const initExamSession = async () => {
+      setAttemptError(null);
+
+      // Mandatory roll gate for non-preview students
+      if (!effectivePreviewMode && !isVerifiedAdminUser && (!currentUser || !hasValidRoll)) {
+        setAttemptError(
+          'রোল নম্বর দিয়ে পরীক্ষা দেওয়া বাধ্যতামূলক। পরীক্ষায় অংশগ্রহণের জন্য স্থায়ী রোল নম্বর (HL-...) সহ লগইন করুন।'
         );
+        return;
       }
-      startedAtRef.current = existingSession.startedAt || new Date().toISOString();
-    } else {
-      startedAtRef.current = new Date().toISOString();
-    }
-  }, [exam.id, totalDurationSeconds]);
+
+      const existingSession = examService.getActiveSession(exam.id);
+      if (existingSession) {
+        setSelectedAnswers(existingSession.answers || {});
+        const reviewMap: Record<string, boolean> = {};
+        (existingSession.markedForReview || []).forEach((id) => {
+          reviewMap[id] = true;
+        });
+        setMarkedForReview(reviewMap);
+
+        if (existingSession.remainingSeconds > 0) {
+          setTimeLeftSeconds(existingSession.remainingSeconds);
+          setTimeSpentSeconds(
+            Math.max(0, totalDurationSeconds - existingSession.remainingSeconds)
+          );
+        }
+        startedAtRef.current = existingSession.startedAt || new Date().toISOString();
+      } else {
+        startedAtRef.current = new Date().toISOString();
+      }
+
+      if (!effectivePreviewMode && currentUser && hasValidRoll && !exam.id.startsWith('bcs_')) {
+        try {
+          const started = await examService.startExamAttempt(exam);
+          if (cancelled) return;
+          attemptIdRef.current = started.attemptId;
+          startedAtRef.current = started.startedAt;
+          const remaining = Math.max(
+            1,
+            Math.floor(
+              (new Date(started.expiresAt).getTime() - new Date(started.serverTime).getTime()) /
+                1000
+            )
+          );
+          setTimeLeftSeconds(remaining);
+          setTimeSpentSeconds(Math.max(0, totalDurationSeconds - remaining));
+        } catch (err: any) {
+          if (cancelled) return;
+          setAttemptError(
+            err?.message ||
+              'পরীক্ষাটি শুরু করা সম্ভব হয়নি। অনুগ্রহ করে রোল নম্বরসহ লগইন নিশ্চিত করুন।'
+          );
+        }
+      }
+    };
+
+    void initExamSession();
+    return () => {
+      cancelled = true;
+    };
+  }, [exam.id, totalDurationSeconds, effectivePreviewMode, isVerifiedAdminUser, hasValidRoll]);
 
   // Handle visibility change warning
   useEffect(() => {
@@ -304,7 +368,7 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
 
   // Authoritative 1-second timer loop
   useEffect(() => {
-    if (isSubmitting) return;
+    if (isSubmitting || attemptError) return;
 
     const timer = setInterval(() => {
       setTimeLeftSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
@@ -312,22 +376,28 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isSubmitting]);
+  }, [isSubmitting, attemptError]);
 
-  const triggerFinalSubmit = useCallback(() => {
-    if (isSubmitting) return;
+  const triggerFinalSubmit = useCallback(async () => {
+    if (isSubmitting || attemptError) return;
     setIsSubmitting(true);
+    setSubmitError(null);
     setShowConfirmSubmit(false);
-    examService.clearActiveSession(exam.id);
-    onSubmitExam(selectedAnswers, timeSpentSeconds, attemptIdRef.current);
-  }, [isSubmitting, exam.id, onSubmitExam, selectedAnswers, timeSpentSeconds]);
+    try {
+      await onSubmitExam(selectedAnswers, timeSpentSeconds, attemptIdRef.current);
+      examService.clearActiveSession(exam.id);
+    } catch (err: any) {
+      setSubmitError(err?.message || 'পরীক্ষা জমা দিতে সমস্যা হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।');
+      setIsSubmitting(false);
+    }
+  }, [isSubmitting, attemptError, exam.id, onSubmitExam, selectedAnswers, timeSpentSeconds]);
 
   // Auto-submit cleanly when countdown reaches 0
   useEffect(() => {
-    if (timeLeftSeconds === 0 && !isSubmitting && questions.length > 0) {
-      triggerFinalSubmit();
+    if (timeLeftSeconds === 0 && !isSubmitting && !attemptError && questions.length > 0) {
+      void triggerFinalSubmit();
     }
-  }, [timeLeftSeconds, isSubmitting, questions.length, triggerFinalSubmit]);
+  }, [timeLeftSeconds, isSubmitting, attemptError, questions.length, triggerFinalSubmit]);
 
   // Periodic Auto-save
   useEffect(() => {
@@ -438,6 +508,43 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
   const isLowTime = timeLeftSeconds < 120;
   const negativeMark = exam.negativeMark ?? exam.negativeMarking ?? 0;
   const totalMarks = exam.totalMarks || questions.length * (exam.marksPerQuestion || 1);
+
+  if (attemptError) {
+    return (
+      <div className="flex-1 flex items-center justify-center p-6 bg-slate-50 dark:bg-[#0B1120] min-h-screen">
+        <div className="text-center bg-white dark:bg-[#131C31] p-7 rounded-3xl shadow-md max-w-md border border-rose-200 dark:border-rose-800/60 space-y-4">
+          <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
+          <div className="space-y-1.5">
+            <h2 className="text-base font-black text-slate-900 dark:text-white">
+              পরীক্ষায় প্রবেশ অনুমোদিত নয়
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              {attemptError}
+            </p>
+          </div>
+          <div className="flex items-center justify-center gap-2.5 pt-1">
+            <Button variant="outline" onClick={onCancelExam} size="sm">
+              ফিরে যান
+            </Button>
+            {(!currentUser || !hasValidRoll) && (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  onCancelExam();
+                  window.dispatchEvent(
+                    new CustomEvent('hasiblearn:navigate', { detail: { screen: 'login' } })
+                  );
+                }}
+                size="sm"
+              >
+                লগইন করুন
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (questions.length === 0) {
     return (
@@ -560,10 +667,31 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
       {/* SINGLE CONTINUOUS VERTICAL EXAM BODY                                  */}
       {/* ===================================================================== */}
       <main className="flex-1 max-w-4xl w-full mx-auto p-3 sm:p-5 space-y-4">
+        {submitError && (
+          <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 text-xs flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{submitError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSubmitError(null)}
+              className="p-1 hover:bg-rose-100 rounded-lg cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Live Progress & Exam Summary Card */}
         <div className="bg-white dark:bg-[#131C31] rounded-2xl p-3 sm:p-4 border border-slate-200/80 dark:border-[#27354F] shadow-xs space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap tabular-nums">
+              {hasValidRoll && (
+                <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-black border border-indigo-200 dark:border-indigo-800/60 font-english">
+                  রোল: {resolvedStudentRoll}
+                </span>
+              )}
               <span className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold border border-blue-200 dark:border-blue-800/60">
                 মোট প্রশ্ন: {toBengaliDigits(questions.length)}
               </span>

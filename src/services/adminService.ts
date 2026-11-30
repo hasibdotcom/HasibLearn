@@ -366,14 +366,14 @@ class AdminService {
     }).length;
 
     return {
-      totalUsers: this.students.length + this.teachers.length,
+      totalUsers: this.students.length,
       totalStudents: this.students.filter((s) => (s.role || 'student') === 'student').length,
       activeStudents,
       suspendedStudents,
       premiumStudents,
       newUsersCount: newUsers,
 
-      totalTeachers: this.students.filter((s) => s.role === 'teacher').length || this.teachers.length,
+      totalTeachers: this.students.filter((s) => s.role === 'teacher').length,
       teacherApplicantsCount: teacherApps.length,
       pendingTeacherAppsCount: pendingTeacherApps,
       approvedTeachersCount: approvedTeacherApps,

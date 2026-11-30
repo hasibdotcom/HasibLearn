@@ -40,8 +40,8 @@ import { GlassyOtpCard } from '../auth/GlassyOtpCard';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
 import { PremierCalendarModal, formatIsoToDisplay } from '../common/PremierCalendarModal';
 
-// Feature toggle: OTP verification is currently paused in Sign Up, while the full OTP UI/format stays preserved.
-export const SIGNUP_OTP_ENABLED = false;
+// Feature toggle: Mandatory OTP verification is active for Sign Up.
+export const SIGNUP_OTP_ENABLED = true;
 
 interface SignUpScreenProps {
   onNavigate: (screen: ScreenType) => void;
@@ -340,11 +340,11 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     setIsLoading(true);
 
     try {
-      const result = await authService.requestSignupOtp(otpDeliveryChannel, targetId, password);
+      const result = await authService.requestSignupOtp(resolvedChannel, targetId, password);
       setStatusMsg(
         result.message ||
           `A 6-digit verification code has been sent to your ${
-            otpDeliveryChannel === 'email' ? 'email address' : 'mobile number'
+            resolvedChannel === 'email' ? 'email address' : 'mobile number'
           }.`
       );
       setStep('otp');

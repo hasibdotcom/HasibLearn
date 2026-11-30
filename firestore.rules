@@ -51,6 +51,16 @@ service cloud.firestore {
         (
           request.auth.token.get('role', '') == 'admin' ||
           request.auth.token.get('admin', false) == true ||
+          (
+            request.auth.token.get('email_verified', false) == true &&
+            request.auth.token.get('email', '') in [
+              'hasibdotcom2025@gmail.com',
+              'hasiburrahman839089@gmail.com',
+              'hasibbhaiadmin@gmail.com',
+              'hasibdotcomadmin@gmail.com',
+              'hasiblearnsupport@gmail.com'
+            ]
+          ) ||
           (userDocExists() && userDocData().get('role', 'student') == 'admin')
         )
       );
@@ -202,6 +212,14 @@ service cloud.firestore {
             'passwordHash', 'passwordSalt', 'salt', 'uid', 'id'
           ])
         ) ||
+        // Any verified Admin updating their OWN profile can change everything EXCEPT rollNumber and internal auth/role keys
+        (
+          isAdmin() &&
+          isOwner(userId) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'passwordHash', 'passwordSalt', 'salt', 'uid', 'id', 'role', 'isSuperAdmin'
+          ])
+        ) ||
         // General Admin can manage non-admin/non-super-admin operational fields, NOT roles/secrets
         (
           isAdmin() &&
@@ -226,8 +244,9 @@ service cloud.firestore {
             'passwordHash', 'passwordSalt', 'salt'
           ]) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'name', 'photoURL', 'avatarUrl', 'institution', 'classLevel',
-            'targetExam', 'bio', 'district', 'gender', 'lastActiveAt', 'lastLoginAt', 'updatedAt',
+            'name', 'phone', 'phoneNumber', 'photoURL', 'avatarUrl', 'institution', 'classLevel',
+            'targetExam', 'bio', 'upazila', 'district', 'division', 'capitalCity', 'country', 'address',
+            'gender', 'lastActiveAt', 'lastLoginAt', 'updatedAt',
             'dateOfBirth', 'department', 'preferredSubjects', 'preferredLanguage', 'learningGoal',
             'showOnPublicLeaderboard'
           ])

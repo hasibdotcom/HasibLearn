@@ -6,6 +6,8 @@ import {
   Play,
   ShieldCheck,
   FileSpreadsheet,
+  LogIn,
+  BadgeCheck,
 } from 'lucide-react';
 import { Exam } from '../../types';
 import { Button } from '../common/Button';
@@ -14,6 +16,7 @@ import { EditableElement } from '../cms/EditableElement';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 import { universalFormatService } from '../../services/universalFormatService';
+import { authService } from '../../services/authService';
 
 interface PreExamInstructionsModalProps {
   exam: Exam;
@@ -61,7 +64,15 @@ export const PreExamInstructionsModal: React.FC<PreExamInstructionsModalProps> =
     }
   };
 
-  const { isAdmin } = useAdminEdit();
+  const { isAdmin, isPreviewMode } = useAdminEdit();
+  const currentUser = authService.getCurrentUserSync();
+  const cleanRoll = (currentUser?.rollNumber || '').trim().toUpperCase();
+  const hasValidRoll = Boolean(
+    cleanRoll && /^HL-[A-Z0-9-]+$/i.test(cleanRoll) && cleanRoll !== 'HL-STUDENT'
+  );
+  const isVerifiedAdminUser = authService.isVerifiedAdmin(currentUser);
+  const rollRequiredBlocked = !isPreviewMode && !isVerifiedAdminUser && (!currentUser || !hasValidRoll);
+
   const liveFormat = universalFormatService.getFormatById(exam.id) || universalFormatService.getFormatByKey(exam.id);
   const liveQuestions = liveFormat ? liveFormat.questions.filter((q) => !q.isDeleted) : [];
   const marksPerQ = exam.marksPerQuestion || 1;
@@ -69,6 +80,11 @@ export const PreExamInstructionsModal: React.FC<PreExamInstructionsModalProps> =
   const totalMarks = exam.totalMarks || totalQuestions * marksPerQ;
   const negativeMark = exam.negativeMark !== undefined ? exam.negativeMark : (exam.negativeMarking ?? 0.25);
   const passMarks = exam.passMarks || exam.passingMarks || Math.ceil(totalMarks * 0.5);
+
+  const handleGoToLogin = () => {
+    onClose();
+    window.dispatchEvent(new CustomEvent('hasiblearn:navigate', { detail: { screen: 'login' } }));
+  };
 
   return (
     <UniversalModal
@@ -91,19 +107,60 @@ export const PreExamInstructionsModal: React.FC<PreExamInstructionsModalProps> =
             পরে দিব
           </Button>
 
-          <Button
-            variant="primary"
-            size="md"
-            icon={Play}
-            onClick={onStartExam}
-            className="flex-2 font-bold text-xs bg-blue-600 hover:bg-blue-700 text-white shadow-md cursor-pointer"
-          >
-            পরীক্ষা শুরু করুন (Start Exam)
-          </Button>
+          {rollRequiredBlocked ? (
+            <Button
+              variant="primary"
+              size="md"
+              icon={LogIn}
+              onClick={handleGoToLogin}
+              className="flex-2 font-bold text-xs bg-amber-600 hover:bg-amber-700 text-white shadow-md cursor-pointer"
+            >
+              লগইন করে রোল নম্বর নিশ্চিত করুন
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              size="md"
+              icon={Play}
+              onClick={onStartExam}
+              className="flex-2 font-bold text-xs bg-blue-600 hover:bg-blue-700 text-white shadow-md cursor-pointer"
+            >
+              পরীক্ষা শুরু করুন (Start Exam)
+            </Button>
+          )}
         </div>
       }
     >
       <div className="space-y-4">
+        {/* Mandatory Student Roll Verification Banner */}
+        {rollRequiredBlocked ? (
+          <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 rounded-2xl border border-rose-200 dark:border-rose-800/70 flex items-start gap-3">
+            <div className="p-1.5 bg-rose-100 dark:bg-rose-900/60 border border-rose-200 dark:border-rose-800 rounded-xl text-rose-600 dark:text-rose-300 shrink-0 mt-0.5">
+              <AlertTriangle className="w-4 h-4" />
+            </div>
+            <div className="text-xs space-y-1">
+              <p className="font-bold text-rose-900 dark:text-rose-200">
+                রোল নম্বর দিয়ে পরীক্ষা দেওয়া বাধ্যতামূলক
+              </p>
+              <p className="text-rose-700 dark:text-rose-300 text-[11px] leading-relaxed">
+                পরীক্ষায় অংশগ্রহণের জন্য আপনার স্থায়ী রোল নম্বর (HL-...) সহ লগইন থাকা বাধ্যতামূলক। অনুগ্রহ করে অ্যাকাউন্টে লগইন অথবা সাইন আপ করুন।
+              </p>
+            </div>
+          </div>
+        ) : (
+          hasValidRoll && (
+            <div className="flex items-center justify-between px-3.5 py-2.5 bg-emerald-50 dark:bg-emerald-950/40 rounded-2xl border border-emerald-200 dark:border-emerald-800/60">
+              <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                <BadgeCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>পরীক্ষার্থীর স্থায়ী রোল নম্বর:</span>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-700 text-xs font-black text-emerald-700 dark:text-emerald-300 font-english tracking-wide">
+                {cleanRoll}
+              </span>
+            </div>
+          )
+        )}
+
         {/* Admin Manage Banner */}
         {isAdmin && (
           <div className="flex items-center justify-between p-2.5 bg-blue-50 dark:bg-blue-950/40 rounded-2xl border border-blue-200 dark:border-blue-900/60 shadow-2xs">

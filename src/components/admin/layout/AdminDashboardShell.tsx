@@ -681,15 +681,24 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           </div>
           <div className="space-y-3 text-xs">
             <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white text-lg font-bold flex items-center justify-center shrink-0">
-                {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
-              </div>
+              {user?.photoURL || user?.avatarUrl ? (
+                <img
+                  src={user.photoURL || user.avatarUrl}
+                  alt={user?.name || 'Admin'}
+                  referrerPolicy="no-referrer"
+                  className="w-12 h-12 rounded-2xl object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                />
+              ) : (
+                <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white text-lg font-bold flex items-center justify-center shrink-0">
+                  {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
+                </div>
+              )}
               <div className="min-w-0">
                 <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{user?.name || 'Admin'}</p>
                 <p className="text-slate-500 truncate">{user?.email || 'N/A'}</p>
                 {user?.rollNumber && (
                   <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
-                    Roll: {user.rollNumber}
+                    স্থায়ী রোল (অপরিবর্তনীয়): {user.rollNumber}
                   </span>
                 )}
               </div>
@@ -707,7 +716,17 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               </div>
             </div>
           </div>
-          <div className="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => {
+                setProfileModalOpen(false);
+                onNavigateApp('profile');
+              }}
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition-colors"
+            >
+              প্রোফাইল সম্পাদনা করুন
+            </button>
             <button
               type="button"
               onClick={() => setProfileModalOpen(false)}

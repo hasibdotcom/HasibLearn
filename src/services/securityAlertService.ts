@@ -16,35 +16,12 @@ class SecurityAlertService {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
-        this.alerts = JSON.parse(stored);
+        const parsed = JSON.parse(stored);
+        this.alerts = Array.isArray(parsed)
+          ? parsed.filter((a: any) => a?.id !== 'sec_sample_1' && a?.id !== 'sec_sample_2')
+          : [];
       } else {
-        // Seed with sample initial security logs for demonstration
-        this.alerts = [
-          {
-            id: 'sec_sample_1',
-            type: 'unauthorized_admin_route_attempt',
-            severity: 'warning',
-            titleBn: 'অননুমোদিত অ্যাডমিন প্যানেল অ্যাক্সেস রোধ',
-            descriptionBn: 'একজন সাধারণ শিক্ষার্থী একাউন্ট থেকে অ্যাডমিন প্যানেলে প্রবেশের চেষ্টা করা হয়েছিল। সিস্টেমে অ্যাক্সেস স্বয়ংক্রিয়ভাবে ব্লক করা হয়েছে।',
-            userEmail: 'student.unknown@gmail.com',
-            timestamp: new Date(Date.now() - 45 * 60000).toISOString(),
-            status: 'resolved',
-            resolvedAt: new Date().toISOString(),
-            resolvedBy: 'hasibdotcom2025@gmail.com',
-          },
-          {
-            id: 'sec_sample_2',
-            type: 'multiple_failed_logins',
-            severity: 'info',
-            titleBn: 'একাধিক ভুল পাসওয়ার্ড দিয়ে লগইন চেষ্টা',
-            descriptionBn: 'একই আইপি ও ডিভাইস থেকে ৪ বার ভুল পাসওয়ার্ড দিয়ে লগইন চেষ্টার পর ওটিপি রেট লিমিট সক্রিয় হয়েছে।',
-            timestamp: new Date(Date.now() - 3 * 3600000).toISOString(),
-            status: 'investigated',
-            resolvedAt: new Date().toISOString(),
-            resolvedBy: 'hasibdotcom2025@gmail.com',
-          },
-        ];
-        this.persist();
+        this.alerts = [];
       }
     } catch {
       this.alerts = [];
