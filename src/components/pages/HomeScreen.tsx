@@ -149,6 +149,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     };
   }, [loadRealHomeStats, user]);
 
+  const shortcutPalette = [
+    {
+      iconBox: 'bg-gradient-to-br from-blue-600 to-sky-500 text-white shadow-xs shadow-blue-500/30',
+      cardBg: 'bg-gradient-to-br from-blue-50/95 via-white to-sky-50/90 dark:from-blue-950/60 dark:via-[#111D35] dark:to-sky-950/50 border-blue-200/85 dark:border-blue-700/50 hover:border-blue-400',
+      subColor: 'text-blue-700/80 dark:text-blue-300/85',
+    },
+    {
+      iconBox: 'bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-xs shadow-rose-500/30',
+      cardBg: 'bg-gradient-to-br from-rose-50/95 via-white to-pink-50/90 dark:from-rose-950/55 dark:via-[#231424] dark:to-pink-950/45 border-rose-200/85 dark:border-rose-700/50 hover:border-rose-400',
+      subColor: 'text-rose-700/80 dark:text-rose-300/85',
+    },
+    {
+      iconBox: 'bg-gradient-to-br from-violet-600 to-purple-600 text-white shadow-xs shadow-violet-500/30',
+      cardBg: 'bg-gradient-to-br from-violet-50/95 via-white to-purple-50/90 dark:from-violet-950/60 dark:via-[#191532] dark:to-purple-950/50 border-violet-200/85 dark:border-violet-700/50 hover:border-violet-400',
+      subColor: 'text-violet-700/80 dark:text-violet-300/85',
+    },
+    {
+      iconBox: 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-xs shadow-emerald-500/30',
+      cardBg: 'bg-gradient-to-br from-emerald-50/95 via-white to-teal-50/90 dark:from-emerald-950/55 dark:via-[#102226] dark:to-teal-950/45 border-emerald-200/85 dark:border-emerald-700/50 hover:border-emerald-400',
+      subColor: 'text-emerald-700/80 dark:text-emerald-300/85',
+    },
+  ];
+
   const defaultShortcuts = [
     {
       id: 'qbank',
@@ -156,8 +179,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       subtitle: 'বিগত বোর্ড ও ভর্তি পরীক্ষার জন্য।',
       icon: Layers,
       iconName: 'Layers',
-      color: 'bg-[#E8F1FF] text-[#3678E5] border-[#C9DDFB]',
-      hoverBorder: 'hover:border-[#C9DDFB]',
+      color: shortcutPalette[0].iconBox,
+      cardBg: shortcutPalette[0].cardBg,
+      subColor: shortcutPalette[0].subColor,
+      hoverBorder: '',
       action: () => onNavigate('question_bank'),
     },
     {
@@ -166,8 +191,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       subtitle: 'লাইভ ও রেকর্ডেড ক্লাসের সুবিধা।',
       icon: Video,
       iconName: 'Video',
-      color: 'bg-[#FCE5ED] text-[#D83B72] border-[#F5CADB]',
-      hoverBorder: 'hover:border-[#F5CADB]',
+      color: shortcutPalette[1].iconBox,
+      cardBg: shortcutPalette[1].cardBg,
+      subColor: shortcutPalette[1].subColor,
+      hoverBorder: '',
       action: () => onNavigate('courses'),
     },
     {
@@ -176,8 +203,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       subtitle: 'পছন্দমতো টেস্ট দেওয়ার অপশন।',
       icon: Sliders,
       iconName: 'Sliders',
-      color: 'bg-[#EEEBFF] text-[#7066D9] border-[#DCD6FA]',
-      hoverBorder: 'hover:border-[#DCD6FA]',
+      color: shortcutPalette[2].iconBox,
+      cardBg: shortcutPalette[2].cardBg,
+      subColor: shortcutPalette[2].subColor,
+      hoverBorder: '',
       action: () => onNavigate('custom_exam_creator'),
     },
     {
@@ -186,8 +215,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       subtitle: 'লেকচার শিট ডাউনলোডের সুবিধা।',
       icon: FileText,
       iconName: 'FileText',
-      color: 'bg-[#E2F7EE] text-[#22A476] border-[#BFEBD8]',
-      hoverBorder: 'hover:border-[#BFEBD8]',
+      color: shortcutPalette[3].iconBox,
+      cardBg: shortcutPalette[3].cardBg,
+      subColor: shortcutPalette[3].subColor,
+      hoverBorder: '',
       action: () => onNavigate('notes'),
     },
   ];
@@ -200,8 +231,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       subtitle: elem.subtitleBn || '',
       icon: Layers,
       iconName: elem.icon || 'Sparkles',
-      color: 'bg-[#E8F1FF] text-[#3678E5] border-[#C9DDFB]',
-      hoverBorder: 'hover:border-[#C9DDFB]',
+      color: shortcutPalette[0].iconBox,
+      cardBg: shortcutPalette[0].cardBg,
+      subColor: shortcutPalette[0].subColor,
+      hoverBorder: '',
       action: () => {
         if (elem.actionScreen) onNavigate(elem.actionScreen as any);
         else if (elem.actionUrl) window.location.href = elem.actionUrl;
@@ -260,8 +293,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         {/* 3, 4, 5, 6. TOP FEATURE SECTION: প্রশ্ন ব্যাংক, অনলাইন ক্লাস, কাস্টম পরীক্ষা, হ্যান্ড নোট (2x2 Grid) */}
         <div className="grid grid-cols-2 gap-2">
-          {quickShortcuts.map((sc) => {
+          {quickShortcuts.map((sc, idx) => {
             const Icon = sc.icon;
+            const fallback = shortcutPalette[idx % shortcutPalette.length];
+            const cardBg = (sc as any).cardBg || fallback.cardBg;
+            const iconBox = sc.color || fallback.iconBox;
+            const subColor = (sc as any).subColor || fallback.subColor;
             return (
               <EditableElement
                 key={sc.id}
@@ -278,14 +315,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               >
                 <div
                   onClick={sc.action}
-                  className={`p-2.5 rounded-xl border border-[#E1E7EE] bg-white shadow-[0_1px_4px_rgba(30,41,59,0.04)] ${sc.hoverBorder} transition-all cursor-pointer flex items-center gap-2 active:scale-98 h-full`}
+                  className={`p-2.5 rounded-xl border ${cardBg} shadow-[0_2px_10px_rgba(30,41,59,0.05)] transition-all cursor-pointer flex items-center gap-2.5 active:scale-[0.98] h-full`}
                 >
-                  <div className={`p-1.5 rounded-lg border ${sc.color} shrink-0`}>
+                  <div className={`p-2 rounded-xl ${iconBox} shrink-0`}>
                     <DynamicCmsIcon iconName={(sc as any).iconName} defaultIcon={Icon} className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h4 className="text-xs font-bold text-[#1F2937] truncate">{sc.title}</h4>
-                    <p className="text-[10px] text-[#64748B] truncate">{sc.subtitle}</p>
+                    <h4 className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">{sc.title}</h4>
+                    <p className={`text-[10px] font-medium truncate ${subColor}`}>{sc.subtitle}</p>
                   </div>
                 </div>
               </EditableElement>
@@ -306,37 +343,37 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         {/* ================= আপনার অগ্রগতি ও অ্যানালিটিক্স (PREMIUM 9-CARD DASHBOARD) ================= */}
         <EditableElement elementKey="home_analytics_section" titleBn="আপনার অগ্রগতি ও অ্যানালিটিক্স" type="section">
-        <div className="p-2.5 sm:p-3.5 rounded-2xl bg-white border border-[#E1E7EE] shadow-[0_2px_8px_rgba(30,41,59,0.04)] space-y-2">
+        <div className="p-2.5 sm:p-3.5 rounded-2xl bg-gradient-to-br from-slate-50 via-white to-indigo-50/70 dark:from-[#121B31] dark:via-[#11192D] dark:to-[#161F3B] border border-indigo-200/80 dark:border-indigo-700/50 shadow-[0_4px_16px_rgba(79,70,229,0.08)] space-y-2.5">
           {/* Main Container Header */}
-          <div className="flex items-center justify-between pb-1.5 border-b border-[#E1E7EE]/60">
+          <div className="flex items-center justify-between px-2 py-1.5 rounded-xl bg-gradient-to-r from-indigo-100/75 via-blue-50/80 to-indigo-100/75 dark:from-indigo-900/40 dark:via-slate-900/60 dark:to-blue-900/40 border border-indigo-200/70 dark:border-indigo-700/40">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-[#E8F1FF] border border-[#C9DDFB] text-[#3478E5] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs shadow-indigo-500/30">
                 <TrendingUp className="w-4 h-4 stroke-[2.2]" />
               </div>
-              <h3 className="text-[13.5px] sm:text-sm font-bold text-[#1F2937] tracking-tight">
+              <h3 className="text-[13.5px] sm:text-sm font-extrabold text-indigo-950 dark:text-indigo-50 tracking-tight">
                 আপনার অগ্রগতি ও অ্যানালিটিক্স
               </h3>
             </div>
             <button
               onClick={() => onNavigate('progress')}
-              className="text-xs font-bold text-[#3478E5] hover:text-blue-700 flex items-center gap-0.5 group cursor-pointer transition-colors"
+              className="text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 flex items-center gap-0.5 group cursor-pointer transition-colors"
             >
               <span>বিস্তারিত</span>
-              <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform text-[#3478E5]" />
+              <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </button>
           </div>
 
-          {/* 3x3 Compact Analytics Cards Grid (Row 1, Row 2, Row 3 — 100% Real Data) */}
+          {/* 3x3 Compact Analytics Cards Grid (Row 1, Row 2, Row 3 — 100% Real Data with Varied Jewel Tints) */}
           <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
             {/* ROW 1 - CARD 1: পড়াশোনা সম্পন্ন */}
             <div
               onClick={() => onNavigate('progress')}
-              className="group p-2 rounded-xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#C9DDFB] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="group p-2 rounded-xl bg-gradient-to-br from-blue-50/90 to-sky-50/90 dark:from-blue-950/55 dark:to-sky-950/45 border border-blue-200/80 dark:border-blue-700/50 hover:border-blue-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
             >
-              <span className="text-sm sm:text-base font-black text-[#2F6DF6] font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
+              <span className="text-sm sm:text-base font-black text-blue-700 dark:text-blue-300 font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
                 {user ? (studySummary.overallPercentage || progress?.courseCompletionPercentage || 0) : 0}%
               </span>
-              <p className="text-[10px] sm:text-[11px] text-[#64748B] font-medium leading-tight mt-0.5">
+              <p className="text-[10px] sm:text-[11px] text-blue-900/75 dark:text-blue-200/85 font-semibold leading-tight mt-0.5">
                 পড়াশোনা সম্পন্ন
               </p>
             </div>
@@ -350,14 +387,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   onNavigate('subjects');
                 }
               }}
-              className="group p-2 rounded-xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#DCD6FA] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="group p-2 rounded-xl bg-gradient-to-br from-violet-50/90 to-purple-50/90 dark:from-violet-950/55 dark:to-purple-950/45 border border-violet-200/80 dark:border-violet-700/50 hover:border-violet-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
             >
-              <span className="text-[11px] sm:text-xs font-bold text-[#1F2937] group-hover:text-[#7066D9] line-clamp-2 leading-tight block">
+              <span className="text-[11px] sm:text-xs font-bold text-violet-900 dark:text-violet-100 group-hover:text-violet-700 line-clamp-2 leading-tight block">
                 {user && studySummary.continueItem
                   ? studySummary.continueItem.chapterNameBn || studySummary.continueItem.titleBn
                   : 'এখনো শুরু হয়নি'}
               </span>
-              <p className="text-[10px] sm:text-[11px] text-[#64748B] font-medium leading-tight mt-0.5">
+              <p className="text-[10px] sm:text-[11px] text-violet-800/75 dark:text-violet-300/85 font-semibold leading-tight mt-0.5">
                 বর্তমান অধ্যায়
               </p>
             </div>
@@ -365,12 +402,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 1 - CARD 3: অধ্যায়ভিত্তিক বিষয়/টপিক অনুশীলন */}
             <div
               onClick={() => onNavigate('progress')}
-              className="group p-2 rounded-xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#DCD6FA] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="group p-2 rounded-xl bg-gradient-to-br from-fuchsia-50/90 to-pink-50/90 dark:from-fuchsia-950/50 dark:to-pink-950/40 border border-fuchsia-200/80 dark:border-fuchsia-700/50 hover:border-fuchsia-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
             >
-              <span className="text-xs sm:text-sm font-black text-[#7066D9] tabular-nums block leading-tight group-hover:scale-105 transition-transform">
+              <span className="text-xs sm:text-sm font-black text-fuchsia-700 dark:text-fuchsia-300 tabular-nums block leading-tight group-hover:scale-105 transition-transform">
                 {user ? (progress?.subjectPerformance?.length || studySummary.totalItems || 0) : 0}টি
               </span>
-              <p className="text-[10px] sm:text-[11px] text-[#64748B] font-medium leading-tight mt-0.5">
+              <p className="text-[10px] sm:text-[11px] text-fuchsia-900/75 dark:text-fuchsia-200/85 font-semibold leading-tight mt-0.5">
                 অধ্যায়ভিত্তিক টপিক
               </p>
             </div>
@@ -378,12 +415,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 2 - CARD 4: হ্যান্ডনোট */}
             <div
               onClick={() => onNavigate('notes')}
-              className="group p-2 rounded-xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#DCD6FA] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="group p-2 rounded-xl bg-gradient-to-br from-teal-50/90 to-emerald-50/90 dark:from-teal-950/55 dark:to-emerald-950/45 border border-teal-200/80 dark:border-teal-700/50 hover:border-teal-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
             >
-              <span className="text-xs sm:text-sm font-black text-[#7066D9] tabular-nums block leading-tight group-hover:scale-105 transition-transform">
+              <span className="text-xs sm:text-sm font-black text-teal-700 dark:text-teal-300 tabular-nums block leading-tight group-hover:scale-105 transition-transform">
                 {notesCount}টি হ্যান্ডনোট
               </span>
-              <p className="text-[10px] sm:text-[11px] text-[#64748B] font-medium leading-tight mt-0.5">
+              <p className="text-[10px] sm:text-[11px] text-teal-900/75 dark:text-teal-200/85 font-semibold leading-tight mt-0.5">
                 হ্যান্ডনোট
               </p>
             </div>
@@ -391,14 +428,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 2 - CARD 5: সাম্প্রতিক মডেল টেস্ট */}
             <div
               onClick={() => (recentExam ? onStartExam(recentExam) : onNavigate('exam_hub'))}
-              className="group p-2 rounded-xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#C9DDFB] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="group p-2 rounded-xl bg-gradient-to-br from-indigo-50/90 to-blue-50/90 dark:from-indigo-950/55 dark:to-blue-950/45 border border-indigo-200/80 dark:border-indigo-700/50 hover:border-indigo-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
             >
-              <span className="text-[11px] sm:text-xs font-bold text-[#1F2937] group-hover:text-[#2F6DF6] line-clamp-2 leading-tight tabular-nums block">
+              <span className="text-[11px] sm:text-xs font-bold text-indigo-900 dark:text-indigo-100 group-hover:text-indigo-700 line-clamp-2 leading-tight tabular-nums block">
                 {user && progress && progress.completedExams > 0
                   ? `${progress.totalQuestionsSolved} প্রশ্ন / ${progress.totalStudyTimeMinutes} মি.`
                   : '০টি সম্পন্ন'}
               </span>
-              <p className="text-[10px] sm:text-[11px] text-[#64748B] font-medium leading-tight mt-0.5">
+              <p className="text-[10px] sm:text-[11px] text-indigo-800/75 dark:text-indigo-300/85 font-semibold leading-tight mt-0.5">
                 সাম্প্রতিক মডেল টেস্ট
               </p>
             </div>
@@ -406,12 +443,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 2 - CARD 6: আজকের পড়ার লক্ষ্য */}
             <div
               onClick={() => onNavigate('question_bank')}
-              className="group p-2 rounded-xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#C9DDFB] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="group p-2 rounded-xl bg-gradient-to-br from-cyan-50/90 to-sky-50/90 dark:from-cyan-950/55 dark:to-sky-950/45 border border-cyan-200/80 dark:border-cyan-700/50 hover:border-cyan-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
             >
-              <span className="text-sm sm:text-base font-black text-[#2F6DF6] font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
+              <span className="text-sm sm:text-base font-black text-cyan-700 dark:text-cyan-300 font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
                 {user ? (dailyGoal?.completedQuestions ?? 0) : 0} / {user ? (dailyGoal?.targetQuestions ?? 20) : 20}
               </span>
-              <p className="text-[10px] sm:text-[11px] text-[#64748B] font-medium leading-tight mt-0.5">
+              <p className="text-[10px] sm:text-[11px] text-cyan-900/75 dark:text-cyan-200/85 font-semibold leading-tight mt-0.5">
                 আজকের পড়ার লক্ষ্য
               </p>
             </div>
@@ -419,12 +456,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 3 - CARD 7: চলতি স্ট্রিক */}
             <div
               onClick={() => (todayQuiz ? onStartExam(todayQuiz) : onNavigate('progress'))}
-              className="group p-2 rounded-xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#F2DEA3] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="group p-2 rounded-xl bg-gradient-to-br from-amber-50/95 to-orange-50/90 dark:from-amber-950/55 dark:to-orange-950/45 border border-amber-200/85 dark:border-amber-700/50 hover:border-amber-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
             >
-              <span className="text-sm sm:text-base font-black text-[#D99016] font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
+              <span className="text-sm sm:text-base font-black text-amber-600 dark:text-amber-300 font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
                 {user ? (streak?.currentStreak ?? progress?.currentStreak ?? user.streakDays ?? 0) : 0} দিন
               </span>
-              <p className="text-[10px] sm:text-[11px] text-[#64748B] font-medium leading-tight mt-0.5">
+              <p className="text-[10px] sm:text-[11px] text-amber-900/75 dark:text-amber-200/85 font-semibold leading-tight mt-0.5">
                 চলতি স্ট্রিক
               </p>
             </div>
@@ -432,12 +469,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 3 - CARD 8: গড় নির্ভুলতা / মডেল টেস্ট স্কোর */}
             <div
               onClick={() => onNavigate('progress')}
-              className="group p-2 rounded-xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#BFEBD8] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="group p-2 rounded-xl bg-gradient-to-br from-emerald-50/95 to-green-50/90 dark:from-emerald-950/55 dark:to-green-950/45 border border-emerald-200/85 dark:border-emerald-700/50 hover:border-emerald-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
             >
-              <span className="text-sm sm:text-base font-black text-[#16A36F] font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
+              <span className="text-sm sm:text-base font-black text-emerald-700 dark:text-emerald-300 font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
                 {user ? (progress?.accuracy ?? user.avgAccuracy ?? 0) : 0}%
               </span>
-              <p className="text-[10px] sm:text-[11px] text-[#64748B] font-medium leading-tight mt-0.5">
+              <p className="text-[10px] sm:text-[11px] text-emerald-900/75 dark:text-emerald-200/85 font-semibold leading-tight mt-0.5">
                 সর্বশেষ নির্ভুলতা স্কোর
               </p>
             </div>
@@ -445,12 +482,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 3 - CARD 9: কুইজ সম্পন্ন */}
             <div
               onClick={() => onNavigate('exam_hub')}
-              className="group p-2 rounded-xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] hover:border-[#C9DDFB] transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="group p-2 rounded-xl bg-gradient-to-br from-rose-50/90 to-pink-50/90 dark:from-rose-950/55 dark:to-pink-950/45 border border-rose-200/80 dark:border-rose-700/50 hover:border-rose-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
             >
-              <span className="text-sm sm:text-base font-black text-[#2F6DF6] font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
+              <span className="text-sm sm:text-base font-black text-rose-600 dark:text-rose-300 font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
                 {user ? (progress?.completedExams ?? user.examsTaken ?? 0) : 0}
               </span>
-              <p className="text-[10px] sm:text-[11px] text-[#64748B] font-medium leading-tight mt-0.5">
+              <p className="text-[10px] sm:text-[11px] text-rose-900/75 dark:text-rose-200/85 font-semibold leading-tight mt-0.5">
                 কুইজ সম্পন্ন
               </p>
             </div>
@@ -458,17 +495,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
         </EditableElement>
 
-        {/* Leaderboard Preview Card (Real Backend Data Only) */}
+        {/* Leaderboard Preview Card (Premier Champagne Gold & Warm Amber) */}
         <EditableElement elementKey="home_leaderboard_section" titleBn="টপ র‍্যাঙ্কার্স" type="section">
-        <div className="p-3 rounded-2xl bg-white border border-[#E1E7EE] shadow-[0_2px_8px_rgba(30,41,59,0.04)]">
+        <div className="p-3 rounded-2xl bg-gradient-to-br from-amber-50/85 via-white to-orange-50/75 dark:from-[#231B13] dark:via-[#171622] dark:to-[#221711] border border-amber-300/75 dark:border-amber-700/45 shadow-[0_4px_16px_rgba(217,119,6,0.08)]">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-xl bg-[#FFF3CF] border border-[#F2DEA3] text-[#D99016]">
+              <div className="p-1.5 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-xs shadow-amber-500/25">
                 <Award className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#1F2937]">টপ র‍্যাঙ্কার্স (বাংলাদেশ)</h3>
-                <p className="text-[11px] text-[#64748B] tabular-nums">
+                <h3 className="text-sm font-extrabold text-amber-950 dark:text-amber-50">টপ র‍্যাঙ্কার্স (বাংলাদেশ)</h3>
+                <p className="text-[11px] text-amber-800/80 dark:text-amber-300/90 font-medium tabular-nums">
                   {user && user.rank > 0
                     ? `আপনার বর্তমান র‍্যাংক: #${user.rank}`
                     : 'আপনার বর্তমান র‍্যাংক: —'}
@@ -477,7 +514,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
             <button
               onClick={() => onNavigate('leaderboard')}
-              className="text-xs font-bold text-[#3478E5] hover:text-blue-700 cursor-pointer"
+              className="text-xs font-bold text-amber-700 dark:text-amber-300 hover:text-amber-900 cursor-pointer"
             >
               সম্পূর্ণ তালিকা
             </button>

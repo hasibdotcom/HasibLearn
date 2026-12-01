@@ -445,63 +445,73 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       )
     : [];
 
+  const formatGAccents = [
+    { bg: 'linear-gradient(135deg, #DBEAFE, #E0F2FE)', color: '#1D4ED8', ring: 'rgba(59,130,246,0.3)' },
+    { bg: 'linear-gradient(135deg, #FEF3C7, #FFEDD5)', color: '#D97706', ring: 'rgba(245,158,11,0.35)' },
+    { bg: 'linear-gradient(135deg, #EDE9FE, #FAE8FF)', color: '#7C3AED', ring: 'rgba(139,92,246,0.3)' },
+    { bg: 'linear-gradient(135deg, #D1FAE5, #CCFBF1)', color: '#059669', ring: 'rgba(16,185,129,0.3)' },
+    { bg: 'linear-gradient(135deg, #FFE4E6, #FCE7F3)', color: '#E11D48', ring: 'rgba(244,63,94,0.3)' },
+    { bg: 'linear-gradient(135deg, #E0E7FF, #DBEAFE)', color: '#4338CA', ring: 'rgba(99,102,241,0.3)' },
+    { bg: 'linear-gradient(135deg, #CFFAFE, #E0F2FE)', color: '#0891B2', ring: 'rgba(6,182,212,0.3)' },
+    { bg: 'linear-gradient(135deg, #FCE7F3, #EDE9FE)', color: '#C026D3', ring: 'rgba(192,38,211,0.3)' },
+    { bg: 'linear-gradient(135deg, #FFEDD5, #FEF3C7)', color: '#EA580C', ring: 'rgba(234,88,12,0.3)' },
+    { bg: 'linear-gradient(135deg, #ECFCCB, #D1FAE5)', color: '#15803D', ring: 'rgba(34,197,94,0.3)' },
+    { bg: 'linear-gradient(135deg, #FEE2E2, #FFE4E6)', color: '#DC2626', ring: 'rgba(239,68,68,0.3)' },
+    { bg: 'linear-gradient(135deg, #E0F2FE, #E0E7FF)', color: '#0284C7', ring: 'rgba(14,165,233,0.3)' },
+  ];
+
   return (
-    <div className="space-y-5 pt-1">
+    <div className="space-y-3 pt-0.5">
       {/* ========================================================================= */}
-      {/* FORMAT A: 📚 বোর্ড বই (Borderless Canvas + Centered Parent + 3-Col White Tiles) */}
+      {/* FORMAT A: 📚 বোর্ড বই (Premier Emerald & Forest Teal Theme) */}
       {/* ========================================================================= */}
       <EditableElement elementKey="home_board_books_section" titleBn="বোর্ড বই সেকশন" type="section">
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#E6F7EE] dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <BookOpen className="w-4 h-4 stroke-[2.2]" />
+      <section className="rounded-2xl bg-gradient-to-br from-[#ECFDF5] via-[#F7FEFA] to-[#E6FFFA] dark:from-[#0B2922] dark:via-[#0F1F23] dark:to-[#0C2629] border border-emerald-300/80 dark:border-emerald-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(16,185,129,0.10)]">
+        <div className="rounded-xl bg-gradient-to-r from-emerald-100/85 via-emerald-50/90 to-teal-100/85 dark:from-emerald-900/45 dark:via-emerald-950/60 dark:to-teal-900/45 border border-emerald-200/80 dark:border-emerald-700/45 px-2 py-1.5 mb-2">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+            <div className="flex items-center justify-start min-w-0">
+              <FormatAdminManageButton formatKeyOrId="board_books" formatTitle="বোর্ড বই" />
             </div>
-            <div className="min-w-0">
-              <h3 className="text-[14.5px] sm:text-[16px] font-extrabold text-[#1E293B] dark:text-white tracking-tight leading-tight">
+
+            <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
+              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-xs shadow-emerald-500/30">
+                <BookOpen className="w-3.5 h-3.5 stroke-[2.3]" />
+              </div>
+              <h3 className="text-[13.5px] sm:text-[15px] font-extrabold text-emerald-950 dark:text-emerald-50 tracking-tight leading-tight whitespace-nowrap">
                 বোর্ড বই
               </h3>
-              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium leading-tight truncate">
-                ১ম - ১০ম শ্রেণি (NCTB) · {toBengaliDigits(boardClassesData.length)}টি শ্রেণি
-              </p>
+            </div>
+
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => toggleSection('board_books')}
+                className={`h-7 px-2 rounded-lg border inline-flex items-center gap-1 text-[10.5px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_1px_4px_rgba(16,185,129,0.12)] ${
+                  expandedSections.board_books
+                    ? 'bg-gradient-to-r from-emerald-600 to-teal-600 border-emerald-600 text-white'
+                    : 'bg-gradient-to-r from-white to-emerald-50 hover:to-emerald-100 dark:from-[#132C26] dark:to-[#0F2421] border-emerald-300/90 dark:border-emerald-700/60 text-emerald-700 dark:text-emerald-300'
+                }`}
+                title={expandedSections.board_books ? 'সংক্ষেপ করুন' : `সব দেখুন (${boardClassesData.length})`}
+                aria-expanded={expandedSections.board_books}
+              >
+                <span>{expandedSections.board_books ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, boardClassesData.length - 3))}`}</span>
+                {expandedSections.board_books ? (
+                  <Minimize2 className="w-3 h-3" />
+                ) : (
+                  <LayoutGrid className="w-3 h-3" />
+                )}
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <FormatAdminManageButton formatKeyOrId="board_books" formatTitle="বোর্ড বই" />
-            <button
-              type="button"
-              onClick={() => toggleSection('board_books')}
-              className={`h-8 px-2.5 rounded-xl border inline-flex items-center gap-1.5 text-[11px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_1px_4px_rgba(15,23,42,0.05)] ${
-                expandedSections.board_books
-                  ? 'bg-emerald-600 border-emerald-600 text-white'
-                  : 'bg-white hover:bg-emerald-50 dark:bg-[#131C31] border-slate-200/80 dark:border-slate-700/70 text-emerald-600 dark:text-emerald-400'
-              }`}
-              title={expandedSections.board_books ? 'সংক্ষেপ করুন' : `সব দেখুন (${boardClassesData.length})`}
-              aria-expanded={expandedSections.board_books}
-            >
-              <span>{expandedSections.board_books ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, boardClassesData.length - 3))}`}</span>
-              {expandedSections.board_books ? (
-                <Minimize2 className="w-3.5 h-3.5" />
-              ) : (
-                <LayoutGrid className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Centered Parent Ownership Indicator */}
-        <div className="flex items-center justify-center gap-2.5 px-2">
-          <span className="h-[1px] flex-1 bg-slate-300/70 dark:bg-slate-700/70" />
-          <span className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 tracking-wide whitespace-nowrap">
-            বোর্ড বই-এর অধীনে
-          </span>
-          <span className="h-[1px] flex-1 bg-slate-300/70 dark:bg-slate-700/70" />
+          <p className="mt-0.5 text-center text-[10px] sm:text-[10.5px] text-emerald-800/80 dark:text-emerald-300/90 font-semibold leading-tight truncate px-1">
+            ১ম - ১০ম শ্রেণি (NCTB) · {toBengaliDigits(boardClassesData.length)}টি শ্রেণি
+          </p>
         </div>
 
         <motion.div
           layout
-          className="grid grid-cols-3 gap-2 sm:gap-2.5"
+          className="grid grid-cols-3 gap-1.5 sm:gap-2"
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
           {(expandedSections.board_books ? boardClassesData : boardClassesData.slice(0, 3)).map(
@@ -516,19 +526,19 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                     setBoardBookSearch('');
                     setExpandedBookId(null);
                   }}
-                  className="group relative px-2 py-3 sm:px-3 sm:py-3.5 rounded-2xl bg-white dark:bg-[#131C31] shadow-[0_2px_10px_rgba(15,23,42,0.06)] hover:shadow-[0_6px_16px_rgba(16,185,129,0.14)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[96px] sm:min-h-[106px]"
+                  className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFFFE] to-emerald-50/85 dark:from-[#132928] dark:to-[#0F2021] border border-emerald-200/80 dark:border-emerald-700/45 shadow-[0_2px_8px_rgba(16,185,129,0.08)] hover:border-emerald-400 hover:shadow-[0_6px_14px_rgba(16,185,129,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px]"
                 >
-                  <div className="absolute top-1.5 right-1.5 z-10">
+                  <div className="absolute top-1 right-1 z-10">
                     <FormatAdminManageButton formatKeyOrId={cls.id} formatTitle={cls.titleBn} />
                   </div>
-                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#E6F7EE] dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-1.5 transition-transform duration-150 group-hover:scale-105 shrink-0">
-                    <Icon className="w-5 h-5" />
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-900/70 dark:to-teal-900/70 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-300/70 dark:ring-emerald-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
+                    <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
                   </div>
-                  <h4 className="text-[11.5px] sm:text-[12.5px] font-bold text-[#1E293B] dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors leading-tight line-clamp-2 break-words">
+                  <h4 className="text-[11px] sm:text-[12px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors leading-tight line-clamp-2 break-words">
                     {cls.titleBn}
                   </h4>
-                  <p className="mt-1 inline-flex items-center justify-center gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight max-w-full">
-                    <CheckSquare className="w-3 h-3 text-emerald-500 shrink-0" />
+                  <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-emerald-700/85 dark:text-emerald-300/85 leading-tight max-w-full">
+                    <CheckSquare className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span className="truncate">{cls.booksCountBn}</span>
                   </p>
                 </motion.div>
@@ -540,59 +550,55 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       </EditableElement>
 
       {/* ========================================================================= */}
-      {/* FORMAT B: 💼 জব সমাধান (Borderless Canvas + Centered Parent + 3-Col White Tiles) */}
+      {/* FORMAT B: 💼 জব সমাধান (Premier Royal Sapphire & Azure Blue Theme) */}
       {/* ========================================================================= */}
       <EditableElement elementKey="home_job_solution_section" titleBn="জব সমাধান সেকশন" type="section">
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#E8F1FF] dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-              <Briefcase className="w-4 h-4 stroke-[2.2]" />
+      <section className="rounded-2xl bg-gradient-to-br from-[#EFF6FF] via-[#F6FAFF] to-[#E0F2FE] dark:from-[#0D1E3A] dark:via-[#101A2F] dark:to-[#0C223B] border border-blue-300/80 dark:border-blue-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(37,99,235,0.10)]">
+        <div className="rounded-xl bg-gradient-to-r from-blue-100/85 via-sky-50/90 to-blue-100/85 dark:from-blue-900/45 dark:via-blue-950/60 dark:to-sky-900/45 border border-blue-200/80 dark:border-blue-700/45 px-2 py-1.5 mb-2">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+            <div className="flex items-center justify-start min-w-0">
+              <FormatAdminManageButton formatKeyOrId="job_solution" formatTitle="জব সমাধান" />
             </div>
-            <div className="min-w-0">
-              <h3 className="text-[14.5px] sm:text-[16px] font-extrabold text-[#1E293B] dark:text-white tracking-tight leading-tight">
+
+            <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
+              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-blue-600 to-sky-500 text-white flex items-center justify-center shrink-0 shadow-xs shadow-blue-500/30">
+                <Briefcase className="w-3.5 h-3.5 stroke-[2.3]" />
+              </div>
+              <h3 className="text-[13.5px] sm:text-[15px] font-extrabold text-blue-950 dark:text-blue-50 tracking-tight leading-tight whitespace-nowrap">
                 জব সমাধান
               </h3>
-              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium leading-tight truncate">
-                বিসিএস, ব্যাংক, প্রাথমিক শিক্ষক ও নিয়োগ · {toBengaliDigits(liveJobSolution.length)}টি বিভাগ
-              </p>
+            </div>
+
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => toggleSection('job_solution')}
+                className={`h-7 px-2 rounded-lg border inline-flex items-center gap-1 text-[10.5px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_1px_4px_rgba(37,99,235,0.12)] ${
+                  expandedSections.job_solution
+                    ? 'bg-gradient-to-r from-blue-600 to-sky-500 border-blue-600 text-white'
+                    : 'bg-gradient-to-r from-white to-blue-50 hover:to-blue-100 dark:from-[#152440] dark:to-[#101D34] border-blue-300/90 dark:border-blue-700/60 text-blue-700 dark:text-blue-300'
+                }`}
+                title={expandedSections.job_solution ? 'সংক্ষেপ করুন' : `সব দেখুন (${liveJobSolution.length})`}
+                aria-expanded={expandedSections.job_solution}
+              >
+                <span>{expandedSections.job_solution ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, liveJobSolution.length - 3))}`}</span>
+                {expandedSections.job_solution ? (
+                  <Minimize2 className="w-3 h-3" />
+                ) : (
+                  <LayoutGrid className="w-3 h-3" />
+                )}
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <FormatAdminManageButton formatKeyOrId="job_solution" formatTitle="জব সমাধান" />
-            <button
-              type="button"
-              onClick={() => toggleSection('job_solution')}
-              className={`h-8 px-2.5 rounded-xl border inline-flex items-center gap-1.5 text-[11px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_1px_4px_rgba(15,23,42,0.05)] ${
-                expandedSections.job_solution
-                  ? 'bg-blue-600 border-blue-600 text-white'
-                  : 'bg-white hover:bg-blue-50 dark:bg-[#131C31] border-slate-200/80 dark:border-slate-700/70 text-blue-600 dark:text-blue-400'
-              }`}
-              title={expandedSections.job_solution ? 'সংক্ষেপ করুন' : `সব দেখুন (${liveJobSolution.length})`}
-              aria-expanded={expandedSections.job_solution}
-            >
-              <span>{expandedSections.job_solution ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, liveJobSolution.length - 3))}`}</span>
-              {expandedSections.job_solution ? (
-                <Minimize2 className="w-3.5 h-3.5" />
-              ) : (
-                <LayoutGrid className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-center gap-2.5 px-2">
-          <span className="h-[1px] flex-1 bg-slate-300/70 dark:bg-slate-700/70" />
-          <span className="text-[11px] font-extrabold text-blue-700 dark:text-blue-300 tracking-wide whitespace-nowrap">
-            জব সমাধান-এর অধীনে
-          </span>
-          <span className="h-[1px] flex-1 bg-slate-300/70 dark:bg-slate-700/70" />
+          <p className="mt-0.5 text-center text-[10px] sm:text-[10.5px] text-blue-800/80 dark:text-blue-300/90 font-semibold leading-tight truncate px-1">
+            বিসিএস, ব্যাংক, প্রাথমিক শিক্ষক ও নিয়োগ · {toBengaliDigits(liveJobSolution.length)}টি বিভাগ
+          </p>
         </div>
 
         <motion.div
           layout
-          className="grid grid-cols-3 gap-2 sm:gap-2.5"
+          className="grid grid-cols-3 gap-1.5 sm:gap-2"
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
           {(expandedSections.job_solution ? liveJobSolution : liveJobSolution.slice(0, 3)).map(
@@ -615,19 +621,19 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleJobSolutionClick(item)}
-                    className="group relative px-2 py-3 sm:px-3 sm:py-3.5 rounded-2xl bg-white dark:bg-[#131C31] shadow-[0_2px_10px_rgba(15,23,42,0.06)] hover:shadow-[0_6px_16px_rgba(37,99,235,0.14)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[96px] sm:min-h-[106px] h-full"
+                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFDFE] to-blue-50/85 dark:from-[#15233D] dark:to-[#101B30] border border-blue-200/80 dark:border-blue-700/45 shadow-[0_2px_8px_rgba(37,99,235,0.08)] hover:border-blue-400 hover:shadow-[0_6px_14px_rgba(37,99,235,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
                   >
-                    <div className="absolute top-1.5 right-1.5 z-10">
+                    <div className="absolute top-1 right-1 z-10">
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
-                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#E8F1FF] dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-1.5 transition-transform duration-150 group-hover:scale-105 shrink-0">
-                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-blue-100 to-sky-100 dark:from-blue-900/70 dark:to-sky-900/70 text-blue-700 dark:text-blue-300 ring-1 ring-blue-300/70 dark:ring-blue-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
+                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-blue-700 dark:text-blue-300" />
                     </div>
-                    <h4 className="text-[11.5px] sm:text-[12.5px] font-bold text-[#1E293B] dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors leading-tight line-clamp-2 break-words">
+                    <h4 className="text-[11px] sm:text-[12px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors leading-tight line-clamp-2 break-words">
                       {item.titleBn}
                     </h4>
-                    <p className="mt-1 inline-flex items-center justify-center gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight max-w-full tabular-nums">
-                      <CheckSquare className="w-3 h-3 text-blue-500 shrink-0" />
+                    <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-blue-700/85 dark:text-blue-300/85 leading-tight max-w-full tabular-nums">
+                      <CheckSquare className="w-2.5 h-2.5 text-blue-600 dark:text-blue-400 shrink-0" />
                       <span className="truncate">{item.questionCountBn}</span>
                     </p>
                   </motion.div>
@@ -640,59 +646,55 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       </EditableElement>
 
       {/* ========================================================================= */}
-      {/* FORMAT C: বিষয়ভিত্তিক প্রস্তুতি (Borderless Canvas + Centered Parent + 3-Col White Tiles) */}
+      {/* FORMAT C: বিষয়ভিত্তিক প্রস্তুতি (Premier Warm Amber Gold & Tangerine Theme) */}
       {/* ========================================================================= */}
       <EditableElement elementKey="home_subject_prep_section" titleBn="বিষয়ভিত্তিক প্রস্তুতি সেকশন" type="section">
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#FFF3D6] dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <BookOpen className="w-4 h-4 stroke-[2.2]" />
+      <section className="rounded-2xl bg-gradient-to-br from-[#FFFBEB] via-[#FFFDF7] to-[#FFEDD5] dark:from-[#2C1C0B] dark:via-[#1E1712] dark:to-[#2B190D] border border-amber-300/85 dark:border-amber-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(217,119,6,0.10)]">
+        <div className="rounded-xl bg-gradient-to-r from-amber-100/90 via-orange-50/90 to-amber-100/90 dark:from-amber-900/45 dark:via-amber-950/60 dark:to-orange-900/45 border border-amber-200/85 dark:border-amber-700/45 px-2 py-1.5 mb-2">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+            <div className="flex items-center justify-start min-w-0">
+              <FormatAdminManageButton formatKeyOrId="subject_prep" formatTitle="বিষয়ভিত্তিক প্রস্তুতি" />
             </div>
-            <div className="min-w-0">
-              <h3 className="text-[14.5px] sm:text-[16px] font-extrabold text-[#1E293B] dark:text-white tracking-tight leading-tight">
+
+            <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
+              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shrink-0 shadow-xs shadow-amber-500/30">
+                <BookOpen className="w-3.5 h-3.5 stroke-[2.3]" />
+              </div>
+              <h3 className="text-[13.5px] sm:text-[15px] font-extrabold text-amber-950 dark:text-amber-50 tracking-tight leading-tight whitespace-nowrap">
                 বিষয়ভিত্তিক প্রস্তুতি
               </h3>
-              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium leading-tight truncate">
-                মৌলিক বিষয়ভিত্তিক প্রস্তুতি · {toBengaliDigits(liveSubjectPrep.length)}টি বিষয়
-              </p>
+            </div>
+
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => toggleSection('format_2')}
+                className={`h-7 px-2 rounded-lg border inline-flex items-center gap-1 text-[10.5px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_1px_4px_rgba(217,119,6,0.12)] ${
+                  expandedSections.format_2
+                    ? 'bg-gradient-to-r from-amber-500 to-orange-500 border-amber-600 text-white'
+                    : 'bg-gradient-to-r from-white to-amber-50 hover:to-amber-100 dark:from-[#2C1F14] dark:to-[#22170F] border-amber-300/90 dark:border-amber-700/60 text-amber-700 dark:text-amber-300'
+                }`}
+                title={expandedSections.format_2 ? 'সংক্ষেপ করুন' : `সব দেখুন (${liveSubjectPrep.length})`}
+                aria-expanded={expandedSections.format_2}
+              >
+                <span>{expandedSections.format_2 ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, liveSubjectPrep.length - 3))}`}</span>
+                {expandedSections.format_2 ? (
+                  <Minimize2 className="w-3 h-3" />
+                ) : (
+                  <LayoutGrid className="w-3 h-3" />
+                )}
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <FormatAdminManageButton formatKeyOrId="subject_prep" formatTitle="বিষয়ভিত্তিক প্রস্তুতি" />
-            <button
-              type="button"
-              onClick={() => toggleSection('format_2')}
-              className={`h-8 px-2.5 rounded-xl border inline-flex items-center gap-1.5 text-[11px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_1px_4px_rgba(15,23,42,0.05)] ${
-                expandedSections.format_2
-                  ? 'bg-amber-600 border-amber-600 text-white'
-                  : 'bg-white hover:bg-amber-50 dark:bg-[#131C31] border-slate-200/80 dark:border-slate-700/70 text-amber-600 dark:text-amber-400'
-              }`}
-              title={expandedSections.format_2 ? 'সংক্ষেপ করুন' : `সব দেখুন (${liveSubjectPrep.length})`}
-              aria-expanded={expandedSections.format_2}
-            >
-              <span>{expandedSections.format_2 ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, liveSubjectPrep.length - 3))}`}</span>
-              {expandedSections.format_2 ? (
-                <Minimize2 className="w-3.5 h-3.5" />
-              ) : (
-                <LayoutGrid className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-center gap-2.5 px-2">
-          <span className="h-[1px] flex-1 bg-slate-300/70 dark:bg-slate-700/70" />
-          <span className="text-[11px] font-extrabold text-amber-700 dark:text-amber-300 tracking-wide whitespace-nowrap">
-            বিষয়ভিত্তিক প্রস্তুতি-এর অধীনে
-          </span>
-          <span className="h-[1px] flex-1 bg-slate-300/70 dark:bg-slate-700/70" />
+          <p className="mt-0.5 text-center text-[10px] sm:text-[10.5px] text-amber-800/85 dark:text-amber-300/90 font-semibold leading-tight truncate px-1">
+            মৌলিক বিষয়ভিত্তিক প্রস্তুতি · {toBengaliDigits(liveSubjectPrep.length)}টি বিষয়
+          </p>
         </div>
 
         <motion.div
           layout
-          className="grid grid-cols-3 gap-2 sm:gap-2.5"
+          className="grid grid-cols-3 gap-1.5 sm:gap-2"
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
           {(expandedSections.format_2 ? liveSubjectPrep : liveSubjectPrep.slice(0, 3)).map(
@@ -715,19 +717,19 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleFormat2Click(item)}
-                    className="group relative px-2 py-3 sm:px-3 sm:py-3.5 rounded-2xl bg-white dark:bg-[#131C31] shadow-[0_2px_10px_rgba(15,23,42,0.06)] hover:shadow-[0_6px_16px_rgba(217,119,6,0.14)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[96px] sm:min-h-[106px] h-full"
+                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FFFDF9] to-amber-50/85 dark:from-[#261D15] dark:to-[#1E1610] border border-amber-200/85 dark:border-amber-700/45 shadow-[0_2px_8px_rgba(217,119,6,0.08)] hover:border-amber-400 hover:shadow-[0_6px_14px_rgba(217,119,6,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
                   >
-                    <div className="absolute top-1.5 right-1.5 z-10">
+                    <div className="absolute top-1 right-1 z-10">
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
-                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#FFF3D6] dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-1.5 transition-transform duration-150 group-hover:scale-105 shrink-0">
-                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/70 dark:to-orange-900/70 text-amber-700 dark:text-amber-300 ring-1 ring-amber-300/75 dark:ring-amber-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
+                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-amber-700 dark:text-amber-300" />
                     </div>
-                    <h4 className="text-[11.5px] sm:text-[12.5px] font-bold text-[#1E293B] dark:text-slate-100 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors leading-tight line-clamp-2 break-words">
+                    <h4 className="text-[11px] sm:text-[12px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors leading-tight line-clamp-2 break-words">
                       {item.titleBn}
                     </h4>
-                    <p className="mt-1 inline-flex items-center justify-center gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight max-w-full tabular-nums">
-                      <CheckSquare className="w-3 h-3 text-amber-500 shrink-0" />
+                    <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-amber-800/80 dark:text-amber-300/85 leading-tight max-w-full tabular-nums">
+                      <CheckSquare className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 shrink-0" />
                       <span className="truncate">{item.questionCountBn}</span>
                     </p>
                   </motion.div>
@@ -740,59 +742,55 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       </EditableElement>
 
       {/* ========================================================================= */}
-      {/* FORMAT D: অধ্যায় ভিত্তিক প্রস্তুতি (Borderless Canvas + Centered Parent + 3-Col White Tiles) */}
+      {/* FORMAT D: অধ্যায় ভিত্তিক প্রস্তুতি (Premier Ruby Rose & Berry Pink Theme) */}
       {/* ========================================================================= */}
       <EditableElement elementKey="home_chapter_prep_section" titleBn="অধ্যায় ভিত্তিক প্রস্তুতি সেকশন" type="section">
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#FDECF1] dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-              <Bookmark className="w-4 h-4 stroke-[2.2]" />
+      <section className="rounded-2xl bg-gradient-to-br from-[#FFF1F2] via-[#FFF8F9] to-[#FCE7F3] dark:from-[#2E111E] dark:via-[#1F131D] dark:to-[#2C1025] border border-rose-300/80 dark:border-rose-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(225,29,72,0.10)]">
+        <div className="rounded-xl bg-gradient-to-r from-rose-100/85 via-pink-50/90 to-rose-100/85 dark:from-rose-900/45 dark:via-rose-950/60 dark:to-pink-900/45 border border-rose-200/80 dark:border-rose-700/45 px-2 py-1.5 mb-2">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+            <div className="flex items-center justify-start min-w-0">
+              <FormatAdminManageButton formatKeyOrId="chapter_prep" formatTitle="অধ্যায় ভিত্তিক প্রস্তুতি" />
             </div>
-            <div className="min-w-0">
-              <h3 className="text-[14.5px] sm:text-[16px] font-extrabold text-[#1E293B] dark:text-white tracking-tight leading-tight">
+
+            <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
+              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shrink-0 shadow-xs shadow-rose-500/30">
+                <Bookmark className="w-3.5 h-3.5 stroke-[2.3]" />
+              </div>
+              <h3 className="text-[13.5px] sm:text-[15px] font-extrabold text-rose-950 dark:text-rose-50 tracking-tight leading-tight whitespace-nowrap">
                 অধ্যায় ভিত্তিক প্রস্তুতি
               </h3>
-              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium leading-tight truncate">
-                অধ্যায়ের গুরুত্বপূর্ণ তথ্য ও অনুশীলন · {toBengaliDigits(liveChapterPrep.length)}টি বিষয়
-              </p>
+            </div>
+
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => toggleSection('format_4')}
+                className={`h-7 px-2 rounded-lg border inline-flex items-center gap-1 text-[10.5px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_1px_4px_rgba(225,29,72,0.12)] ${
+                  expandedSections.format_4
+                    ? 'bg-gradient-to-r from-rose-600 to-pink-600 border-rose-600 text-white'
+                    : 'bg-gradient-to-r from-white to-rose-50 hover:to-rose-100 dark:from-[#2D1624] dark:to-[#23121C] border-rose-300/90 dark:border-rose-700/60 text-rose-700 dark:text-rose-300'
+                }`}
+                title={expandedSections.format_4 ? 'সংক্ষেপ করুন' : `সব দেখুন (${liveChapterPrep.length})`}
+                aria-expanded={expandedSections.format_4}
+              >
+                <span>{expandedSections.format_4 ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, liveChapterPrep.length - 3))}`}</span>
+                {expandedSections.format_4 ? (
+                  <Minimize2 className="w-3 h-3" />
+                ) : (
+                  <LayoutGrid className="w-3 h-3" />
+                )}
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <FormatAdminManageButton formatKeyOrId="chapter_prep" formatTitle="অধ্যায় ভিত্তিক প্রস্তুতি" />
-            <button
-              type="button"
-              onClick={() => toggleSection('format_4')}
-              className={`h-8 px-2.5 rounded-xl border inline-flex items-center gap-1.5 text-[11px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_1px_4px_rgba(15,23,42,0.05)] ${
-                expandedSections.format_4
-                  ? 'bg-rose-600 border-rose-600 text-white'
-                  : 'bg-white hover:bg-rose-50 dark:bg-[#131C31] border-slate-200/80 dark:border-slate-700/70 text-rose-600 dark:text-rose-400'
-              }`}
-              title={expandedSections.format_4 ? 'সংক্ষেপ করুন' : `সব দেখুন (${liveChapterPrep.length})`}
-              aria-expanded={expandedSections.format_4}
-            >
-              <span>{expandedSections.format_4 ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, liveChapterPrep.length - 3))}`}</span>
-              {expandedSections.format_4 ? (
-                <Minimize2 className="w-3.5 h-3.5" />
-              ) : (
-                <LayoutGrid className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-center gap-2.5 px-2">
-          <span className="h-[1px] flex-1 bg-slate-300/70 dark:bg-slate-700/70" />
-          <span className="text-[11px] font-extrabold text-rose-700 dark:text-rose-300 tracking-wide whitespace-nowrap">
-            অধ্যায় ভিত্তিক প্রস্তুতি-এর অধীনে
-          </span>
-          <span className="h-[1px] flex-1 bg-slate-300/70 dark:bg-slate-700/70" />
+          <p className="mt-0.5 text-center text-[10px] sm:text-[10.5px] text-rose-800/80 dark:text-rose-300/90 font-semibold leading-tight truncate px-1">
+            অধ্যায়ের গুরুত্বপূর্ণ তথ্য ও অনুশীলন · {toBengaliDigits(liveChapterPrep.length)}টি বিষয়
+          </p>
         </div>
 
         <motion.div
           layout
-          className="grid grid-cols-3 gap-2 sm:gap-2.5"
+          className="grid grid-cols-3 gap-1.5 sm:gap-2"
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
           {(expandedSections.format_4 ? liveChapterPrep : liveChapterPrep.slice(0, 3)).map(
@@ -815,19 +813,19 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleFormat4Click(item)}
-                    className="group relative px-2 py-3 sm:px-3 sm:py-3.5 rounded-2xl bg-white dark:bg-[#131C31] shadow-[0_2px_10px_rgba(15,23,42,0.06)] hover:shadow-[0_6px_16px_rgba(225,29,72,0.14)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[96px] sm:min-h-[106px] h-full"
+                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FFFAFB] to-rose-50/85 dark:from-[#291622] dark:to-[#20111B] border border-rose-200/80 dark:border-rose-700/45 shadow-[0_2px_8px_rgba(225,29,72,0.08)] hover:border-rose-400 hover:shadow-[0_6px_14px_rgba(225,29,72,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
                   >
-                    <div className="absolute top-1.5 right-1.5 z-10">
+                    <div className="absolute top-1 right-1 z-10">
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
-                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#FDECF1] dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-1.5 transition-transform duration-150 group-hover:scale-105 shrink-0">
-                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-5 h-5 text-rose-600 dark:text-rose-400" />
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-rose-100 to-pink-100 dark:from-rose-900/70 dark:to-pink-900/70 text-rose-700 dark:text-rose-300 ring-1 ring-rose-300/70 dark:ring-rose-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
+                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-rose-700 dark:text-rose-300" />
                     </div>
-                    <h4 className="text-[11.5px] sm:text-[12.5px] font-bold text-[#1E293B] dark:text-slate-100 group-hover:text-rose-700 dark:group-hover:text-rose-300 transition-colors leading-tight line-clamp-2 break-words">
+                    <h4 className="text-[11px] sm:text-[12px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-rose-700 dark:group-hover:text-rose-300 transition-colors leading-tight line-clamp-2 break-words">
                       {item.titleBn}
                     </h4>
-                    <p className="mt-1 inline-flex items-center justify-center gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight max-w-full tabular-nums">
-                      <CheckSquare className="w-3 h-3 text-rose-500 shrink-0" />
+                    <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-rose-800/80 dark:text-rose-300/85 leading-tight max-w-full tabular-nums">
+                      <CheckSquare className="w-2.5 h-2.5 text-rose-600 dark:text-rose-400 shrink-0" />
                       <span className="truncate">{item.questionCountBn}</span>
                     </p>
                   </motion.div>
@@ -840,59 +838,55 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       </EditableElement>
 
       {/* ========================================================================= */}
-      {/* FORMAT E: স্পেশাল ফিচার (Borderless Canvas + Centered Parent + 3-Col White Tiles) */}
+      {/* FORMAT E: স্পেশাল ফিচার (Premier Royal Amethyst & Fuchsia Orchid Theme) */}
       {/* ========================================================================= */}
       <EditableElement elementKey="home_special_features_section" titleBn="স্পেশাল ফিচার সেকশন" type="section">
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#F1ECFE] dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
-              <Sparkles className="w-4 h-4 stroke-[2.2]" />
+      <section className="rounded-2xl bg-gradient-to-br from-[#F5F3FF] via-[#FAF8FF] to-[#FAE8FF] dark:from-[#20133A] dark:via-[#17132B] dark:to-[#271138] border border-violet-300/80 dark:border-violet-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(124,58,237,0.10)]">
+        <div className="rounded-xl bg-gradient-to-r from-violet-100/85 via-purple-50/90 to-fuchsia-100/80 dark:from-violet-900/45 dark:via-violet-950/60 dark:to-fuchsia-900/45 border border-violet-200/80 dark:border-violet-700/45 px-2 py-1.5 mb-2">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+            <div className="flex items-center justify-start min-w-0">
+              <FormatAdminManageButton formatKeyOrId="recent_affairs" formatTitle="স্পেশাল ফিচার" />
             </div>
-            <div className="min-w-0">
-              <h3 className="text-[14.5px] sm:text-[16px] font-extrabold text-[#1E293B] dark:text-white tracking-tight leading-tight">
+
+            <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
+              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white flex items-center justify-center shrink-0 shadow-xs shadow-violet-500/30">
+                <Sparkles className="w-3.5 h-3.5 stroke-[2.3]" />
+              </div>
+              <h3 className="text-[13.5px] sm:text-[15px] font-extrabold text-violet-950 dark:text-violet-50 tracking-tight leading-tight whitespace-nowrap">
                 স্পেশাল ফিচার
               </h3>
-              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium leading-tight truncate">
-                স্পেশাল টপিক্স, সাম্প্রতিক বিষয়াবলি · {toBengaliDigits(liveRecentAffairs.length)}টি অংশ
-              </p>
+            </div>
+
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => toggleSection('format_5')}
+                className={`h-7 px-2 rounded-lg border inline-flex items-center gap-1 text-[10.5px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_1px_4px_rgba(124,58,237,0.12)] ${
+                  expandedSections.format_5
+                    ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 border-violet-600 text-white'
+                    : 'bg-gradient-to-r from-white to-violet-50 hover:to-violet-100 dark:from-[#21193D] dark:to-[#191330] border-violet-300/90 dark:border-violet-700/60 text-violet-700 dark:text-violet-300'
+                }`}
+                title={expandedSections.format_5 ? 'সংক্ষেপ করুন' : `সব দেখুন (${liveRecentAffairs.length})`}
+                aria-expanded={expandedSections.format_5}
+              >
+                <span>{expandedSections.format_5 ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, liveRecentAffairs.length - 3))}`}</span>
+                {expandedSections.format_5 ? (
+                  <Minimize2 className="w-3 h-3" />
+                ) : (
+                  <LayoutGrid className="w-3 h-3" />
+                )}
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <FormatAdminManageButton formatKeyOrId="recent_affairs" formatTitle="স্পেশাল ফিচার" />
-            <button
-              type="button"
-              onClick={() => toggleSection('format_5')}
-              className={`h-8 px-2.5 rounded-xl border inline-flex items-center gap-1.5 text-[11px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_1px_4px_rgba(15,23,42,0.05)] ${
-                expandedSections.format_5
-                  ? 'bg-violet-600 border-violet-600 text-white'
-                  : 'bg-white hover:bg-violet-50 dark:bg-[#131C31] border-slate-200/80 dark:border-slate-700/70 text-violet-600 dark:text-violet-400'
-              }`}
-              title={expandedSections.format_5 ? 'সংক্ষেপ করুন' : `সব দেখুন (${liveRecentAffairs.length})`}
-              aria-expanded={expandedSections.format_5}
-            >
-              <span>{expandedSections.format_5 ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, liveRecentAffairs.length - 3))}`}</span>
-              {expandedSections.format_5 ? (
-                <Minimize2 className="w-3.5 h-3.5" />
-              ) : (
-                <LayoutGrid className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-center gap-2.5 px-2">
-          <span className="h-[1px] flex-1 bg-slate-300/70 dark:bg-slate-700/70" />
-          <span className="text-[11px] font-extrabold text-violet-700 dark:text-violet-300 tracking-wide whitespace-nowrap">
-            স্পেশাল ফিচার-এর অধীনে
-          </span>
-          <span className="h-[1px] flex-1 bg-slate-300/70 dark:bg-slate-700/70" />
+          <p className="mt-0.5 text-center text-[10px] sm:text-[10.5px] text-violet-800/80 dark:text-violet-300/90 font-semibold leading-tight truncate px-1">
+            স্পেশাল টপিক্স, সাম্প্রতিক বিষয়াবলি · {toBengaliDigits(liveRecentAffairs.length)}টি অংশ
+          </p>
         </div>
 
         <motion.div
           layout
-          className="grid grid-cols-3 gap-2 sm:gap-2.5"
+          className="grid grid-cols-3 gap-1.5 sm:gap-2"
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
           {(expandedSections.format_5 ? liveRecentAffairs : liveRecentAffairs.slice(0, 3)).map(
@@ -915,19 +909,19 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleFormat5Click(item)}
-                    className="group relative px-2 py-3 sm:px-3 sm:py-3.5 rounded-2xl bg-white dark:bg-[#131C31] shadow-[0_2px_10px_rgba(15,23,42,0.06)] hover:shadow-[0_6px_16px_rgba(124,58,237,0.14)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[96px] sm:min-h-[106px] h-full"
+                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFAFF] to-violet-50/85 dark:from-[#20193B] dark:to-[#18122E] border border-violet-200/80 dark:border-violet-700/45 shadow-[0_2px_8px_rgba(124,58,237,0.08)] hover:border-violet-400 hover:shadow-[0_6px_14px_rgba(124,58,237,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
                   >
-                    <div className="absolute top-1.5 right-1.5 z-10">
+                    <div className="absolute top-1 right-1 z-10">
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
-                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#F1ECFE] dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 flex items-center justify-center mb-1.5 transition-transform duration-150 group-hover:scale-105 shrink-0">
-                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-5 h-5 text-violet-600 dark:text-violet-400" />
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-violet-100 to-fuchsia-100 dark:from-violet-900/70 dark:to-fuchsia-900/70 text-violet-700 dark:text-violet-300 ring-1 ring-violet-300/70 dark:ring-violet-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
+                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-violet-700 dark:text-violet-300" />
                     </div>
-                    <h4 className="text-[11.5px] sm:text-[12.5px] font-bold text-[#1E293B] dark:text-slate-100 group-hover:text-violet-700 dark:group-hover:text-violet-300 transition-colors leading-tight line-clamp-2 break-words">
+                    <h4 className="text-[11px] sm:text-[12px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-violet-700 dark:group-hover:text-violet-300 transition-colors leading-tight line-clamp-2 break-words">
                       {item.titleBn}
                     </h4>
-                    <p className="mt-1 inline-flex items-center justify-center gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight max-w-full">
-                      <CheckSquare className="w-3 h-3 text-violet-500 shrink-0" />
+                    <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-violet-800/80 dark:text-violet-300/85 leading-tight max-w-full">
+                      <CheckSquare className="w-2.5 h-2.5 text-violet-600 dark:text-violet-400 shrink-0" />
                       <span className="truncate">{item.subtitleBn}</span>
                     </p>
                   </motion.div>
@@ -940,59 +934,55 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       </EditableElement>
 
       {/* ========================================================================= */}
-      {/* FORMAT F: অনলাইন স্টাডি রুম (Borderless Canvas + Centered Parent + 3-Col White Tiles) */}
+      {/* FORMAT F: অনলাইন স্টাডি রুম (Premier Ocean Cyan & Lagoon Aqua Theme) */}
       {/* ========================================================================= */}
       <EditableElement elementKey="home_study_room_section" titleBn="অনলাইন স্টাডি রুম সেকশন" type="section">
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#E6F7F5] dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
-              <Users className="w-4 h-4 stroke-[2.2]" />
+      <section className="rounded-2xl bg-gradient-to-br from-[#ECFEFF] via-[#F5FDFF] to-[#E0F2FE] dark:from-[#0B2633] dark:via-[#0F1E2A] dark:to-[#0C2436] border border-cyan-300/80 dark:border-cyan-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(6,182,212,0.10)]">
+        <div className="rounded-xl bg-gradient-to-r from-cyan-100/85 via-sky-50/90 to-cyan-100/85 dark:from-cyan-900/45 dark:via-cyan-950/60 dark:to-sky-900/45 border border-cyan-200/80 dark:border-cyan-700/45 px-2 py-1.5 mb-2">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+            <div className="flex items-center justify-start min-w-0">
+              <FormatAdminManageButton formatKeyOrId="study_room" formatTitle="অনলাইন স্টাডি রুম" />
             </div>
-            <div className="min-w-0">
-              <h3 className="text-[14.5px] sm:text-[16px] font-extrabold text-[#1E293B] dark:text-white tracking-tight leading-tight">
+
+            <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
+              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-cyan-600 to-teal-500 text-white flex items-center justify-center shrink-0 shadow-xs shadow-cyan-500/30">
+                <Users className="w-3.5 h-3.5 stroke-[2.3]" />
+              </div>
+              <h3 className="text-[13.5px] sm:text-[15px] font-extrabold text-cyan-950 dark:text-cyan-50 tracking-tight leading-tight whitespace-nowrap">
                 অনলাইন স্টাডি রুম
               </h3>
-              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium leading-tight truncate">
-                ফ্ল্যাশ কার্ড, কনফিউশন ও লাইভ স্টাডি · {toBengaliDigits(liveStudyRoom.length)}টি রুম
-              </p>
+            </div>
+
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => toggleSection('format_6')}
+                className={`h-7 px-2 rounded-lg border inline-flex items-center gap-1 text-[10.5px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_1px_4px_rgba(6,182,212,0.12)] ${
+                  expandedSections.format_6
+                    ? 'bg-gradient-to-r from-cyan-600 to-teal-500 border-cyan-600 text-white'
+                    : 'bg-gradient-to-r from-white to-cyan-50 hover:to-cyan-100 dark:from-[#122836] dark:to-[#0E202B] border-cyan-300/90 dark:border-cyan-700/60 text-cyan-700 dark:text-cyan-300'
+                }`}
+                title={expandedSections.format_6 ? 'সংক্ষেপ করুন' : `সব দেখুন (${liveStudyRoom.length})`}
+                aria-expanded={expandedSections.format_6}
+              >
+                <span>{expandedSections.format_6 ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, liveStudyRoom.length - 3))}`}</span>
+                {expandedSections.format_6 ? (
+                  <Minimize2 className="w-3 h-3" />
+                ) : (
+                  <LayoutGrid className="w-3 h-3" />
+                )}
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <FormatAdminManageButton formatKeyOrId="study_room" formatTitle="অনলাইন স্টাডি রুম" />
-            <button
-              type="button"
-              onClick={() => toggleSection('format_6')}
-              className={`h-8 px-2.5 rounded-xl border inline-flex items-center gap-1.5 text-[11px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_1px_4px_rgba(15,23,42,0.05)] ${
-                expandedSections.format_6
-                  ? 'bg-teal-600 border-teal-600 text-white'
-                  : 'bg-white hover:bg-teal-50 dark:bg-[#131C31] border-slate-200/80 dark:border-slate-700/70 text-teal-600 dark:text-teal-400'
-              }`}
-              title={expandedSections.format_6 ? 'সংক্ষেপ করুন' : `সব দেখুন (${liveStudyRoom.length})`}
-              aria-expanded={expandedSections.format_6}
-            >
-              <span>{expandedSections.format_6 ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, liveStudyRoom.length - 3))}`}</span>
-              {expandedSections.format_6 ? (
-                <Minimize2 className="w-3.5 h-3.5" />
-              ) : (
-                <LayoutGrid className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-center gap-2.5 px-2">
-          <span className="h-[1px] flex-1 bg-slate-300/70 dark:bg-slate-700/70" />
-          <span className="text-[11px] font-extrabold text-teal-700 dark:text-teal-300 tracking-wide whitespace-nowrap">
-            অনলাইন স্টাডি রুম-এর অধীনে
-          </span>
-          <span className="h-[1px] flex-1 bg-slate-300/70 dark:bg-slate-700/70" />
+          <p className="mt-0.5 text-center text-[10px] sm:text-[10.5px] text-cyan-800/80 dark:text-cyan-300/90 font-semibold leading-tight truncate px-1">
+            ফ্ল্যাশ কার্ড, কনফিউশন ও লাইভ স্টাডি · {toBengaliDigits(liveStudyRoom.length)}টি রুম
+          </p>
         </div>
 
         <motion.div
           layout
-          className="grid grid-cols-3 gap-2 sm:gap-2.5"
+          className="grid grid-cols-3 gap-1.5 sm:gap-2"
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
           {(expandedSections.format_6 ? liveStudyRoom : liveStudyRoom.slice(0, 3)).map(
@@ -1015,19 +1005,19 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleFormat6Click(item)}
-                    className="group relative px-2 py-3 sm:px-3 sm:py-3.5 rounded-2xl bg-white dark:bg-[#131C31] shadow-[0_2px_10px_rgba(15,23,42,0.06)] hover:shadow-[0_6px_16px_rgba(13,148,136,0.14)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[96px] sm:min-h-[106px] h-full"
+                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#F9FEFF] to-cyan-50/85 dark:from-[#122634] dark:to-[#0E1E29] border border-cyan-200/80 dark:border-cyan-700/45 shadow-[0_2px_8px_rgba(6,182,212,0.08)] hover:border-cyan-400 hover:shadow-[0_6px_14px_rgba(6,182,212,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
                   >
-                    <div className="absolute top-1.5 right-1.5 z-10">
+                    <div className="absolute top-1 right-1 z-10">
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
-                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#E6F7F5] dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center mb-1.5 transition-transform duration-150 group-hover:scale-105 shrink-0">
-                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-cyan-100 to-sky-100 dark:from-cyan-900/70 dark:to-sky-900/70 text-cyan-700 dark:text-cyan-300 ring-1 ring-cyan-300/70 dark:ring-cyan-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
+                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-cyan-700 dark:text-cyan-300" />
                     </div>
-                    <h4 className="text-[11.5px] sm:text-[12.5px] font-bold text-[#1E293B] dark:text-slate-100 group-hover:text-teal-700 dark:group-hover:text-teal-300 transition-colors leading-tight line-clamp-2 break-words">
+                    <h4 className="text-[11px] sm:text-[12px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-cyan-700 dark:group-hover:text-cyan-300 transition-colors leading-tight line-clamp-2 break-words">
                       {item.titleBn}
                     </h4>
-                    <p className="mt-1 inline-flex items-center justify-center gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight max-w-full">
-                      <CheckSquare className="w-3 h-3 text-teal-500 shrink-0" />
+                    <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-cyan-800/80 dark:text-cyan-300/85 leading-tight max-w-full">
+                      <CheckSquare className="w-2.5 h-2.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
                       <span className="truncate">{item.subtitleBn}</span>
                     </p>
                   </motion.div>
@@ -1040,64 +1030,61 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       </EditableElement>
 
       {/* ========================================================================= */}
-      {/* FORMAT G: যাবতীয় ফিচার সমূহ (Borderless Canvas + Centered Parent + 3-Col White Tiles + Admin Edit) */}
+      {/* FORMAT G: যাবতীয় ফিচার সমূহ (Premier Deep Indigo & Multi-Jewel Prism Theme) */}
       {/* ========================================================================= */}
       <EditableElement elementKey="home_all_features_section" titleBn="যাবতীয় ফিচার সমূহ সেকশন" type="section">
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#EEF2FF] dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-              <Sparkles className="w-4 h-4 stroke-[2.2]" />
+      <section className="rounded-2xl bg-gradient-to-br from-[#EEF2FF] via-[#F7F8FF] to-[#E0E7FF] dark:from-[#141A3B] dark:via-[#12162E] dark:to-[#181B3F] border border-indigo-300/80 dark:border-indigo-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(79,70,229,0.10)]">
+        <div className="rounded-xl bg-gradient-to-r from-indigo-100/85 via-blue-50/90 to-indigo-100/85 dark:from-indigo-900/45 dark:via-indigo-950/60 dark:to-blue-900/45 border border-indigo-200/80 dark:border-indigo-700/45 px-2 py-1.5 mb-2">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+            <div className="flex items-center justify-start min-w-0">
+              <FormatAdminManageButton formatKeyOrId="all_features" formatTitle="যাবতীয় ফিচার সমূহ" />
             </div>
-            <div className="min-w-0">
-              <h3 className="text-[14.5px] sm:text-[16px] font-extrabold text-[#1E293B] dark:text-white tracking-tight leading-tight">
+
+            <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
+              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs shadow-indigo-500/30">
+                <Sparkles className="w-3.5 h-3.5 stroke-[2.3]" />
+              </div>
+              <h3 className="text-[13.5px] sm:text-[15px] font-extrabold text-indigo-950 dark:text-indigo-50 tracking-tight leading-tight whitespace-nowrap">
                 যাবতীয় ফিচার সমূহ
               </h3>
-              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium leading-tight truncate">
-                HasibLearn-এর বিশেষ ফিচার · {toBengaliDigits(liveAllFeatures.length)}টি ফিচার
-              </p>
+            </div>
+
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => toggleSection('all_features')}
+                className={`h-7 px-2 rounded-lg border inline-flex items-center gap-1 text-[10.5px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_1px_4px_rgba(79,70,229,0.12)] ${
+                  expandedSections.all_features
+                    ? 'bg-gradient-to-r from-indigo-600 to-blue-600 border-indigo-600 text-white'
+                    : 'bg-gradient-to-r from-white to-indigo-50 hover:to-indigo-100 dark:from-[#182044] dark:to-[#131936] border-indigo-300/90 dark:border-indigo-700/60 text-indigo-700 dark:text-indigo-300'
+                }`}
+                title={expandedSections.all_features ? 'সংক্ষেপ করুন' : `সব দেখুন (${liveAllFeatures.length})`}
+                aria-expanded={expandedSections.all_features}
+              >
+                <span>{expandedSections.all_features ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, liveAllFeatures.length - 3))}`}</span>
+                {expandedSections.all_features ? (
+                  <Minimize2 className="w-3 h-3" />
+                ) : (
+                  <LayoutGrid className="w-3 h-3" />
+                )}
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <FormatAdminManageButton formatKeyOrId="all_features" formatTitle="যাবতীয় ফিচার সমূহ" />
-            <button
-              type="button"
-              onClick={() => toggleSection('all_features')}
-              className={`h-8 px-2.5 rounded-xl border inline-flex items-center gap-1.5 text-[11px] font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-[0_1px_4px_rgba(15,23,42,0.05)] ${
-                expandedSections.all_features
-                  ? 'bg-indigo-600 border-indigo-600 text-white'
-                  : 'bg-white hover:bg-indigo-50 dark:bg-[#131C31] border-slate-200/80 dark:border-slate-700/70 text-indigo-600 dark:text-indigo-400'
-              }`}
-              title={expandedSections.all_features ? 'সংক্ষেপ করুন' : `সব দেখুন (${liveAllFeatures.length})`}
-              aria-expanded={expandedSections.all_features}
-            >
-              <span>{expandedSections.all_features ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, liveAllFeatures.length - 3))}`}</span>
-              {expandedSections.all_features ? (
-                <Minimize2 className="w-3.5 h-3.5" />
-              ) : (
-                <LayoutGrid className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-center gap-2.5 px-2">
-          <span className="h-[1px] flex-1 bg-slate-300/70 dark:bg-slate-700/70" />
-          <span className="text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 tracking-wide whitespace-nowrap">
-            যাবতীয় ফিচার সমূহ-এর অধীনে
-          </span>
-          <span className="h-[1px] flex-1 bg-slate-300/70 dark:bg-slate-700/70" />
+          <p className="mt-0.5 text-center text-[10px] sm:text-[10.5px] text-indigo-800/80 dark:text-indigo-300/90 font-semibold leading-tight truncate px-1">
+            HasibLearn-এর বিশেষ ফিচার · {toBengaliDigits(liveAllFeatures.length)}টি ফিচার
+          </p>
         </div>
 
         <motion.div
           layout
-          className="grid grid-cols-3 gap-2 sm:gap-2.5"
+          className="grid grid-cols-3 gap-1.5 sm:gap-2"
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
           {(expandedSections.all_features ? liveAllFeatures : liveAllFeatures.slice(0, 3)).map(
-            (item) => {
+            (item, idx) => {
               const Icon = item.icon;
+              const jewel = formatGAccents[idx % formatGAccents.length];
               return (
                 <EditableElement
                   key={item.id}
@@ -1115,26 +1102,30 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleFormatGClick(item)}
-                    className="group relative px-2 py-3 sm:px-3 sm:py-3.5 rounded-2xl bg-white dark:bg-[#131C31] shadow-[0_2px_10px_rgba(15,23,42,0.06)] hover:shadow-[0_6px_16px_rgba(79,70,229,0.14)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[96px] sm:min-h-[106px] h-full"
+                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FAFBFD] to-indigo-50/75 dark:from-[#19203E] dark:to-[#131831] border border-indigo-200/80 dark:border-indigo-700/45 shadow-[0_2px_8px_rgba(79,70,229,0.08)] hover:border-indigo-400 hover:shadow-[0_6px_14px_rgba(79,70,229,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
                   >
-                    <div className="absolute top-1.5 right-1.5 z-10">
+                    <div className="absolute top-1 right-1 z-10">
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
                     <div
-                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center mb-1.5 transition-transform duration-150 group-hover:scale-105 shrink-0"
-                      style={{ backgroundColor: item.iconBgColor || '#EEF2FF' }}
+                      className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0"
+                      style={{
+                        background: jewel.bg,
+                        color: jewel.color,
+                        boxShadow: `0 0 0 1px ${jewel.ring}`,
+                      }}
                     >
                       <DynamicCmsIcon
                         iconName={(item as any).iconName}
                         defaultIcon={Icon}
-                        className="w-5 h-5"
+                        className="w-4 h-4 sm:w-[18px] sm:h-[18px]"
                       />
                     </div>
-                    <h4 className="text-[11.5px] sm:text-[12.5px] font-bold text-[#1E293B] dark:text-slate-100 group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition-colors leading-tight line-clamp-2 break-words">
+                    <h4 className="text-[11px] sm:text-[12px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition-colors leading-tight line-clamp-2 break-words">
                       {item.titleBn}
                     </h4>
-                    <p className="mt-1 inline-flex items-center justify-center gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight max-w-full">
-                      <CheckSquare className="w-3 h-3 text-indigo-500 shrink-0" />
+                    <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-indigo-800/80 dark:text-indigo-300/85 leading-tight max-w-full">
+                      <CheckSquare className="w-2.5 h-2.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                       <span className="truncate">{item.subtitleBn}</span>
                     </p>
                   </motion.div>

@@ -2974,6 +2974,12 @@ async function sendOtpEmail(
       ? 'নিরাপদ লগইনের জন্য নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:'
       : 'অ্যাকাউন্ট ভেরিফাই করতে নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:';
 
+  const otpDigits = String(code || '')
+    .trim()
+    .padEnd(6, ' ')
+    .slice(0, 6)
+    .split('');
+
   const buildOtpEmailHtml = (logoSrc: string) => `
   <!DOCTYPE html>
   <html lang="bn">
@@ -2982,38 +2988,41 @@ async function sendOtpEmail(
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${subject}</title>
   </head>
-  <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; color: #0f172a;">
-    <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #f1f5f9; padding: 12px 10px;">
+  <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #eef4fb; color: #0f172a;">
+    <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #eef4fb; padding: 14px 10px;">
       <tr>
         <td align="center">
-          <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width: 420px; background-color: #ffffff; border: 1px solid #dbeafe; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px -6px rgba(37, 99, 235, 0.14);">
-            <!-- Compact Brand Header -->
+          <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width: 416px; background-color: #ffffff; border: 1px solid #dbeafe; border-radius: 20px; overflow: hidden; box-shadow: 0 12px 32px -8px rgba(29, 78, 216, 0.16);">
+            <!-- Top Premier Gradient Bar -->
             <tr>
-              <td style="padding: 12px 16px; background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%); border-bottom: 1px solid #e2e8f0;">
+              <td style="height: 4px; background: linear-gradient(90deg, #1d4ed8 0%, #0ea5e9 55%, #3b82f6 100%); font-size: 0; line-height: 0;">&nbsp;</td>
+            </tr>
+
+            <!-- Sleek Brand Header -->
+            <tr>
+              <td style="padding: 12px 16px; background: linear-gradient(135deg, #f8fbff 0%, #eff6ff 100%); border-bottom: 1px solid #e2e8f0;">
                 <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
                   <tr>
                     <td align="left" valign="middle">
                       <table cellpadding="0" cellspacing="0" role="presentation">
                         <tr>
-                          <td valign="middle" style="padding-right: 10px;">
-                            <div style="width: 34px; height: 34px; border-radius: 9px; background-color: #2563eb; overflow: hidden;">
-                              <img src="${logoSrc}" width="34" height="34" alt="HL" style="display: block; width: 34px; height: 34px; border: 0; border-radius: 9px; color: #ffffff; font-size: 13px; font-weight: 800; line-height: 34px; text-align: center;" />
-                            </div>
+                          <td valign="middle" style="padding-right: 9px;">
+                            <img src="${logoSrc}" width="32" height="32" alt="HasibLearn" style="display: block; width: 32px; height: 32px; border: 0; border-radius: 8px;" />
                           </td>
                           <td valign="middle">
-                            <div style="font-size: 16px; font-weight: 800; color: #0f172a; letter-spacing: -0.3px; line-height: 1.15;">
+                            <div style="font-size: 16px; font-weight: 800; color: #0f172a; letter-spacing: -0.3px; line-height: 1.1;">
                               Hasib<span style="color: #2563eb;">Learn</span>
                             </div>
                             <div style="font-size: 10px; color: #64748b; font-weight: 600; margin-top: 1px;">
-                              Learn &bull; Grow &bull; Succeed
+                              নিরাপদ ভেরিফিকেশন পোর্টাল
                             </div>
                           </td>
                         </tr>
                       </table>
                     </td>
                     <td align="right" valign="middle">
-                      <span style="display: inline-block; padding: 3px 8px; border-radius: 6px; background-color: #dbeafe; color: #1d4ed8; font-size: 10px; font-weight: 700;">
-                        নিরাপদ OTP
+                      <span style="display: inline-block; padding: 3px 9px; border-radius: 999px; background-color: #dbeafe; border: 1px solid #bfdbfe; color: #1d4ed8; font-size: 10px; font-weight: 800; letter-spacing: 0.2px;">
+                        OTP কোড
                       </span>
                     </td>
                   </tr>
@@ -3021,40 +3030,58 @@ async function sendOtpEmail(
               </td>
             </tr>
 
-            <!-- Compact Content -->
+            <!-- Main Compact OTP Body -->
             <tr>
-              <td style="padding: 14px 16px 12px 16px; text-align: center;">
-                <h2 style="margin: 0 0 4px 0; font-size: 15px; font-weight: 800; color: #0f172a; line-height: 1.3;">
+              <td style="padding: 16px 16px 14px 16px; text-align: center;">
+                <h2 style="margin: 0 0 4px 0; font-size: 15.5px; font-weight: 800; color: #0f172a; line-height: 1.3;">
                   ${headingText}
                 </h2>
                 <p style="margin: 0 0 12px 0; font-size: 12px; line-height: 1.45; color: #475569;">
                   ${subtitleText}
                 </p>
 
-                <!-- Highlighted OTP Box -->
-                <div style="background: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 100%); border: 1.5px solid #93c5fd; border-radius: 14px; padding: 12px 10px; margin: 0 0 10px 0;">
-                  <div style="font-size: 30px; font-weight: 900; letter-spacing: 8px; padding-left: 8px; color: #1d4ed8; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; line-height: 1.15;">
-                    ${code}
-                  </div>
-                  <p style="margin: 6px 0 0 0; font-size: 11px; color: #475569; line-height: 1.3;">
-                    ⏳ মেয়াদ: মাত্র <strong>৫ মিনিট</strong>
-                  </p>
+                <!-- Premier 6-Box Digit Card -->
+                <div style="background: linear-gradient(145deg, #f8fbff 0%, #eff6ff 100%); border: 1px solid #bfdbfe; border-radius: 16px; padding: 12px 8px 10px 8px; margin: 0 0 10px 0;">
+                  <table cellpadding="0" cellspacing="0" role="presentation" align="center" style="margin: 0 auto;">
+                    <tr>
+                      ${otpDigits
+                        .map(
+                          (d, idx) => `
+                      <td style="padding: 0 ${idx === 2 ? '5px 0 2.5px' : '2.5px'};">
+                        <div style="width: 38px; height: 44px; line-height: 44px; text-align: center; background-color: #ffffff; border: 1.5px solid #93c5fd; border-radius: 10px; font-size: 22px; font-weight: 900; color: #1d4ed8; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.1);">
+                          ${d}
+                        </div>
+                      </td>`
+                        )
+                        .join('')}
+                    </tr>
+                  </table>
+
+                  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top: 9px;">
+                    <tr>
+                      <td align="center">
+                        <span style="display: inline-block; padding: 3px 10px; border-radius: 8px; background-color: #ffffff; border: 1px solid #dbeafe; font-size: 11px; color: #334155; font-weight: 600;">
+                          কপি কোড: <strong style="color: #1d4ed8; font-family: 'SFMono-Regular', Consolas, monospace; letter-spacing: 1px;">${code}</strong> &nbsp;&bull;&nbsp; মেয়াদ: <strong style="color: #0f172a;">৫ মিনিট</strong>
+                        </span>
+                      </td>
+                    </tr>
+                  </table>
                 </div>
 
-                <!-- Compact Security Warning -->
-                <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 8px 10px; text-align: left;">
-                  <p style="margin: 0; font-size: 11px; color: #78350f; line-height: 1.4;">
-                    🔒 <strong>সতর্কতা:</strong> কোডটি কাউকে জানাবেন না। আপনি অনুরোধ না করে থাকলে অবিলম্বে পাসওয়ার্ড পরিবর্তন করুন।
+                <!-- Concise Security Notice -->
+                <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 7px 10px; text-align: left;">
+                  <p style="margin: 0; font-size: 10.5px; color: #78350f; line-height: 1.4;">
+                    <strong>নিরাপত্তা বার্তা:</strong> এই ওটিপি কোডটি কাউকে জানাবেন না। আপনি অনুরোধ না করলে দ্রুত পাসওয়ার্ড পরিবর্তন করুন।
                   </p>
                 </div>
               </td>
             </tr>
 
-            <!-- Compact Footer -->
+            <!-- Minimal Footer -->
             <tr>
               <td style="padding: 8px 16px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
                 <p style="margin: 0; font-size: 10px; color: #64748b;">
-                  &copy; ${new Date().getFullYear()} HasibLearn &middot; All rights reserved.
+                  &copy; ${new Date().getFullYear()} HasibLearn &middot; বাংলাদেশের আধুনিক শিক্ষা প্ল্যাটফর্ম
                 </p>
               </td>
             </tr>
@@ -10398,6 +10425,13 @@ app.get('/api/settings/social-links', async (_req, res) => {
     await ensureFirebaseHydrated();
     const links = loadSocialLinksFromDisk()
       .filter((l) => l && typeof l === 'object' && l.url && isSafeExternalSocialUrl(l.url))
+      .map((l, idx) => ({
+        ...l,
+        platform: l.platform === 'x' ? 'twitter' : l.platform || 'website',
+        handleOrDescBn: l.handleOrDescBn ?? l.handleText ?? '',
+        enabled: l.enabled !== undefined ? Boolean(l.enabled) : l.isActive !== false,
+        order: l.order ?? idx + 1,
+      }))
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     return res.json({ success: true, links });
   } catch {
@@ -10421,6 +10455,7 @@ app.post('/api/admin/settings/social-links', requireAdmin, async (req: Authentic
       'messenger',
       'tiktok',
       'linkedin',
+      'twitter',
       'x',
       'website',
       'email',
@@ -10430,12 +10465,16 @@ app.post('/api/admin/settings/social-links', requireAdmin, async (req: Authentic
     for (let i = 0; i < links.length; i++) {
       const item = links[i];
       if (!item || typeof item !== 'object') continue;
-      const platform = ALLOWED_PLATFORMS.has(String(item.platform || '').toLowerCase())
-        ? String(item.platform).toLowerCase()
+      const rawPlatform = String(item.platform || '').toLowerCase();
+      const platform = ALLOWED_PLATFORMS.has(rawPlatform)
+        ? rawPlatform === 'x'
+          ? 'twitter'
+          : rawPlatform
         : 'website';
       const labelBn = String(item.labelBn || '').trim().slice(0, 80);
-      const handleText = String(item.handleText || '').trim().slice(0, 100);
+      const handleOrDescBn = String(item.handleOrDescBn ?? item.handleText ?? '').trim().slice(0, 100);
       const url = String(item.url || '').trim();
+      const enabled = item.enabled !== undefined ? Boolean(item.enabled) : item.isActive !== false;
 
       if (!labelBn || !isSafeExternalSocialUrl(url)) {
         return res.status(400).json({
@@ -10447,10 +10486,12 @@ app.post('/api/admin/settings/social-links', requireAdmin, async (req: Authentic
         id: String(item.id || `soc_${Date.now()}_${i}`).trim(),
         platform,
         labelBn,
-        handleText,
+        handleOrDescBn,
+        handleText: handleOrDescBn,
         url,
-        isActive: item.isActive !== false,
-        order: i,
+        enabled,
+        isActive: enabled,
+        order: i + 1,
         updatedAt: new Date().toISOString(),
         updatedBy: req.auth?.email || req.auth?.uid,
       });
@@ -10467,6 +10508,177 @@ app.post('/api/admin/settings/social-links', requireAdmin, async (req: Authentic
     return res.json({ success: true, links: cleaned, message: 'সোশ্যাল মিডিয়া লিংক সংরক্ষিত হয়েছে।' });
   } catch (err: any) {
     return res.status(500).json({ error: 'সোশ্যাল মিডিয়া লিংক সংরক্ষণে ত্রুটি হয়েছে।' });
+  }
+});
+
+// ============================================================================
+// ⚙️ GLOBAL APP SETTINGS & ADMIN CUSTOMIZATION CONFIG (ALL SETTINGS EDITABLE)
+// ============================================================================
+const APP_GLOBAL_CONFIG_FILE = path.join(DATA_DIR, 'app_global_config.json');
+
+interface AppGlobalConfig {
+  appName: string;
+  appTaglineBn: string;
+  appVersion: string;
+  releaseNotesBn: string;
+  supportPhone: string;
+  supportEmail: string;
+  supportHoursBn: string;
+  aboutVisionTitleBn: string;
+  aboutVisionBn: string;
+  aboutFooterBn: string;
+  privacyBadgeBn: string;
+  privacySummaryBn: string;
+  defaults: {
+    darkMode: boolean;
+    language: string;
+    fontSize: 'small' | 'medium' | 'large';
+    wifiOnlyPdf: boolean;
+    eyeComfortMode: boolean;
+    focusMode: boolean;
+    soundEffects: boolean;
+    autoSaveExam: boolean;
+    hapticFeedback: boolean;
+    reduceMotion: boolean;
+  };
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+const DEFAULT_APP_GLOBAL_CONFIG: AppGlobalConfig = {
+  appName: 'HasibLearn',
+  appTaglineBn: 'সবার জন্য মানসম্মত ও নির্ভরযোগ্য শিক্ষা প্রযুক্তি',
+  appVersion: '1.2.0',
+  releaseNotesBn: 'অ্যাপের পারফরম্যান্স বৃদ্ধি ও বাগ ফিক্স করা হয়েছে। সমস্ত কন্টেন্ট ও ক্লাস স্বয়ংক্রিয়ভাবে লাইভ আপডেট হচ্ছে।',
+  supportPhone: '+880 1700-000000',
+  supportEmail: 'hasiblearnsupport@gmail.com',
+  supportHoursBn: 'সকাল ৯:০০ টা থেকে রাত ১০:০০ টা পর্যন্ত সাপোর্ট ওপেন',
+  aboutVisionTitleBn: 'আমাদের ভিশন',
+  aboutVisionBn: 'HasibLearn বাংলাদেশের শিক্ষার্থীদের জন্য বোর্ড বই, প্রশ্নব্যাংক, বিষয়ভিত্তিক প্রস্তুতি, লাইভ স্টাডি রুম এবং মডেল টেস্টের সমন্বয়ে একটি সমন্বিত ডিজিটাল লার্নিং স্পেস প্রদান করে।',
+  aboutFooterBn: '© 2026 HasibLearn EduTech. সর্বস্বত্ব সংরক্ষিত।',
+  privacyBadgeBn: 'HasibLearn সম্পূর্ণভাবে শিক্ষার্থী-বান্ধব এবং কোনো ব্যবহারকারীর ব্যক্তিগত তথ্য অপব্যবহার বা বাণিজ্যিক উদ্দেশ্যে বিক্রয় করে না।',
+  privacySummaryBn: 'আপনার অ্যাকাউন্ট, স্থায়ী রোল নম্বর ও পড়াশোনার রেকর্ড সর্বোচ্চ নিরাপত্তা ও এনক্রিপশনে সংরক্ষিত থাকে।',
+  defaults: {
+    darkMode: false,
+    language: 'bn',
+    fontSize: 'medium',
+    wifiOnlyPdf: true,
+    eyeComfortMode: false,
+    focusMode: false,
+    soundEffects: true,
+    autoSaveExam: true,
+    hapticFeedback: true,
+    reduceMotion: false,
+  },
+};
+
+function loadGlobalConfigFromDisk(): AppGlobalConfig {
+  try {
+    if (fs.existsSync(APP_GLOBAL_CONFIG_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(APP_GLOBAL_CONFIG_FILE, 'utf-8'));
+      if (parsed && typeof parsed === 'object') {
+        return {
+          ...DEFAULT_APP_GLOBAL_CONFIG,
+          ...parsed,
+          defaults: {
+            ...DEFAULT_APP_GLOBAL_CONFIG.defaults,
+            ...(parsed.defaults || {}),
+          },
+        };
+      }
+    }
+  } catch {}
+  return { ...DEFAULT_APP_GLOBAL_CONFIG, defaults: { ...DEFAULT_APP_GLOBAL_CONFIG.defaults } };
+}
+
+function saveGlobalConfigToDisk(cfg: any): void {
+  try {
+    const merged: AppGlobalConfig = {
+      ...DEFAULT_APP_GLOBAL_CONFIG,
+      ...(cfg && typeof cfg === 'object' ? cfg : {}),
+      defaults: {
+        ...DEFAULT_APP_GLOBAL_CONFIG.defaults,
+        ...(cfg?.defaults && typeof cfg.defaults === 'object' ? cfg.defaults : {}),
+      },
+    };
+    atomicWriteFileSync(APP_GLOBAL_CONFIG_FILE, JSON.stringify(merged, null, 2));
+  } catch (e) {
+    console.warn('[HasibLearn Global Config] Disk save error:', e);
+  }
+}
+
+app.get('/api/settings/app-config', async (_req, res) => {
+  try {
+    await ensureFirebaseHydrated();
+    const config = loadGlobalConfigFromDisk();
+    return res.json({ success: true, config });
+  } catch {
+    return res.status(500).json({ error: 'অ্যাপ কনফিগারেশন লোড করতে ব্যর্থ হয়েছে।' });
+  }
+});
+
+app.post('/api/admin/settings/app-config', requireAdmin, async (req: AuthenticatedRequest, res) => {
+  try {
+    const body = req.body || {};
+    const prev = loadGlobalConfigFromDisk();
+    const incomingFontSize = body?.defaults?.fontSize;
+    const safeFontSize: 'small' | 'medium' | 'large' =
+      incomingFontSize === 'small' || incomingFontSize === 'large' || incomingFontSize === 'medium'
+        ? incomingFontSize
+        : prev.defaults.fontSize;
+
+    const updated: AppGlobalConfig = {
+      appName: String(body.appName ?? prev.appName).trim().slice(0, 80) || prev.appName,
+      appTaglineBn: String(body.appTaglineBn ?? prev.appTaglineBn).trim().slice(0, 200) || prev.appTaglineBn,
+      appVersion: String(body.appVersion ?? prev.appVersion).trim().slice(0, 40) || prev.appVersion,
+      releaseNotesBn: String(body.releaseNotesBn ?? prev.releaseNotesBn).trim().slice(0, 600) || prev.releaseNotesBn,
+      supportPhone: String(body.supportPhone ?? prev.supportPhone).trim().slice(0, 50),
+      supportEmail: String(body.supportEmail ?? prev.supportEmail).trim().slice(0, 120),
+      supportHoursBn: String(body.supportHoursBn ?? prev.supportHoursBn).trim().slice(0, 160),
+      aboutVisionTitleBn: String(body.aboutVisionTitleBn ?? prev.aboutVisionTitleBn).trim().slice(0, 100),
+      aboutVisionBn: String(body.aboutVisionBn ?? prev.aboutVisionBn).trim().slice(0, 800),
+      aboutFooterBn: String(body.aboutFooterBn ?? prev.aboutFooterBn).trim().slice(0, 160),
+      privacyBadgeBn: String(body.privacyBadgeBn ?? prev.privacyBadgeBn).trim().slice(0, 400),
+      privacySummaryBn: String(body.privacySummaryBn ?? prev.privacySummaryBn).trim().slice(0, 800),
+      defaults: {
+        darkMode: body?.defaults?.darkMode !== undefined ? Boolean(body.defaults.darkMode) : prev.defaults.darkMode,
+        language: String(body?.defaults?.language ?? prev.defaults.language).trim().slice(0, 20) || 'bn',
+        fontSize: safeFontSize,
+        wifiOnlyPdf: body?.defaults?.wifiOnlyPdf !== undefined ? Boolean(body.defaults.wifiOnlyPdf) : prev.defaults.wifiOnlyPdf,
+        eyeComfortMode: body?.defaults?.eyeComfortMode !== undefined ? Boolean(body.defaults.eyeComfortMode) : prev.defaults.eyeComfortMode,
+        focusMode: body?.defaults?.focusMode !== undefined ? Boolean(body.defaults.focusMode) : prev.defaults.focusMode,
+        soundEffects: body?.defaults?.soundEffects !== undefined ? Boolean(body.defaults.soundEffects) : prev.defaults.soundEffects,
+        autoSaveExam: body?.defaults?.autoSaveExam !== undefined ? Boolean(body.defaults.autoSaveExam) : prev.defaults.autoSaveExam,
+        hapticFeedback: body?.defaults?.hapticFeedback !== undefined ? Boolean(body.defaults.hapticFeedback) : prev.defaults.hapticFeedback,
+        reduceMotion: body?.defaults?.reduceMotion !== undefined ? Boolean(body.defaults.reduceMotion) : prev.defaults.reduceMotion,
+      },
+      updatedAt: new Date().toISOString(),
+      updatedBy: req.auth?.email || req.auth?.uid,
+    };
+
+    saveGlobalConfigToDisk(updated);
+    await firebasePersistence.writeDoc('appSettings', 'global_config', updated, true);
+
+    const prevVer = loadAppVersionConfig();
+    const syncedVer: AppVersionConfig = {
+      ...prevVer,
+      currentNativeVersion: updated.appVersion,
+      latestNativeVersion: updated.appVersion,
+      releaseNotesBn: updated.releaseNotesBn,
+      lastUpdatedAt: updated.updatedAt!,
+      contentSyncActive: true,
+    };
+    saveAppVersionConfig(syncedVer);
+    await firebasePersistence.writeDoc('appSettings', 'version_config', syncedVer, true);
+
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'app_config', config: updated },
+    });
+
+    return res.json({ success: true, config: updated, message: 'সকল সেটিংস কনফিগারেশন সংরক্ষিত হয়েছে।' });
+  } catch (err: any) {
+    return res.status(500).json({ error: 'সেটিংস কনফিগারেশন সংরক্ষণে ত্রুটি হয়েছে।' });
   }
 });
 
@@ -13516,6 +13728,7 @@ async function ensureFirebaseHydrated(): Promise<void> {
     saveNoticesCache: saveLiveNotices,
     saveVersionConfigCache: saveAppVersionConfig,
     saveSocialLinksCache: saveSocialLinksToDisk,
+    saveGlobalConfigCache: saveGlobalConfigToDisk,
     getLiveState: () => ({
       revision: lastContentRevision,
       contentVersion: lastContentVersionHash,
@@ -14059,7 +14272,23 @@ async function startServer() {
     if (fs.existsSync(distPath)) {
       app.use(express.static(distPath));
       app.get('*', (req, res) => {
-        res.sendFile(path.join(distPath, 'index.html'));
+        const indexPath = path.join(distPath, 'index.html');
+        try {
+          const rawHtml = fs.readFileSync(indexPath, 'utf-8');
+          const forwardedProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+          const hostHeader = String(req.headers['x-forwarded-host'] || req.get('host') || '').split(',')[0].trim();
+          const origin = hostHeader ? `${forwardedProto}://${hostHeader}` : '';
+          if (origin) {
+            const absOgImage = `${origin}/assets/branding/og-share-card.png`;
+            const patchedHtml = rawHtml
+              .replace(/content="\/assets\/branding\/og-share-card\.png"/g, `content="${absOgImage}"`)
+              .replace(/"\/assets\/branding\/og-share-card\.png"/g, `"${absOgImage}"`);
+            return res.setHeader('Content-Type', 'text/html; charset=utf-8').send(patchedHtml);
+          }
+        } catch {
+          // fall back to static file
+        }
+        return res.sendFile(indexPath);
       });
     } else {
       console.warn('[HasibLearn] Notice: Production mode active but dist folder not found. Please run "npm run build".');

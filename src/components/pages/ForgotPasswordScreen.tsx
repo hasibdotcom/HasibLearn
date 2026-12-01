@@ -410,12 +410,23 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                 </div>
 
                 <form noValidate onSubmit={handleVerify} className="space-y-4">
-                  {/* OTP Inputs */}
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 text-center">
-                      6-Digit OTP Code <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="grid grid-cols-6 gap-1.5 sm:gap-2 w-full max-w-[330px] mx-auto py-1">
+                  {/* Premier OTP Inputs Box */}
+                  <div className="p-3 sm:p-3.5 rounded-2xl bg-gradient-to-b from-slate-50/90 to-blue-50/40 dark:from-[#09132B] dark:to-[#0C1938] border border-slate-200/90 dark:border-blue-400/20 shadow-inner space-y-2">
+                    <div className="flex items-center justify-between px-0.5 text-[11px]">
+                      <span className="font-bold text-slate-700 dark:text-slate-300">
+                        6-Digit OTP Code <span className="text-rose-500">*</span>
+                      </span>
+                      <span
+                        className={`font-mono font-bold tabular-nums ${
+                          otpDigits.every((d) => d.length === 1)
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-blue-600 dark:text-sky-400'
+                        }`}
+                      >
+                        {otpDigits.filter((d) => d.length === 1).length}/6
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-6 gap-1.5 sm:gap-2 w-full">
                       {otpDigits.map((digit, idx) => (
                         <input
                           key={idx}
@@ -433,7 +444,23 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
                           onPaste={handleOtpPaste}
                           autoComplete="one-time-code"
                           aria-label={`Reset OTP Digit ${idx + 1}`}
-                          className="w-full h-12 sm:h-13 min-w-0 text-center text-lg sm:text-xl font-mono font-black bg-[#F8FAFC] dark:bg-[#081128]/90 text-blue-700 dark:text-sky-300 rounded-xl border-2 border-slate-200 dark:border-blue-400/25 focus:border-blue-600 dark:focus:border-sky-400 focus:ring-4 focus:ring-blue-500/15 outline-none transition-all"
+                          className={`w-full h-12 sm:h-13 min-w-0 text-center text-lg sm:text-xl font-mono font-black rounded-xl border-2 outline-none transition-all ${
+                            digit
+                              ? 'border-blue-600 dark:border-sky-400 bg-white dark:bg-[#102450] text-blue-700 dark:text-sky-300 shadow-[0_6px_16px_-4px_rgba(37,99,235,0.28)] scale-[1.02]'
+                              : 'bg-white/95 dark:bg-[#081128] text-slate-800 dark:text-white border-slate-200 dark:border-blue-400/25 hover:border-blue-300'
+                          } focus:border-blue-600 dark:focus:border-sky-400 focus:ring-4 focus:ring-blue-500/15`}
+                        />
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-6 gap-1.5 pt-0.5">
+                      {otpDigits.map((digit, idx) => (
+                        <div
+                          key={idx}
+                          className={`h-1 rounded-full transition-all duration-200 ${
+                            digit
+                              ? 'bg-gradient-to-r from-blue-600 to-cyan-500 shadow-[0_0_8px_rgba(14,165,233,0.45)]'
+                              : 'bg-slate-200/80 dark:bg-slate-700/60'
+                          }`}
                         />
                       ))}
                     </div>

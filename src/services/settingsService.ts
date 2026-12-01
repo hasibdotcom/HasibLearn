@@ -123,10 +123,67 @@ export interface AppSettings {
   buildCode: string;
 }
 
+export interface AppGlobalConfig {
+  appName: string;
+  appTaglineBn: string;
+  appVersion: string;
+  releaseNotesBn: string;
+  supportPhone: string;
+  supportEmail: string;
+  supportHoursBn: string;
+  aboutVisionTitleBn: string;
+  aboutVisionBn: string;
+  aboutFooterBn: string;
+  privacyBadgeBn: string;
+  privacySummaryBn: string;
+  defaults: {
+    darkMode: boolean;
+    language: string;
+    fontSize: AppFontSize;
+    wifiOnlyPdf: boolean;
+    eyeComfortMode: boolean;
+    focusMode: boolean;
+    soundEffects: boolean;
+    autoSaveExam: boolean;
+    hapticFeedback: boolean;
+    reduceMotion: boolean;
+  };
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export const DEFAULT_APP_GLOBAL_CONFIG: AppGlobalConfig = {
+  appName: 'HasibLearn',
+  appTaglineBn: 'সবার জন্য মানসম্মত ও নির্ভরযোগ্য শিক্ষা প্রযুক্তি',
+  appVersion: '1.2.0',
+  releaseNotesBn: 'অ্যাপের পারফরম্যান্স বৃদ্ধি ও বাগ ফিক্স করা হয়েছে। সমস্ত কন্টেন্ট ও ক্লাস স্বয়ংক্রিয়ভাবে লাইভ আপডেট হচ্ছে।',
+  supportPhone: '+880 1700-000000',
+  supportEmail: 'hasiblearnsupport@gmail.com',
+  supportHoursBn: 'সকাল ৯:০০ টা থেকে রাত ১০:০০ টা পর্যন্ত সাপোর্ট ওপেন',
+  aboutVisionTitleBn: 'আমাদের ভিশন',
+  aboutVisionBn: 'HasibLearn বাংলাদেশের শিক্ষার্থীদের জন্য বোর্ড বই, প্রশ্নব্যাংক, বিষয়ভিত্তিক প্রস্তুতি, লাইভ স্টাডি রুম এবং মডেল টেস্টের সমন্বয়ে একটি সমন্বিত ডিজিটাল লার্নিং স্পেস প্রদান করে।',
+  aboutFooterBn: '© 2026 HasibLearn EduTech. সর্বস্বত্ব সংরক্ষিত।',
+  privacyBadgeBn: 'HasibLearn সম্পূর্ণভাবে শিক্ষার্থী-বান্ধব এবং কোনো ব্যবহারকারীর ব্যক্তিগত তথ্য অপব্যবহার বা বাণিজ্যিক উদ্দেশ্যে বিক্রয় করে না।',
+  privacySummaryBn: 'আপনার অ্যাকাউন্ট, স্থায়ী রোল নম্বর ও পড়াশোনার রেকর্ড সর্বোচ্চ নিরাপত্তা ও এনক্রিপশনে সংরক্ষিত থাকে।',
+  defaults: {
+    darkMode: false,
+    language: 'bn',
+    fontSize: 'medium',
+    wifiOnlyPdf: true,
+    eyeComfortMode: false,
+    focusMode: false,
+    soundEffects: true,
+    autoSaveExam: true,
+    hapticFeedback: true,
+    reduceMotion: false,
+  },
+};
+
 const SETTINGS_STORAGE_KEY = 'hasiblearn_app_settings_v2';
 const DOWNLOADS_STORAGE_KEY = 'hasiblearn_downloaded_materials_v1';
 const FEEDBACKS_STORAGE_KEY = 'hasiblearn_user_feedbacks_v1';
 const SOCIAL_LINKS_STORAGE_KEY = 'hasiblearn_social_links_v1';
+const APP_GLOBAL_CONFIG_STORAGE_KEY = 'hasiblearn_app_global_config_v1';
 
 const DEFAULT_SETTINGS: AppSettings = {
   darkMode: false,
@@ -183,10 +240,16 @@ class SettingsService {
   private listeners: ((settings: AppSettings) => void)[] = [];
   private socialLinks: SocialMediaLink[] = [];
   private socialListeners: ((links: SocialMediaLink[]) => void)[] = [];
+  private globalConfig: AppGlobalConfig = {
+    ...DEFAULT_APP_GLOBAL_CONFIG,
+    defaults: { ...DEFAULT_APP_GLOBAL_CONFIG.defaults },
+  };
+  private globalConfigListeners: ((cfg: AppGlobalConfig) => void)[] = [];
 
   constructor() {
     this.loadSettings();
     this.loadSocialLinksFromCache();
+    this.loadGlobalConfigFromCache();
     this.applyDomSideEffects();
     liveUpdateService.subscribeToContentUpdates((event) => {
       if (
@@ -195,6 +258,13 @@ class SettingsService {
         (event.type === 'content_updated' && event.payload?.entity === 'social_links')
       ) {
         this.fetchSocialLinks().catch(() => {});
+      }
+      if (
+        event.type === 'full_refresh' ||
+        event.type === 'content_version_changed' ||
+        (event.type === 'content_updated' && event.payload?.entity === 'app_config')
+      ) {
+        this.fetchAppGlobalConfig().catch(() => {});
       }
     });
   }
@@ -497,13 +567,28 @@ class SettingsService {
   }
 
   /**
-   * Resets all UI preferences to default without affecting user account,
-   * questions, bookmarks, or test records.
+   * Resets all UI preferences to admin-configured global defaults without affecting
+   * user account, questions, bookmarks, or test records.
    */
   public resetPreferences() {
+    const defs = this.globalConfig.defaults || DEFAULT_APP_GLOBAL_CONFIG.defaults;
     this.settings = {
       ...DEFAULT_SETTINGS,
-      appVersion: this.settings.appVersion,
+      darkMode: defs.darkMode,
+      eyeComfortMode: defs.eyeComfortMode,
+      focusMode: defs.focusMode,
+      reduceMotion: defs.reduceMotion,
+      soundEffects: defs.soundEffects,
+      autoSaveExam: defs.autoSaveExam,
+      hapticFeedback: defs.hapticFeedback,
+      language: defs.language,
+      fontSize: defs.fontSize,
+      wifiOnlyPdf: defs.wifiOnlyPdf,
+      downloads: {
+        ...DEFAULT_SETTINGS.downloads,
+        wifiOnly: defs.wifiOnlyPdf,
+      },
+      appVersion: this.globalConfig.appVersion || this.settings.appVersion,
       buildCode: this.settings.buildCode,
     };
     this.saveSettings();
@@ -806,6 +891,128 @@ class SettingsService {
         return { success: true, links: this.getSocialLinksSync() };
       }
       return { success: false, error: res?.data?.error || 'সংরক্ষণ করতে সমস্যা হয়েছে।' };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'নেটওয়ার্ক ত্রুটি।' };
+    }
+  }
+
+  // ===================== ADMIN-CONFIGURED GLOBAL APP SETTINGS =====================
+
+  private loadGlobalConfigFromCache() {
+    try {
+      const saved = localStorage.getItem(APP_GLOBAL_CONFIG_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          this.globalConfig = {
+            ...DEFAULT_APP_GLOBAL_CONFIG,
+            ...parsed,
+            defaults: {
+              ...DEFAULT_APP_GLOBAL_CONFIG.defaults,
+              ...(parsed.defaults || {}),
+            },
+          };
+          if (this.globalConfig.appVersion) {
+            this.settings.appVersion = this.globalConfig.appVersion;
+          }
+        }
+      }
+    } catch {
+      this.globalConfig = {
+        ...DEFAULT_APP_GLOBAL_CONFIG,
+        defaults: { ...DEFAULT_APP_GLOBAL_CONFIG.defaults },
+      };
+    }
+  }
+
+  private notifyGlobalConfigListeners() {
+    try {
+      localStorage.setItem(APP_GLOBAL_CONFIG_STORAGE_KEY, JSON.stringify(this.globalConfig));
+    } catch {}
+    if (this.globalConfig.appVersion && this.settings.appVersion !== this.globalConfig.appVersion) {
+      this.settings.appVersion = this.globalConfig.appVersion;
+      this.saveSettings();
+    }
+    const snapshot: AppGlobalConfig = {
+      ...this.globalConfig,
+      defaults: { ...this.globalConfig.defaults },
+    };
+    this.globalConfigListeners.forEach((fn) => {
+      try {
+        fn(snapshot);
+      } catch {}
+    });
+  }
+
+  public getAppGlobalConfigSync(): AppGlobalConfig {
+    return {
+      ...this.globalConfig,
+      defaults: { ...this.globalConfig.defaults },
+    };
+  }
+
+  public subscribeAppGlobalConfig(listener: (cfg: AppGlobalConfig) => void): () => void {
+    this.globalConfigListeners.push(listener);
+    listener(this.getAppGlobalConfigSync());
+    return () => {
+      this.globalConfigListeners = this.globalConfigListeners.filter((l) => l !== listener);
+    };
+  }
+
+  public async fetchAppGlobalConfig(): Promise<AppGlobalConfig> {
+    try {
+      const res = await safeApiFetch('/api/settings/app-config', { timeoutMs: 4000 });
+      if (res && res.ok && res.data?.config) {
+        this.globalConfig = {
+          ...DEFAULT_APP_GLOBAL_CONFIG,
+          ...res.data.config,
+          defaults: {
+            ...DEFAULT_APP_GLOBAL_CONFIG.defaults,
+            ...(res.data.config.defaults || {}),
+          },
+        };
+        this.notifyGlobalConfigListeners();
+      }
+    } catch {
+      // keep cached config on transient failure
+    }
+    return this.getAppGlobalConfigSync();
+  }
+
+  public async saveAppGlobalConfigAdmin(
+    config: Partial<AppGlobalConfig>,
+    applyDefaultsNow = false
+  ): Promise<{ success: boolean; error?: string; config?: AppGlobalConfig }> {
+    try {
+      const payload: AppGlobalConfig = {
+        ...this.globalConfig,
+        ...config,
+        defaults: {
+          ...this.globalConfig.defaults,
+          ...(config.defaults || {}),
+        },
+      };
+      const res = await safeApiFetch('/api/admin/settings/app-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res && res.ok && res.data?.config) {
+        this.globalConfig = {
+          ...DEFAULT_APP_GLOBAL_CONFIG,
+          ...res.data.config,
+          defaults: {
+            ...DEFAULT_APP_GLOBAL_CONFIG.defaults,
+            ...(res.data.config.defaults || {}),
+          },
+        };
+        this.notifyGlobalConfigListeners();
+        if (applyDefaultsNow) {
+          this.resetPreferences();
+        }
+        return { success: true, config: this.getAppGlobalConfigSync() };
+      }
+      return { success: false, error: res?.data?.error || 'কনফিগারেশন সংরক্ষণে সমস্যা হয়েছে।' };
     } catch (err: any) {
       return { success: false, error: err?.message || 'নেটওয়ার্ক ত্রুটি।' };
     }

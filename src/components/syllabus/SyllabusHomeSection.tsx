@@ -236,69 +236,69 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
         </div>
       </div>
 
-      {/* 4. Quick Access Row (3 Interactive Summary Cards — All Pure White Cards with Unique Accents) */}
+      {/* 4. Quick Access Row (3 Interactive Summary Cards — Distinct Premier Color Accents) */}
       <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-        {/* Card 1: আমার সিলেবাস (Blue Accent) */}
+        {/* Card 1: আমার সিলেবাস (Sapphire Blue Accent) */}
         <div
           onClick={() => {
             setActiveTab('my');
             onOpenSyllabus('academic');
           }}
-          className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between bg-white shadow-[0_1px_4px_rgba(30,41,59,0.04)] ${
+          className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between bg-gradient-to-br from-blue-50/90 via-white to-sky-50/90 dark:from-blue-950/60 dark:via-[#111D33] dark:to-sky-950/50 shadow-[0_2px_8px_rgba(37,99,235,0.07)] active:scale-[0.98] ${
             activeTab === 'my'
-              ? 'border-[#3478E5] ring-1 ring-[#3478E5]/20'
-              : 'border-[#E1E7EE] hover:border-[#C9DDFB]'
+              ? 'border-blue-500 ring-1 ring-blue-500/25'
+              : 'border-blue-200/85 dark:border-blue-800/50 hover:border-blue-400'
           }`}
         >
-          <div className="w-7 h-7 rounded-lg bg-[#E7F0FF] border border-[#C9DDFB] text-[#3478E5] flex items-center justify-center font-bold text-sm mb-1">
-            <BookOpen className="w-3.5 h-3.5 text-[#3478E5]" />
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-sky-500 text-white flex items-center justify-center font-bold text-sm mb-1 shadow-xs shadow-blue-500/25">
+            <BookOpen className="w-3.5 h-3.5" />
           </div>
           <div>
-            <h4 className="text-[11.5px] font-bold text-[#1F2937] leading-tight">আমার সিলেবাস</h4>
-            <p className="text-[10px] text-[#64748B] mt-0.5 line-clamp-1">নির্বাচিত বিষয়</p>
+            <h4 className="text-[11.5px] font-bold text-slate-900 dark:text-slate-100 leading-tight">আমার সিলেবাস</h4>
+            <p className="text-[10px] text-blue-700/85 dark:text-blue-300/90 font-medium mt-0.5 line-clamp-1">নির্বাচিত বিষয়</p>
           </div>
         </div>
 
-        {/* Card 2: চলমান অধ্যায় (Warm Amber Accent) */}
+        {/* Card 2: চলমান অধ্যায় (Warm Amber Gold Accent) */}
         <div
           onClick={() => {
             setActiveTab('ongoing');
             if (onContinueLearning) onContinueLearning();
             else onOpenSyllabus();
           }}
-          className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between bg-white shadow-[0_1px_4px_rgba(30,41,59,0.04)] ${
+          className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between bg-gradient-to-br from-amber-50/90 via-white to-orange-50/90 dark:from-amber-950/55 dark:via-[#211914] dark:to-orange-950/45 shadow-[0_2px_8px_rgba(217,119,6,0.07)] active:scale-[0.98] ${
             activeTab === 'ongoing'
-              ? 'border-[#D99016] ring-1 ring-[#D99016]/20'
-              : 'border-[#E1E7EE] hover:border-[#F2DEA3]'
+              ? 'border-amber-500 ring-1 ring-amber-500/25'
+              : 'border-amber-200/85 dark:border-amber-800/50 hover:border-amber-400'
           }`}
         >
-          <div className="w-7 h-7 rounded-lg bg-[#FFF3CF] border border-[#F2DEA3] text-[#D99016] flex items-center justify-center font-bold text-sm mb-1">
-            <Target className="w-3.5 h-3.5 text-[#D99016]" />
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center font-bold text-sm mb-1 shadow-xs shadow-amber-500/25">
+            <Target className="w-3.5 h-3.5" />
           </div>
           <div>
-            <h4 className="text-[11.5px] font-bold text-[#1F2937] leading-tight">চলমান অধ্যায়</h4>
-            <p className="text-[10px] text-[#64748B] mt-0.5 line-clamp-1">{ongoingTitle}</p>
+            <h4 className="text-[11.5px] font-bold text-slate-900 dark:text-slate-100 leading-tight">চলমান অধ্যায়</h4>
+            <p className="text-[10px] text-amber-800/85 dark:text-amber-300/90 font-medium mt-0.5 line-clamp-1">{ongoingTitle}</p>
           </div>
         </div>
 
-        {/* Card 3: আমার অগ্রগতি (Fresh Green Accent) */}
+        {/* Card 3: আমার অগ্রগতি (Emerald Jade Accent) */}
         <div
           onClick={() => {
             setActiveTab('progress');
             onNavigate ? onNavigate('progress') : onOpenSyllabus();
           }}
-          className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between bg-white shadow-[0_1px_4px_rgba(30,41,59,0.04)] ${
+          className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/90 dark:from-emerald-950/55 dark:via-[#102124] dark:to-teal-950/45 shadow-[0_2px_8px_rgba(16,185,129,0.07)] active:scale-[0.98] ${
             activeTab === 'progress'
-              ? 'border-[#16A36F] ring-1 ring-[#16A36F]/20'
-              : 'border-[#E1E7EE] hover:border-[#BFEBD8]'
+              ? 'border-emerald-500 ring-1 ring-emerald-500/25'
+              : 'border-emerald-200/85 dark:border-emerald-800/50 hover:border-emerald-400'
           }`}
         >
-          <div className="w-7 h-7 rounded-lg bg-[#DDF7EA] border border-[#BFEBD8] text-[#16A36F] flex items-center justify-center font-bold text-sm mb-1">
-            <TrendingUp className="w-3.5 h-3.5 text-[#16A36F]" />
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-bold text-sm mb-1 shadow-xs shadow-emerald-500/25">
+            <TrendingUp className="w-3.5 h-3.5" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-[#1F2937] leading-tight">আমার অগ্রগতি</h4>
-            <p className="text-[10px] font-bold text-[#16A36F] mt-0.5 line-clamp-1 tabular-nums">{completionPct}% সম্পন্ন</p>
+            <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight">আমার অগ্রগতি</h4>
+            <p className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 mt-0.5 line-clamp-1 tabular-nums">{completionPct}% সম্পন্ন</p>
           </div>
         </div>
       </div>

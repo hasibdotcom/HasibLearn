@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Shield, Lock, FileCheck, CheckCircle2, X } from 'lucide-react';
 import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
+import { settingsService, AppGlobalConfig } from '../../../services/settingsService';
 
 interface PrivacyPolicyModalProps {
   isOpen: boolean;
@@ -9,10 +10,25 @@ interface PrivacyPolicyModalProps {
 }
 
 export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, onClose }) => {
+  const [globalConfig, setGlobalConfig] = useState<AppGlobalConfig>(() =>
+    settingsService.getAppGlobalConfigSync()
+  );
+
+  useEffect(() => {
+    const unsub = settingsService.subscribeAppGlobalConfig(setGlobalConfig);
+    return () => unsub();
+  }, []);
+
   if (!isOpen) return null;
 
   return (
-    <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={100} bottomSheetOnMobile backdropClassName="bg-slate-900/60 backdrop-blur-xs">
+    <AdaptiveModalPortal
+      isOpen={isOpen}
+      onClose={onClose}
+      baseZIndex={100}
+      bottomSheetOnMobile
+      backdropClassName="bg-slate-900/60 backdrop-blur-xs"
+    >
       <div className="bg-white dark:bg-[#131C31] w-full max-w-lg rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-[#27354F] shadow-2xl overflow-hidden max-h-full sm:max-h-[90vh] flex flex-col transition-colors animate-fade-in">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-[#27354F] shrink-0">
@@ -22,12 +38,14 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">গোপনীয়তা ও নিরাপত্তা নীতি</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">HasibLearn প্ল্যাটফর্মে আপনার ডাটার সর্বোচ্চ সুরক্ষা</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {globalConfig.appName} প্ল্যাটফর্মে আপনার ডাটার সর্বোচ্চ সুরক্ষা
+              </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -39,13 +57,22 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
             elementKey="privacy_policy_modal_content"
             titleBn="প্রাইভেসি পলিসি ও নিরাপত্তা নীতি বিবরণী"
             type="card"
+            initialData={{
+              elementKey: 'privacy_policy_modal_content',
+              titleBn: 'গোপনীয়তা ও নিরাপত্তা নীতি',
+              descriptionBn: globalConfig.privacyBadgeBn,
+            }}
           >
-            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-900/50 flex items-start gap-2 text-emerald-800 dark:text-emerald-300 mb-4">
+            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-900/50 flex items-start gap-2 text-emerald-800 dark:text-emerald-300 mb-3">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>
-                HasibLearn সম্পূর্ণভাবে শিক্ষার্থী-বান্ধব এবং কোনো ব্যবহারকারীর ব্যক্তিগত তথ্য অপব্যবহার বা বাণিজ্যিক উদ্দেশ্যে বিক্রয় করে না।
-              </span>
+              <span>{globalConfig.privacyBadgeBn}</span>
             </div>
+
+            {globalConfig.privacySummaryBn && (
+              <div className="p-3 bg-slate-50 dark:bg-[#182238] rounded-xl border border-slate-200 dark:border-[#27354F] text-slate-700 dark:text-slate-200 mb-4">
+                {globalConfig.privacySummaryBn}
+              </div>
+            )}
 
             <div className="space-y-1.5 mb-4">
               <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -53,7 +80,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
                 ১. পাসওয়ার্ড ও ক্রেডেনশিয়াল নিরাপত্তা
               </h4>
               <p>
-                আপনার অ্যাকাউন্ট পাসওয়ার্ড এবং সংবেদনশীল ক্রেডেনশিয়াল ফায়ারবেস অথেনটিকেশন ও ক্রিপ্টোগ্রাফিক হ্যাশিং স্ট্যান্ডার্ডে সংরক্ষিত থাকে। HasibLearn কোনো অবস্থাতেই প্লেইনটেক্সট আকারে পাসওয়ার্ড ব্রাউজার স্টোরেজ বা পাবলিক লগে সংরক্ষণ করে না।
+                আপনার অ্যাকাউন্ট পাসওয়ার্ড এবং সংবেদনশীল ক্রেডেনশিয়াল ফায়ারবেস অথেনটিকেশন ও ক্রিপ্টোগ্রাফিক হ্যাশিং স্ট্যান্ডার্ডে সংরক্ষিত থাকে। {globalConfig.appName} কোনো অবস্থাতেই প্লেইনটেক্সট আকারে পাসওয়ার্ড ব্রাউজার স্টোরেজ বা পাবলিক লগে সংরক্ষণ করে না।
               </p>
             </div>
 
@@ -93,7 +120,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
         <div className="px-5 py-3 border-t border-slate-100 dark:border-[#27354F] bg-slate-50/50 dark:bg-[#182238]/50 flex items-center justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors"
+            className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
           >
             বুঝেছি
           </button>

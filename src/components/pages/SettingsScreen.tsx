@@ -66,6 +66,7 @@ import {
   AppFontSize,
   SocialMediaLink,
   SocialPlatform,
+  AppGlobalConfig,
 } from '../../services/settingsService';
 import { getTranslation } from '../../utils/i18n';
 import { ALL_WORLD_LANGUAGES } from '../../utils/languagesData';
@@ -152,7 +153,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onLogout,
   onUpdateUser,
 }) => {
-  const { isEditModeActive } = useEditablePage(
+  const { elements, isEditModeActive } = useEditablePage(
     {
       pageKey: 'settings',
       pageTitleBn: 'অ্যাপ সেটিংস ও একাউন্ট',
@@ -163,9 +164,29 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       pageType: 'settings',
     }
   );
-  const { isAdmin } = useAdminEdit();
+  const { isAdmin, toggleEditMode } = useAdminEdit();
+
+  const getCmsText = (key: string, defaultTitle: string, defaultSubtitle = '') => {
+    const el = elements.find((e) => e.elementKey === key);
+    return {
+      elem: el,
+      title: el?.titleBn || defaultTitle,
+      subtitle: el?.subtitleBn ?? defaultSubtitle,
+    };
+  };
+
   // Settings service state
   const [settings, setSettings] = useState<AppSettings>(settingsService.getSettings());
+  const [globalConfig, setGlobalConfig] = useState<AppGlobalConfig>(() =>
+    settingsService.getAppGlobalConfigSync()
+  );
+  const [showAdminConfigStudio, setShowAdminConfigStudio] = useState(false);
+  const [adminConfigDraft, setAdminConfigDraft] = useState<AppGlobalConfig>(() =>
+    settingsService.getAppGlobalConfigSync()
+  );
+  const [applyDefaultsToCurrent, setApplyDefaultsToCurrent] = useState(true);
+  const [isSavingAdminConfig, setIsSavingAdminConfig] = useState(false);
+  const [adminConfigError, setAdminConfigError] = useState<string | null>(null);
   const [cacheSize, setCacheSize] = useState<string>(() => settingsService.getCacheUsageEstimate());
   const [downloadsCount, setDownloadsCount] = useState<number>(0);
 
@@ -216,10 +237,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [socialError, setSocialError] = useState<string | null>(null);
   const [pendingDeleteSocialId, setPendingDeleteSocialId] = useState<string | null>(null);
 
-  // Subscribe to settings & social links changes
+  // Subscribe to settings, global app config & social links changes
   useEffect(() => {
     const unsub = settingsService.subscribe((updated) => {
       setSettings(updated);
+    });
+    const unsubGlobal = settingsService.subscribeAppGlobalConfig((cfg) => {
+      setGlobalConfig(cfg);
+      setAdminConfigDraft(cfg);
     });
     const unsubSocial = settingsService.subscribeSocialLinks((links) => {
       setSocialLinks(links);
@@ -227,12 +252,29 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     setCacheSize(settingsService.getCacheUsageEstimate());
     setDownloadsCount(settingsService.getDownloads().length);
     settingsService.fetchSocialLinks().catch(() => {});
+    settingsService.fetchAppGlobalConfig().catch(() => {});
 
     return () => {
       unsub();
+      unsubGlobal();
       unsubSocial();
     };
   }, [currentUser?.id, currentUser?.email]);
+
+  const handleSaveAdminGlobalConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin || isSavingAdminConfig) return;
+    setIsSavingAdminConfig(true);
+    setAdminConfigError(null);
+    const res = await settingsService.saveAppGlobalConfigAdmin(adminConfigDraft, applyDefaultsToCurrent);
+    setIsSavingAdminConfig(false);
+    if (!res.success) {
+      setAdminConfigError(res.error || 'সংরক্ষণ করতে সমস্যা হয়েছে।');
+      return;
+    }
+    setShowAdminConfigStudio(false);
+    showToast('অ্যাডমিন গ্লোবাল সেটিংস সফলভাবে সংরক্ষিত হয়েছে');
+  };
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -482,23 +524,37 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
       {/* Header */}
       <div className="bg-white dark:bg-[#131C31] border-b border-slate-200 dark:border-[#27354F] px-4 py-3 sticky top-0 z-30 shadow-2xs transition-colors">
-        <div className="max-w-xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
-              <SettingsIcon className="w-4 h-4" />
+        <div className="max-w-xl mx-auto flex items-center justify-between gap-2">
+          <EditableElement
+            elementKey="settings_page_header"
+            titleBn={getCmsText('settings_page_header', t('settings_title'), t('settings_subtitle')).title}
+            type="text"
+            initialData={
+              getCmsText('settings_page_header', t('settings_title'), t('settings_subtitle')).elem || {
+                elementKey: 'settings_page_header',
+                titleBn: t('settings_title'),
+                subtitleBn: t('settings_subtitle'),
+              }
+            }
+            disableDirectClick={!isEditModeActive}
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
+                <SettingsIcon className="w-4 h-4" />
+              </div>
+              <div>
+                <h1 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                  {getCmsText('settings_page_header', t('settings_title')).title}
+                </h1>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+                  {getCmsText('settings_page_header', t('settings_title'), t('settings_subtitle')).subtitle}
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
-                {t('settings_title')}
-              </h1>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
-                {t('settings_subtitle')}
-              </p>
-            </div>
-          </div>
+          </EditableElement>
           <button
             onClick={() => onNavigate('home')}
-            className="text-xs font-semibold px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            className="text-xs font-semibold px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
           >
             {t('back')}
           </button>
@@ -507,12 +563,371 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
       <div className="max-w-xl mx-auto px-4 pt-3 pb-8 space-y-3">
         {/* ========================================================
+            ADMIN-ONLY SETTINGS CONTROL STUDIO (Strictly hidden from students & preview mode)
+           ======================================================== */}
+        {isAdmin && (
+          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-blue-50/90 via-indigo-50/70 to-sky-50/90 dark:from-[#0E1A36] dark:via-[#111F42] dark:to-[#0C1833] border border-blue-200/90 dark:border-blue-500/35 shadow-2xs space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0" />
+                  <h3 className="text-xs font-extrabold text-blue-950 dark:text-white">
+                    অ্যাডমিন সেটিংস কন্ট্রোল (সবকিছু এডিট করুন)
+                  </h3>
+                </div>
+                <p className="text-[10px] text-slate-600 dark:text-slate-300 mt-0.5">
+                  সেটিংসের শিরোনাম, বিবরণ, সাপোর্ট তথ্য, ভার্সন ও ডিফল্ট কনফিগারেশন পরিবর্তন করুন। (স্থায়ী রোল অপরিবর্তনযোগ্য)
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={toggleEditMode}
+                  className={`text-[10.5px] font-bold px-2.5 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1 ${
+                    isEditModeActive
+                      ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                      : 'bg-white dark:bg-[#131C31] text-blue-700 dark:text-sky-300 border-blue-200 dark:border-blue-700 hover:bg-blue-50'
+                  }`}
+                >
+                  <Edit3 className="w-3 h-3" />
+                  <span>{isEditModeActive ? 'সারি/কার্ড এডিট চালু ✓' : 'সব সারি/কার্ড এডিট'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdminConfigDraft(settingsService.getAppGlobalConfigSync());
+                    setAdminConfigError(null);
+                    setShowAdminConfigStudio((v) => !v);
+                  }}
+                  className="text-[10.5px] font-bold px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
+                >
+                  <SettingsIcon className="w-3 h-3" />
+                  <span>{showAdminConfigStudio ? 'প্যানেল বন্ধ করুন' : 'গ্লোবাল তথ্য ও ডিফল্ট'}</span>
+                </button>
+              </div>
+            </div>
+
+            {showAdminConfigStudio && (
+              <form
+                onSubmit={handleSaveAdminGlobalConfig}
+                className="pt-2.5 border-t border-blue-200/70 dark:border-blue-500/25 space-y-3 text-xs"
+              >
+                {adminConfigError && (
+                  <div className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700 text-rose-700 dark:text-rose-200 text-[11px] flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{adminConfigError}</span>
+                  </div>
+                )}
+
+                {/* App Identity & Version */}
+                <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[#131C31]/90 border border-blue-100 dark:border-[#27354F] space-y-2">
+                  <div className="text-[11px] font-extrabold text-blue-700 dark:text-sky-300">
+                    ১. অ্যাপ পরিচিতি ও ভার্সন
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">অ্যাপের নাম</label>
+                      <input
+                        type="text"
+                        value={adminConfigDraft.appName}
+                        onChange={(e) => setAdminConfigDraft((d) => ({ ...d, appName: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">অ্যাপ ভার্সন</label>
+                      <input
+                        type="text"
+                        value={adminConfigDraft.appVersion}
+                        onChange={(e) => setAdminConfigDraft((d) => ({ ...d, appVersion: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">ট্যাগলাইন</label>
+                    <input
+                      type="text"
+                      value={adminConfigDraft.appTaglineBn}
+                      onChange={(e) => setAdminConfigDraft((d) => ({ ...d, appTaglineBn: e.target.value }))}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">রিলিজ নোট / আপডেট বার্তা</label>
+                    <textarea
+                      rows={2}
+                      value={adminConfigDraft.releaseNotesBn}
+                      onChange={(e) => setAdminConfigDraft((d) => ({ ...d, releaseNotesBn: e.target.value }))}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Support & Hotline */}
+                <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[#131C31]/90 border border-blue-100 dark:border-[#27354F] space-y-2">
+                  <div className="text-[11px] font-extrabold text-blue-700 dark:text-sky-300">
+                    ২. সাহায্য ও সাপোর্ট তথ্য
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">হটলাইন নম্বর</label>
+                      <input
+                        type="text"
+                        value={adminConfigDraft.supportPhone}
+                        onChange={(e) => setAdminConfigDraft((d) => ({ ...d, supportPhone: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">সাপোর্ট ইমেইল</label>
+                      <input
+                        type="text"
+                        value={adminConfigDraft.supportEmail}
+                        onChange={(e) => setAdminConfigDraft((d) => ({ ...d, supportEmail: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">সাপোর্ট সময়সূচি</label>
+                    <input
+                      type="text"
+                      value={adminConfigDraft.supportHoursBn}
+                      onChange={(e) => setAdminConfigDraft((d) => ({ ...d, supportHoursBn: e.target.value }))}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+
+                {/* About & Privacy Text */}
+                <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[#131C31]/90 border border-blue-100 dark:border-[#27354F] space-y-2">
+                  <div className="text-[11px] font-extrabold text-blue-700 dark:text-sky-300">
+                    ৩. About ও প্রাইভেসি নীতি টেক্সট
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">ভিশন শিরোনাম</label>
+                      <input
+                        type="text"
+                        value={adminConfigDraft.aboutVisionTitleBn}
+                        onChange={(e) => setAdminConfigDraft((d) => ({ ...d, aboutVisionTitleBn: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">ফুটার কপিরাইট</label>
+                      <input
+                        type="text"
+                        value={adminConfigDraft.aboutFooterBn}
+                        onChange={(e) => setAdminConfigDraft((d) => ({ ...d, aboutFooterBn: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">আমাদের ভিশন বিবরণ</label>
+                    <textarea
+                      rows={2}
+                      value={adminConfigDraft.aboutVisionBn}
+                      onChange={(e) => setAdminConfigDraft((d) => ({ ...d, aboutVisionBn: e.target.value }))}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">প্রাইভেসি নিরাপত্তা বার্তা</label>
+                    <textarea
+                      rows={2}
+                      value={adminConfigDraft.privacyBadgeBn}
+                      onChange={(e) => setAdminConfigDraft((d) => ({ ...d, privacyBadgeBn: e.target.value }))}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Global Default App Preferences */}
+                <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[#131C31]/90 border border-blue-100 dark:border-[#27354F] space-y-2">
+                  <div className="text-[11px] font-extrabold text-blue-700 dark:text-sky-300">
+                    ৪. গ্লোবাল ডিফল্ট প্রিফারেন্স (রিসেট ও নতুন সেশনের জন্য)
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={adminConfigDraft.defaults.darkMode}
+                        onChange={(e) =>
+                          setAdminConfigDraft((d) => ({
+                            ...d,
+                            defaults: { ...d.defaults, darkMode: e.target.checked },
+                          }))
+                        }
+                        className="accent-blue-600"
+                      />
+                      <span className="text-slate-700 dark:text-slate-300">ডিফল্ট ডার্ক মোড</span>
+                    </label>
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={adminConfigDraft.defaults.wifiOnlyPdf}
+                        onChange={(e) =>
+                          setAdminConfigDraft((d) => ({
+                            ...d,
+                            defaults: { ...d.defaults, wifiOnlyPdf: e.target.checked },
+                          }))
+                        }
+                        className="accent-blue-600"
+                      />
+                      <span className="text-slate-700 dark:text-slate-300">Wi-Fi অনলি PDF</span>
+                    </label>
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={adminConfigDraft.defaults.eyeComfortMode}
+                        onChange={(e) =>
+                          setAdminConfigDraft((d) => ({
+                            ...d,
+                            defaults: { ...d.defaults, eyeComfortMode: e.target.checked },
+                          }))
+                        }
+                        className="accent-blue-600"
+                      />
+                      <span className="text-slate-700 dark:text-slate-300">চোখের সুরক্ষা</span>
+                    </label>
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={adminConfigDraft.defaults.focusMode}
+                        onChange={(e) =>
+                          setAdminConfigDraft((d) => ({
+                            ...d,
+                            defaults: { ...d.defaults, focusMode: e.target.checked },
+                          }))
+                        }
+                        className="accent-blue-600"
+                      />
+                      <span className="text-slate-700 dark:text-slate-300">ফোকাস মোড</span>
+                    </label>
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={adminConfigDraft.defaults.soundEffects}
+                        onChange={(e) =>
+                          setAdminConfigDraft((d) => ({
+                            ...d,
+                            defaults: { ...d.defaults, soundEffects: e.target.checked },
+                          }))
+                        }
+                        className="accent-blue-600"
+                      />
+                      <span className="text-slate-700 dark:text-slate-300">সাউন্ড ইফেক্ট</span>
+                    </label>
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={adminConfigDraft.defaults.autoSaveExam}
+                        onChange={(e) =>
+                          setAdminConfigDraft((d) => ({
+                            ...d,
+                            defaults: { ...d.defaults, autoSaveExam: e.target.checked },
+                          }))
+                        }
+                        className="accent-blue-600"
+                      />
+                      <span className="text-slate-700 dark:text-slate-300">উত্তর অটো-সেভ</span>
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <div>
+                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">ডিফল্ট ফন্ট সাইজ</label>
+                      <AutoPositionSelect
+                        value={adminConfigDraft.defaults.fontSize}
+                        onChange={(val) =>
+                          setAdminConfigDraft((d) => ({
+                            ...d,
+                            defaults: { ...d.defaults, fontSize: val as AppFontSize },
+                          }))
+                        }
+                        options={[
+                          { value: 'small', label: 'ছোট (Small)' },
+                          { value: 'medium', label: 'স্বাভাবিক (Medium)' },
+                          { value: 'large', label: 'বড় (Large)' },
+                        ]}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs font-semibold text-slate-800 dark:text-slate-100"
+                        ariaLabel="ডিফল্ট ফন্ট সাইজ"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">ডিফল্ট ভাষা কোড</label>
+                      <input
+                        type="text"
+                        value={adminConfigDraft.defaults.language}
+                        onChange={(e) =>
+                          setAdminConfigDraft((d) => ({
+                            ...d,
+                            defaults: { ...d.defaults, language: e.target.value },
+                          }))
+                        }
+                        placeholder="bn"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-1.5 pt-1 text-[11px] font-semibold text-blue-800 dark:text-sky-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={applyDefaultsToCurrent}
+                      onChange={(e) => setApplyDefaultsToCurrent(e.target.checked)}
+                      className="accent-blue-600"
+                    />
+                    <span>সেভ করার সাথে সাথে এই ডিভাইসের বর্তমান প্রিফারেন্সে প্রয়োগ করুন</span>
+                  </label>
+                </div>
+
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAdminConfigStudio(false)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold cursor-pointer"
+                  >
+                    বাতিল
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingAdminConfig}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-[11px] font-bold cursor-pointer shadow-xs"
+                  >
+                    {isSavingAdminConfig ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                    <span>গ্লোবাল কনফিগারেশন সেভ করুন</span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+
+        {/* ========================================================
             CARD 1: ACCOUNT & STUDENT PROFILE (অ্যাকাউন্ট ও শিক্ষার্থী পরিচিতি)
             Single source of truth for:
-            - Permanent Roll Number (appears ONLY ONCE on page)
+            - Permanent Roll Number (appears ONLY ONCE on page - uneditable)
             - Registered Email & Phone
             - Student identity & Academic details
            ======================================================== */}
+        <EditableElement
+          elementKey="settings_profile_card"
+          titleBn={getCmsText('settings_profile_card', 'অ্যাকাউন্ট ও শিক্ষার্থী পরিচিতি').title}
+          type="section"
+          initialData={
+            getCmsText('settings_profile_card', 'অ্যাকাউন্ট ও শিক্ষার্থী পরিচিতি').elem || {
+              elementKey: 'settings_profile_card',
+              titleBn: 'অ্যাকাউন্ট ও শিক্ষার্থী পরিচিতি',
+            }
+          }
+          disableDirectClick={!isEditModeActive}
+        >
         <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-3 transition-colors">
           {/* Header & Edit Button */}
           <div className="flex items-center justify-between">
@@ -626,19 +1041,33 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </span>
           </div>
         </div>
+        </EditableElement>
 
         {/* ========================================================
             CARD 2: SECURITY & LOGIN (নিরাপত্তা ও লগইন)
             Pure security actions - zero profile redundancy
            ======================================================== */}
+        <EditableElement
+          elementKey="settings_security_card"
+          titleBn={getCmsText('settings_security_card', 'নিরাপত্তা ও অ্যাক্সেস (Security & Login)').title}
+          type="section"
+          initialData={
+            getCmsText('settings_security_card', 'নিরাপত্তা ও অ্যাক্সেস (Security & Login)').elem || {
+              elementKey: 'settings_security_card',
+              titleBn: 'নিরাপত্তা ও অ্যাক্সেস (Security & Login)',
+              badgeText: 'সুরক্ষিত',
+            }
+          }
+          disableDirectClick={!isEditModeActive}
+        >
         <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-1 transition-colors">
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
               <Lock className="w-3.5 h-3.5 text-blue-500" />
-              <span>নিরাপত্তা ও অ্যাক্সেস (Security & Login)</span>
+              <span>{getCmsText('settings_security_card', 'নিরাপত্তা ও অ্যাক্সেস (Security & Login)').title}</span>
             </h3>
             <span className="text-[8.5px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold px-1.5 py-0.2 rounded border border-emerald-200 dark:border-emerald-800">
-              সুরক্ষিত
+              {getCmsText('settings_security_card', '').elem?.badgeText || 'সুরক্ষিত'}
             </span>
           </div>
 
@@ -710,15 +1139,28 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </button>
           </div>
         </div>
+        </EditableElement>
 
         {/* ========================================================
             CARD 3: APP PREFERENCES & EXPERIENCE (অ্যাপ পছন্দ ও অভিজ্ঞতা)
             Dark mode, Language, Font size, Study target
            ======================================================== */}
+        <EditableElement
+          elementKey="settings_preferences_card"
+          titleBn={getCmsText('settings_preferences_card', 'অ্যাপ পছন্দ ও অভিজ্ঞতা (Preferences)').title}
+          type="section"
+          initialData={
+            getCmsText('settings_preferences_card', 'অ্যাপ পছন্দ ও অভিজ্ঞতা (Preferences)').elem || {
+              elementKey: 'settings_preferences_card',
+              titleBn: 'অ্যাপ পছন্দ ও অভিজ্ঞতা (Preferences)',
+            }
+          }
+          disableDirectClick={!isEditModeActive}
+        >
         <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-1 transition-colors">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-            <span>অ্যাপ পছন্দ ও অভিজ্ঞতা (Preferences)</span>
+            <span>{getCmsText('settings_preferences_card', 'অ্যাপ পছন্দ ও অভিজ্ঞতা (Preferences)').title}</span>
           </h3>
 
           <div className="divide-y divide-slate-100 dark:divide-[#27354F]/70">
@@ -1008,14 +1450,27 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </div>
           </div>
         </div>
+        </EditableElement>
 
         {/* ========================================================
             CARD 4: NOTIFICATIONS & OFFLINE (নোটিফিকেশন ও অফলাইন)
            ======================================================== */}
+        <EditableElement
+          elementKey="settings_alerts_offline_card"
+          titleBn={getCmsText('settings_alerts_offline_card', 'নোটিফিকেশন ও অফলাইন (Alerts & Offline)').title}
+          type="section"
+          initialData={
+            getCmsText('settings_alerts_offline_card', 'নোটিফিকেশন ও অফলাইন (Alerts & Offline)').elem || {
+              elementKey: 'settings_alerts_offline_card',
+              titleBn: 'নোটিফিকেশন ও অফলাইন (Alerts & Offline)',
+            }
+          }
+          disableDirectClick={!isEditModeActive}
+        >
         <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-1 transition-colors">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 flex items-center gap-1.5">
             <Bell className="w-3.5 h-3.5 text-blue-500" />
-            <span>নোটিফিকেশন ও অফলাইন (Alerts & Offline)</span>
+            <span>{getCmsText('settings_alerts_offline_card', 'নোটিফিকেশন ও অফলাইন (Alerts & Offline)').title}</span>
           </h3>
 
           <div className="divide-y divide-slate-100 dark:divide-[#27354F]/70">
@@ -1128,14 +1583,27 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </div>
           </div>
         </div>
+        </EditableElement>
 
         {/* ========================================================
             CARD 5: STORAGE, PRIVACY, SUPPORT & ABOUT (স্টোরেজ, প্রাইভেসি ও সহায়তা)
            ======================================================== */}
+        <EditableElement
+          elementKey="settings_support_storage_card"
+          titleBn={getCmsText('settings_support_storage_card', 'সিস্টেম ও সহায়তা (Storage & Support)').title}
+          type="section"
+          initialData={
+            getCmsText('settings_support_storage_card', 'সিস্টেম ও সহায়তা (Storage & Support)').elem || {
+              elementKey: 'settings_support_storage_card',
+              titleBn: 'সিস্টেম ও সহায়তা (Storage & Support)',
+            }
+          }
+          disableDirectClick={!isEditModeActive}
+        >
         <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-1 transition-colors">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 flex items-center gap-1.5">
             <HardDrive className="w-3.5 h-3.5 text-emerald-500" />
-            <span>সিস্টেম ও সহায়তা (Storage & Support)</span>
+            <span>{getCmsText('settings_support_storage_card', 'সিস্টেম ও সহায়তা (Storage & Support)').title}</span>
           </h3>
 
           <div className="divide-y divide-slate-100 dark:divide-[#27354F]/70">
@@ -1279,10 +1747,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 </div>
                 <div>
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    {t('about_hasiblearn')}
+                    {getCmsText('settings_about_row', t('about_hasiblearn')).title}
                   </span>
                   <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    ভার্সন {settings.appVersion}
+                    ভার্সন {globalConfig.appVersion || settings.appVersion}
                   </span>
                 </div>
               </button>
@@ -1342,6 +1810,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </button>
           </div>
         </div>
+        </EditableElement>
 
         {/* ========================================================
             CARD 5B: SOCIAL MEDIA LINKS (সামাজিক যোগাযোগ মাধ্যম)
@@ -1349,15 +1818,21 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
            ======================================================== */}
         <EditableElement
           elementKey="settings_social_media_card"
-          titleBn="সামাজিক যোগাযোগ মাধ্যম"
+          titleBn={getCmsText('settings_social_media_card', 'সামাজিক যোগাযোগ মাধ্যম').title}
           type="section"
-          disableDirectClick
+          initialData={
+            getCmsText('settings_social_media_card', 'সামাজিক যোগাযোগ মাধ্যম').elem || {
+              elementKey: 'settings_social_media_card',
+              titleBn: 'সামাজিক যোগাযোগ মাধ্যম',
+            }
+          }
+          disableDirectClick={!isEditModeActive}
         >
           <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-2.5 transition-colors">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <Share2 className="w-3.5 h-3.5 text-blue-500" />
-                <span>সামাজিক যোগাযোগ মাধ্যম</span>
+                <span>{getCmsText('settings_social_media_card', 'সামাজিক যোগাযোগ মাধ্যম').title}</span>
               </h3>
               {isAdmin && (
                 <button
@@ -1718,7 +2193,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       <AboutModal
         isOpen={showAboutModal}
         onClose={() => setShowAboutModal(false)}
-        appVersion={settings.appVersion}
+        appVersion={globalConfig.appVersion || settings.appVersion}
       />
 
       <LanguageSelectModal
