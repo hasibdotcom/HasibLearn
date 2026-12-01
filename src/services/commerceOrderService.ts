@@ -15,81 +15,12 @@ import { courseService } from './courseService';
 const ORDERS_STORAGE_KEY = 'hasiblearn_orders_v1';
 const COUPONS_STORAGE_KEY = 'hasiblearn_coupons_v1';
 
-// Initial coupons
-const SEED_COUPONS: CouponCode[] = [
-  {
-    id: 'coup_eid2026',
-    code: 'HASIB50',
-    discountType: 'percentage',
-    discountValue: 50,
-    maxDiscountAmount: 1000,
-    minOrderAmount: 400,
-    expiryDate: '2026-12-31T23:59:59.000Z',
-    usageCount: 14,
-    usageLimit: 500,
-    isActive: true,
-    createdAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'coup_student100',
-    code: 'STUDENT100',
-    discountType: 'fixed',
-    discountValue: 100,
-    minOrderAmount: 300,
-    expiryDate: '2026-12-31T23:59:59.000Z',
-    usageCount: 28,
-    usageLimit: 1000,
-    isActive: true,
-    createdAt: '2026-01-01T00:00:00.000Z',
-  },
-];
+const SEED_COUPONS: CouponCode[] = [];
 
-// Initial seeded orders
-const SEED_ORDERS: CourseOrder[] = [
-  {
-    id: 'ord_seed_01',
-    orderNumber: 'HL-ORD-2026-1001',
-    userId: 'usr_hasib_01',
-    studentRollNumber: 'HL-100002',
-    customerName: 'আহমেদ সাদিক',
-    customerEmail: 'sadek@example.com',
-    customerPhone: '01711223344',
-    courseId: 'crs_bcs_preli_01',
-    courseTitleBn: 'বিসিএস প্রিলিমিনারি পূর্ণাঙ্গ প্রস্তুতি কোর্স',
-    originalAmount: 1500,
-    discountAmount: 500,
-    finalAmount: 1000,
-    currency: 'BDT',
-    couponCode: 'HASIB50',
-    paymentProvider: 'bkash',
-    paymentStatus: 'successful',
-    transactionId: 'BK9A87B65C',
-    createdAt: '2026-03-20T14:30:00.000Z',
-    updatedAt: '2026-03-20T14:32:00.000Z',
-  },
-  {
-    id: 'ord_seed_02',
-    orderNumber: 'HL-ORD-2026-1002',
-    userId: 'usr_hasib_02',
-    studentRollNumber: 'HL-100003',
-    customerName: 'ফারজানা আক্তার',
-    customerEmail: 'farzana@example.com',
-    customerPhone: '01899887766',
-    courseId: 'crs_hsc_math_01',
-    courseTitleBn: 'এইচএসসি উচ্চতর গণিত সম্পূর্ণ সিলেবাস',
-    originalAmount: 800,
-    discountAmount: 100,
-    finalAmount: 700,
-    currency: 'BDT',
-    couponCode: 'STUDENT100',
-    paymentProvider: 'manual_admin',
-    paymentStatus: 'pending',
-    transactionId: 'NGD_MANUAL_TXN_8819',
-    manualSenderNumber: '01899887766',
-    createdAt: '2026-04-02T11:15:00.000Z',
-    updatedAt: '2026-04-02T11:15:00.000Z',
-  },
-];
+const SEED_ORDERS: CourseOrder[] = [];
+
+const LEGACY_SEED_ORDER_IDS = new Set(['ord_seed_01', 'ord_seed_02']);
+const LEGACY_SEED_COUPON_IDS = new Set(['coup_eid2026', 'coup_student100']);
 
 class CommerceOrderService {
   private orders: CourseOrder[] = [];
@@ -104,17 +35,23 @@ class CommerceOrderService {
     try {
       if (typeof localStorage !== 'undefined') {
         const storedOrders = localStorage.getItem(ORDERS_STORAGE_KEY);
-        this.orders = storedOrders ? JSON.parse(storedOrders) : [...SEED_ORDERS];
+        const parsedOrders = storedOrders ? JSON.parse(storedOrders) : [];
+        this.orders = Array.isArray(parsedOrders)
+          ? parsedOrders.filter((o: CourseOrder) => o?.id && !LEGACY_SEED_ORDER_IDS.has(o.id))
+          : [];
 
         const storedCoupons = localStorage.getItem(COUPONS_STORAGE_KEY);
-        this.coupons = storedCoupons ? JSON.parse(storedCoupons) : [...SEED_COUPONS];
+        const parsedCoupons = storedCoupons ? JSON.parse(storedCoupons) : [];
+        this.coupons = Array.isArray(parsedCoupons)
+          ? parsedCoupons.filter((c: CouponCode) => c?.id && !LEGACY_SEED_COUPON_IDS.has(c.id))
+          : [];
       } else {
-        this.orders = [...SEED_ORDERS];
-        this.coupons = [...SEED_COUPONS];
+        this.orders = [];
+        this.coupons = [];
       }
     } catch {
-      this.orders = [...SEED_ORDERS];
-      this.coupons = [...SEED_COUPONS];
+      this.orders = [];
+      this.coupons = [];
     }
   }
 

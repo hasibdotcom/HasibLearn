@@ -36,6 +36,7 @@ import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { cmsService } from '../../services/cmsService';
+import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 import {
   GlobalExamCard,
   computeExamAttemptSummary,
@@ -339,95 +340,136 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
             {/* SECTION A: TOP BANNER CARDS */}
             <section aria-label="কাস্টম ও ফেভারিট মডেল টেস্ট ব্যানার" className="space-y-3">
               {/* Banner 1: ফেভারিট ফোল্ডার থেকে মডেল টেস্ট */}
-              <button
-                type="button"
-                onClick={() => setShowFavFolderModal(true)}
-                className="w-full text-left bg-white rounded-2xl border border-emerald-100/90 shadow-[0_3px_14px_rgba(20,83,45,0.06)] hover:shadow-[0_6px_20px_rgba(20,83,45,0.10)] hover:border-emerald-300 active:scale-[0.99] transition-all px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-3 sm:gap-4 cursor-pointer"
+              <EditableElement
+                elementKey="exam_banner_fav_folder"
+                titleBn="ফেভারিট ফোল্ডার থেকে মডেল টেস্ট"
+                type="banner"
+                disableDirectClick
               >
-                <div className="shrink-0 flex items-center justify-center">
-                  <BannerFavFolderIllustration className="w-16 h-13 sm:w-20 sm:h-16" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h2 className="text-[15px] sm:text-lg font-black text-[#12452B] leading-snug">
-                    ফেভারিট ফোল্ডার থেকে মডেল টেস্ট
-                  </h2>
-                  <p className="text-xs sm:text-[13px] font-semibold text-slate-600 mt-0.5 truncate">
-                    ফোল্ডার থেকে কাস্টম মডেল টেস্ট
-                  </p>
-                </div>
-                <ChevronsRight className="w-6 h-6 text-slate-400 shrink-0" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setShowFavFolderModal(true)}
+                  className="w-full text-left bg-white rounded-2xl border border-emerald-100/90 shadow-[0_3px_14px_rgba(20,83,45,0.06)] hover:shadow-[0_6px_20px_rgba(20,83,45,0.10)] hover:border-emerald-300 active:scale-[0.99] transition-all px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-3 sm:gap-4 cursor-pointer"
+                >
+                  <div className="shrink-0 flex items-center justify-center">
+                    <BannerFavFolderIllustration className="w-16 h-13 sm:w-20 sm:h-16" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h2 className="text-[15px] sm:text-lg font-black text-[#12452B] leading-snug">
+                      ফেভারিট ফোল্ডার থেকে মডেল টেস্ট
+                    </h2>
+                    <p className="text-xs sm:text-[13px] font-semibold text-slate-600 mt-0.5 truncate">
+                      ফোল্ডার থেকে কাস্টম মডেল টেস্ট
+                    </p>
+                  </div>
+                  <ChevronsRight className="w-6 h-6 text-slate-400 shrink-0" />
+                </button>
+              </EditableElement>
 
               {/* Banner 2: কাস্টম মডেল টেস্ট তৈরি */}
-              <button
-                type="button"
-                onClick={() => setCustomModalMode('custom')}
-                className="w-full text-left bg-white rounded-2xl border border-emerald-100/90 shadow-[0_3px_14px_rgba(20,83,45,0.06)] hover:shadow-[0_6px_20px_rgba(20,83,45,0.10)] hover:border-emerald-300 active:scale-[0.99] transition-all px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-3 sm:gap-4 cursor-pointer"
+              <EditableElement
+                elementKey="exam_banner_custom_test"
+                titleBn="কাস্টম মডেল টেস্ট তৈরি"
+                type="banner"
+                disableDirectClick
               >
-                <div className="shrink-0 flex items-center justify-center">
-                  <BannerCustomTestIllustration className="w-16 h-13 sm:w-20 sm:h-16" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h2 className="text-[15px] sm:text-lg font-black text-[#12452B] leading-snug">
-                    কাস্টম মডেল টেস্ট তৈরি
-                  </h2>
-                  <p className="text-xs sm:text-[13px] font-semibold text-slate-600 mt-0.5 truncate">
-                    ক্যাটাগরি ও সাবজেক্ট এর সমন্বয়
-                  </p>
-                </div>
-                <ChevronsRight className="w-6 h-6 text-slate-400 shrink-0" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setCustomModalMode('custom')}
+                  className="w-full text-left bg-white rounded-2xl border border-emerald-100/90 shadow-[0_3px_14px_rgba(20,83,45,0.06)] hover:shadow-[0_6px_20px_rgba(20,83,45,0.10)] hover:border-emerald-300 active:scale-[0.99] transition-all px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-3 sm:gap-4 cursor-pointer"
+                >
+                  <div className="shrink-0 flex items-center justify-center">
+                    <BannerCustomTestIllustration className="w-16 h-13 sm:w-20 sm:h-16" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h2 className="text-[15px] sm:text-lg font-black text-[#12452B] leading-snug">
+                      কাস্টম মডেল টেস্ট তৈরি
+                    </h2>
+                    <p className="text-xs sm:text-[13px] font-semibold text-slate-600 mt-0.5 truncate">
+                      ক্যাটাগরি ও সাবজেক্ট এর সমন্বয়
+                    </p>
+                  </div>
+                  <ChevronsRight className="w-6 h-6 text-slate-400 shrink-0" />
+                </button>
+              </EditableElement>
             </section>
 
             {/* SECTION B: বিষয় ভিত্তিক কাস্টম মডেল টেস্ট (13 Categories) */}
             <section className="space-y-3">
-              <div className="flex items-center justify-between gap-2 px-0.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Library className="w-5 h-5 text-[#14532D] shrink-0" />
-                  <h2 className="text-[17px] sm:text-xl font-black text-[#1F2937] truncate">
-                    বিষয় ভিত্তিক কাস্টম মডেল টেস্ট
-                  </h2>
+              <EditableElement
+                elementKey="exam_section_subject_header"
+                titleBn="বিষয় ভিত্তিক কাস্টম মডেল টেস্ট"
+                type="header"
+                disableDirectClick
+              >
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Library className="w-5 h-5 text-[#14532D] shrink-0" />
+                    <h2 className="text-[17px] sm:text-xl font-black text-[#1F2937] truncate">
+                      বিষয় ভিত্তিক কাস্টম মডেল টেস্ট
+                    </h2>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <FormatAdminManageButton
+                      formatKeyOrId="exam_subject_categories"
+                      formatTitle="বিষয় ভিত্তিক মডেল টেস্ট"
+                      variant="inline"
+                      onManageClick={() => onNavigate('admin_panel')}
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSubjectViewMode((m) => (m === 'grid' ? 'compact' : 'grid'))
+                      }
+                      className="w-9 h-9 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#15803D] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                      title="লেআউট পরিবর্তন করুন"
+                      aria-label="বিষয়ভিত্তিক লেআউট পরিবর্তন করুন"
+                    >
+                      {subjectViewMode === 'grid' ? (
+                        <LayoutGrid className="w-5 h-5 stroke-[2.2]" />
+                      ) : (
+                        <List className="w-5 h-5 stroke-[2.2]" />
+                      )}
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSubjectViewMode((m) => (m === 'grid' ? 'compact' : 'grid'))
-                  }
-                  className="w-9 h-9 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#15803D] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-                  title="লেআউট পরিবর্তন করুন"
-                  aria-label="বিষয়ভিত্তিক লেআউট পরিবর্তন করুন"
-                >
-                  {subjectViewMode === 'grid' ? (
-                    <LayoutGrid className="w-5 h-5 stroke-[2.2]" />
-                  ) : (
-                    <List className="w-5 h-5 stroke-[2.2]" />
-                  )}
-                </button>
-              </div>
+              </EditableElement>
 
               {subjectViewMode === 'grid' ? (
                 <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
                   {subjectCategories.map((cat) => (
-                    <button
+                    <EditableElement
                       key={cat.id}
-                      type="button"
-                      onClick={() =>
-                        setSelectedCategoryTarget({ category: cat, kind: 'subject' })
-                      }
-                      className="bg-white rounded-2xl border border-emerald-100/80 shadow-[0_2px_10px_rgba(20,83,45,0.05)] hover:shadow-[0_6px_16px_rgba(20,83,45,0.11)] hover:border-emerald-300 active:scale-[0.98] transition-all p-2.5 sm:p-3 flex flex-col items-center text-center cursor-pointer"
+                      elementKey={`exam_subj_cat_${cat.id}`}
+                      titleBn={cat.titleBn}
+                      type="card"
+                      disableDirectClick
                     >
-                      <CategoryCardIllustration
-                        illustrationKey={cat.illustrationKey}
-                        className="w-16 h-12 sm:w-20 sm:h-14 mb-1.5"
-                      />
-                      <span className="text-[11.5px] sm:text-xs font-bold text-[#1F2937] leading-tight line-clamp-1 w-full">
-                        {cat.titleBn}
-                      </span>
-                      <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
-                        <CheckSquare className="w-3.5 h-3.5 text-slate-500 stroke-[2]" />
-                        <span>{toBengaliDigits(cat.questionCount)}</span>
-                      </div>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedCategoryTarget({ category: cat, kind: 'subject' })
+                        }
+                        className="relative w-full bg-white rounded-2xl border border-emerald-100/80 shadow-[0_2px_10px_rgba(20,83,45,0.05)] hover:shadow-[0_6px_16px_rgba(20,83,45,0.11)] hover:border-emerald-300 active:scale-[0.98] transition-all p-2.5 sm:p-3 flex flex-col items-center text-center cursor-pointer"
+                      >
+                        {isAdmin && (
+                          <span className="absolute top-1.5 right-1.5 z-10">
+                            <FormatAdminManageButton formatId={cat.id} formatTitle={cat.titleBn} variant="icon" />
+                          </span>
+                        )}
+                        <CategoryCardIllustration
+                          illustrationKey={cat.illustrationKey}
+                          className="w-16 h-12 sm:w-20 sm:h-14 mb-1.5"
+                        />
+                        <span className="text-[11.5px] sm:text-xs font-bold text-[#1F2937] leading-tight line-clamp-1 w-full">
+                          {cat.titleBn}
+                        </span>
+                        <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
+                          <CheckSquare className="w-3.5 h-3.5 text-slate-500 stroke-[2]" />
+                          <span>{toBengaliDigits(cat.questionCount)}</span>
+                        </div>
+                      </button>
+                    </EditableElement>
                   ))}
                 </div>
               ) : (
@@ -464,53 +506,80 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
 
             {/* SECTION C: নিয়োগ পরীক্ষার মডেল টেস্ট (7 Categories) */}
             <section className="space-y-3 pt-1">
-              <div className="flex items-center justify-between gap-2 px-0.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <GraduationCap className="w-5 h-5 text-[#14532D] shrink-0" />
-                  <h2 className="text-[17px] sm:text-xl font-black text-[#1F2937] truncate">
-                    নিয়োগ পরীক্ষার মডেল টেস্ট
-                  </h2>
+              <EditableElement
+                elementKey="exam_section_recruitment_header"
+                titleBn="নিয়োগ পরীক্ষার মডেল টেস্ট"
+                type="header"
+                disableDirectClick
+              >
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <GraduationCap className="w-5 h-5 text-[#14532D] shrink-0" />
+                    <h2 className="text-[17px] sm:text-xl font-black text-[#1F2937] truncate">
+                      নিয়োগ পরীক্ষার মডেল টেস্ট
+                    </h2>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <FormatAdminManageButton
+                      formatKeyOrId="exam_recruitment_categories"
+                      formatTitle="নিয়োগ পরীক্ষার মডেল টেস্ট"
+                      variant="inline"
+                      onManageClick={() => onNavigate('admin_panel')}
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRecruitmentViewMode((m) => (m === 'grid' ? 'compact' : 'grid'))
+                      }
+                      className="w-9 h-9 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#15803D] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                      title="লেআউট পরিবর্তন করুন"
+                      aria-label="নিয়োগ পরীক্ষার লেআউট পরিবর্তন করুন"
+                    >
+                      {recruitmentViewMode === 'grid' ? (
+                        <LayoutGrid className="w-5 h-5 stroke-[2.2]" />
+                      ) : (
+                        <List className="w-5 h-5 stroke-[2.2]" />
+                      )}
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setRecruitmentViewMode((m) => (m === 'grid' ? 'compact' : 'grid'))
-                  }
-                  className="w-9 h-9 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#15803D] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-                  title="লেআউট পরিবর্তন করুন"
-                  aria-label="নিয়োগ পরীক্ষার লেআউট পরিবর্তন করুন"
-                >
-                  {recruitmentViewMode === 'grid' ? (
-                    <LayoutGrid className="w-5 h-5 stroke-[2.2]" />
-                  ) : (
-                    <List className="w-5 h-5 stroke-[2.2]" />
-                  )}
-                </button>
-              </div>
+              </EditableElement>
 
               {recruitmentViewMode === 'grid' ? (
                 <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
                   {recruitmentCategories.map((cat) => (
-                    <button
+                    <EditableElement
                       key={cat.id}
-                      type="button"
-                      onClick={() =>
-                        setSelectedCategoryTarget({ category: cat, kind: 'recruitment' })
-                      }
-                      className="bg-white rounded-2xl border border-emerald-100/80 shadow-[0_2px_10px_rgba(20,83,45,0.05)] hover:shadow-[0_6px_16px_rgba(20,83,45,0.11)] hover:border-emerald-300 active:scale-[0.98] transition-all p-2.5 sm:p-3 flex flex-col items-center text-center cursor-pointer"
+                      elementKey={`exam_rec_cat_${cat.id}`}
+                      titleBn={cat.titleBn}
+                      type="card"
+                      disableDirectClick
                     >
-                      <CategoryCardIllustration
-                        illustrationKey={cat.illustrationKey}
-                        className="w-16 h-12 sm:w-20 sm:h-14 mb-1.5"
-                      />
-                      <span className="text-[11.5px] sm:text-xs font-bold text-[#1F2937] leading-tight line-clamp-1 w-full">
-                        {cat.titleBn}
-                      </span>
-                      <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
-                        <CheckSquare className="w-3.5 h-3.5 text-slate-500 stroke-[2]" />
-                        <span>{toBengaliDigits(cat.questionCount)}</span>
-                      </div>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedCategoryTarget({ category: cat, kind: 'recruitment' })
+                        }
+                        className="relative w-full bg-white rounded-2xl border border-emerald-100/80 shadow-[0_2px_10px_rgba(20,83,45,0.05)] hover:shadow-[0_6px_16px_rgba(20,83,45,0.11)] hover:border-emerald-300 active:scale-[0.98] transition-all p-2.5 sm:p-3 flex flex-col items-center text-center cursor-pointer"
+                      >
+                        {isAdmin && (
+                          <span className="absolute top-1.5 right-1.5 z-10">
+                            <FormatAdminManageButton formatId={cat.id} formatTitle={cat.titleBn} variant="icon" />
+                          </span>
+                        )}
+                        <CategoryCardIllustration
+                          illustrationKey={cat.illustrationKey}
+                          className="w-16 h-12 sm:w-20 sm:h-14 mb-1.5"
+                        />
+                        <span className="text-[11.5px] sm:text-xs font-bold text-[#1F2937] leading-tight line-clamp-1 w-full">
+                          {cat.titleBn}
+                        </span>
+                        <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
+                          <CheckSquare className="w-3.5 h-3.5 text-slate-500 stroke-[2]" />
+                          <span>{toBengaliDigits(cat.questionCount)}</span>
+                        </div>
+                      </button>
+                    </EditableElement>
                   ))}
                 </div>
               ) : (
@@ -547,51 +616,78 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
 
             {/* SECTION D: অধ্যায় ভিত্তিক মডেল টেস্ট */}
             <section className="space-y-3 pt-1">
-              <div className="flex items-center justify-between gap-2 px-0.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <BookPlus className="w-5 h-5 text-[#14532D] shrink-0" />
-                  <h2 className="text-[17px] sm:text-xl font-black text-[#1F2937] truncate">
-                    অধ্যায় ভিত্তিক মডেল টেস্ট
-                  </h2>
+              <EditableElement
+                elementKey="exam_section_chapter_header"
+                titleBn="অধ্যায় ভিত্তিক মডেল টেস্ট"
+                type="header"
+                disableDirectClick
+              >
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <BookPlus className="w-5 h-5 text-[#14532D] shrink-0" />
+                    <h2 className="text-[17px] sm:text-xl font-black text-[#1F2937] truncate">
+                      অধ্যায় ভিত্তিক মডেল টেস্ট
+                    </h2>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <FormatAdminManageButton
+                      formatKeyOrId="exam_chapter_categories"
+                      formatTitle="অধ্যায় ভিত্তিক মডেল টেস্ট"
+                      variant="inline"
+                      onManageClick={() => onNavigate('admin_panel')}
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setChapterViewMode((m) => (m === 'grid' ? 'compact' : 'grid'))
+                      }
+                      className="w-9 h-9 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#15803D] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                      title="লেআউট পরিবর্তন করুন"
+                      aria-label="অধ্যায়ভিত্তিক লেআউট পরিবর্তন করুন"
+                    >
+                      {chapterViewMode === 'grid' ? (
+                        <LayoutGrid className="w-5 h-5 stroke-[2.2]" />
+                      ) : (
+                        <List className="w-5 h-5 stroke-[2.2]" />
+                      )}
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setChapterViewMode((m) => (m === 'grid' ? 'compact' : 'grid'))
-                  }
-                  className="w-9 h-9 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#15803D] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-                  title="লেআউট পরিবর্তন করুন"
-                  aria-label="অধ্যায়ভিত্তিক লেআউট পরিবর্তন করুন"
-                >
-                  {chapterViewMode === 'grid' ? (
-                    <LayoutGrid className="w-5 h-5 stroke-[2.2]" />
-                  ) : (
-                    <List className="w-5 h-5 stroke-[2.2]" />
-                  )}
-                </button>
-              </div>
+              </EditableElement>
 
               {chapterViewMode === 'grid' ? (
                 <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
                   {chapterSubjects.map((item) => (
-                    <button
+                    <EditableElement
                       key={item.subject.id}
-                      type="button"
-                      onClick={() => setSelectedChapterSubject(item)}
-                      className="bg-white rounded-2xl border border-emerald-100/80 shadow-[0_2px_10px_rgba(20,83,45,0.05)] hover:shadow-[0_6px_16px_rgba(20,83,45,0.11)] hover:border-emerald-300 active:scale-[0.98] transition-all p-2.5 sm:p-3 flex flex-col items-center text-center cursor-pointer"
+                      elementKey={`exam_chap_subj_${item.subject.id}`}
+                      titleBn={item.subject.nameBn}
+                      type="card"
+                      disableDirectClick
                     >
-                      <CategoryCardIllustration
-                        illustrationKey={item.illustrationKey}
-                        className="w-16 h-12 sm:w-20 sm:h-14 mb-1.5"
-                      />
-                      <span className="text-[11.5px] sm:text-xs font-bold text-[#1F2937] leading-tight line-clamp-1 w-full">
-                        {item.subject.nameBn}
-                      </span>
-                      <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
-                        <CheckSquare className="w-3.5 h-3.5 text-slate-500 stroke-[2]" />
-                        <span>{toBengaliDigits(item.questionCount)}</span>
-                      </div>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedChapterSubject(item)}
+                        className="relative w-full bg-white rounded-2xl border border-emerald-100/80 shadow-[0_2px_10px_rgba(20,83,45,0.05)] hover:shadow-[0_6px_16px_rgba(20,83,45,0.11)] hover:border-emerald-300 active:scale-[0.98] transition-all p-2.5 sm:p-3 flex flex-col items-center text-center cursor-pointer"
+                      >
+                        {isAdmin && (
+                          <span className="absolute top-1.5 right-1.5 z-10">
+                            <FormatAdminManageButton formatId={item.subject.id} formatTitle={item.subject.nameBn} variant="icon" />
+                          </span>
+                        )}
+                        <CategoryCardIllustration
+                          illustrationKey={item.illustrationKey}
+                          className="w-16 h-12 sm:w-20 sm:h-14 mb-1.5"
+                        />
+                        <span className="text-[11.5px] sm:text-xs font-bold text-[#1F2937] leading-tight line-clamp-1 w-full">
+                          {item.subject.nameBn}
+                        </span>
+                        <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
+                          <CheckSquare className="w-3.5 h-3.5 text-slate-500 stroke-[2]" />
+                          <span>{toBengaliDigits(item.questionCount)}</span>
+                        </div>
+                      </button>
+                    </EditableElement>
                   ))}
                 </div>
               ) : (
@@ -626,24 +722,31 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
 
             {/* SECTION E: BOTTOM BANNER (পছন্দমতো মডেল টেস্ট তৈরি) */}
             <section aria-label="পছন্দমতো মডেল টেস্ট তৈরি" className="pt-1 pb-2">
-              <button
-                type="button"
-                onClick={() => setCustomModalMode('preferred')}
-                className="w-full text-left bg-white rounded-2xl border border-emerald-100/90 shadow-[0_3px_14px_rgba(20,83,45,0.06)] hover:shadow-[0_6px_20px_rgba(20,83,45,0.10)] hover:border-emerald-300 active:scale-[0.99] transition-all px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-3 sm:gap-4 cursor-pointer"
+              <EditableElement
+                elementKey="exam_banner_preferred_test"
+                titleBn="পছন্দমতো মডেল টেস্ট তৈরি"
+                type="banner"
+                disableDirectClick
               >
-                <div className="shrink-0 flex items-center justify-center">
-                  <BannerBottomCreateIllustration className="w-16 h-13 sm:w-20 sm:h-16" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h2 className="text-[15px] sm:text-lg font-black text-[#12452B] leading-snug">
-                    পছন্দমতো মডেল টেস্ট তৈরি
-                  </h2>
-                  <p className="text-xs sm:text-[13px] font-semibold text-slate-600 mt-0.5 truncate">
-                    ফেভারিট প্রশ্ন দিয়ে মডেল টেস্ট তৈরি
-                  </p>
-                </div>
-                <ChevronsRight className="w-6 h-6 text-slate-400 shrink-0" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setCustomModalMode('preferred')}
+                  className="w-full text-left bg-white rounded-2xl border border-emerald-100/90 shadow-[0_3px_14px_rgba(20,83,45,0.06)] hover:shadow-[0_6px_20px_rgba(20,83,45,0.10)] hover:border-emerald-300 active:scale-[0.99] transition-all px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-3 sm:gap-4 cursor-pointer"
+                >
+                  <div className="shrink-0 flex items-center justify-center">
+                    <BannerBottomCreateIllustration className="w-16 h-13 sm:w-20 sm:h-16" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h2 className="text-[15px] sm:text-lg font-black text-[#12452B] leading-snug">
+                      পছন্দমতো মডেল টেস্ট তৈরি
+                    </h2>
+                    <p className="text-xs sm:text-[13px] font-semibold text-slate-600 mt-0.5 truncate">
+                      ফেভারিট প্রশ্ন দিয়ে মডেল টেস্ট তৈরি
+                    </p>
+                  </div>
+                  <ChevronsRight className="w-6 h-6 text-slate-400 shrink-0" />
+                </button>
+              </EditableElement>
             </section>
           </div>
         )}

@@ -60,6 +60,7 @@ export const PremiumPlanScreen: React.FC<PremiumPlanScreenProps> = ({
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
   const [isVerifyingSandbox, setIsVerifyingSandbox] = useState(false);
   const [verifySuccessMsg, setVerifySuccessMsg] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     loadPlansAndEntitlement();
@@ -94,6 +95,7 @@ export const PremiumPlanScreen: React.FC<PremiumPlanScreenProps> = ({
     if (!selectedPlan) return;
 
     setIsProcessing(true);
+    setActionError(null);
     try {
       const result = await paymentService.initiatePayment({
         user,
@@ -105,7 +107,7 @@ export const PremiumPlanScreen: React.FC<PremiumPlanScreenProps> = ({
       setInitResult(result);
       setShowCheckoutModal(true);
     } catch (err: any) {
-      alert(err?.message || 'পেমেন্ট শুরু করতে সমস্যা হয়েছে।');
+      setActionError(err?.message || 'পেমেন্ট শুরু করতে সমস্যা হয়েছে।');
     } finally {
       setIsProcessing(false);
     }
@@ -113,6 +115,7 @@ export const PremiumPlanScreen: React.FC<PremiumPlanScreenProps> = ({
 
   const handleSandboxVerify = async (paymentId: string) => {
     setIsVerifyingSandbox(true);
+    setActionError(null);
     try {
       const res = await paymentService.verifyPayment(paymentId, 'SANDBOX_VERIFY_CODE', user?.id);
       setVerifySuccessMsg(res.messageBn);
@@ -122,7 +125,7 @@ export const PremiumPlanScreen: React.FC<PremiumPlanScreenProps> = ({
         onNavigate('home');
       }, 2000);
     } catch (err: any) {
-      alert(err.message || 'ভেরিফিকেশন ব্যর্থ হয়েছে');
+      setActionError(err.message || 'ভেরিফিকেশন ব্যর্থ হয়েছে');
     } finally {
       setIsVerifyingSandbox(false);
     }
@@ -139,7 +142,7 @@ export const PremiumPlanScreen: React.FC<PremiumPlanScreenProps> = ({
   const comparisonRows = [
     { feature: 'দৈনিক AI স্টাডি অ্যাসিস্ট্যান্ট প্রশ্ন', free: '৫টি / দিন', pro: 'আনলিমিটেড (২৪/৭)' },
     { feature: 'AI Math Solver ও মাল্টিমোডাল ছবি সমাধান', free: 'সীমিত ডেমো', pro: 'আনলিমিটেড ও স্টেপ-বাই-স্টেপ' },
-    { feature: 'বোর্ড ও ভর্তি পরীক্ষার প্রশ্নব্যাংক (১৫,০০০+ MCQ)', free: 'মৌলিক সেট', pro: 'সম্পূর্ণ প্রশ্নব্যাংক ও ব্যাখ্যা' },
+    { feature: 'বোর্ড ও ভর্তি পরীক্ষার প্রশ্নব্যাংক', free: 'মৌলিক সেট', pro: 'সম্পূর্ণ প্রশ্নব্যাংক ও ব্যাখ্যা' },
     { feature: 'বুয়েট ও ঢাবির শিক্ষকদের মাস্টারক্লাস', free: 'ফ্রি ক্লাসসমূহ', pro: 'সকল প্রিমিয়াম ক্লাস ও নোটস' },
     { feature: 'অধ্যায়ভিত্তিক ভেরিফায়েড হ্যান্ডনোট ও PDF', free: 'ভিউ মোড', pro: 'ফুল এক্সেস ও হাই-স্পিড ডাউনলোড' },
     { feature: 'রিয়েল-টাইম জাতীয় মডেল টেস্ট ও র‍্যাংকিং', free: 'সীমিত', pro: 'সকল লাইভ এক্সাম ও বিস্তারিত উইকনেস রিপোর্ট' },
@@ -148,6 +151,14 @@ export const PremiumPlanScreen: React.FC<PremiumPlanScreenProps> = ({
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24 p-4 max-w-3xl mx-auto space-y-5">
+      {actionError && (
+        <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center justify-between gap-2">
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="text-rose-500 font-black cursor-pointer">
+            ✕
+          </button>
+        </div>
+      )}
       {/* Top Gold Banner */}
       <EditableElement elementKey="premium_gold_banner" titleBn="প্রিমিয়াম PRO মেম্বারশিপ ব্যানার">
       <div className="bg-gradient-to-br from-amber-500 via-amber-600 to-yellow-600 text-slate-950 p-6 rounded-3xl shadow-lg space-y-3 relative overflow-hidden">

@@ -17,7 +17,7 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchShowDuration: 400,
       launchAutoHide: true,
-      backgroundColor: "#080E1E",
+      backgroundColor: "#030711",
       androidSplashResourceName: "splash",
       androidScaleType: "CENTER_CROP",
       showSpinner: false,

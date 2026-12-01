@@ -9132,6 +9132,23 @@ function persistBcsSeedTombstones() {
   } catch {}
 }
 
+function stripSeedFakeContent(fmt: any) {
+  if (!fmt || typeof fmt !== 'object') return fmt;
+  const meta = fmt.metadata ? { ...fmt.metadata } : undefined;
+  if (meta && 'lockedQuestionCount' in meta) {
+    delete meta.lockedQuestionCount;
+  }
+  return {
+    ...fmt,
+    questions: [],
+    exams: [],
+    videos: [],
+    pdfs: [],
+    files: [],
+    ...(meta ? { metadata: meta } : {}),
+  };
+}
+
 function backfillMissingBcsSeeds(): boolean {
   let added = false;
   if (Array.isArray(SEED_UNIVERSAL_FORMATS)) {
@@ -9154,7 +9171,7 @@ function backfillMissingBcsSeeds(): boolean {
         !universalFormatsStore.has(fmt.id) &&
         !bcsSeedTombstonesStore.has(fmt.id)
       ) {
-        universalFormatsStore.set(fmt.id, fmt);
+        universalFormatsStore.set(fmt.id, stripSeedFakeContent(fmt));
         added = true;
       }
     });
@@ -9171,7 +9188,7 @@ function backfillMissingBcsSeeds(): boolean {
 
 if (universalFormatsStore.size === 0 && Array.isArray(SEED_UNIVERSAL_FORMATS) && SEED_UNIVERSAL_FORMATS.length > 0) {
   SEED_UNIVERSAL_FORMATS.forEach((fmt) => {
-    if (fmt && fmt.id) universalFormatsStore.set(fmt.id, fmt);
+    if (fmt && fmt.id) universalFormatsStore.set(fmt.id, stripSeedFakeContent(fmt));
   });
   hasLoadedUniversalFormats = true;
   try {
@@ -10204,9 +10221,9 @@ app.get('/api/notes-pdf', async (req, res) => {
     const allNotes = loadNotesPdfFromDisk();
     const hiddenFromNotes = allNotes.filter((n) => n.status === 'draft' || n.status === 'archived' || n.isDeleted).map((n) => n.id);
     const hiddenIds = Array.from(new Set([...tombstones.deletedNoteIds, ...hiddenFromNotes]));
-    const notes = allNotes.filter(
-      (n) => n.status !== 'draft' && n.status !== 'archived' && !n.isDeleted && !tombstones.deletedNoteIds.includes(n.id)
-    );
+    const notes = allNotes
+      .filter((n) => n.status !== 'draft' && n.status !== 'archived' && !n.isDeleted && !tombstones.deletedNoteIds.includes(n.id))
+      .sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
     return res.json({ success: true, notes, hiddenIds });
   } catch (err: any) {
     return res.status(500).json({ error: 'নোট তালিকা পেতে সমস্যা হয়েছে।' });
@@ -10218,10 +10235,51 @@ app.get('/api/admin/notes-pdf', requireAdmin, async (req, res) => {
   try {
     await ensureFirebaseHydrated();
     const tombstones = loadContentTombstones();
-    const notes = loadNotesPdfFromDisk().filter((n) => !n.isDeleted && !tombstones.deletedNoteIds.includes(n.id));
+    const notes = loadNotesPdfFromDisk()
+      .filter((n) => !n.isDeleted && !tombstones.deletedNoteIds.includes(n.id))
+      .sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
     return res.json({ success: true, notes, hiddenIds: tombstones.deletedNoteIds });
   } catch (err: any) {
     return res.status(500).json({ error: 'নোট তালিকা পেতে সমস্যা হয়েছে।' });
+  }
+});
+
+// Admin: Reorder notes PDF list
+app.post('/api/admin/notes-pdf/reorder', requireAdmin, async (req: AuthenticatedRequest, res) => {
+  try {
+    const { orderedIds } = req.body || {};
+    if (!Array.isArray(orderedIds)) {
+      return res.status(400).json({ error: 'অবৈধ ক্রম তালিকা।' });
+    }
+    const notes = loadNotesPdfFromDisk();
+    const orderMap = new Map<string, number>();
+    orderedIds.forEach((id, idx) => {
+      if (typeof id === 'string') orderMap.set(id, idx);
+    });
+
+    const updatedNotes = notes.map((n) => {
+      if (n && n.id && orderMap.has(n.id)) {
+        return { ...n, order: orderMap.get(n.id)!, updatedAt: new Date().toISOString() };
+      }
+      return n;
+    });
+    updatedNotes.sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
+
+    saveNotesPdfToDisk(updatedNotes);
+    await Promise.all(
+      updatedNotes
+        .filter((n) => n?.id && orderMap.has(n.id))
+        .map((n) => firebasePersistence.writeDoc('notes_pdf', n.id, { order: n.order, updatedAt: n.updatedAt }, true))
+    );
+
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'notes_pdf', action: 'reorder', orderedIds },
+    });
+
+    return res.json({ success: true, notes: updatedNotes });
+  } catch (err: any) {
+    return res.status(500).json({ error: 'ক্রম সংরক্ষণ করতে ব্যর্থ হয়েছে।' });
   }
 });
 
@@ -10241,6 +10299,7 @@ app.post('/api/admin/notes-pdf', requireAdmin, async (req: AuthenticatedRequest,
       ...note,
       id,
       titleBn: String(note.titleBn).trim(),
+      order: typeof note.order === 'number' ? note.order : idx >= 0 && typeof notes[idx]?.order === 'number' ? notes[idx].order : notes.length,
       updatedAt: new Date().toISOString(),
       updatedBy: req.auth?.email || req.auth?.uid,
     };
@@ -10296,6 +10355,118 @@ app.delete('/api/admin/notes-pdf/:id', requireAdmin, async (req: AuthenticatedRe
     return res.json({ success: true, message: 'নোট মুছে ফেলা হয়েছে।' });
   } catch (err: any) {
     return res.status(500).json({ error: 'নোট মুছতে ব্যর্থ হয়েছে।' });
+  }
+});
+
+// ============================================================================
+// 🌐 APP SOCIAL MEDIA LINKS (PUBLIC READ + ADMIN MANAGE)
+// ============================================================================
+const SOCIAL_LINKS_FILE = path.join(DATA_DIR, 'app_social_links.json');
+
+function loadSocialLinksFromDisk(): any[] {
+  try {
+    if (fs.existsSync(SOCIAL_LINKS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(SOCIAL_LINKS_FILE, 'utf-8'));
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {}
+  return [];
+}
+
+function saveSocialLinksToDisk(links: any[]): void {
+  try {
+    atomicWriteFileSync(SOCIAL_LINKS_FILE, JSON.stringify(links, null, 2));
+  } catch (e) {
+    console.warn('[HasibLearn Social Links] Disk save error:', e);
+  }
+}
+
+function isSafeExternalSocialUrl(raw: string): boolean {
+  const val = String(raw || '').trim();
+  if (!val) return false;
+  if (/^(mailto:|tel:)/i.test(val)) return true;
+  try {
+    const parsed = new URL(val);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+app.get('/api/settings/social-links', async (_req, res) => {
+  try {
+    await ensureFirebaseHydrated();
+    const links = loadSocialLinksFromDisk()
+      .filter((l) => l && typeof l === 'object' && l.url && isSafeExternalSocialUrl(l.url))
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    return res.json({ success: true, links });
+  } catch {
+    return res.status(500).json({ error: 'সোশ্যাল মিডিয়া লিংক লোড করতে ব্যর্থ হয়েছে।' });
+  }
+});
+
+app.post('/api/admin/settings/social-links', requireAdmin, async (req: AuthenticatedRequest, res) => {
+  try {
+    const { links } = req.body || {};
+    if (!Array.isArray(links)) {
+      return res.status(400).json({ error: 'সঠিক লিংক তালিকা প্রদান করুন।' });
+    }
+
+    const ALLOWED_PLATFORMS = new Set([
+      'facebook',
+      'youtube',
+      'instagram',
+      'telegram',
+      'whatsapp',
+      'messenger',
+      'tiktok',
+      'linkedin',
+      'x',
+      'website',
+      'email',
+    ]);
+
+    const cleaned: any[] = [];
+    for (let i = 0; i < links.length; i++) {
+      const item = links[i];
+      if (!item || typeof item !== 'object') continue;
+      const platform = ALLOWED_PLATFORMS.has(String(item.platform || '').toLowerCase())
+        ? String(item.platform).toLowerCase()
+        : 'website';
+      const labelBn = String(item.labelBn || '').trim().slice(0, 80);
+      const handleText = String(item.handleText || '').trim().slice(0, 100);
+      const url = String(item.url || '').trim();
+
+      if (!labelBn || !isSafeExternalSocialUrl(url)) {
+        return res.status(400).json({
+          error: `অবৈধ লিংক: "${labelBn || platform}"-এর জন্য বৈধ http/https, mailto অথবা tel লিংক দিন।`,
+        });
+      }
+
+      cleaned.push({
+        id: String(item.id || `soc_${Date.now()}_${i}`).trim(),
+        platform,
+        labelBn,
+        handleText,
+        url,
+        isActive: item.isActive !== false,
+        order: i,
+        updatedAt: new Date().toISOString(),
+        updatedBy: req.auth?.email || req.auth?.uid,
+      });
+    }
+
+    saveSocialLinksToDisk(cleaned);
+    await firebasePersistence.writeDoc('appSettings', 'social_links', { links: cleaned, updatedAt: new Date().toISOString() }, true);
+
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'social_links', links: cleaned },
+    });
+
+    return res.json({ success: true, links: cleaned, message: 'সোশ্যাল মিডিয়া লিংক সংরক্ষিত হয়েছে।' });
+  } catch (err: any) {
+    return res.status(500).json({ error: 'সোশ্যাল মিডিয়া লিংক সংরক্ষণে ত্রুটি হয়েছে।' });
   }
 });
 
@@ -13344,6 +13515,7 @@ async function ensureFirebaseHydrated(): Promise<void> {
     saveTombstonesCache: saveContentTombstones,
     saveNoticesCache: saveLiveNotices,
     saveVersionConfigCache: saveAppVersionConfig,
+    saveSocialLinksCache: saveSocialLinksToDisk,
     getLiveState: () => ({
       revision: lastContentRevision,
       contentVersion: lastContentVersionHash,

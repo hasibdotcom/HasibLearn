@@ -57,9 +57,13 @@ export const AdminPdfEditorModal: React.FC<AdminPdfEditorModalProps> = ({
   const [isFeatured, setIsFeatured] = useState(false);
   const [tags, setTags] = useState('');
   const [uploadSuccessName, setUploadSuccessName] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    setErrorMessage(null);
+    setConfirmDelete(false);
     if (noteItem) {
       setFormData({
         ...noteItem,
@@ -97,14 +101,15 @@ export const AdminPdfEditorModal: React.FC<AdminPdfEditorModalProps> = ({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setErrorMessage(null);
 
     if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-      alert('শুধুমাত্র PDF ফরম্যাটের ফাইল আপলোড করা যাবে।');
+      setErrorMessage('শুধুমাত্র PDF ফরম্যাটের ফাইল আপলোড করা যাবে।');
       return;
     }
 
     if (file.size > 50 * 1024 * 1024) {
-      alert('ফাইলের আকার সর্বোচ্চ ৫০ মেগাবাইটের বেশি হতে পারবে না।');
+      setErrorMessage('ফাইলের আকার সর্বোচ্চ ৫০ মেগাবাইটের বেশি হতে পারবে না।');
       return;
     }
 
@@ -143,7 +148,7 @@ export const AdminPdfEditorModal: React.FC<AdminPdfEditorModalProps> = ({
             throw new Error(res?.data?.error || 'সার্ভারে আপলোড ব্যর্থ হয়েছে');
           }
         } catch (err: any) {
-          alert('ফাইল আপলোড ত্রুটি: ' + (err.message || 'নেটওয়ার্ক সমস্যা'));
+          setErrorMessage('ফাইল আপলোড ত্রুটি: ' + (err?.message || 'নেটওয়ার্ক সমস্যা'));
         } finally {
           setIsUploading(false);
           setUploadProgress(null);
@@ -154,14 +159,15 @@ export const AdminPdfEditorModal: React.FC<AdminPdfEditorModalProps> = ({
     } catch (e: any) {
       setIsUploading(false);
       setUploadProgress(null);
-      alert('ফাইল প্রসেসিং ত্রুটি: ' + e.message);
+      setErrorMessage('ফাইল প্রসেসিং ত্রুটি: ' + (e?.message || 'সমস্যা হয়েছে'));
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage(null);
     if (!formData.titleBn?.trim()) {
-      alert('নোট বা হ্যান্ডনোটের শিরোনাম লিখুন');
+      setErrorMessage('নোট বা হ্যান্ডনোটের শিরোনাম লিখুন।');
       return;
     }
 
@@ -176,7 +182,7 @@ export const AdminPdfEditorModal: React.FC<AdminPdfEditorModalProps> = ({
       } as any);
       onClose();
     } catch (err: any) {
-      alert(err.message || 'সংরক্ষণ ব্যর্থ');
+      setErrorMessage(err?.message || 'সংরক্ষণ ব্যর্থ হয়েছে।');
     } finally {
       setIsSaving(false);
     }
@@ -195,21 +201,39 @@ export const AdminPdfEditorModal: React.FC<AdminPdfEditorModalProps> = ({
       maxWidth="lg"
       icon={<FileText className="w-5 h-5 text-blue-600 dark:text-blue-400" />}
       footer={
-        <div className="flex items-center justify-between w-full">
+        <div className="flex items-center justify-between w-full gap-2 flex-wrap">
           {isEditing && onDelete ? (
-            <button
-              type="button"
-              onClick={() => {
-                if (confirm('আপনি কি এই পিডিএফ ফাইলটি মুছে ফেলতে চান?')) {
-                  onDelete(noteItem!.id!);
-                  onClose();
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>মুছে ফেলুন</span>
-            </button>
+            confirmDelete ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await onDelete(noteItem!.id!);
+                    setConfirmDelete(false);
+                    onClose();
+                  }}
+                  className="px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
+                >
+                  নিশ্চিত মুছুন
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(false)}
+                  className="px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 cursor-pointer"
+                >
+                  বাতিল
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>মুছে ফেলুন</span>
+              </button>
+            )
           ) : (
             <div />
           )}
@@ -218,7 +242,7 @@ export const AdminPdfEditorModal: React.FC<AdminPdfEditorModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
             >
               বাতিল
             </button>
@@ -226,7 +250,7 @@ export const AdminPdfEditorModal: React.FC<AdminPdfEditorModalProps> = ({
               type="button"
               disabled={isSaving || isUploading}
               onClick={handleSubmit}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer active:scale-95 transition-all"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold shadow-xs cursor-pointer active:scale-95 transition-all"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{isSaving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ ও প্রকাশ'}</span>
@@ -236,6 +260,13 @@ export const AdminPdfEditorModal: React.FC<AdminPdfEditorModalProps> = ({
       }
     >
       <form onSubmit={handleSubmit} className="space-y-3.5 font-hind text-slate-800 dark:text-slate-100">
+        {errorMessage && (
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span className="flex-1">{errorMessage}</span>
+          </div>
+        )}
+
         {/* PDF File Upload Section */}
         <div className="p-3.5 rounded-2xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 space-y-2">
           <div className="flex items-center justify-between">

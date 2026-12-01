@@ -35,7 +35,6 @@ import {
   Phone,
   Calendar,
   Edit3,
-  Fingerprint,
   Glasses,
   Focus,
   Volume2,
@@ -43,14 +42,31 @@ import {
   Vibrate,
   Activity,
   FileDown,
-  Smartphone,
   Plus,
   Loader2,
+  ExternalLink,
+  Share2,
+  Send,
+  Youtube,
+  Facebook,
+  Instagram,
+  Linkedin,
+  Twitter,
+  MessageCircle,
+  ChevronUp,
+  ChevronDown,
+  EyeOff,
 } from 'lucide-react';
 import { ScreenType, UserProfile } from '../../types';
 import { Button } from '../common/Button';
 import { authService } from '../../services/authService';
-import { settingsService, AppSettings, AppFontSize } from '../../services/settingsService';
+import {
+  settingsService,
+  AppSettings,
+  AppFontSize,
+  SocialMediaLink,
+  SocialPlatform,
+} from '../../services/settingsService';
 import { getTranslation } from '../../utils/i18n';
 import { ALL_WORLD_LANGUAGES } from '../../utils/languagesData';
 
@@ -70,7 +86,58 @@ import { AccountActivityModal } from './settings/AccountActivityModal';
 import { ResetSettingsModal } from './settings/ResetSettingsModal';
 import { ChangePhoneNumberModal } from './settings/ChangePhoneNumberModal';
 import { useEditablePage } from '../../hooks/useEditablePage';
+import { useAdminEdit } from '../../context/AdminEditContext';
 import { EditableElement } from '../cms/EditableElement';
+import { AutoPositionSelect } from '../common/AutoPositionSelect';
+
+const SOCIAL_PLATFORM_OPTIONS: Array<{
+  value: SocialPlatform;
+  label: string;
+  colorClass: string;
+}> = [
+  { value: 'facebook', label: 'Facebook', colorClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400' },
+  { value: 'youtube', label: 'YouTube', colorClass: 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400' },
+  { value: 'telegram', label: 'Telegram', colorClass: 'bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400' },
+  { value: 'whatsapp', label: 'WhatsApp', colorClass: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400' },
+  { value: 'messenger', label: 'Messenger', colorClass: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400' },
+  { value: 'instagram', label: 'Instagram', colorClass: 'bg-pink-50 text-pink-600 dark:bg-pink-950/60 dark:text-pink-400' },
+  { value: 'tiktok', label: 'TikTok', colorClass: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200' },
+  { value: 'linkedin', label: 'LinkedIn', colorClass: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300' },
+  { value: 'twitter', label: 'X (Twitter)', colorClass: 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white' },
+  { value: 'website', label: 'Website', colorClass: 'bg-teal-50 text-teal-600 dark:bg-teal-950/60 dark:text-teal-400' },
+];
+
+function renderSocialPlatformIcon(platform: SocialPlatform) {
+  switch (platform) {
+    case 'facebook':
+      return <Facebook className="w-4 h-4" />;
+    case 'youtube':
+      return <Youtube className="w-4 h-4" />;
+    case 'instagram':
+      return <Instagram className="w-4 h-4" />;
+    case 'telegram':
+      return <Send className="w-4 h-4" />;
+    case 'whatsapp':
+    case 'messenger':
+      return <MessageCircle className="w-4 h-4" />;
+    case 'linkedin':
+      return <Linkedin className="w-4 h-4" />;
+    case 'twitter':
+      return <Twitter className="w-4 h-4" />;
+    case 'tiktok':
+      return <Share2 className="w-4 h-4" />;
+    case 'website':
+    default:
+      return <Globe className="w-4 h-4" />;
+  }
+}
+
+function normalizeSocialUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
 
 interface SettingsScreenProps {
   currentUser?: UserProfile | null;
@@ -96,9 +163,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       pageType: 'settings',
     }
   );
+  const { isAdmin } = useAdminEdit();
   // Settings service state
   const [settings, setSettings] = useState<AppSettings>(settingsService.getSettings());
-  const [cacheSize, setCacheSize] = useState<string>('3.8 MB');
+  const [cacheSize, setCacheSize] = useState<string>(() => settingsService.getCacheUsageEstimate());
   const [downloadsCount, setDownloadsCount] = useState<number>(0);
 
   // Modal Visibility States
@@ -127,39 +195,42 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [rollCopied, setRollCopied] = useState(false);
 
-  // Biometric / Fingerprint Login States
-  const [biometricSupported, setBiometricSupported] = useState(false);
-  const [biometricDevices, setBiometricDevices] = useState<
-    Array<{ credentialId: string; deviceLabel: string; createdAt: string; lastUsedAt?: string | null }>
-  >([]);
-  const [biometricBusy, setBiometricBusy] = useState(false);
-  const [biometricFeedback, setBiometricFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  // Social Media Links & Admin CRUD States
+  const [socialLinks, setSocialLinks] = useState<SocialMediaLink[]>(() => settingsService.getSocialLinksSync());
+  const [isManagingSocial, setIsManagingSocial] = useState(false);
+  const [editingSocialId, setEditingSocialId] = useState<string | null>(null);
+  const [socialForm, setSocialForm] = useState<{
+    platform: SocialPlatform;
+    labelBn: string;
+    handleOrDescBn: string;
+    url: string;
+    enabled: boolean;
+  }>({
+    platform: 'facebook',
+    labelBn: '',
+    handleOrDescBn: '',
+    url: '',
+    enabled: true,
+  });
+  const [socialBusy, setSocialBusy] = useState(false);
+  const [socialError, setSocialError] = useState<string | null>(null);
+  const [pendingDeleteSocialId, setPendingDeleteSocialId] = useState<string | null>(null);
 
-  // Subscribe to settings changes & load biometric devices
+  // Subscribe to settings & social links changes
   useEffect(() => {
     const unsub = settingsService.subscribe((updated) => {
       setSettings(updated);
     });
+    const unsubSocial = settingsService.subscribeSocialLinks((links) => {
+      setSocialLinks(links);
+    });
     setCacheSize(settingsService.getCacheUsageEstimate());
     setDownloadsCount(settingsService.getDownloads().length);
-
-    let active = true;
-    (async () => {
-      try {
-        const supported = await authService.isBiometricSupported();
-        if (active) setBiometricSupported(supported);
-        if (currentUser) {
-          const devices = await authService.getBiometricDevices();
-          if (active) setBiometricDevices(devices);
-        }
-      } catch {
-        // Ignore non-critical biometric lookup errors
-      }
-    })();
+    settingsService.fetchSocialLinks().catch(() => {});
 
     return () => {
-      active = false;
       unsub();
+      unsubSocial();
     };
   }, [currentUser?.id, currentUser?.email]);
 
@@ -179,7 +250,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   // Format creation date safely in Bengali
   const formattedCreationDate = (() => {
     const rawDate = currentUser?.createdAt || currentUser?.joinedDate;
-    if (!rawDate) return '১ জানুয়ারি, ২০২৪';
+    if (!rawDate) return 'অজানা';
     try {
       const d = new Date(rawDate);
       if (isNaN(d.getTime())) return rawDate;
@@ -265,48 +336,113 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
 
-  // Biometric / Fingerprint Enrollment & Device Management
-  const handleEnrollFingerprint = async () => {
-    setBiometricFeedback(null);
-    setBiometricBusy(true);
-    try {
-      await authService.registerBiometricFingerprint();
-      const updated = await authService.getBiometricDevices();
-      setBiometricDevices(updated);
-      setBiometricFeedback({
-        type: 'success',
-        message: 'ফিঙ্গারপ্রিন্ট সফলভাবে যুক্ত হয়েছে! এখন লগইন পেইজে Fingerprint দিয়ে লগইন করতে পারবেন।',
-      });
-      showToast('ফিঙ্গারপ্রিন্ট লগইন সক্রিয় হয়েছে!');
-    } catch (err: any) {
-      setBiometricFeedback({
-        type: 'error',
-        message: err?.message || 'ফিঙ্গারপ্রিন্ট যুক্ত করা সম্ভব হয়নি।',
-      });
-    } finally {
-      setBiometricBusy(false);
+  // Social Media Links Admin CRUD handlers
+  const resetSocialForm = () => {
+    setEditingSocialId(null);
+    setSocialForm({
+      platform: 'facebook',
+      labelBn: '',
+      handleOrDescBn: '',
+      url: '',
+      enabled: true,
+    });
+    setSocialError(null);
+  };
+
+  const persistSocialLinks = async (nextLinks: SocialMediaLink[], successMsg: string) => {
+    setSocialBusy(true);
+    setSocialError(null);
+    const normalized = nextLinks.map((item, idx) => ({ ...item, order: idx + 1 }));
+    const res = await settingsService.saveSocialLinksAdmin(normalized);
+    setSocialBusy(false);
+    if (!res.success) {
+      setSocialError(res.error || 'সংরক্ষণ ব্যর্থ হয়েছে।');
+      return false;
+    }
+    showToast(successMsg);
+    return true;
+  };
+
+  const handleSaveSocialLinkForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin) return;
+    setSocialError(null);
+
+    const cleanLabel = socialForm.labelBn.trim();
+    const cleanUrl = normalizeSocialUrl(socialForm.url);
+
+    if (!cleanLabel) {
+      setSocialError('প্ল্যাটফর্মের নাম বা শিরোনাম লিখুন।');
+      return;
+    }
+    if (!cleanUrl || (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://'))) {
+      setSocialError('সঠিক URL লিংক প্রদান করুন (যেমন: https://facebook.com/...)।');
+      return;
+    }
+
+    let nextLinks: SocialMediaLink[];
+    if (editingSocialId) {
+      nextLinks = socialLinks.map((item) =>
+        item.id === editingSocialId
+          ? {
+              ...item,
+              platform: socialForm.platform,
+              labelBn: cleanLabel,
+              handleOrDescBn: socialForm.handleOrDescBn.trim(),
+              url: cleanUrl,
+              enabled: socialForm.enabled,
+            }
+          : item
+      );
+    } else {
+      const newLink: SocialMediaLink = {
+        id: `soc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        platform: socialForm.platform,
+        labelBn: cleanLabel,
+        handleOrDescBn: socialForm.handleOrDescBn.trim(),
+        url: cleanUrl,
+        enabled: socialForm.enabled,
+        order: socialLinks.length + 1,
+      };
+      nextLinks = [...socialLinks, newLink];
+    }
+
+    const ok = await persistSocialLinks(
+      nextLinks,
+      editingSocialId ? 'সামাজিক যোগাযোগ লিংক আপডেট হয়েছে' : 'নতুন সামাজিক যোগাযোগ লিংক যুক্ত হয়েছে'
+    );
+    if (ok) {
+      resetSocialForm();
     }
   };
 
-  const handleRemoveFingerprint = async (credentialId: string) => {
-    setBiometricFeedback(null);
-    setBiometricBusy(true);
-    try {
-      await authService.removeBiometricDevice(credentialId);
-      const updated = await authService.getBiometricDevices();
-      setBiometricDevices(updated);
-      setBiometricFeedback({
-        type: 'success',
-        message: 'নির্বাচিত ডিভাইসের ফিঙ্গারপ্রিন্ট মুছে ফেলা হয়েছে।',
-      });
-      showToast('ফিঙ্গারপ্রিন্ট ডিভাইস সরানো হয়েছে');
-    } catch (err: any) {
-      setBiometricFeedback({
-        type: 'error',
-        message: err?.message || 'ফিঙ্গারপ্রিন্ট সরানো যায়নি।',
-      });
-    } finally {
-      setBiometricBusy(false);
+  const handleToggleSocialEnabled = async (id: string) => {
+    if (!isAdmin || socialBusy) return;
+    const nextLinks = socialLinks.map((item) =>
+      item.id === id ? { ...item, enabled: !item.enabled } : item
+    );
+    await persistSocialLinks(nextLinks, 'দৃশ্যমানতা পরিবর্তন করা হয়েছে');
+  };
+
+  const handleMoveSocialLink = async (id: string, dir: 'up' | 'down') => {
+    if (!isAdmin || socialBusy) return;
+    const idx = socialLinks.findIndex((item) => item.id === id);
+    if (idx === -1) return;
+    const target = dir === 'up' ? idx - 1 : idx + 1;
+    if (target < 0 || target >= socialLinks.length) return;
+    const copy = [...socialLinks];
+    const [moved] = copy.splice(idx, 1);
+    copy.splice(target, 0, moved);
+    await persistSocialLinks(copy, 'ক্রম আপডেট হয়েছে');
+  };
+
+  const handleDeleteSocialLink = async (id: string) => {
+    if (!isAdmin || socialBusy) return;
+    const nextLinks = socialLinks.filter((item) => item.id !== id);
+    const ok = await persistSocialLinks(nextLinks, 'লিংক মুছে ফেলা হয়েছে');
+    if (ok) {
+      setPendingDeleteSocialId(null);
+      if (editingSocialId === id) resetSocialForm();
     }
   };
 
@@ -572,102 +708,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </div>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             </button>
-
-            {/* Fingerprint / Biometric Login Enrollment */}
-            <div className="py-3 px-1 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 shrink-0">
-                    <Fingerprint className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                        ফিঙ্গারপ্রিন্ট লগইন (Fingerprint Login)
-                      </span>
-                      {biometricDevices.length > 0 && (
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">
-                          {biometricDevices.length}টি যুক্ত
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
-                      একবার যুক্ত করলে পরবর্তীতে লগইন পেইজে Fingerprint দিয়ে দ্রুত লগইন করতে পারবেন
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={!biometricSupported || biometricBusy}
-                  onClick={handleEnrollFingerprint}
-                  className="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-2xs"
-                >
-                  {biometricBusy ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Plus className="w-3.5 h-3.5" />
-                  )}
-                  <span>{biometricDevices.length > 0 ? 'নতুন ফিঙ্গার যোগ' : 'ফিঙ্গার যোগ করুন'}</span>
-                </button>
-              </div>
-
-              {!biometricSupported && (
-                <p className="text-[10px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 rounded-lg px-2.5 py-1.5">
-                  আপনার বর্তমান ব্রাউজার বা ডিভাইসে বায়োমেট্রিক/পাসকি সমর্থন পাওয়া যায়নি। আধুনিক মোবাইল বা নিরাপদ HTTPS ব্রাউজারে চেষ্টা করুন।
-                </p>
-              )}
-
-              {biometricFeedback && (
-                <div
-                  className={`p-2 rounded-lg text-[10.5px] font-medium flex items-center gap-1.5 border ${
-                    biometricFeedback.type === 'success'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
-                  }`}
-                >
-                  {biometricFeedback.type === 'success' ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  ) : (
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  )}
-                  <span>{biometricFeedback.message}</span>
-                </div>
-              )}
-
-              {biometricDevices.length > 0 && (
-                <div className="space-y-1.5 pt-0.5">
-                  {biometricDevices.map((dev) => (
-                    <div
-                      key={dev.credentialId}
-                      className="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#182238] border border-slate-200/80 dark:border-[#27354F]"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Smartphone className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                        <div className="min-w-0">
-                          <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 block truncate">
-                            {dev.deviceLabel || 'Enrolled Device'}
-                          </span>
-                          <span className="text-[9.5px] text-slate-500 dark:text-slate-400 block">
-                            যুক্ত হয়েছে: {new Date(dev.createdAt).toLocaleDateString('bn-BD')}
-                          </span>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={biometricBusy}
-                        onClick={() => handleRemoveFingerprint(dev.credentialId)}
-                        className="p-2 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                        title="ফিঙ্গারপ্রিন্ট সরান"
-                        aria-label="ফিঙ্গারপ্রিন্ট সরান"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
         </div>
 
@@ -1302,6 +1342,267 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </button>
           </div>
         </div>
+
+        {/* ========================================================
+            CARD 5B: SOCIAL MEDIA LINKS (সামাজিক যোগাযোগ মাধ্যম)
+            Visible to all users; Admin-only CRUD management (hidden in Student Preview)
+           ======================================================== */}
+        <EditableElement
+          elementKey="settings_social_media_card"
+          titleBn="সামাজিক যোগাযোগ মাধ্যম"
+          type="section"
+          disableDirectClick
+        >
+          <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-2.5 transition-colors">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <Share2 className="w-3.5 h-3.5 text-blue-500" />
+                <span>সামাজিক যোগাযোগ মাধ্যম</span>
+              </h3>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsManagingSocial((v) => !v);
+                    resetSocialForm();
+                  }}
+                  className="text-[10.5px] font-bold px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800 hover:bg-blue-100 transition-colors cursor-pointer"
+                >
+                  {isManagingSocial ? 'বন্ধ করুন' : 'লিংক ম্যানেজ করুন'}
+                </button>
+              )}
+            </div>
+
+            {/* Public Active Links List */}
+            {socialLinks.filter((l) => l.enabled && l.url).length === 0 ? (
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 py-1.5">
+                এখনো কোনো সামাজিক যোগাযোগ মাধ্যম যুক্ত করা হয়নি।
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {socialLinks
+                  .filter((l) => l.enabled && l.url)
+                  .map((link) => {
+                    const meta = SOCIAL_PLATFORM_OPTIONS.find((p) => p.value === link.platform);
+                    return (
+                      <a
+                        key={link.id}
+                        href={normalizeSocialUrl(link.url)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-[#182238] border border-slate-200/80 dark:border-[#27354F] hover:border-blue-400 dark:hover:border-blue-500 transition-all group"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                              meta?.colorClass || 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400'
+                            }`}
+                          >
+                            {renderSocialPlatformIcon(link.platform)}
+                          </span>
+                          <div className="min-w-0">
+                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block truncate group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                              {link.labelBn}
+                            </span>
+                            {link.handleOrDescBn && (
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate">
+                                {link.handleOrDescBn}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 shrink-0" />
+                      </a>
+                    );
+                  })}
+              </div>
+            )}
+
+            {/* Admin-Only Management Panel */}
+            {isAdmin && isManagingSocial && (
+              <div className="pt-2.5 border-t border-slate-100 dark:border-[#27354F] space-y-3">
+                {socialError && (
+                  <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[11px] font-semibold flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{socialError}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleSaveSocialLinkForm} className="space-y-2 p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E162B] border border-slate-200/80 dark:border-[#27354F]">
+                  <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                    {editingSocialId ? 'লিংক সম্পাদনা করুন' : 'নতুন সামাজিক লিংক যোগ করুন'}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <AutoPositionSelect
+                      value={socialForm.platform}
+                      onChange={(val) => setSocialForm((f) => ({ ...f, platform: val as SocialPlatform }))}
+                      options={SOCIAL_PLATFORM_OPTIONS.map((p) => ({ value: p.value, label: p.label }))}
+                      className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-[#27354F] bg-white dark:bg-[#131C31] text-xs font-semibold text-slate-800 dark:text-slate-100"
+                      ariaLabel="প্ল্যাটফর্ম নির্বাচন"
+                    />
+                    <input
+                      type="text"
+                      value={socialForm.labelBn}
+                      onChange={(e) => setSocialForm((f) => ({ ...f, labelBn: e.target.value }))}
+                      placeholder="শিরোনাম (যেমন: অফিসিয়াল পেজ)"
+                      className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-[#27354F] bg-white dark:bg-[#131C31] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={socialForm.handleOrDescBn}
+                      onChange={(e) => setSocialForm((f) => ({ ...f, handleOrDescBn: e.target.value }))}
+                      placeholder="হ্যান্ডেল বা বিবরণ (ঐচ্ছিক)"
+                      className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-[#27354F] bg-white dark:bg-[#131C31] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                    />
+                    <input
+                      type="text"
+                      value={socialForm.url}
+                      onChange={(e) => setSocialForm((f) => ({ ...f, url: e.target.value }))}
+                      placeholder="https://facebook.com/..."
+                      className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-[#27354F] bg-white dark:bg-[#131C31] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={socialForm.enabled}
+                        onChange={(e) => setSocialForm((f) => ({ ...f, enabled: e.target.checked }))}
+                        className="accent-blue-600"
+                      />
+                      <span>সকল শিক্ষার্থীর জন্য দৃশ্যমান</span>
+                    </label>
+
+                    <div className="flex items-center gap-1.5">
+                      {editingSocialId && (
+                        <button
+                          type="button"
+                          onClick={resetSocialForm}
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold cursor-pointer"
+                        >
+                          বাতিল
+                        </button>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={socialBusy}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        {socialBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
+                        <span>{editingSocialId ? 'আপডেট করুন' : 'যুক্ত করুন'}</span>
+                      </button>
+                    </div>
+                  </div>
+                </form>
+
+                {socialLinks.length > 0 && (
+                  <div className="space-y-1.5">
+                    {socialLinks.map((item, idx) => (
+                      <div
+                        key={item.id}
+                        className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-slate-50/90 dark:bg-[#182238] border border-slate-200/70 dark:border-[#27354F]"
+                      >
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <span className="text-slate-500 dark:text-slate-400 shrink-0">
+                            {renderSocialPlatformIcon(item.platform)}
+                          </span>
+                          <div className="min-w-0">
+                            <span className={`text-xs font-bold block truncate ${item.enabled ? 'text-slate-800 dark:text-white' : 'text-slate-400 line-through'}`}>
+                              {item.labelBn}
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-400 block truncate">
+                              {item.url}
+                            </span>
+                          </div>
+                        </div>
+
+                        {pendingDeleteSocialId === item.id ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={socialBusy}
+                              onClick={() => handleDeleteSocialLink(item.id)}
+                              className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold cursor-pointer"
+                            >
+                              নিশ্চিত
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPendingDeleteSocialId(null)}
+                              className="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-semibold cursor-pointer"
+                            >
+                              না
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              disabled={socialBusy}
+                              onClick={() => handleToggleSocialEnabled(item.id)}
+                              className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
+                              title={item.enabled ? 'লুকান' : 'প্রকাশ করুন'}
+                            >
+                              {item.enabled ? <Eye className="w-3 h-3 text-emerald-600" /> : <EyeOff className="w-3 h-3 text-amber-500" />}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={socialBusy || idx === 0}
+                              onClick={() => handleMoveSocialLink(item.id, 'up')}
+                              className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
+                              title="উপরে নিন"
+                            >
+                              <ChevronUp className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={socialBusy || idx === socialLinks.length - 1}
+                              onClick={() => handleMoveSocialLink(item.id, 'down')}
+                              className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
+                              title="নিচে নিন"
+                            >
+                              <ChevronDown className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingSocialId(item.id);
+                                setSocialForm({
+                                  platform: item.platform,
+                                  labelBn: item.labelBn,
+                                  handleOrDescBn: item.handleOrDescBn || '',
+                                  url: item.url,
+                                  enabled: item.enabled,
+                                });
+                              }}
+                              className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 cursor-pointer"
+                              title="সম্পাদনা"
+                            >
+                              <Edit3 className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPendingDeleteSocialId(item.id)}
+                              className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 cursor-pointer"
+                              title="মুছে ফেলুন"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </EditableElement>
 
         {/* ========================================================
             CARD 6: LOGOUT (লগআউট)

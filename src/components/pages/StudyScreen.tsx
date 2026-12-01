@@ -47,6 +47,10 @@ import { bcsPreliminaryService } from '../../services/bcsPreliminaryService';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { StudyReaderModal } from '../study/StudyReaderModal';
+import { useEditablePage } from '../../hooks/useEditablePage';
+import { EditableElement } from '../cms/EditableElement';
+import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
+import { useAdminEdit } from '../../context/AdminEditContext';
 
 interface StudyScreenProps {
   user: UserProfile | null;
@@ -221,6 +225,13 @@ function ContentCoverThumb({ item }: { item: StudyItem }) {
 }
 
 export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) => {
+  const { isAdmin } = useAdminEdit();
+  useEditablePage({
+    pageKey: 'study_tracker',
+    pageTitleBn: 'পড়ালেখা ও প্রগতি ড্যাশবোর্ড',
+    pageType: 'study',
+  });
+
   const [version, setVersion] = useState(0);
   const [isInitialSyncing, setIsInitialSyncing] = useState(true);
   const [activeTab, setActiveTab] = useState<StudyStatusFilter | 'history'>('all');
@@ -476,14 +487,20 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
     const statusVisual = getStatusVisual(item, isCompleted);
 
     return (
-      <article
+      <EditableElement
         key={item.id}
-        className={`rounded-[20px] border bg-[#FFFFFF] dark:bg-[#131B30] p-4 sm:p-5 transition-all duration-200 shadow-[0_6px_24px_-8px_rgba(20,33,61,0.08)] hover:shadow-[0_12px_30px_-10px_rgba(101,84,217,0.18)] ${
-          isSelected
-            ? 'border-rose-400 dark:border-rose-700 ring-2 ring-rose-500/20'
-            : 'border-[#E6E8F2] dark:border-[#25314D] hover:border-[#6554D9]/50 dark:hover:border-[#6554D9]/60'
-        }`}
+        elementKey={`study_card_${item.id}`}
+        titleBn={item.titleBn}
+        type="card"
+        disableDirectClick
       >
+        <article
+          className={`rounded-[20px] border bg-[#FFFFFF] dark:bg-[#131B30] p-4 sm:p-5 transition-all duration-200 shadow-[0_6px_24px_-8px_rgba(20,33,61,0.08)] hover:shadow-[0_12px_30px_-10px_rgba(101,84,217,0.18)] ${
+            isSelected
+              ? 'border-rose-400 dark:border-rose-700 ring-2 ring-rose-500/20'
+              : 'border-[#E6E8F2] dark:border-[#25314D] hover:border-[#6554D9]/50 dark:hover:border-[#6554D9]/60'
+          }`}
+        >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3.5 min-w-0 flex-1">
             {batchMode && (
@@ -675,6 +692,7 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
           </button>
         </div>
       </article>
+      </EditableElement>
     );
   };
 
@@ -688,49 +706,64 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
 
       <div className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-3.5 sm:pt-5 space-y-5">
         {/* Premium Gradient Study Dashboard Header */}
-        <header className="relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#14213D] via-[#252D5C] to-[#5645C0] text-white p-4 sm:p-6 shadow-[0_14px_34px_-12px_rgba(20,33,61,0.45)] border border-white/10">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-16 -right-10 w-56 h-56 rounded-full bg-[#20B8A5]/18 blur-2xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-16 left-1/4 w-64 h-40 rounded-full bg-[#69A9FF]/16 blur-2xl"
-          />
+        <EditableElement
+          elementKey="study_dashboard_header"
+          titleBn="পড়ালেখা ড্যাশবোর্ড হেডার"
+          type="header"
+          disableDirectClick
+        >
+          <header className="relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#14213D] via-[#252D5C] to-[#5645C0] text-white p-4 sm:p-6 shadow-[0_14px_34px_-12px_rgba(20,33,61,0.45)] border border-white/10">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-16 -right-10 w-56 h-56 rounded-full bg-[#20B8A5]/18 blur-2xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-16 left-1/4 w-64 h-40 rounded-full bg-[#69A9FF]/16 blur-2xl"
+            />
 
-          <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start sm:items-center gap-3.5">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shrink-0">
-                <BookOpen className="w-6 h-6 sm:w-7 sm:h-7 text-[#20B8A5]" />
+            <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-3.5">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shrink-0">
+                  <BookOpen className="w-6 h-6 sm:w-7 sm:h-7 text-[#20B8A5]" />
+                </div>
+                <div className="min-w-0">
+                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight">
+                    পড়ালেখা ও প্রগতি ড্যাশবোর্ড
+                  </h1>
+                  <p className="text-xs sm:text-sm text-[#D6DEF5] mt-0.5">
+                    আপনার বাস্তব পড়ার ইতিহাস, চলমান অধ্যায় ও দৈনিক অধ্যয়ন লক্ষ্যমাত্রা
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight">
-                  পড়ালেখা ও প্রগতি ড্যাশবোর্ড
-                </h1>
-                <p className="text-xs sm:text-sm text-[#D6DEF5] mt-0.5">
-                  আপনার বাস্তব পড়ার ইতিহাস, চলমান অধ্যায় ও দৈনিক অধ্যয়ন লক্ষ্যমাত্রা
-                </p>
+
+              <div className="flex items-center flex-wrap gap-2 shrink-0">
+                {isAdmin && (
+                  <FormatAdminManageButton
+                    formatKeyOrId="study_tracker"
+                    formatTitle="পড়ালেখা পরিচালনা"
+                    variant="inline"
+                    onManageClick={() => onNavigate('admin_panel')}
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => onNavigate('subjects')}
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#20B8A5] to-[#179989] hover:brightness-105 text-white text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap shadow-sm active:scale-[0.98] transition-all"
+                >
+                  বিষয়সমূহ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('notes')}
+                  className="min-h-[42px] px-4 py-2 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap backdrop-blur-sm active:scale-[0.98] transition-all"
+                >
+                  বই ও PDF
+                </button>
               </div>
             </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => onNavigate('subjects')}
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#20B8A5] to-[#179989] hover:brightness-105 text-white text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap shadow-sm active:scale-[0.98] transition-all"
-              >
-                বিষয়সমূহ
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('notes')}
-                className="min-h-[42px] px-4 py-2 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap backdrop-blur-sm active:scale-[0.98] transition-all"
-              >
-                বই ও PDF
-              </button>
-            </div>
-          </div>
-        </header>
+          </header>
+        </EditableElement>
 
         {/* 6 Real-Data Statistics Dashboard Cards */}
         <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">

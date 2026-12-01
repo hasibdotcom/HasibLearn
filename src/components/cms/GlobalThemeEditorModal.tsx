@@ -600,7 +600,7 @@ export const GlobalThemeEditorModal: React.FC<GlobalThemeEditorModalProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-500">
-                ১৫,০০০+ বিগত প্রশ্ন ও অধ্যায়ভিত্তিক নির্ভুল সমাধান।
+                বিগত প্রশ্ন ও অধ্যায়ভিত্তিক নির্ভুল সমাধান।
               </p>
               <button
                 type="button"

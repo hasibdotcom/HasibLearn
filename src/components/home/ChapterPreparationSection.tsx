@@ -20,6 +20,8 @@ import {
 import { Chapter, Subject, Exam, ScreenType } from '../../types';
 import { chaptersData, subjectsData } from '../../data/mockData';
 import { EditableElement } from '../cms/EditableElement';
+import { hierarchyService } from '../../services/hierarchyService';
+import { questionBankService } from '../../services/questionBankService';
 
 interface ChapterDisplayItem {
   id: string;
@@ -50,8 +52,8 @@ export const ChapterPreparationSection: React.FC<ChapterPreparationSectionProps>
 }) => {
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<string>('all');
 
-  // Complete comprehensive chapters across all subjects in the system
-  const allChaptersList: ChapterDisplayItem[] = [
+  // Structural chapters synced dynamically with real questionBankService & hierarchyService counts (0 until Admin adds)
+  const rawChaptersList: ChapterDisplayItem[] = [
     // --- গণিত (Math) ---
     {
       id: 'math_ch1',
@@ -61,11 +63,11 @@ export const ChapterPreparationSection: React.FC<ChapterPreparationSectionProps>
       subjectColor: 'text-blue-600 bg-blue-50 border-blue-200/80',
       chapterNumber: 1,
       titleBn: 'বাস্তব সংখ্যা ও অসমতা',
-      topicsCount: 4,
-      mcqsCount: 65,
-      notesCount: 3,
-      progressPercentage: 100,
-      isCompleted: true,
+      topicsCount: 0,
+      mcqsCount: 0,
+      notesCount: 0,
+      progressPercentage: 0,
+      isCompleted: false,
       keyTopicsBn: ['মূলদ ও অমূলদ সংখ্যা', 'পরম মান সমীকরণ', 'বাস্তব সংখ্যার স্বীকার্য'],
     },
     {
@@ -76,10 +78,10 @@ export const ChapterPreparationSection: React.FC<ChapterPreparationSectionProps>
       subjectColor: 'text-blue-600 bg-blue-50 border-blue-200/80',
       chapterNumber: 2,
       titleBn: 'বীজগাণিতিক রাশি ও সমীকরণ',
-      topicsCount: 4,
-      mcqsCount: 90,
-      notesCount: 4,
-      progressPercentage: 75,
+      topicsCount: 0,
+      mcqsCount: 0,
+      notesCount: 0,
+      progressPercentage: 0,
       isCompleted: false,
       keyTopicsBn: ['উৎপাদকে বিশ্লেষণ', 'দ্বিপদী বিস্তৃতি', 'দ্বিঘাত সমীকরণ', 'লগারিদম'],
     },
@@ -91,10 +93,10 @@ export const ChapterPreparationSection: React.FC<ChapterPreparationSectionProps>
       subjectColor: 'text-blue-600 bg-blue-50 border-blue-200/80',
       chapterNumber: 3,
       titleBn: 'ত্রিকোণমিতি ও অনুপাত',
-      topicsCount: 3,
-      mcqsCount: 110,
-      notesCount: 5,
-      progressPercentage: 40,
+      topicsCount: 0,
+      mcqsCount: 0,
+      notesCount: 0,
+      progressPercentage: 0,
       isCompleted: false,
       keyTopicsBn: ['সংযুক্ত কোণ', 'বিপরীত ত্রিকোণমিতি', 'দূরত্ব ও উচ্চতা'],
     },
@@ -106,10 +108,10 @@ export const ChapterPreparationSection: React.FC<ChapterPreparationSectionProps>
       subjectColor: 'text-blue-600 bg-blue-50 border-blue-200/80',
       chapterNumber: 4,
       titleBn: 'ক্যালকুলাস (অন্তরীকরণ ও যোগজীকরণ)',
-      topicsCount: 3,
-      mcqsCount: 140,
-      notesCount: 6,
-      progressPercentage: 20,
+      topicsCount: 0,
+      mcqsCount: 0,
+      notesCount: 0,
+      progressPercentage: 0,
       isCompleted: false,
       keyTopicsBn: ['লিমিট ও অবিচ্ছিন্নতা', 'স্পর্শক ও অন্তরীকরণ', 'যোগজীকরণ ও ক্ষেত্রফল'],
     },
@@ -123,11 +125,11 @@ export const ChapterPreparationSection: React.FC<ChapterPreparationSectionProps>
       subjectColor: 'text-rose-600 bg-rose-50 border-rose-200/80',
       chapterNumber: 1,
       titleBn: 'বাংলাদেশের মুক্তিযুদ্ধ ও স্বাধীনতা',
-      topicsCount: 4,
-      mcqsCount: 120,
-      notesCount: 4,
-      progressPercentage: 100,
-      isCompleted: true,
+      topicsCount: 0,
+      mcqsCount: 0,
+      notesCount: 0,
+      progressPercentage: 0,
+      isCompleted: false,
       keyTopicsBn: ['১৯৫২ ভাষা আন্দোলন', '৬ দফা ও গণঅভ্যুত্থান', '১১টি সেক্টর', 'বীরশ্রেষ্ঠগণ'],
     },
     {
@@ -138,10 +140,10 @@ export const ChapterPreparationSection: React.FC<ChapterPreparationSectionProps>
       subjectColor: 'text-rose-600 bg-rose-50 border-rose-200/80',
       chapterNumber: 2,
       titleBn: 'বাংলাদেশের সংবিধান ও সরকার ব্যবস্থা',
-      topicsCount: 3,
-      mcqsCount: 95,
-      notesCount: 3,
-      progressPercentage: 60,
+      topicsCount: 0,
+      mcqsCount: 0,
+      notesCount: 0,
+      progressPercentage: 0,
       isCompleted: false,
       keyTopicsBn: ['গুরুত্বপূর্ণ অনুচ্ছেদ', 'মৌলিক অধিকার', 'সংসদ ও বিচার বিভাগ'],
     },
@@ -155,11 +157,11 @@ export const ChapterPreparationSection: React.FC<ChapterPreparationSectionProps>
       subjectColor: 'text-emerald-600 bg-emerald-50 border-emerald-200/80',
       chapterNumber: 1,
       titleBn: 'ধ্বনি, বর্ণ ও বানান শুদ্ধিকরণ',
-      topicsCount: 3,
-      mcqsCount: 80,
-      notesCount: 3,
-      progressPercentage: 100,
-      isCompleted: true,
+      topicsCount: 0,
+      mcqsCount: 0,
+      notesCount: 0,
+      progressPercentage: 0,
+      isCompleted: false,
       keyTopicsBn: ['ণ-ত্ব ও ষ-ত্ব বিধান', 'যুক্তবর্ণ ও স্বরধ্বনি', 'প্রমিত বাংলা বানান'],
     },
     {
@@ -170,10 +172,10 @@ export const ChapterPreparationSection: React.FC<ChapterPreparationSectionProps>
       subjectColor: 'text-emerald-600 bg-emerald-50 border-emerald-200/80',
       chapterNumber: 2,
       titleBn: 'সমাস, কারক ও উপসর্গ',
-      topicsCount: 3,
-      mcqsCount: 110,
-      notesCount: 4,
-      progressPercentage: 50,
+      topicsCount: 0,
+      mcqsCount: 0,
+      notesCount: 0,
+      progressPercentage: 0,
       isCompleted: false,
       keyTopicsBn: ['দ্বন্দ্ব ও বহুব্রীহি সমাস', 'কারক ও বিভক্তি', 'তৎসম ও বাংলা উপসর্গ'],
     },
@@ -187,11 +189,11 @@ export const ChapterPreparationSection: React.FC<ChapterPreparationSectionProps>
       subjectColor: 'text-indigo-600 bg-indigo-50 border-indigo-200/80',
       chapterNumber: 1,
       titleBn: 'Parts of Speech & Identification',
-      topicsCount: 3,
-      mcqsCount: 120,
-      notesCount: 4,
-      progressPercentage: 90,
-      isCompleted: true,
+      topicsCount: 0,
+      mcqsCount: 0,
+      notesCount: 0,
+      progressPercentage: 0,
+      isCompleted: false,
       keyTopicsBn: ['Noun vs Adjective', 'Gerund & Participles', 'Prepositions'],
     },
 
@@ -204,11 +206,11 @@ export const ChapterPreparationSection: React.FC<ChapterPreparationSectionProps>
       subjectColor: 'text-cyan-600 bg-cyan-50 border-cyan-200/80',
       chapterNumber: 1,
       titleBn: 'সংখ্যা পদ্ধতি ও ডিজিটাল লজিক',
-      topicsCount: 3,
-      mcqsCount: 90,
-      notesCount: 3,
-      progressPercentage: 85,
-      isCompleted: true,
+      topicsCount: 0,
+      mcqsCount: 0,
+      notesCount: 0,
+      progressPercentage: 0,
+      isCompleted: false,
       keyTopicsBn: ['বাইনারি ও হেক্সাডেসিমেল', '২ এর পরিপূরক', 'লজিক গেইট ও বুলিয়ান'],
     },
 
@@ -221,10 +223,10 @@ export const ChapterPreparationSection: React.FC<ChapterPreparationSectionProps>
       subjectColor: 'text-rose-600 bg-rose-50 border-rose-200/80',
       chapterNumber: 1,
       titleBn: 'বিসিএস প্রিলিমিনারি বিগত সমাধান (৩৫-৪৫তম)',
-      topicsCount: 4,
-      mcqsCount: 300,
-      notesCount: 8,
-      progressPercentage: 65,
+      topicsCount: 0,
+      mcqsCount: 0,
+      notesCount: 0,
+      progressPercentage: 0,
       isCompleted: false,
       keyTopicsBn: ['৪৫তম ও ৪৪তম সমাধান', '৪৩তম ও ৪২তম সমাধান', 'শর্ট ট্রিকস'],
     },
@@ -238,14 +240,24 @@ export const ChapterPreparationSection: React.FC<ChapterPreparationSectionProps>
       subjectColor: 'text-purple-600 bg-purple-50 border-purple-200/80',
       chapterNumber: 1,
       titleBn: 'গতিবিদ্যা ও নিউটনের গতিসূত্র',
-      topicsCount: 2,
-      mcqsCount: 75,
-      notesCount: 3,
-      progressPercentage: 40,
+      topicsCount: 0,
+      mcqsCount: 0,
+      notesCount: 0,
+      progressPercentage: 0,
       isCompleted: false,
       keyTopicsBn: ['বেগ ও ত্বরণ', 'নিউটনের তিনটি সূত্র', 'ভরবেগ সংরক্ষণ'],
     },
   ];
+
+  const allChaptersList = rawChaptersList.map((ch) => {
+    const liveTopics = hierarchyService.getTopics(ch.subjectId, true);
+    const liveQuestions = questionBankService.getQuestions({ subjectId: ch.subjectId, status: 'published' });
+    return {
+      ...ch,
+      topicsCount: liveTopics.length,
+      mcqsCount: liveQuestions.length,
+    };
+  });
 
   const subjectFilterOptions = [
     { id: 'all', labelBn: 'সকল অধ্যায়' },
@@ -370,7 +382,7 @@ export const ChapterPreparationSection: React.FC<ChapterPreparationSectionProps>
                 {/* Metadata: Topics count & MCQ count */}
                 <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1">
                   <span>{chapter.topicsCount}টি টপিক</span>
-                  <span className="font-semibold text-blue-700">{chapter.mcqsCount}+ MCQ</span>
+                  <span className="font-semibold text-blue-700">{chapter.mcqsCount} টি MCQ</span>
                 </div>
 
                 {/* Progress bar */}

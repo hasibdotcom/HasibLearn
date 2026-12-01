@@ -32,8 +32,6 @@ export const LiveNoticeBanner: React.FC<LiveNoticeBannerProps> = ({ onNavigate }
       if (currentNotice.actionUrl.startsWith('screen:')) {
         const targetScreen = currentNotice.actionUrl.replace('screen:', '');
         if (onNavigate) onNavigate(targetScreen);
-      } else if (currentNotice.actionUrl.startsWith('http')) {
-        window.open(currentNotice.actionUrl, '_blank', 'noopener,noreferrer');
       } else if (onNavigate) {
         onNavigate(currentNotice.actionUrl);
       }
@@ -69,13 +67,25 @@ export const LiveNoticeBanner: React.FC<LiveNoticeBannerProps> = ({ onNavigate }
 
         <div className="flex items-center gap-1.5 shrink-0">
           {currentNotice.actionUrl && (
-            <button
-              onClick={handleActionClick}
-              className="px-2.5 py-1 rounded-md bg-white/25 hover:bg-white/35 active:bg-white/40 text-white font-medium text-[11px] sm:text-xs transition-colors cursor-pointer flex items-center gap-1"
-            >
-              <span>বিস্তারিত</span>
-              <ExternalLink className="w-3 h-3" />
-            </button>
+            currentNotice.actionUrl.startsWith('http') ? (
+              <a
+                href={currentNotice.actionUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1 rounded-md bg-white/25 hover:bg-white/35 active:bg-white/40 text-white font-medium text-[11px] sm:text-xs transition-colors cursor-pointer flex items-center gap-1"
+              >
+                <span>বিস্তারিত</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            ) : (
+              <button
+                onClick={handleActionClick}
+                className="px-2.5 py-1 rounded-md bg-white/25 hover:bg-white/35 active:bg-white/40 text-white font-medium text-[11px] sm:text-xs transition-colors cursor-pointer flex items-center gap-1"
+              >
+                <span>বিস্তারিত</span>
+                <ExternalLink className="w-3 h-3" />
+              </button>
+            )
           )}
 
           <button

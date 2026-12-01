@@ -498,6 +498,7 @@ export function createFirebasePersistenceAdapter(deps: FirebasePersistenceDeps) 
     }) => void;
     saveNoticesCache: (notices: any[]) => void;
     saveVersionConfigCache: (cfg: any) => void;
+    saveSocialLinksCache?: (links: any[]) => void;
     getLiveState: () => { revision: number; contentVersion: string; history: any[] };
     setLiveState: (revision: number, contentVersion: string, history: any[]) => void;
     saveLiveSyncCache: () => void;
@@ -526,6 +527,7 @@ export function createFirebasePersistenceAdapter(deps: FirebasePersistenceDeps) 
           tombDoc,
           notices,
           verDoc,
+          socialLinksDoc,
           syncMeta,
           syncEventsSnap,
         ] = await Promise.all([
@@ -541,6 +543,7 @@ export function createFirebasePersistenceAdapter(deps: FirebasePersistenceDeps) 
           readSingleDoc('appSettings', 'content_tombstones'),
           readCollectionDocs('app_notices'),
           readSingleDoc('appSettings', 'version_config'),
+          readSingleDoc('appSettings', 'social_links'),
           readSingleDoc('appSettings', 'live_sync_meta'),
           fsDb.collection('live_sync_events').orderBy('revision', 'asc').limitToLast(MAX_LIVE_EVENTS).get().catch(() => null),
         ]);
@@ -627,6 +630,10 @@ export function createFirebasePersistenceAdapter(deps: FirebasePersistenceDeps) 
 
         if (verDoc && verDoc.latestNativeVersion) {
           targets.saveVersionConfigCache(verDoc);
+        }
+
+        if (socialLinksDoc && Array.isArray(socialLinksDoc.links) && targets.saveSocialLinksCache) {
+          targets.saveSocialLinksCache(socialLinksDoc.links);
         }
 
         const currentLive = targets.getLiveState();

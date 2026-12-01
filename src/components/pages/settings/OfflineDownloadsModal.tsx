@@ -12,10 +12,12 @@ interface OfflineDownloadsModalProps {
 export const OfflineDownloadsModal: React.FC<OfflineDownloadsModalProps> = ({ isOpen, onClose }) => {
   const [downloads, setDownloads] = useState<DownloadedItem[]>([]);
   const [activeReading, setActiveReading] = useState<DownloadedItem | null>(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setDownloads(settingsService.getDownloads());
+      setConfirmClearAll(false);
     }
   }, [isOpen]);
 
@@ -27,10 +29,9 @@ export const OfflineDownloadsModal: React.FC<OfflineDownloadsModalProps> = ({ is
   };
 
   const handleClearAll = () => {
-    if (confirm('আপনি কি নিশ্চিত যে সকল ডাউনলোডকৃত অফলাইন ফাইল মুছে ফেলতে চান?')) {
-      settingsService.clearDownloads();
-      setDownloads([]);
-    }
+    settingsService.clearDownloads();
+    setDownloads([]);
+    setConfirmClearAll(false);
   };
 
   return (
@@ -135,12 +136,33 @@ export const OfflineDownloadsModal: React.FC<OfflineDownloadsModalProps> = ({ is
             মোট ফাইল: {downloads.length} টি
           </span>
           {downloads.length > 0 && (
-            <button
-              onClick={handleClearAll}
-              className="text-xs text-rose-600 dark:text-rose-400 hover:underline font-bold"
-            >
-              সব মুছে ফেলুন
-            </button>
+            confirmClearAll ? (
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400">সব মুছবেন?</span>
+                <button
+                  type="button"
+                  onClick={handleClearAll}
+                  className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
+                >
+                  হ্যাঁ, মুছুন
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearAll(false)}
+                  className="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold cursor-pointer"
+                >
+                  বাতিল
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClearAll(true)}
+                className="text-xs text-rose-600 dark:text-rose-400 hover:underline font-bold cursor-pointer"
+              >
+                সব মুছে ফেলুন
+              </button>
+            )
           )}
         </div>
       </div>

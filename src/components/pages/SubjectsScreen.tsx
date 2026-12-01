@@ -190,12 +190,12 @@ export const SubjectsScreen: React.FC<SubjectsScreenProps> = ({ onSelectSubject,
                     </span>
                     <span className="flex items-center gap-1 font-semibold text-slate-700">
                       <HelpCircle className="w-3.5 h-3.5 text-emerald-600" />
-                      {subject.questionsCount || 0}+ MCQ
+                      {subject.questionsCount || 0} MCQ
                     </span>
                   </div>
                   <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
                     <Users className="w-3 h-3" />
-                    {((subject.totalStudents || 1200) / 1000).toFixed(1)}k শিক্ষার্থী
+                    {subject.totalStudents || 0} শিক্ষার্থী
                   </span>
                 </div>
               </div>

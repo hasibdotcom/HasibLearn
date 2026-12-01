@@ -49,6 +49,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [fcmRequesting, setFcmRequesting] = useState(false);
   const [fcmBannerMessage, setFcmBannerMessage] = useState<string | null>(null);
+  const [reminderFeedback, setReminderFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     void loadData();
@@ -131,11 +132,11 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
   const handleTriggerTestReminder = async () => {
     const res = await progressGamificationService.checkAndDispatchStudyReminder();
     await loadData();
-    if (res.reminderSent) {
-      alert('⏰ স্মার্ট স্টাডি রিমাইন্ডার পাঠানো হয়েছে!');
-    } else {
-      alert(res.messageBn || 'রিমাইন্ডার পাঠানোর প্রয়োজন হয়নি।');
-    }
+    const msg = res.reminderSent
+      ? '⏰ স্মার্ট স্টাডি রিমাইন্ডার পাঠানো হয়েছে!'
+      : res.messageBn || 'রিমাইন্ডার পাঠানোর প্রয়োজন হয়নি।';
+    setReminderFeedback(msg);
+    setTimeout(() => setReminderFeedback(null), 4000);
   };
 
   const getIconForType = (type: NotificationItem['type']) => {
@@ -407,6 +408,11 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
           }
         >
           <div className="space-y-4">
+            {reminderFeedback && (
+              <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs font-bold text-indigo-800 dark:text-indigo-200">
+                {reminderFeedback}
+              </div>
+            )}
             {/* Master Toggle */}
             <div className="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 flex items-center justify-between">
               <div>

@@ -33,6 +33,7 @@ import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { cmsService } from '../../services/cmsService';
 import { GlobalExamCard } from '../common/GlobalExamCard';
+import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 
 interface ChapterListScreenProps {
   subject: Subject;
@@ -98,12 +99,12 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
       subjectId: subject.id,
       topicId: sub.topicId,
       subtopicId: sub.id,
-      durationMinutes: Math.max(Math.ceil((questions.length || 5) * 1.2), 5),
-      totalQuestions: questions.length || 5,
-      totalMarks: questions.length || 5,
-      passMarks: Math.ceil((questions.length || 5) * 0.5),
+      durationMinutes: Math.max(Math.ceil((questions.length || 1) * 1.2), 5),
+      totalQuestions: questions.length,
+      totalMarks: questions.length,
+      passMarks: Math.ceil(questions.length * 0.5),
       negativeMarking: 0.25,
-      questions: questions.length > 0 ? questions : questionBankService.getRandomQuestions(5, subject.id),
+      questions,
       tagBn: 'সাবটপিক কুইজ',
     };
 
@@ -220,7 +221,7 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
             <span className="text-slate-400">➔</span>
             <span className="text-amber-300">অধ্যায় ও সাবটপিক কন্টেন্ট</span>
           </div>
-          <span className="text-emerald-300 font-bold shrink-0">{totalMCQs}+ MCQ</span>
+          <span className="text-emerald-300 font-bold shrink-0">{totalMCQs} MCQ</span>
         </div>
       </div>
 
@@ -392,12 +393,13 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
                       </div>
                       <p className="text-[11px] text-slate-500 font-medium truncate">
                         {subtopics.length > 0 ? `${subtopics.length} টি সাবটপিক` : 'অধ্যায় কন্টেন্ট'} •{' '}
-                        {topicMCQs || topic.questionsCount || 15}+ MCQ
+                        {topicMCQs || topic.questionsCount || 0} টি MCQ
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
+                    <FormatAdminManageButton formatId={topic.id} formatTitle={topic.nameBn} variant="icon" />
                     <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
                       {subtopics.length} সাবটপিক
                     </span>
@@ -452,12 +454,12 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
                                 )}
                                 <div className="flex items-center gap-2 mt-1 text-[10px] text-slate-400">
                                   <span className="text-blue-600 font-semibold">
-                                    {qCount || sub.questionsCount || 15} টি প্রশ্ন
+                                    {qCount || sub.questionsCount || 0} টি প্রশ্ন
                                   </span>
                                   <span>•</span>
-                                  <span>{sub.notesCount || 1} টি নোট</span>
+                                  <span>{sub.notesCount || 0} টি নোট</span>
                                   <span>•</span>
-                                  <span>{sub.classesCount || 1} টি ক্লাস</span>
+                                  <span>{sub.classesCount || 0} টি ক্লাস</span>
                                 </div>
                               </div>
                             </div>

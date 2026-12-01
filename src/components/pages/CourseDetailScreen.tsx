@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { Course, ClassItem, ScreenType, UserProfile } from '../../types';
 import { courseService } from '../../services/courseService';
+import { storageService } from '../../services/storageService';
 import { CourseCheckoutModal } from '../common/CourseCheckoutModal';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
@@ -566,12 +567,12 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
                       <div>
                         <h4 className="text-xs font-bold text-slate-800">{mat.titleBn}</h4>
                         <p className="text-[10px] text-slate-400">
-                          {mat.fileSize || '২.৫ MB'} • {mat.pageCount || 12} পৃষ্ঠা
+                          {mat.fileSize || 'PDF'} • {mat.pageCount ? `${mat.pageCount} পৃষ্ঠা` : 'ডাউনলোডযোগ্য'}
                         </p>
                       </div>
                     </div>
                     <button
-                      onClick={() => alert(`ডাউনলোড শুরু হচ্ছে: ${mat.titleBn}`)}
+                      onClick={() => storageService.downloadMaterial(mat.url, `${mat.titleBn}.pdf`)}
                       className="flex items-center gap-1 px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white rounded-xl text-xs font-bold transition-colors"
                     >
                       <Download className="w-3.5 h-3.5" />

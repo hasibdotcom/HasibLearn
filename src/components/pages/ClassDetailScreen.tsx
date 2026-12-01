@@ -100,24 +100,10 @@ export const ClassDetailScreen: React.FC<ClassDetailScreenProps> = ({
     courseService.getClassQuizResult(classItem.id, user?.id || 'usr_hasib_01') || null
   );
 
-  // Discussion state
+  // Discussion state (starts empty until students/instructor post)
   const [messages, setMessages] = useState<
     { id: string; user: string; text: string; time: string; isInstructor?: boolean }[]
-  >([
-    {
-      id: 'c1',
-      user: classItem.teacherNameBn,
-      text: 'স্বাগতম সবাইকে! আজকের ক্লাসের লেকচার শিট ও প্র্যাকটিস প্রশ্ন নিচে দেওয়া হয়েছে। কোনো কনফিউশন থাকলে প্রশ্ন করুন।',
-      time: 'শুরুতে',
-      isInstructor: true,
-    },
-    {
-      id: 'c2',
-      user: 'রাকিব হাসান',
-      text: 'স্যার, লিমিট ০/০ অনির্ণেয় আকার বের করার ক্যালকুলেটর ট্রিকটা দারুণ ছিল!',
-      time: '৫ মিনিট আগে',
-    },
-  ]);
+  >([]);
   const [chatInput, setChatInput] = useState('');
 
   // Sync video element time and progress
@@ -338,25 +324,34 @@ export const ClassDetailScreen: React.FC<ClassDetailScreenProps> = ({
 
           {/* HTML5 Video or Native Player */}
           <div className="relative aspect-video w-full bg-black flex items-center justify-center">
-            <video
-              ref={videoRef}
-              src={classItem.videoUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'}
-              poster={classItem.thumbnailUrl}
-              className="w-full h-full object-contain cursor-pointer"
-              onClick={togglePlay}
-              onTimeUpdate={handleTimeUpdate}
-              onEnded={handleVideoEnded}
-              playsInline
-            />
+            {classItem.videoUrl ? (
+              <>
+                <video
+                  ref={videoRef}
+                  src={classItem.videoUrl}
+                  poster={classItem.thumbnailUrl}
+                  className="w-full h-full object-contain cursor-pointer"
+                  onClick={togglePlay}
+                  onTimeUpdate={handleTimeUpdate}
+                  onEnded={handleVideoEnded}
+                  playsInline
+                />
 
-            {/* Centered Play overlay if paused */}
-            {!isPlaying && (
-              <button
-                onClick={togglePlay}
-                className="absolute inset-0 m-auto w-16 h-16 bg-blue-600/90 hover:bg-blue-600 text-white rounded-full flex items-center justify-center shadow-xl backdrop-blur-xs transition-transform hover:scale-110 active:scale-95"
-              >
-                <Play className="w-8 h-8 fill-current ml-1" />
-              </button>
+                {/* Centered Play overlay if paused */}
+                {!isPlaying && (
+                  <button
+                    onClick={togglePlay}
+                    className="absolute inset-0 m-auto w-16 h-16 bg-blue-600/90 hover:bg-blue-600 text-white rounded-full flex items-center justify-center shadow-xl backdrop-blur-xs transition-transform hover:scale-110 active:scale-95"
+                  >
+                    <Play className="w-8 h-8 fill-current ml-1" />
+                  </button>
+                )}
+              </>
+            ) : (
+              <div className="flex flex-col items-center justify-center gap-2 p-6 text-center text-slate-400">
+                <Video className="w-10 h-10 text-slate-500" />
+                <p className="text-xs font-bold text-slate-300">এই ক্লাসের ভিডিও এখনো যুক্ত করা হয়নি</p>
+              </div>
             )}
           </div>
 
@@ -628,7 +623,7 @@ export const ClassDetailScreen: React.FC<ClassDetailScreenProps> = ({
                         <div>
                           <h4 className="text-xs font-bold text-white">{mat.titleBn}</h4>
                           <p className="text-[10px] text-slate-400">
-                            {mat.fileSize || '২.৪ MB'} • {mat.pageCount || 8} পৃষ্ঠা
+                            {mat.fileSize || 'PDF'} • {mat.pageCount ? `${mat.pageCount} পৃষ্ঠা` : 'ডাউনলোডযোগ্য'}
                           </p>
                         </div>
                       </div>

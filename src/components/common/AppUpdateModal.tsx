@@ -37,10 +37,7 @@ export const AppUpdateModal: React.FC = () => {
     return null;
   }
 
-  const handleUpdateClick = () => {
-    const targetUrl = versionConfig.updateUrl || 'https://play.google.com/store/apps/details?id=com.hasiblearn.app';
-    window.open(targetUrl, '_blank', 'noopener,noreferrer');
-  };
+  const targetUrl = versionConfig.updateUrl || 'https://play.google.com/store/apps/details?id=com.hasiblearn.app';
 
   return (
     <AdaptiveModalPortal
@@ -98,8 +95,10 @@ export const AppUpdateModal: React.FC = () => {
         </div>
 
         <div className="flex flex-col sm:flex-row items-center gap-2.5 mt-5">
-          <button
-            onClick={handleUpdateClick}
+          <a
+            href={targetUrl}
+            target="_blank"
+            rel="noopener noreferrer"
             className={`w-full py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg ${
               isForceUpdate
                 ? 'bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white shadow-rose-900/30'
@@ -108,7 +107,7 @@ export const AppUpdateModal: React.FC = () => {
           >
             <Download className="w-4 h-4" />
             <span>গুগল প্লে থেকে আপডেট করুন</span>
-          </button>
+          </a>
 
           {!isForceUpdate && (
             <button

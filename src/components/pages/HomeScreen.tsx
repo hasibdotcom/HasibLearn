@@ -35,7 +35,8 @@ import {
 import { Button } from '../common/Button';
 import { SyllabusHomeSection } from '../syllabus/SyllabusHomeSection';
 import { HasibLearnHomeSections } from '../home/HasibLearnHomeSections';
-import { subjectsData, examsData } from '../../data/mockData';
+import { subjectsData } from '../../data/mockData';
+import { examService } from '../../services/examService';
 import { progressGamificationService } from '../../services/progressGamificationService';
 import { studyTrackerService } from '../../services/studyTrackerService';
 import { contentService } from '../../services/contentService';
@@ -52,6 +53,7 @@ interface HomeScreenProps {
   onSelectSubject: (subject: Subject) => void;
   onStartExam: (exam: Exam) => void;
   onOpenCategoryHub?: (ctx: CategoryHubContext) => void;
+  onOpenSyllabus?: (levelId?: string) => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -60,6 +62,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onSelectSubject,
   onStartExam,
   onOpenCategoryHub,
+  onOpenSyllabus,
 }) => {
   const { isAdmin } = useAdminEdit();
   const { isEditModeActive } = useEditablePage(
@@ -74,8 +77,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
   );
 
-  const todayQuiz = examsData.find((e) => e.isTodayQuiz) || examsData[0];
-  const recentExam = examsData[1] || examsData[0];
+  const [realExams, setRealExams] = useState<Exam[]>(() => examService.getAllExams());
+  const todayQuiz = realExams.find((e) => e.isTodayQuiz) || realExams[0];
+  const recentExam = realExams[1] || realExams[0];
 
   const [progress, setProgress] = useState<StudentProgress | null>(null);
   const [dailyGoal, setDailyGoal] = useState<DailyGoal | null>(null);
@@ -134,10 +138,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     const unsubContent = contentService.subscribe(() => {
       setNotesCount(contentService.getAllNotes().length);
     });
+    const unsubExams = examService.subscribe(() => {
+      setRealExams(examService.getAllExams());
+    });
     return () => {
       unsubProgress();
       unsubTracker();
       unsubContent();
+      unsubExams();
     };
   }, [loadRealHomeStats, user]);
 
@@ -243,8 +251,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         {/* 2. সিলেবাস সেকশন (Syllabus Header with Target Shortcut -> Search -> Hero Card -> 3 Summary Cards) */}
         <SyllabusHomeSection
-          onOpenSyllabus={() => onNavigate('syllabus')}
-          onContinueLearning={() => onNavigate('syllabus')}
+          onOpenSyllabus={(levelId) => (onOpenSyllabus ? onOpenSyllabus(levelId) : onNavigate('syllabus'))}
+          onContinueLearning={() => (onOpenSyllabus ? onOpenSyllabus() : onNavigate('syllabus'))}
           onSelectSubject={onSelectSubject}
           onNavigate={onNavigate}
           user={user}
@@ -297,6 +305,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </EditableElement>
 
         {/* ================= আপনার অগ্রগতি ও অ্যানালিটিক্স (PREMIUM 9-CARD DASHBOARD) ================= */}
+        <EditableElement elementKey="home_analytics_section" titleBn="আপনার অগ্রগতি ও অ্যানালিটিক্স" type="section">
         <div className="p-2.5 sm:p-3.5 rounded-2xl bg-white border border-[#E1E7EE] shadow-[0_2px_8px_rgba(30,41,59,0.04)] space-y-2">
           {/* Main Container Header */}
           <div className="flex items-center justify-between pb-1.5 border-b border-[#E1E7EE]/60">
@@ -447,8 +456,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
           </div>
         </div>
+        </EditableElement>
 
         {/* Leaderboard Preview Card (Real Backend Data Only) */}
+        <EditableElement elementKey="home_leaderboard_section" titleBn="টপ র‍্যাঙ্কার্স" type="section">
         <div className="p-3 rounded-2xl bg-white border border-[#E1E7EE] shadow-[0_2px_8px_rgba(30,41,59,0.04)]">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
@@ -528,6 +539,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
           )}
         </div>
+        </EditableElement>
       </div>
     </div>
   );

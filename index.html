@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="bn" class="bg-[#080E1E]">
+<html lang="bn" class="bg-[#F1F4F8]">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -15,11 +15,23 @@
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/png" href="/assets/branding/hasiblearn-logo-icon.png" />
     <link rel="apple-touch-icon" href="/assets/branding/hasiblearn-logo-icon-192.png" />
-    <meta name="theme-color" content="#080E1E" />
+    <meta name="theme-color" content="#FFFFFF" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script>
+      try {
+        var raw = localStorage.getItem('hasiblearn_app_settings_v2');
+        var isDark = raw ? Boolean(JSON.parse(raw).darkMode) : false;
+        if (isDark) {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.backgroundColor = '#090D16';
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', '#0D1520');
+        }
+      } catch (e) {}
+    </script>
   </head>
-  <body class="bg-[#080E1E] text-[#1F2937] font-hind antialiased selection:bg-blue-600 selection:text-white">
+  <body class="bg-[#F1F4F8] text-[#1F2937] font-hind antialiased selection:bg-blue-600 selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

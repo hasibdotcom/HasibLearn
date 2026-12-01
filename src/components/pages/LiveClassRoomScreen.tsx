@@ -68,30 +68,10 @@ export const LiveClassRoomScreen: React.FC<LiveClassRoomScreenProps> = ({
     seconds: 30,
   });
 
-  // Live chat messages
+  // Live chat messages (starts empty until participants post)
   const [messages, setMessages] = useState<
     { id: string; user: string; text: string; time: string; isInstructor?: boolean }[]
-  >([
-    {
-      id: 'm1',
-      user: liveClass.teacherNameBn,
-      text: 'আসসালামু আলাইকুম! লাইভ ক্লাসে সবাইকে স্বাগতম। সবাই খাতা-কলম প্রস্তুত রাখুন।',
-      time: 'শুরুতে',
-      isInstructor: true,
-    },
-    {
-      id: 'm2',
-      user: 'আসিফ ইকবাল',
-      text: 'স্যার, সাউন্ড ও ভিডিও একদম স্পষ্ট আসছে!',
-      time: '২ মিনিট আগে',
-    },
-    {
-      id: 'm3',
-      user: 'তানিয়া আক্তার',
-      text: 'আজকের শর্টকাট শিটটি কি আগেই ডাউনলোড করা যাবে?',
-      time: '১ মিনিট আগে',
-    },
-  ]);
+  >([]);
   const [chatInput, setChatInput] = useState('');
 
   // Countdown timer calculation
@@ -191,16 +171,20 @@ export const LiveClassRoomScreen: React.FC<LiveClassRoomScreenProps> = ({
             {currentLive.status === 'live' ? (
               /* Active Live Stream Player */
               <div className="relative aspect-video w-full bg-black flex items-center justify-center">
-                <video
-                  src={
-                    currentLive.liveStreamUrl ||
-                    'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
-                  }
-                  autoPlay
-                  controls
-                  playsInline
-                  className="w-full h-full object-contain"
-                />
+                {currentLive.liveStreamUrl ? (
+                  <video
+                    src={currentLive.liveStreamUrl}
+                    autoPlay
+                    controls
+                    playsInline
+                    className="w-full h-full object-contain"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-2 p-6 text-center text-slate-400">
+                    <Video className="w-10 h-10 text-slate-500" />
+                    <p className="text-xs font-bold text-slate-300">লাইভ স্ট্রিম লিংক এখনো যুক্ত করা হয়নি</p>
+                  </div>
+                )}
                 {/* Floating Live Badge */}
                 <div className="absolute top-3 left-3 bg-rose-600 text-white text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-lg flex items-center gap-1.5">
                   <span className="w-2 h-2 bg-white rounded-full animate-ping" />
@@ -278,7 +262,7 @@ export const LiveClassRoomScreen: React.FC<LiveClassRoomScreenProps> = ({
                 </p>
                 {currentLive.recordingUrl && (
                   <button
-                    onClick={() => alert('রেকর্ডিং প্লে হচ্ছে')}
+                    onClick={() => setToastMessage('রেকর্ডেড ক্লাস প্লে হচ্ছে')}
                     className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold flex items-center gap-2"
                   >
                     <Play className="w-4 h-4 fill-current" />

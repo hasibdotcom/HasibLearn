@@ -6,6 +6,13 @@ import { collection, getDocs, doc, setDoc, updateDoc, deleteDoc } from 'firebase
 
 const STORAGE_KEY = 'hasiblearn_content_notes_v2';
 
+const LEGACY_SEED_NOTE_IDS = new Set([
+  'note_math_01',
+  'note_gk_01',
+  'note_ict_01',
+  'note_eng_01',
+]);
+
 class ContentService {
   private notes: NoteItem[] = [];
   private listeners: (() => void)[] = [];
@@ -18,13 +25,16 @@ class ContentService {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
-        this.notes = JSON.parse(stored);
+        const parsed = JSON.parse(stored);
+        this.notes = Array.isArray(parsed)
+          ? parsed.filter((n: NoteItem) => n?.id && !LEGACY_SEED_NOTE_IDS.has(n.id))
+          : [];
       } else {
-        this.notes = [...notesData];
+        this.notes = [];
         this.saveNotes();
       }
     } catch {
-      this.notes = [...notesData];
+      this.notes = [];
     }
   }
 

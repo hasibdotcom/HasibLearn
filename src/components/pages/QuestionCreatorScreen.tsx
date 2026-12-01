@@ -125,6 +125,7 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
 
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Reusable selection options
   const subjectOptions = subjects.map((s) => ({
@@ -204,16 +205,17 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
     if (isPreviewMode || isTeacherInactive) {
       return;
     }
     if (!questionText.trim() || !optionA.trim() || !optionB.trim() || !optionC.trim() || !optionD.trim()) {
-      alert('অনুগ্রহ করে প্রশ্ন এবং ৪টি অপশন সঠিকভাবে পূরণ করুন');
+      setFormError('অনুগ্রহ করে প্রশ্ন এবং ৪টি অপশন সঠিকভাবে পূরণ করুন');
       return;
     }
 
     if (!subtopicId) {
-      alert('অনুগ্রহ করে একটি সাবটপিক নির্বাচন করুন');
+      setFormError('অনুগ্রহ করে একটি সাবটপিক নির্বাচন করুন');
       return;
     }
 
@@ -347,6 +349,12 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
       </EditableElement>
 
       <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-5">
+        {formError && (
+          <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-800 text-xs font-bold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{formError}</span>
+          </div>
+        )}
         {savedSuccess && (
           <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-xs sm:text-sm font-bold flex items-center gap-2.5 animate-in fade-in">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />

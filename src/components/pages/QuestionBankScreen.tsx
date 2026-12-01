@@ -56,6 +56,9 @@ import { AutoPositionSelect } from '../common/AutoPositionSelect';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { QuestionDetailModal } from '../qbank/QuestionDetailModal';
 import { useEditablePage } from '../../hooks/useEditablePage';
+import { EditableElement } from '../cms/EditableElement';
+import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
+import { useAdminEdit } from '../../context/AdminEditContext';
 
 interface QuestionBankScreenProps {
   user: UserProfile | null;
@@ -110,8 +113,10 @@ const FILTER_LABELS: Partial<Record<keyof QBankAdvancedFilters, string>> = {
 
 export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
   user,
+  onNavigate,
   onStartCustomExam,
 }) => {
+  const { isAdmin } = useAdminEdit();
   useEditablePage({
     pageKey: 'question_bank',
     pageTitleBn: 'প্রশ্ন ব্যাংক',
@@ -324,62 +329,77 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
 
       <div className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-3.5 sm:pt-5 space-y-4 sm:space-y-5">
         {/* Luxury Subtle Gradient Header */}
-        <header className="relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#101B35] via-[#1B2B54] to-[#3A339C] text-white p-4 sm:p-6 shadow-[0_14px_34px_-12px_rgba(16,27,53,0.45)] border border-white/10">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full bg-[#49C6E5]/15 blur-2xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-20 left-1/3 w-64 h-40 rounded-full bg-[#477BFF]/15 blur-2xl"
-          />
+        <EditableElement
+          elementKey="qbank_hero_header"
+          titleBn="প্রশ্নব্যাংক হেডার"
+          type="header"
+          disableDirectClick
+        >
+          <header className="relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#101B35] via-[#1B2B54] to-[#3A339C] text-white p-4 sm:p-6 shadow-[0_14px_34px_-12px_rgba(16,27,53,0.45)] border border-white/10">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full bg-[#49C6E5]/15 blur-2xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-20 left-1/3 w-64 h-40 rounded-full bg-[#477BFF]/15 blur-2xl"
+            />
 
-          <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start sm:items-center gap-3.5">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
-                <BookOpenCheck className="w-6 h-6 sm:w-7 sm:h-7 text-[#49C6E5]" />
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight">
-                  প্রশ্নব্যাংক (Question Bank)
-                </h1>
-                <p className="text-xs sm:text-sm text-[#D6E1F8] mt-0.5 font-medium">
-                  Explore, Search &amp; Discover Questions
-                </p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-[#A9BCE2] tabular-nums">
-                  <span>ইনডেক্সকৃত প্রশ্ন: {allRecords.length}টি</span>
-                  <span aria-hidden="true">·</span>
-                  <span>তাৎক্ষণিক অনুসন্ধান ও অনুশীলন</span>
+            <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-3.5">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
+                  <BookOpenCheck className="w-6 h-6 sm:w-7 sm:h-7 text-[#49C6E5]" />
+                </div>
+                <div className="min-w-0">
+                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight">
+                    প্রশ্নব্যাংক (Question Bank)
+                  </h1>
+                  <p className="text-xs sm:text-sm text-[#D6E1F8] mt-0.5 font-medium">
+                    Explore, Search &amp; Discover Questions
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-[#A9BCE2] tabular-nums">
+                    <span>ইনডেক্সকৃত প্রশ্ন: {allRecords.length}টি</span>
+                    <span aria-hidden="true">·</span>
+                    <span>তাৎক্ষণিক অনুসন্ধান ও অনুশীলন</span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsPracticeModalOpen(true)}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#477BFF] to-[#49C6E5] hover:brightness-105 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-md shadow-[#101B35]/30 active:scale-[0.98] transition-all duration-150"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                <span>প্র্যাকটিস মোড</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsSelectMode((m) => !m);
-                  setSelectedIds(new Set());
-                }}
-                className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap active:scale-[0.98] transition-all duration-150 ${
-                  isSelectMode
-                    ? 'border-[#49C6E5] bg-white text-[#101B35]'
-                    : 'border-white/20 bg-white/10 hover:bg-white/15 text-white backdrop-blur-sm'
-                }`}
-              >
-                {isSelectMode ? 'নির্বাচন বাতিল' : 'কাস্টম পরীক্ষা'}
-              </button>
+              <div className="flex items-center flex-wrap gap-2 shrink-0">
+                {isAdmin && (
+                  <FormatAdminManageButton
+                    formatKeyOrId="question_bank"
+                    formatTitle="প্রশ্নব্যাংক পরিচালনা"
+                    variant="inline"
+                    onManageClick={() => onNavigate('admin_panel')}
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsPracticeModalOpen(true)}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#477BFF] to-[#49C6E5] hover:brightness-105 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-md shadow-[#101B35]/30 active:scale-[0.98] transition-all duration-150"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>প্র্যাকটিস মোড</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSelectMode((m) => !m);
+                    setSelectedIds(new Set());
+                  }}
+                  className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap active:scale-[0.98] transition-all duration-150 ${
+                    isSelectMode
+                      ? 'border-[#49C6E5] bg-white text-[#101B35]'
+                      : 'border-white/20 bg-white/10 hover:bg-white/15 text-white backdrop-blur-sm'
+                  }`}
+                >
+                  {isSelectMode ? 'নির্বাচন বাতিল' : 'কাস্টম পরীক্ষা'}
+                </button>
+              </div>
             </div>
-          </div>
-        </header>
+          </header>
+        </EditableElement>
 
         {/* Hero Elevated Search & Filter Hub */}
         <section className="rounded-[22px] border border-[#E7EAF2] dark:border-[#24324D] bg-[#FFFFFF] dark:bg-[#131D33] p-3.5 sm:p-5 space-y-3.5 shadow-[0_10px_30px_-14px_rgba(16,27,53,0.12)] dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)]">
@@ -833,82 +853,102 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               ].filter(Boolean);
 
               return (
-                <article
+                <EditableElement
                   key={q.id}
-                  className={`rounded-[20px] border bg-[#FFFFFF] dark:bg-[#131D33] p-4 sm:p-5 space-y-3.5 transition-all duration-200 shadow-[0_4px_20px_-6px_rgba(16,27,53,0.08)] hover:shadow-[0_10px_28px_-8px_rgba(81,70,200,0.16)] ${
-                    isCheckedForExam
-                      ? 'border-[#5146C8] ring-2 ring-[#5146C8]/20'
-                      : 'border-[#E7EAF2] dark:border-[#24324D] hover:border-[#477BFF]/60 dark:hover:border-[#477BFF]/60'
-                  }`}
+                  elementKey={`qbank_${q.id}`}
+                  titleBn={q.subjectNameBn || `প্রশ্ন #${index + 1}`}
+                  type="exam_content"
+                  disableDirectClick
+                  initialData={{
+                    id: q.id,
+                    titleBn: q.questionBn.slice(0, 90),
+                    subtitleBn: q.subjectNameBn,
+                    descriptionBn: q.explanationBn,
+                  }}
                 >
-                  {/* Card Top Row: Number Badge + Question Type + Quiet Metadata + Actions */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#718096] dark:text-[#94A3B8]">
-                        {isSelectMode && q.rawMcq && (
-                          <input
-                            type="checkbox"
-                            checked={isCheckedForExam}
-                            onChange={() => {
-                              const next = new Set(selectedIds);
-                              if (next.has(q.id)) next.delete(q.id);
-                              else next.add(q.id);
-                              setSelectedIds(next);
-                            }}
-                            className="w-4 h-4 accent-[#5146C8] cursor-pointer"
-                            aria-label="প্রশ্ন নির্বাচন করুন"
-                          />
-                        )}
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#101B35] dark:bg-[#5146C8] text-white font-bold tabular-nums text-[11px]">
-                          #{index + 1}
-                        </span>
-                        {q.questionTypeLabel && (
-                          <span className="font-semibold text-[#5146C8] dark:text-[#49C6E5]">
-                            {q.questionTypeLabel}
+                  <article
+                    className={`rounded-[20px] border bg-[#FFFFFF] dark:bg-[#131D33] p-4 sm:p-5 space-y-3.5 transition-all duration-200 shadow-[0_4px_20px_-6px_rgba(16,27,53,0.08)] hover:shadow-[0_10px_28px_-8px_rgba(81,70,200,0.16)] ${
+                      isCheckedForExam
+                        ? 'border-[#5146C8] ring-2 ring-[#5146C8]/20'
+                        : 'border-[#E7EAF2] dark:border-[#24324D] hover:border-[#477BFF]/60 dark:hover:border-[#477BFF]/60'
+                    }`}
+                  >
+                    {/* Card Top Row: Number Badge + Question Type + Quiet Metadata + Actions */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#718096] dark:text-[#94A3B8]">
+                          {isSelectMode && q.rawMcq && (
+                            <input
+                              type="checkbox"
+                              checked={isCheckedForExam}
+                              onChange={() => {
+                                const next = new Set(selectedIds);
+                                if (next.has(q.id)) next.delete(q.id);
+                                else next.add(q.id);
+                                setSelectedIds(next);
+                              }}
+                              className="w-4 h-4 accent-[#5146C8] cursor-pointer"
+                              aria-label="প্রশ্ন নির্বাচন করুন"
+                            />
+                          )}
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#101B35] dark:bg-[#5146C8] text-white font-bold tabular-nums text-[11px]">
+                            #{index + 1}
                           </span>
-                        )}
-                        {metaParts.length > 0 && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="truncate font-medium">{metaParts.join(' · ')}</span>
-                          </>
-                        )}
+                          {q.questionTypeLabel && (
+                            <span className="font-semibold text-[#5146C8] dark:text-[#49C6E5]">
+                              {q.questionTypeLabel}
+                            </span>
+                          )}
+                          {metaParts.length > 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="truncate font-medium">{metaParts.join(' · ')}</span>
+                            </>
+                          )}
+                        </div>
+
+                        <h2 className="text-[15px] sm:text-base font-semibold text-[#17233D] dark:text-[#F1F5FB] leading-relaxed">
+                          <MathMarkdownRenderer content={q.questionBn} inline />
+                        </h2>
                       </div>
 
-                      <h2 className="text-[15px] sm:text-base font-semibold text-[#17233D] dark:text-[#F1F5FB] leading-relaxed">
-                        <MathMarkdownRenderer content={q.questionBn} inline />
-                      </h2>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {isAdmin && (
+                          <FormatAdminManageButton
+                            formatKeyOrId={q.sourceId || q.id}
+                            formatTitle={q.subjectNameBn || 'প্রশ্ন'}
+                            variant="icon"
+                            onManageClick={() => onNavigate('admin_panel')}
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleBookmark(q)}
+                          className={`min-h-[40px] min-w-[40px] p-2 rounded-xl border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
+                            isBm
+                              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-600 dark:text-amber-400'
+                              : 'bg-[#F5F7FC] dark:bg-[#1A2540] border-[#E7EAF2] dark:border-[#2B3B5E] text-[#718096] hover:text-[#17233D] dark:hover:text-white'
+                          }`}
+                          title="বুকমার্ক"
+                          aria-label="বুকমার্ক"
+                        >
+                          <Bookmark className={`w-4 h-4 ${isBm ? 'fill-current' : ''}`} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFavorite(q)}
+                          className={`min-h-[40px] min-w-[40px] p-2 rounded-xl border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
+                            isFav
+                              ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-400'
+                              : 'bg-[#F5F7FC] dark:bg-[#1A2540] border-[#E7EAF2] dark:border-[#2B3B5E] text-[#718096] hover:text-[#17233D] dark:hover:text-white'
+                          }`}
+                          title="পছন্দ"
+                          aria-label="পছন্দ"
+                        >
+                          <Heart className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
+                        </button>
+                      </div>
                     </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleBookmark(q)}
-                        className={`min-h-[40px] min-w-[40px] p-2 rounded-xl border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
-                          isBm
-                            ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-600 dark:text-amber-400'
-                            : 'bg-[#F5F7FC] dark:bg-[#1A2540] border-[#E7EAF2] dark:border-[#2B3B5E] text-[#718096] hover:text-[#17233D] dark:hover:text-white'
-                        }`}
-                        title="বুকমার্ক"
-                        aria-label="বুকমার্ক"
-                      >
-                        <Bookmark className={`w-4 h-4 ${isBm ? 'fill-current' : ''}`} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleFavorite(q)}
-                        className={`min-h-[40px] min-w-[40px] p-2 rounded-xl border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
-                          isFav
-                            ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-400'
-                            : 'bg-[#F5F7FC] dark:bg-[#1A2540] border-[#E7EAF2] dark:border-[#2B3B5E] text-[#718096] hover:text-[#17233D] dark:hover:text-white'
-                        }`}
-                        title="পছন্দ"
-                        aria-label="পছন্দ"
-                      >
-                        <Heart className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
-                      </button>
-                    </div>
-                  </div>
 
                   {/* Image Preview */}
                   {q.imageUrl && (
@@ -1048,6 +1088,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     </button>
                   </div>
                 </article>
+                </EditableElement>
               );
             })}
 

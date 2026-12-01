@@ -84,7 +84,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   return (
     <nav
       id="global-bottom-nav"
-      className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-[#E1E7EE] dark:border-slate-800 shadow-[0_-2px_10px_rgba(30,41,59,0.05)]"
+      className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0D1520]/95 backdrop-blur-md border-t border-[#E1E7EE] dark:border-slate-800 shadow-[0_-2px_10px_rgba(30,41,59,0.05)]"
       style={{
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
       }}

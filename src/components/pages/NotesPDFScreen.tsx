@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   FileText,
   Download,
@@ -7,18 +8,19 @@ import {
   BookOpen,
   Eye,
   Clock,
-  X,
   Plus,
   Edit2,
   Trash2,
   Copy,
   ChevronUp,
   ChevronDown,
-  Upload,
   CheckCircle2,
+  AlertCircle,
+  Lock,
+  Sparkles,
 } from 'lucide-react';
 import { NoteItem, ScreenType, UserProfile } from '../../types';
-import { notesData, subjectsData } from '../../data/mockData';
+import { subjectsData } from '../../data/mockData';
 import { noteService } from '../../services/dataServices';
 import { settingsService } from '../../services/settingsService';
 import { SearchBar } from '../common/SearchBar';
@@ -33,6 +35,7 @@ import { AdminPdfEditorModal } from '../admin/pdf/AdminPdfEditorModal';
 import { liveUpdateService } from '../../services/liveUpdateService';
 import { safeApiFetch, getApiUrl } from '../../services/apiConfig';
 import { studyTrackerService } from '../../services/studyTrackerService';
+import { toBengaliDigits } from '../../utils/bengali';
 
 interface NotesPDFScreenProps {
   initialSubjectId?: string;
@@ -62,10 +65,13 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
   const { isAdmin } = useAdminEdit();
   const [selectedSubject, setSelectedSubject] = useState<string>(initialSubjectId || 'all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [notes, setNotes] = useState<NoteItem[]>(notesData);
+  const [notes, setNotes] = useState<NoteItem[]>([]);
   const [activeReadingNote, setActiveReadingNote] = useState<NoteItem | null>(null);
   const [downloadProgress, setDownloadProgress] = useState<Record<string, boolean>>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [reorderingId, setReorderingId] = useState<string | null>(null);
 
   // Admin PDF Editor Modal States
   const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
@@ -90,21 +96,15 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
       }
       if (res && res.ok && Array.isArray(res.data?.notes)) {
         const hiddenIds = new Set<string>(Array.isArray(res.data.hiddenIds) ? res.data.hiddenIds : []);
-        const map = new Map<string, NoteItem>();
-        notesData.forEach((n) => {
-          if (!hiddenIds.has(n.id)) {
-            map.set(n.id, n);
-          }
-        });
+        const list: NoteItem[] = [];
         res.data.notes.forEach((bn: NoteItem & { status?: string; isDeleted?: boolean }) => {
           if (!bn || !bn.id) return;
-          if (bn.isDeleted || (!isAdmin && bn.status === 'draft')) {
-            map.delete(bn.id);
-          } else {
-            map.set(bn.id, bn);
+          if (hiddenIds.has(bn.id) || bn.isDeleted || (!isAdmin && bn.status === 'draft')) {
+            return;
           }
+          list.push(bn);
         });
-        setNotes(Array.from(map.values()));
+        setNotes(list);
       }
     } catch {}
   };
@@ -250,7 +250,6 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
   const handleDownload = async (noteId: string, e: React.MouseEvent) => {
     e.stopPropagation();
 
-    // Check Wi-Fi only policy
     const check = settingsService.canDownloadPdf();
     if (!check.allowed) {
       showToast(check.reason || 'ডাউনলোড অনুমোদিত নয়');
@@ -290,7 +289,7 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
 
       settingsService.addDownload({
         title: note.titleBn,
-        size: note.fileSize || '1.8 MB',
+        size: note.fileSize || '১.৮ MB',
         type: 'pdf',
         fileUrl: note.pdfDownloadUrl,
       });
@@ -307,6 +306,7 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
   // ADMIN PDF ACTIONS
   // =========================================================================
   const handleSaveNote = async (savedData: Partial<NoteItem>) => {
+    setActionError(null);
     const id = savedData.id || `note_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`;
     const newNote: NoteItem & Record<string, any> = {
       id,
@@ -328,7 +328,6 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
       tags: Array.isArray((savedData as any).tags) ? (savedData as any).tags : [],
     };
 
-    // Backend sync & broadcast first so failure never misleads Admin
     const res = await safeApiFetch('/api/admin/notes-pdf', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -344,37 +343,64 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
   };
 
   const handleDeleteNote = async (id: string) => {
+    setActionError(null);
     try {
       const res = await safeApiFetch(`/api/admin/notes-pdf/${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (!res.ok) {
         throw new Error(res.data?.error || 'মুছতে সমস্যা হয়েছে');
       }
+      setPendingDeleteId(null);
       await loadBackendNotes();
       showToast('নোট মুছে ফেলা হয়েছে');
     } catch (e: any) {
-      showToast(e.message || 'মুছতে সমস্যা হয়েছে');
+      setActionError(e?.message || 'মুছতে সমস্যা হয়েছে');
     }
   };
 
   const handleDuplicateNote = async (note: NoteItem) => {
-    const duplicated: Partial<NoteItem> = {
-      ...note,
-      id: `note_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`,
-      titleBn: `${note.titleBn} (কপি)`,
-    };
-    await handleSaveNote(duplicated);
+    setActionError(null);
+    try {
+      const duplicated: Partial<NoteItem> = {
+        ...note,
+        id: `note_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`,
+        titleBn: `${note.titleBn} (কপি)`,
+      };
+      await handleSaveNote(duplicated);
+    } catch (e: any) {
+      setActionError(e?.message || 'কপি করতে সমস্যা হয়েছে');
+    }
   };
 
-  const handleMoveNote = (index: number, direction: 'up' | 'down') => {
+  const handleMoveNote = async (noteId: string, direction: 'up' | 'down') => {
+    const index = notes.findIndex((n) => n.id === noteId);
+    if (index === -1) return;
     const targetIdx = direction === 'up' ? index - 1 : index + 1;
     if (targetIdx < 0 || targetIdx >= notes.length) return;
 
-    const copy = [...notes];
-    const temp = copy[index];
-    copy[index] = copy[targetIdx];
-    copy[targetIdx] = temp;
-    setNotes(copy);
-    showToast('ক্রম পরিবর্তন করা হয়েছে');
+    setActionError(null);
+    const previousNotes = [...notes];
+    const reordered = [...notes];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIdx, 0, moved);
+    setNotes(reordered);
+    setReorderingId(noteId);
+
+    try {
+      const res = await safeApiFetch('/api/admin/notes-pdf/reorder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderedIds: reordered.map((n) => n.id) }),
+      });
+      if (!res.ok) {
+        throw new Error(res.data?.error || 'ক্রম সংরক্ষণ করতে সমস্যা হয়েছে');
+      }
+      showToast('ক্রম সংরক্ষণ করা হয়েছে');
+    } catch (err: any) {
+      setNotes(previousNotes);
+      setActionError(err?.message || 'ক্রম সংরক্ষণ করতে সমস্যা হয়েছে');
+    } finally {
+      setReorderingId(null);
+    }
   };
 
   const mergedNotes = cmsService.mergeContentList('notes_pdf_library', notes, {
@@ -388,7 +414,7 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
       subjectNameBn: elem.subtitleBn || 'হ্যান্ডনোট',
       authorBn: elem.metadata?.author || 'হাসিব লার্ন একাডেমি',
       pagesCount: elem.metadata?.pageCount || 10,
-      fileSize: elem.metadata?.fileSize || '2.5 MB',
+      fileSize: elem.metadata?.fileSize || '২.৫ MB',
       readTimeMinutes: elem.metadata?.readTimeMinutes || 15,
       isBookmarked: false,
       pdfDownloadUrl: elem.actionUrl || '#',
@@ -420,6 +446,8 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
   );
 
   const allNotes = [...formatPdfs, ...mergedNotes];
+  const backendNoteIndexMap = new Map<string, number>();
+  notes.forEach((n, i) => backendNoteIndexMap.set(n.id, i));
 
   const filteredNotes = allNotes.filter((n) => {
     const matchesSub = selectedSubject === 'all' || n.subjectId === selectedSubject;
@@ -432,236 +460,335 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
   });
 
   return (
-    <div className="flex-1 bg-slate-50 pb-12 space-y-4">
+    <div className="flex-1 bg-[#F1F4F8] dark:bg-[#090D16] pb-16 space-y-4 transition-colors duration-200">
       {/* Top Header */}
-      <div className="bg-white border-b border-slate-200/80 p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">নোট ও হ্যান্ডনোট সেন্টার</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              অভিজ্ঞ শিক্ষকদের তৈরি হ্যান্ডনোট, ফর্মুলা শিট এবং বিস্তারিত পিডিএফ লেকচার
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {(isAdmin || isEditModeActive) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingNote(null);
-                  setIsPdfModalOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-all active:scale-95 cursor-pointer shrink-0"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>+ নতুন PDF আপলোড</span>
-              </button>
-            )}
-            <div className="flex items-center gap-1 bg-blue-50 text-blue-700 px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">
-              <BookOpen className="w-4 h-4 text-blue-600" />
-              <span>{filteredNotes.length}টি নোট</span>
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+        className="bg-white dark:bg-[#0D1520] border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 space-y-3"
+      >
+        <div className="max-w-4xl mx-auto space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight leading-snug">
+                নোট ও হ্যান্ডনোট সেন্টার
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                অভিজ্ঞ শিক্ষকদের তৈরি হ্যান্ডনোট, ফর্মুলা শিট এবং বিস্তারিত পিডিএফ লেকচার
+              </p>
+            </div>
+
+            <div className="flex items-center flex-wrap gap-2 shrink-0">
+              {(isAdmin || isEditModeActive) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingNote(null);
+                    setIsPdfModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-105 text-white text-xs font-bold shadow-sm transition-all active:scale-95 cursor-pointer shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span>নতুন PDF আপলোড</span>
+                </button>
+              )}
+              <div className="inline-flex items-center gap-1.5 bg-blue-50 dark:bg-blue-950/50 border border-blue-200/70 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 tabular-nums">
+                <BookOpen className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                <span>{toBengaliDigits(filteredNotes.length)}টি নোট</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <SearchBar
-          value={searchQuery}
-          onChange={setSearchQuery}
-          placeholderBn="হ্যান্ডনোট বা সূত্রের নাম খুঁজুন..."
-        />
+          <SearchBar
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholderBn="হ্যান্ডনোট বা সূত্রের নাম খুঁজুন..."
+          />
 
-        {/* Subject Filter Carousel */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
-          <button
-            onClick={() => setSelectedSubject('all')}
-            className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all ${
-              selectedSubject === 'all'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            সব বিষয়
-          </button>
-          {subjectsData.map((sub) => (
+          {/* Subject Filter Carousel */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
             <button
-              key={sub.id}
-              onClick={() => setSelectedSubject(sub.id)}
-              className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all ${
-                selectedSubject === sub.id
+              type="button"
+              onClick={() => setSelectedSubject('all')}
+              className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all cursor-pointer ${
+                selectedSubject === 'all'
                   ? 'bg-blue-600 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
-              {sub.nameBn}
+              সব বিষয়
             </button>
-          ))}
+            {subjectsData.map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => setSelectedSubject(sub.id)}
+                className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  selectedSubject === sub.id
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                }`}
+              >
+                {sub.nameBn}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      </motion.div>
+
+      {/* INLINE ERROR BANNER */}
+      {actionError && (
+        <div className="max-w-4xl mx-auto px-4">
+          <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{actionError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActionError(null)}
+              className="text-rose-600 dark:text-rose-400 font-bold hover:underline cursor-pointer shrink-0"
+            >
+              বন্ধ করুন
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* LIBRARY VIEW */}
-      <div className="px-4 space-y-3">
-        {filteredNotes.map((note, idx) => (
-          <EditableElement
-            key={note.id}
-            elementKey={note.id}
-            titleBn={note.titleBn}
-            type="document"
-            initialData={{
-              id: note.id,
-              titleBn: note.titleBn,
-              subtitleBn: note.subjectNameBn,
-              descriptionBn: note.summaryBn,
-              visibility: !(note as any)._isHidden,
-            }}
-          >
-            <div
-              className="p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-400 hover:shadow-md transition-all space-y-3 group"
-            >
-              <div
-                onClick={() => setActiveReadingNote(note)}
-                className="flex items-start justify-between gap-3 cursor-pointer"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold shrink-0 group-hover:scale-105 transition-transform">
-                    <FileText className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">
-                      {note.subjectNameBn}
-                    </span>
-                    <h3 className="text-sm font-bold text-slate-900 mt-1 leading-snug group-hover:text-blue-600 transition-colors">
-                      {note.titleBn}
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">লেখক: {note.authorBn}</p>
-                  </div>
-                </div>
+      <div className="max-w-4xl mx-auto px-4 space-y-3">
+        <AnimatePresence mode="popLayout">
+          {filteredNotes.map((note, idx) => {
+            const backendIdx = backendNoteIndexMap.get(note.id);
+            const isBackendNote = backendIdx !== undefined;
+            const isPendingDelete = pendingDeleteId === note.id;
 
-                <button
-                  onClick={(e) => handleToggleBookmark(note.id, e)}
-                  className={`p-2 rounded-xl border transition-colors ${
-                    note.isBookmarked
-                      ? 'bg-amber-50 border-amber-300 text-amber-600'
-                      : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-slate-600'
-                  }`}
-                  title="বুকমার্ক করুন"
+            return (
+              <motion.div
+                key={note.id}
+                layout
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.22, delay: Math.min(idx * 0.03, 0.25) }}
+              >
+                <EditableElement
+                  elementKey={note.id}
+                  titleBn={note.titleBn}
+                  type="document"
+                  initialData={{
+                    id: note.id,
+                    titleBn: note.titleBn,
+                    subtitleBn: note.subjectNameBn,
+                    descriptionBn: note.summaryBn,
+                    visibility: !(note as any)._isHidden,
+                  }}
                 >
-                  {note.isBookmarked ? (
-                    <BookmarkCheck className="w-4 h-4" />
-                  ) : (
-                    <Bookmark className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-
-              <p
-                onClick={() => setActiveReadingNote(note)}
-                className="text-xs text-slate-600 line-clamp-2 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-100 cursor-pointer"
-              >
-                {note.summaryBn}
-              </p>
-
-              {/* Note Stats and Action buttons */}
-              <div className="flex items-center justify-between pt-1 text-xs text-slate-500">
-                <div className="flex items-center gap-3">
-                  <span>{note.pagesCount} পৃষ্ঠা</span>
-                  <span>•</span>
-                  <span>{note.fileSize}</span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3 h-3" />
-                    {note.readTimeMinutes} মিনিট
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    icon={Download}
-                    isLoading={downloadProgress[note.id]}
-                    onClick={(e) => handleDownload(note.id, e)}
-                    className="text-xs py-1 px-2.5 cursor-pointer"
-                  >
-                    PDF
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    icon={Eye}
-                    onClick={() => setActiveReadingNote(note)}
-                    className="text-xs py-1 px-3 font-bold cursor-pointer"
-                  >
-                    পড়ুন
-                  </Button>
-                </div>
-              </div>
-
-              {/* ADMIN EDIT OPTIONS BAR */}
-              {(isAdmin || isEditModeActive) && (
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] text-slate-400 font-medium">অ্যাডমিন অপশন:</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingNote(note);
-                        setIsPdfModalOpen(true);
-                      }}
-                      className="p-1 rounded-md bg-slate-100 hover:bg-blue-100 hover:text-blue-700 text-slate-600 cursor-pointer transition-colors"
-                      title="সম্পাদনা"
+                  <div className="p-4 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200/80 dark:border-[#24324D] shadow-[0_3px_14px_rgba(15,23,42,0.05)] hover:border-blue-400 dark:hover:border-blue-500/60 hover:shadow-[0_10px_24px_rgba(37,99,235,0.10)] transition-all space-y-3 group">
+                    <div
+                      onClick={() => setActiveReadingNote(note)}
+                      className="flex items-start justify-between gap-3 cursor-pointer"
                     >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDuplicateNote(note)}
-                      className="p-1 rounded-md bg-slate-100 hover:bg-blue-100 hover:text-blue-700 text-slate-600 cursor-pointer transition-colors"
-                      title="কপি করুন"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx === 0}
-                      onClick={() => handleMoveNote(idx, 'up')}
-                      className="p-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 disabled:opacity-30 cursor-pointer"
-                      title="উপরে নিন"
-                    >
-                      <ChevronUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx === filteredNotes.length - 1}
-                      onClick={() => handleMoveNote(idx, 'down')}
-                      className="p-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 disabled:opacity-30 cursor-pointer"
-                      title="নিচে নিন"
-                    >
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    </button>
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100/80 dark:from-blue-950/60 dark:to-indigo-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold shrink-0 group-hover:scale-105 transition-transform">
+                          <FileText className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center flex-wrap gap-1.5">
+                            <span className="text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-md">
+                              {note.subjectNameBn}
+                            </span>
+                            {(note as any).isFeatured && (
+                              <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded-md inline-flex items-center gap-0.5">
+                                <Sparkles className="w-2.5 h-2.5" />
+                                ফিচার্ড
+                              </span>
+                            )}
+                            {(note as any).isLocked && (
+                              <span className="text-[10px] font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/50 px-2 py-0.5 rounded-md inline-flex items-center gap-0.5">
+                                <Lock className="w-2.5 h-2.5" />
+                                প্রিমিয়াম
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="text-sm font-bold text-slate-900 dark:text-white mt-1 leading-snug group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                            {note.titleBn}
+                          </h3>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            লেখক: {note.authorBn}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleBookmark(note.id, e)}
+                        className={`p-2 rounded-xl border transition-colors shrink-0 cursor-pointer ${
+                          note.isBookmarked
+                            ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-600 dark:text-amber-400'
+                            : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                        }`}
+                        title="বুকমার্ক করুন"
+                      >
+                        {note.isBookmarked ? (
+                          <BookmarkCheck className="w-4 h-4" />
+                        ) : (
+                          <Bookmark className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+
+                    {note.summaryBn && (
+                      <p
+                        onClick={() => setActiveReadingNote(note)}
+                        className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed bg-slate-50 dark:bg-[#0D1528] p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 cursor-pointer"
+                      >
+                        {note.summaryBn}
+                      </p>
+                    )}
+
+                    {/* Note Stats and Action buttons */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
+                      <div className="flex items-center gap-2.5 tabular-nums">
+                        <span>{toBengaliDigits(note.pagesCount)} পৃষ্ঠা</span>
+                        <span>•</span>
+                        <span>{note.fileSize}</span>
+                        <span>•</span>
+                        <span className="flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {toBengaliDigits(note.readTimeMinutes)} মিনিট
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          icon={Download}
+                          isLoading={downloadProgress[note.id]}
+                          onClick={(e) => handleDownload(note.id, e)}
+                          className="text-xs py-1 px-2.5 cursor-pointer"
+                        >
+                          PDF
+                        </Button>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          icon={Eye}
+                          onClick={() => setActiveReadingNote(note)}
+                          className="text-xs py-1 px-3 font-bold cursor-pointer"
+                        >
+                          পড়ুন
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* ADMIN EDIT OPTIONS BAR */}
+                    {(isAdmin || isEditModeActive) && (
+                      <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold">
+                            অ্যাডমিন:
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingNote(note);
+                              setIsPdfModalOpen(true);
+                            }}
+                            className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/50 hover:text-blue-700 dark:hover:text-blue-300 text-slate-600 dark:text-slate-300 cursor-pointer transition-colors"
+                            title="সম্পাদনা"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDuplicateNote(note)}
+                            className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/50 hover:text-blue-700 dark:hover:text-blue-300 text-slate-600 dark:text-slate-300 cursor-pointer transition-colors"
+                            title="কপি করুন"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                          {isBackendNote && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={backendIdx === 0 || reorderingId === note.id}
+                                onClick={() => handleMoveNote(note.id, 'up')}
+                                className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer transition-colors"
+                                title="উপরে নিন"
+                              >
+                                <ChevronUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={backendIdx === notes.length - 1 || reorderingId === note.id}
+                                onClick={() => handleMoveNote(note.id, 'down')}
+                                className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer transition-colors"
+                                title="নিচে নিন"
+                              >
+                                <ChevronDown className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          )}
+                        </div>
+
+                        {isPendingDelete ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
+                              মুছে ফেলবেন?
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteNote(note.id)}
+                              className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer"
+                            >
+                              নিশ্চিত
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPendingDeleteId(null)}
+                              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold cursor-pointer"
+                            >
+                              বাতিল
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setPendingDeleteId(note.id)}
+                            className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 cursor-pointer transition-colors"
+                            title="মুছে ফেলুন"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (confirm(`আপনি কি "${note.titleBn}" মুছে ফেলতে চান?`)) {
-                        handleDeleteNote(note.id);
-                      }
-                    }}
-                    className="p-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer transition-colors"
-                    title="মুছে ফেলুন"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
-            </div>
-          </EditableElement>
-        ))}
+                </EditableElement>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
 
         {filteredNotes.length === 0 && (
-          <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 my-4 space-y-2">
-            <FileText className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="text-sm font-semibold text-slate-600">কোনো হ্যান্ডনোট পাওয়া যায়নি</p>
-            <p className="text-xs text-slate-400">অন্য কোনো ফিল্টার দিয়ে অনুসন্ধান করুন</p>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.25 }}
+            className="p-8 sm:p-10 text-center bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200/80 dark:border-[#24324D] shadow-[0_3px_14px_rgba(15,23,42,0.04)] my-4 space-y-2.5"
+          >
+            <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-500 dark:text-blue-400 flex items-center justify-center mx-auto">
+              <FileText className="w-7 h-7" />
+            </div>
+            <p className="text-sm font-bold text-slate-800 dark:text-white">
+              এখনো কোনো পিডিএফ বা হ্যান্ডনোট যুক্ত করা হয়নি
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+              অ্যাডমিন নতুন হ্যান্ডনোট বা PDF আপলোড করলে তা সরাসরি এখানে প্রদর্শিত হবে।
+            </p>
             {(isAdmin || isEditModeActive) && (
               <button
                 type="button"
@@ -669,13 +796,13 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
                   setEditingNote(null);
                   setIsPdfModalOpen(true);
                 }}
-                className="mt-2 text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1"
+                className="mt-2 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm hover:brightness-105 cursor-pointer transition-all"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>নতুন PDF আপলোড করুন</span>
               </button>
             )}
-          </div>
+          </motion.div>
         )}
       </div>
 

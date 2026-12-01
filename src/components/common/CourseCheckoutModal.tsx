@@ -45,6 +45,7 @@ export const CourseCheckoutModal: React.FC<CourseCheckoutModalProps> = ({
   const [manualSenderNumber, setManualSenderNumber] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderCompleteMessage, setOrderCompleteMessage] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
@@ -66,6 +67,7 @@ export const CourseCheckoutModal: React.FC<CourseCheckoutModalProps> = ({
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+    setCheckoutError(null);
     setIsSubmitting(true);
 
     try {
@@ -98,7 +100,7 @@ export const CourseCheckoutModal: React.FC<CourseCheckoutModalProps> = ({
         }, 2200);
       }
     } catch (err: any) {
-      alert('অর্ডার তৈরিতে সমস্যা হয়েছে: ' + err?.message);
+      setCheckoutError('অর্ডার তৈরিতে সমস্যা হয়েছে: ' + (err?.message || 'আবার চেষ্টা করুন'));
     } finally {
       setIsSubmitting(false);
     }
@@ -338,6 +340,13 @@ export const CourseCheckoutModal: React.FC<CourseCheckoutModalProps> = ({
                     className="px-3 py-2 bg-white rounded-xl border border-amber-200 text-xs font-mono focus:outline-none uppercase"
                   />
                 </div>
+              </div>
+            )}
+
+            {checkoutError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                <span>{checkoutError}</span>
               </div>
             )}
 

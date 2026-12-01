@@ -114,6 +114,7 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
 
   // Selected item modal detail
   const [selectedItemDetail, setSelectedItemDetail] = useState<HubTabItem | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const applyLocalData = () => {
     const includeUnpublished = isEditModeActive || isAdmin;
@@ -646,19 +647,43 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
                           </button>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (confirm(`আপনি কি "${item.titleBn}" মুছে ফেলতে চান?`)) {
-                              handleDeleteTabItem(item.id);
-                            }
-                          }}
-                          className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-600 cursor-pointer transition-colors"
-                          title="মুছে ফেলুন"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {pendingDeleteId === item.id ? (
+                          <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPendingDeleteId(null);
+                                handleDeleteTabItem(item.id);
+                              }}
+                              className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold cursor-pointer"
+                            >
+                              মুছুন
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPendingDeleteId(null);
+                              }}
+                              className="px-1.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-bold cursor-pointer"
+                            >
+                              না
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPendingDeleteId(item.id);
+                            }}
+                            className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-600 cursor-pointer transition-colors"
+                            title="মুছে ফেলুন"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     ) : undefined
                   }

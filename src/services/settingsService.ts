@@ -16,7 +16,30 @@
  */
 
 import { liveUpdateService } from './liveUpdateService';
+import { safeApiFetch } from './apiConfig';
 import type { UserProfile } from '../types';
+
+export type SocialPlatform =
+  | 'facebook'
+  | 'youtube'
+  | 'instagram'
+  | 'telegram'
+  | 'whatsapp'
+  | 'messenger'
+  | 'website'
+  | 'tiktok'
+  | 'linkedin'
+  | 'twitter';
+
+export interface SocialMediaLink {
+  id: string;
+  platform: SocialPlatform;
+  labelBn: string;
+  handleOrDescBn?: string;
+  url: string;
+  enabled: boolean;
+  order: number;
+}
 
 export type AppLanguage = string;
 export type AppFontSize = 'small' | 'medium' | 'large';
@@ -103,6 +126,7 @@ export interface AppSettings {
 const SETTINGS_STORAGE_KEY = 'hasiblearn_app_settings_v2';
 const DOWNLOADS_STORAGE_KEY = 'hasiblearn_downloaded_materials_v1';
 const FEEDBACKS_STORAGE_KEY = 'hasiblearn_user_feedbacks_v1';
+const SOCIAL_LINKS_STORAGE_KEY = 'hasiblearn_social_links_v1';
 
 const DEFAULT_SETTINGS: AppSettings = {
   darkMode: false,
@@ -157,10 +181,22 @@ const DEFAULT_SETTINGS: AppSettings = {
 class SettingsService {
   private settings: AppSettings = { ...DEFAULT_SETTINGS };
   private listeners: ((settings: AppSettings) => void)[] = [];
+  private socialLinks: SocialMediaLink[] = [];
+  private socialListeners: ((links: SocialMediaLink[]) => void)[] = [];
 
   constructor() {
     this.loadSettings();
+    this.loadSocialLinksFromCache();
     this.applyDomSideEffects();
+    liveUpdateService.subscribeToContentUpdates((event) => {
+      if (
+        event.type === 'full_refresh' ||
+        event.type === 'content_version_changed' ||
+        (event.type === 'content_updated' && event.payload?.entity === 'social_links')
+      ) {
+        this.fetchSocialLinks().catch(() => {});
+      }
+    });
   }
 
   private loadSettings() {
@@ -211,20 +247,45 @@ class SettingsService {
   }
 
   /**
-   * Applies CSS classes and attributes to HTML document root
+   * Applies CSS classes and attributes to HTML document root + syncs system status/nav bars
    */
   private applyDomSideEffects() {
     if (typeof document === 'undefined') return;
 
     const root = document.documentElement;
+    const isDark = Boolean(this.settings.darkMode);
 
     // 1. Dark Mode
-    if (this.settings.darkMode) {
+    if (isDark) {
       root.classList.add('dark');
       root.style.colorScheme = 'dark';
     } else {
       root.classList.remove('dark');
       root.style.colorScheme = 'light';
+    }
+
+    // 1b. Match browser theme-color, apple status bar, and Android Capacitor bridge
+    const barColor = isDark ? '#0D1520' : '#FFFFFF';
+    const rootSurface = isDark ? '#090D16' : '#F1F4F8';
+    root.style.backgroundColor = rootSurface;
+    if (document.body) {
+      document.body.style.backgroundColor = rootSurface;
+    }
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', barColor);
+    }
+    const appleStatusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (appleStatusMeta) {
+      appleStatusMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
+    }
+    try {
+      const bridge = (window as any)?.HasibSystemBar;
+      if (bridge && typeof bridge.setTheme === 'function') {
+        bridge.setTheme(isDark, barColor, barColor);
+      }
+    } catch {
+      // Ignore outside native WebView
     }
 
     // 2. Font Size Scaling
@@ -479,7 +540,6 @@ class SettingsService {
   public getCacheSize(): { formatted: string; bytes: number } {
     let bytes = 0;
     try {
-      // Calculate size of localStorage temporary items
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
         if (key && (key.includes('temp_') || key.includes('cache') || key.includes('session'))) {
@@ -487,15 +547,13 @@ class SettingsService {
           bytes += (key.length + val.length) * 2;
         }
       }
-      // Add realistic cached offline static assets footprint
-      bytes += 3.8 * 1024 * 1024;
     } catch {
-      bytes = 3.8 * 1024 * 1024;
+      bytes = 0;
     }
 
-    const mb = (bytes / (1024 * 1024)).toFixed(1);
+    const mb = (bytes / (1024 * 1024)).toFixed(2);
     return {
-      formatted: `${mb} MB`,
+      formatted: bytes === 0 ? '০ MB' : `${mb} MB`,
       bytes,
     };
   }
@@ -680,6 +738,77 @@ class SettingsService {
     userEmail?: string;
   }): Promise<{ success: boolean; id: string }> {
     return this.submitFeedback(feedback);
+  }
+
+  // ===================== ADMIN-CONFIGURED SOCIAL MEDIA LINKS =====================
+
+  private loadSocialLinksFromCache() {
+    try {
+      const saved = localStorage.getItem(SOCIAL_LINKS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          this.socialLinks = parsed;
+        }
+      }
+    } catch {
+      this.socialLinks = [];
+    }
+  }
+
+  private notifySocialListeners() {
+    try {
+      localStorage.setItem(SOCIAL_LINKS_STORAGE_KEY, JSON.stringify(this.socialLinks));
+    } catch {}
+    const snapshot = [...this.socialLinks];
+    this.socialListeners.forEach((fn) => {
+      try {
+        fn(snapshot);
+      } catch {}
+    });
+  }
+
+  public getSocialLinksSync(): SocialMediaLink[] {
+    return [...this.socialLinks].sort((a, b) => (a.order || 0) - (b.order || 0));
+  }
+
+  public subscribeSocialLinks(listener: (links: SocialMediaLink[]) => void): () => void {
+    this.socialListeners.push(listener);
+    listener(this.getSocialLinksSync());
+    return () => {
+      this.socialListeners = this.socialListeners.filter((l) => l !== listener);
+    };
+  }
+
+  public async fetchSocialLinks(): Promise<SocialMediaLink[]> {
+    try {
+      const res = await safeApiFetch('/api/settings/social-links', { timeoutMs: 4000 });
+      if (res && res.ok && Array.isArray(res.data?.links)) {
+        this.socialLinks = res.data.links;
+        this.notifySocialListeners();
+      }
+    } catch {
+      // keep cached links on transient failure
+    }
+    return this.getSocialLinksSync();
+  }
+
+  public async saveSocialLinksAdmin(links: SocialMediaLink[]): Promise<{ success: boolean; error?: string; links?: SocialMediaLink[] }> {
+    try {
+      const res = await safeApiFetch('/api/admin/settings/social-links', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ links }),
+      });
+      if (res && res.ok && Array.isArray(res.data?.links)) {
+        this.socialLinks = res.data.links;
+        this.notifySocialListeners();
+        return { success: true, links: this.getSocialLinksSync() };
+      }
+      return { success: false, error: res?.data?.error || 'সংরক্ষণ করতে সমস্যা হয়েছে।' };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'নেটওয়ার্ক ত্রুটি।' };
+    }
   }
 }
 

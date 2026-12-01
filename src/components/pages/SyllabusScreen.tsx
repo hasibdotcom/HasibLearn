@@ -50,12 +50,14 @@ interface SyllabusScreenProps {
   onNavigate: (screen: ScreenType) => void;
   onSelectSubject?: (subject: Subject) => void;
   onStartExam?: (exam: any) => void;
+  initialLevelId?: string;
 }
 
 export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
   onNavigate,
   onSelectSubject,
   onStartExam,
+  initialLevelId,
 }) => {
   const { isEditModeActive } = useEditablePage({
     pageKey: 'syllabus',
@@ -90,7 +92,7 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
   const [searchResults, setSearchResults] = useState<SyllabusSearchResult[]>([]);
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
   const searchAnchorRef = useRef<HTMLDivElement>(null);
-  const [completedTopicIds, setCompletedTopicIds] = useState<Set<string>>(new Set(['top_alg_01_sq_formulas', 'top_alg_02_cube_formulas', 'top_phy_01_quantities']));
+  const [completedTopicIds, setCompletedTopicIds] = useState<Set<string>>(new Set());
 
   // 1. Initial Load: Education Levels
   const loadEducationLevels = async () => {
@@ -100,8 +102,10 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
       const levels = await syllabusService.getEducationLevels();
       setEducationLevels(levels);
       if (levels.length > 0) {
-        // Default to SSC if present, else first level
-        const ssc = levels.find((l) => l.id === 'level_ssc') || levels[0];
+        const matchedInitial = initialLevelId
+          ? levels.find((l) => l.id === initialLevelId)
+          : undefined;
+        const ssc = matchedInitial || levels.find((l) => l.id === 'level_ssc') || levels[0];
         setSelectedLevel(ssc);
       }
     } catch (err) {
@@ -115,6 +119,18 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
   useEffect(() => {
     loadEducationLevels();
   }, []);
+
+  useEffect(() => {
+    if (!initialLevelId || educationLevels.length === 0) return;
+    const matched = educationLevels.find((l) => l.id === initialLevelId);
+    if (matched) {
+      setSelectedLevel(matched);
+      setSelectedProgram(null);
+      setSelectedGroup(null);
+      setSelectedSubject(null);
+      setSelectedChapter(null);
+    }
+  }, [initialLevelId, educationLevels]);
 
   // 2. Load Programs when Education Level changes
   useEffect(() => {
@@ -587,12 +603,12 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
                   <div className="space-y-1 pt-1 border-t border-slate-100">
                     <div className="flex justify-between text-[11px] font-bold text-slate-600">
                       <span>অধ্যায় প্রস্তুতি অগ্রগতি</span>
-                      <span className="text-blue-600">{selectedChapter.progressPercentage || 75}% সম্পন্ন</span>
+                      <span className="text-blue-600">{selectedChapter.progressPercentage || 0}% সম্পন্ন</span>
                     </div>
                     <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-blue-600 rounded-full transition-all duration-500"
-                        style={{ width: `${selectedChapter.progressPercentage || 75}%` }}
+                        style={{ width: `${selectedChapter.progressPercentage || 0}%` }}
                       />
                     </div>
                   </div>
@@ -804,14 +820,14 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
                   <div className="space-y-1 pt-1 border-t border-slate-100">
                     <div className="flex justify-between text-[11px] font-bold text-slate-600">
                       <span>
-                        {selectedSubject.completedChaptersCount || 4} / {chapters.length || selectedSubject.chapterCount || 16} অধ্যায় সম্পন্ন
+                        {selectedSubject.completedChaptersCount || 0} / {chapters.length || selectedSubject.chapterCount || 0} অধ্যায় সম্পন্ন
                       </span>
-                      <span className="text-blue-600">{selectedSubject.progressPercentage || 65}%</span>
+                      <span className="text-blue-600">{selectedSubject.progressPercentage || 0}%</span>
                     </div>
                     <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-blue-600 rounded-full transition-all duration-500"
-                        style={{ width: `${selectedSubject.progressPercentage || 65}%` }}
+                        style={{ width: `${selectedSubject.progressPercentage || 0}%` }}
                       />
                     </div>
                   </div>
@@ -850,7 +866,7 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
                               )}
                             </div>
                             <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                              {ch.topicsCount || 4} টি টপিক • {ch.progressPercentage || 50}% অগ্রগতি
+                              {ch.topicsCount || 0} টি টপিক • {ch.progressPercentage || 0}% অগ্রগতি
                             </p>
                           </div>
                         </div>
@@ -949,13 +965,13 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
                         {/* Progress */}
                         <div className="space-y-1">
                           <div className="flex justify-between text-[10px] font-bold text-slate-500">
-                            <span>{sub.chapterCount || sub.chaptersCount || 12} টি অধ্যায় • {sub.questionsCount || 1200} টি প্রশ্ন</span>
-                            <span className="text-blue-600">{sub.progressPercentage || 60}% সম্পন্ন</span>
+                            <span>{sub.chapterCount || sub.chaptersCount || 0} টি অধ্যায় • {sub.questionsCount || 0} টি প্রশ্ন</span>
+                            <span className="text-blue-600">{sub.progressPercentage || 0}% সম্পন্ন</span>
                           </div>
                           <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                             <div
                               className="h-full bg-blue-600 rounded-full"
-                              style={{ width: `${sub.progressPercentage || 60}%` }}
+                              style={{ width: `${sub.progressPercentage || 0}%` }}
                             />
                           </div>
                         </div>

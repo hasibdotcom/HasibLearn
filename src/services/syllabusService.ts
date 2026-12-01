@@ -398,26 +398,26 @@ class SyllabusService {
 
   public getOngoingChapter() {
     return {
-      subjectNameBn: 'উচ্চতর ও সাধারণ গণিত',
-      chapterNameBn: '০৩. বীজগাণিতিক রাশি',
-      progressPercentage: 85,
-      completedTopics: 4,
-      totalTopics: 6,
-      classNameBn: 'SSC (বিজ্ঞান বিভাগ)',
-      actionText: 'উৎপাদকে বিশ্লেষণ থেকে পড়া শুরু করুন',
+      subjectNameBn: 'পাঠ্যবিষয় নির্ধারিত নয়',
+      chapterNameBn: 'সিলেবাস থেকে একটি অধ্যায় নির্বাচন করুন',
+      progressPercentage: 0,
+      completedTopics: 0,
+      totalTopics: 0,
+      classNameBn: '',
+      actionText: 'সিলেবাস থেকে অধ্যায় শুরু করুন',
     };
   }
 
   public getProgressSummary() {
     return {
-      overallPercentage: 68,
-      topicsCompleted: 124,
-      totalTopics: 180,
-      learnedCount: 142,
-      videosCompleted: 48,
-      practiceCompleted: 380,
-      testsCompleted: 24,
-      streakDays: 7,
+      overallPercentage: 0,
+      topicsCompleted: 0,
+      totalTopics: 0,
+      learnedCount: 0,
+      videosCompleted: 0,
+      practiceCompleted: 0,
+      testsCompleted: 0,
+      streakDays: 0,
     };
   }
 

@@ -49,17 +49,33 @@ class ExamService {
     this.initSubmissions();
   }
 
+  private static readonly LEGACY_SEED_EXAM_IDS = new Set([
+    'exam_model_test_01',
+    'exam_full_mock_hsc',
+    'exam_subject_ict',
+    'exam_topic_algebra',
+    'exam_subtopic_preposition',
+    'exam_prev_year_hsc23',
+    'exam_job_bcs_special',
+    'exam_admission_du',
+    'exam_school_college_bangla',
+    'exam_custom_practice_default',
+  ]);
+
   private initExams() {
     try {
       const stored = localStorage.getItem(EXAMS_STORAGE_KEY);
       if (stored) {
-        this.exams = JSON.parse(stored);
+        const parsed = JSON.parse(stored);
+        this.exams = Array.isArray(parsed)
+          ? parsed.filter((e: Exam) => e?.id && !ExamService.LEGACY_SEED_EXAM_IDS.has(e.id))
+          : [];
       } else {
-        this.exams = this.generateInitialExams();
+        this.exams = [];
         this.saveExams();
       }
     } catch {
-      this.exams = this.generateInitialExams();
+      this.exams = [];
     }
   }
 
@@ -115,316 +131,7 @@ class ExamService {
   // ===================== SEED EXAMS ACROSS 10 EXAM TYPES =====================
 
   private generateInitialExams(): Exam[] {
-    const publishedBank = questionBankService.getQuestions({ status: 'published' });
-    const getQuestionsForSubject = (subId: string, count: number) => {
-      const match = publishedBank.filter((q) => q.subjectId === subId);
-      if (match.length >= count) return match.slice(0, count);
-      return [...match, ...publishedBank].slice(0, count);
-    };
-
-    const mathQ = getQuestionsForSubject('math', 10);
-    const gkW = getQuestionsForSubject('gk', 10);
-    const ictQ = getQuestionsForSubject('ict', 10);
-    const banglaQ = getQuestionsForSubject('bangla', 10);
-    const englishQ = getQuestionsForSubject('english', 10);
-    const allMixed = publishedBank.slice(0, 15);
-
-    const now = new Date();
-    const tomorrow = new Date(Date.now() + 86400000 * 2);
-
-    return [
-      // 1. Model Test
-      {
-        id: 'exam_model_test_01',
-        titleBn: 'সারাদেশব্যাপী মেধা যাচাই লাইভ মডেল টেস্ট - ০১',
-        descriptionBn: 'সকল বিষয়ের সমন্বয়ে ৫০ নম্বরের পূর্ণাঙ্গ মেধা যাচাই পরীক্ষা। সারাদেশে জাতীয় র‍্যাঙ্কিং চালু রয়েছে।',
-        category: 'model_test',
-        durationMinutes: 15,
-        durationSeconds: 900,
-        totalQuestions: allMixed.length || 10,
-        totalMarks: allMixed.length || 10,
-        marksPerQuestion: 1,
-        negativeMark: 0.25,
-        negativeMarking: 0.25,
-        passMarks: Math.ceil((allMixed.length || 10) * 0.5),
-        passingMarks: Math.ceil((allMixed.length || 10) * 0.5),
-        startAt: now.toISOString(),
-        endAt: tomorrow.toISOString(),
-        randomizeQuestions: true,
-        randomizeOptions: false,
-        status: 'published',
-        leaderboardEnabled: true,
-        isTodayQuiz: true,
-        isPremium: false,
-        tagBn: 'আজকের লাইভ মডেল টেস্ট',
-        createdBy: 'admin_hasib',
-        createdAt: '২০২৬-০২-১৫',
-        updatedAt: '২০২৬-০২-১৫',
-        questionIds: allMixed.map((q) => q.id),
-        questions: allMixed,
-        instructionsBn: [
-          'প্রতিটি প্রশ্নের জন্য ১ নম্বর বরাদ্দ এবং প্রতিটি ভুল উত্তরের জন্য ০.২৫ নম্বর কাটা যাবে।',
-          'টাইমার শেষ হওয়ার সাথে সাথে পরীক্ষা স্বয়ংক্রিয়ভাবে জমা হয়ে যাবে।',
-          'প্রশ্ন প্যালেট ব্যবহার করে যে কোনো প্রশ্নে দ্রুত জাম্প করতে পারবেন।',
-          'পরীক্ষা চলাকালীন ট্যাব পরিবর্তন করলে সতর্কবার্তা প্রদর্শিত হবে।',
-        ],
-      },
-
-      // 2. Full Mock Test
-      {
-        id: 'exam_full_mock_hsc',
-        titleBn: 'HSC ২০২৬ উচ্চতর গণিত পূর্ণাঙ্গ মক টেস্ট (পেপার ১)',
-        descriptionBn: 'উচ্চতর গণিত ১ম পত্রের সকল অধ্যায়ের সমন্বয়ে গঠিত স্ট্যান্ডার্ড ফাইনাল মক টেস্ট।',
-        category: 'full_mock_test',
-        subjectId: 'math',
-        subjectNameBn: 'উচ্চতর গণিত',
-        durationMinutes: 20,
-        durationSeconds: 1200,
-        totalQuestions: mathQ.length || 8,
-        totalMarks: mathQ.length || 8,
-        marksPerQuestion: 1,
-        negativeMark: 0.25,
-        negativeMarking: 0.25,
-        passMarks: Math.ceil((mathQ.length || 8) * 0.6),
-        passingMarks: Math.ceil((mathQ.length || 8) * 0.6),
-        status: 'published',
-        leaderboardEnabled: true,
-        isPremium: false,
-        tagBn: 'পূর্ণাঙ্গ মক টেস্ট',
-        createdBy: 'admin_hasib',
-        createdAt: '২০২৬-০২-১২',
-        updatedAt: '২০২৬-০২-১২',
-        questionIds: mathQ.map((q) => q.id),
-        questions: mathQ,
-        instructionsBn: [
-          'বোর্ড পরীক্ষার আদলে প্রণীত প্রশ্ন।',
-          'নেগেটিভ মার্কিং: ০.২৫ নম্বর।',
-          'পরীক্ষার পর প্রতিটি প্রশ্নের নিখুঁত সমাধান ও শর্টকাট দেখতে পারবেন।',
-        ],
-      },
-
-      // 3. Subject Exam
-      {
-        id: 'exam_subject_ict',
-        titleBn: 'ICT সংখ্যা পদ্ধতি ও ডিজিটাল লজিক সাবজেক্ট টেস্ট',
-        descriptionBn: 'তথ্য ও যোগাযোগ প্রযুক্তি বিষয়ের ৩য় ও ৪র্থ অধ্যায়ের উপর বিশেষ দক্ষতা যাচাই।',
-        category: 'subject_exam',
-        subjectId: 'ict',
-        subjectNameBn: 'তথ্য ও যোগাযোগ প্রযুক্তি (ICT)',
-        durationMinutes: 12,
-        durationSeconds: 720,
-        totalQuestions: ictQ.length || 6,
-        totalMarks: ictQ.length || 6,
-        marksPerQuestion: 1,
-        negativeMark: 0.25,
-        negativeMarking: 0.25,
-        passMarks: 4,
-        passingMarks: 4,
-        status: 'published',
-        leaderboardEnabled: true,
-        tagBn: 'বিষয়ভিত্তিক পরীক্ষা',
-        createdBy: 'admin_hasib',
-        createdAt: '২০২৬-০২-১০',
-        updatedAt: '২০২৬-০২-১০',
-        questionIds: ictQ.map((q) => q.id),
-        questions: ictQ,
-      },
-
-      // 4. Topic Exam
-      {
-        id: 'exam_topic_algebra',
-        titleBn: 'বীজগাণিতিক সমীকরণ ও অনুসিদ্ধান্ত টপিক টেস্ট',
-        descriptionBn: 'উচ্চতর গণিতের বীজগণিত অংশের গুরুত্বপূর্ণ উপপাদ্য ও সূত্র ভিত্তিক পরীক্ষা।',
-        category: 'topic_exam',
-        subjectId: 'math',
-        subjectNameBn: 'উচ্চতর গণিত',
-        topicId: 'top_m3',
-        topicNameBn: 'দ্বিঘাত সমীকরণ ও মূলের প্রকৃতি',
-        durationMinutes: 10,
-        durationSeconds: 600,
-        totalQuestions: 6,
-        totalMarks: 6,
-        marksPerQuestion: 1,
-        negativeMark: 0.25,
-        negativeMarking: 0.25,
-        passMarks: 3,
-        passingMarks: 3,
-        status: 'published',
-        leaderboardEnabled: false,
-        tagBn: 'টপিকভিত্তিক টেস্ট',
-        createdBy: 'teacher_hasib',
-        createdAt: '২০২৬-০২-০৮',
-        updatedAt: '২০২৬-০২-০৮',
-        questionIds: mathQ.slice(0, 6).map((q) => q.id),
-        questions: mathQ.slice(0, 6),
-      },
-
-      // 5. Subtopic Exam
-      {
-        id: 'exam_subtopic_preposition',
-        titleBn: 'Appropriate Preposition ও Rules সাবটপিক কুইজ',
-        descriptionBn: 'ইংরেজি ব্যাকরণের অতি গুরুত্বপূর্ণ Preposition সাবটপিকের উপর কুইজ।',
-        category: 'subtopic_exam',
-        subjectId: 'english',
-        subjectNameBn: 'ইংরেজি',
-        topicId: 'top_e2',
-        topicNameBn: 'Parts of Speech ও Preposition',
-        subtopicId: 'sub_e2_1',
-        subtopicNameBn: 'Appropriate Preposition',
-        durationMinutes: 8,
-        durationSeconds: 480,
-        totalQuestions: englishQ.length || 5,
-        totalMarks: englishQ.length || 5,
-        marksPerQuestion: 1,
-        negativeMark: 0.25,
-        negativeMarking: 0.25,
-        passMarks: 3,
-        passingMarks: 3,
-        status: 'published',
-        leaderboardEnabled: false,
-        tagBn: 'সাবটপিক স্পেশাল',
-        createdBy: 'teacher_nusrat',
-        createdAt: '২০২৬-০২-০৫',
-        updatedAt: '২০২৬-০২-০৫',
-        questionIds: englishQ.map((q) => q.id),
-        questions: englishQ,
-      },
-
-      // 6. Previous Year Exam
-      {
-        id: 'exam_prev_year_hsc23',
-        titleBn: 'এইচএসসি ঢাকা বোর্ড ২০২৩ বিগত প্রশ্ন সমাধান টেস্ট',
-        descriptionBn: '২০২৩ সালের ঢাকা বোর্ডের আসল প্রশ্নপত্রের হুবহু অনুশীলন ও ব্যাখ্যা।',
-        category: 'previous_year_exam',
-        subjectId: 'math',
-        subjectNameBn: 'উচ্চতর গণিত',
-        durationMinutes: 15,
-        durationSeconds: 900,
-        totalQuestions: 6,
-        totalMarks: 6,
-        marksPerQuestion: 1,
-        negativeMark: 0,
-        negativeMarking: 0,
-        passMarks: 4,
-        passingMarks: 4,
-        status: 'published',
-        leaderboardEnabled: true,
-        tagBn: 'বিগত বোর্ড প্রশ্ন',
-        createdBy: 'admin_hasib',
-        createdAt: '২০২৬-০২-০১',
-        updatedAt: '২০২৬-০২-০১',
-        questionIds: mathQ.slice(0, 6).map((q) => q.id),
-        questions: mathQ.slice(0, 6),
-      },
-
-      // 7. Job Exam
-      {
-        id: 'exam_job_bcs_special',
-        titleBn: '৪৬তম বিসিএস ও সরকারি ব্যাংক প্রিলিমিনারি স্পেশাল টেস্ট',
-        descriptionBn: 'বিসিএস ও ব্যাংক নিয়োগ পরীক্ষার বাংলা, সাধারণ জ্ঞান ও গণিত প্রশ্নব্যাংক।',
-        category: 'job_exam',
-        subjectId: 'job_prep',
-        subjectNameBn: 'চাকরি ও বিসিএস প্রস্তুতি',
-        durationMinutes: 20,
-        durationSeconds: 1200,
-        totalQuestions: 10,
-        totalMarks: 10,
-        marksPerQuestion: 1,
-        negativeMark: 0.5,
-        negativeMarking: 0.5,
-        passMarks: 6,
-        passingMarks: 6,
-        status: 'published',
-        leaderboardEnabled: true,
-        isPremium: false,
-        tagBn: 'বিসিএস স্পেশাল',
-        createdBy: 'admin_hasib',
-        createdAt: '২০২৬-০১-২৮',
-        updatedAt: '২০২৬-০১-২৮',
-        questionIds: gkW.map((q) => q.id),
-        questions: gkW,
-      },
-
-      // 8. Admission Exam
-      {
-        id: 'exam_admission_du',
-        titleBn: 'ঢাকা বিশ্ববিদ্যালয় ক ও খ ইউনিট স্পেশাল মডেল টেস্ট',
-        descriptionBn: 'ঢাবি ও অন্যান্য পাবলিক বিশ্ববিদ্যালয়ের বিগত ১০ বছরের প্যাটার্ন অনুযায়ী ভর্তি পরীক্ষা।',
-        category: 'admission_exam',
-        subjectId: 'gk',
-        subjectNameBn: 'সাধারণ জ্ঞান ও বাংলাদেশ বিষয়াবলী',
-        durationMinutes: 20,
-        durationSeconds: 1200,
-        totalQuestions: 10,
-        totalMarks: 10,
-        marksPerQuestion: 1,
-        negativeMark: 0.25,
-        negativeMarking: 0.25,
-        passMarks: 6,
-        passingMarks: 6,
-        status: 'published',
-        leaderboardEnabled: true,
-        isPremium: true,
-        tagBn: 'ঢাবি স্ট্যান্ডার্ড',
-        createdBy: 'admin_hasib',
-        createdAt: '২০২৬-০১-২০',
-        updatedAt: '২০২৬-০১-২০',
-        questionIds: gkW.map((q) => q.id),
-        questions: gkW,
-      },
-
-      // 9. School/College Exam
-      {
-        id: 'exam_school_college_bangla',
-        titleBn: 'বাংলা ১ম পত্র: ব্যাকরণ ও নির্মিতি টেস্ট (কলেজ স্ট্যান্ডার্ড)',
-        descriptionBn: 'ণ-ত্ব ও ষ-ত্ব বিধান, সমাস, কারক ও বাক্য রূপান্তরের পূর্ণাঙ্গ পরীক্ষা।',
-        category: 'school_college_exam',
-        subjectId: 'bangla',
-        subjectNameBn: 'বাংলা ভাষা ও সাহিত্য',
-        durationMinutes: 15,
-        durationSeconds: 900,
-        totalQuestions: banglaQ.length || 6,
-        totalMarks: banglaQ.length || 6,
-        marksPerQuestion: 1,
-        negativeMark: 0.25,
-        negativeMarking: 0.25,
-        passMarks: 4,
-        passingMarks: 4,
-        status: 'published',
-        leaderboardEnabled: true,
-        tagBn: 'একাডেমিক টেস্ট',
-        createdBy: 'admin_hasib',
-        createdAt: '২০২৬-০১-১৫',
-        updatedAt: '২০২৬-০১-১৫',
-        questionIds: banglaQ.map((q) => q.id),
-        questions: banglaQ,
-      },
-
-      // 10. Custom Exam template
-      {
-        id: 'exam_custom_practice_default',
-        titleBn: 'দৈনিক কাস্টম সেলফ-প্র্যাকটিস টেস্ট',
-        descriptionBn: 'নিজের সুবিধা অনুযায়ী যেকোনো বিষয় ও প্রশ্ন সংখ্যা নিয়ে তাৎক্ষণিক অনুশীলন।',
-        category: 'custom_exam',
-        durationMinutes: 10,
-        durationSeconds: 600,
-        totalQuestions: 6,
-        totalMarks: 6,
-        marksPerQuestion: 1,
-        negativeMark: 0.25,
-        negativeMarking: 0.25,
-        passMarks: 3,
-        passingMarks: 3,
-        status: 'published',
-        leaderboardEnabled: false,
-        tagBn: 'কাস্টম প্র্যাকটিস',
-        createdBy: 'student_hasib',
-        createdAt: '২০২৬-০১-০১',
-        updatedAt: '২০২৬-০১-০১',
-        questionIds: allMixed.slice(0, 6).map((q) => q.id),
-        questions: allMixed.slice(0, 6),
-      },
-    ];
+    return [];
   }
 
   private generateInitialSubmissions(): ExamSubmission[] {
@@ -585,10 +292,10 @@ class ExamService {
     return list;
   }
 
-  public async getTodayQuiz(): Promise<Exam> {
+  public async getTodayQuiz(): Promise<Exam | undefined> {
     const list = this.getAllExams('student');
     const found = list.find((e) => e.isTodayQuiz);
-    return found || list[0] || this.exams[0];
+    return found || list[0];
   }
 
   public async getAvailableExams(): Promise<Exam[]> {

@@ -9,8 +9,8 @@ export interface NavigationContextSnapshot {
   categoryHubContext?: CategoryHubContext;
   selectedSubject?: Subject;
   selectedCourse?: Course | null;
-  selectedClass?: ClassItem;
-  selectedLiveClass?: LiveClassItem;
+  selectedClass?: ClassItem | null;
+  selectedLiveClass?: LiveClassItem | null;
   noteInitialSubjectId?: string;
   examResult?: any;
   customPayload?: any;

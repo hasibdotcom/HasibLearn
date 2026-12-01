@@ -4,7 +4,7 @@ import { ALL_TEACHER_AND_BANK_SEEDS } from './teacherAndBankSeed';
 import { ALL_JOB_AND_ADMISSION_SEEDS } from './jobAndAdmissionSeed';
 import { ALL_SUBJECT_PREP_FIVE_SEEDS } from './subjectPrepSeed';
 
-export const SEED_UNIVERSAL_FORMATS: UniversalFormatRecord[] = [
+const RAW_SEED_UNIVERSAL_FORMATS: UniversalFormatRecord[] = [
   // ==========================================================================
   // ১. JOB SOLUTION (৭টি ক্যাটাগরি)
   // ==========================================================================
@@ -1140,3 +1140,21 @@ export const SEED_UNIVERSAL_FORMATS: UniversalFormatRecord[] = [
     updatedAt: '2026-01-01T00:00:00.000Z',
   },
 ];
+
+export const SEED_UNIVERSAL_FORMATS: UniversalFormatRecord[] = RAW_SEED_UNIVERSAL_FORMATS.map((fmt) => {
+  const cleanFmt: UniversalFormatRecord = {
+    ...fmt,
+    questions: [],
+    exams: [],
+    videos: [],
+    pdfs: [],
+    files: [],
+  };
+  if (cleanFmt.metadata) {
+    const nextMeta = { ...cleanFmt.metadata };
+    delete (nextMeta as Record<string, unknown>).lockedQuestionCount;
+    cleanFmt.metadata = nextMeta;
+  }
+  return cleanFmt;
+});
+

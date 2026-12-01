@@ -28,49 +28,18 @@ const STORAGE_KEYS = {
 };
 
 // Initial Sample Materials
-const sampleMaterialsHSC: ClassMaterial[] = [
-  {
-    id: 'mat_01',
-    titleBn: 'ক্যালকুলাস ও অন্তরীকরণ মাস্টার লেকচার শিট (PDF)',
-    type: 'pdf',
-    url: 'https://example.com/notes/calculus_master.pdf',
-    fileSize: '৩.৪ MB',
-    pageCount: 18,
-    descriptionBn: 'বুয়েট, ঢাবি ও এইচএসসি বোর্ড পরীক্ষার বিগত ১০ বছরের অন্তরীকরণ প্রশ্ন ও শর্টকাট টেকনিক।',
-    isPremium: false,
-  },
-  {
-    id: 'mat_02',
-    titleBn: 'সকল ত্রিকোণমিতি ও লিমিট সূত্র চার্ট (Handnote)',
-    type: 'note',
-    url: 'https://example.com/notes/formula_chart.pdf',
-    fileSize: '১.৮ MB',
-    pageCount: 6,
-    descriptionBn: 'এক নজরে সকল প্রয়োজনীয় সূত্র ও দ্রুত সমাধান অ্যালগরিদম।',
-    isPremium: false,
-  },
-  {
-    id: 'mat_03',
-    titleBn: 'অনুশীলনী প্র্যাকটিস প্রশ্নমালা (১০টি গাণিতিক সমস্যা)',
-    type: 'practice_questions',
-    url: 'https://example.com/notes/practice_01.pdf',
-    fileSize: '১.২ MB',
-    pageCount: 4,
-    descriptionBn: 'ক্লাস শেষে নিজে নিজে সমাধানের জন্য স্পেশাল হোমওয়ার্ক।',
-    isPremium: false,
-  },
-];
+const sampleMaterialsHSC: ClassMaterial[] = [];
 
 const sampleClassQuizHSC: ClassQuiz = {
-  id: 'quiz_cls_01',
-  classId: 'cls_rec_01',
-  courseId: 'course_hsc_math',
-  titleBn: 'ক্যালকুলাস ও লিমিট ক্লাস কুইজ (১০ MCQ)',
-  descriptionBn: 'ক্লাসের লেকচার বোঝার পর নিজের দখল যাচাই করুন। পাস নম্বর: ৪',
-  passMarks: 4,
-  totalMarks: 6,
-  durationMinutes: 10,
-  questions: sampleMCQs.slice(0, 6),
+  id: 'quiz_cls_empty',
+  classId: '',
+  courseId: '',
+  titleBn: 'ক্লাস কুইজ',
+  descriptionBn: '',
+  passMarks: 0,
+  totalMarks: 0,
+  durationMinutes: 0,
+  questions: [],
 };
 
 // Initial Seed Classes
@@ -80,148 +49,7 @@ export const initialClasses: ClassItem[] = [];
 export const initialLiveClasses: LiveClassItem[] = [];
 
 // Initial Seed Courses
-export const initialCourses: Course[] = [
-  {
-    id: 'course_hsc_math',
-    titleBn: 'HSC উচ্চতর গণিত সম্পূর্ণ A to Z মাস্টার প্রোগ্রাম',
-    titleEn: 'HSC Higher Math Master Program',
-    category: 'HSC',
-    descriptionBn: 'এইচএসসি ২০২৬ এবং ২০২৫ ব্যাচের শিক্ষার্থীদের জন্য ১ম ও ২য় পত্রের প্রতিটি অধ্যায়ের খুঁটিনাটি, সৃজনশীল ও শর্টকাট MCQ সমাধান।',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=600&q=80',
-    teacherId: 't_hasib',
-    teacherNameBn: 'হাসিবুল হাসান (Hasib Sir)',
-    teacherAvatarUrl: '',
-    teacherBioBn: 'বুয়েট স্নাতক, উচ্চতর গণিতে ৮+ বছরের অভিজ্ঞ শিক্ষক। ১০,০০০+ শিক্ষার্থীকে শীর্ষ প্রতিষ্ঠানে ভর্তির পথপ্রদর্শক।',
-    subjectId: 'math',
-    subjectNameBn: 'উচ্চতর গণিত',
-    topicId: 'top_math_calc',
-    topicNameBn: 'ক্যালকুলাস ও বীজগণিত',
-    subtopicId: 'sub_math_diff',
-    subtopicNameBn: 'অন্তরীকরণ ও ত্রিকোণমিতি',
-    subjectsCount: 1,
-    totalClasses: 32,
-    totalDurationHours: 28,
-    completedClasses: 18,
-    enrolledStudents: 6420,
-    rating: 4.95,
-    reviewCount: 428,
-    isPremium: false,
-    priceBn: 'ফ্রি অ্যাক্সেস (বিনামূল্যে)',
-    priceAmount: 0,
-    scheduleBn: 'শনি, সোম, বুধ (রাত ৮:০০ টা)',
-    whatYouWillLearn: [
-      'উচ্চতর গণিত ১ম ও ২য় পত্রের সকল অধ্যায়ের বেসিক কনসেপ্ট ক্লিয়ারিং',
-      'বোর্ড পরীক্ষায় শতভাগ কমন পাওয়ার উপযোগী সৃজনশীল প্রশ্ন সমাধান',
-      'বুয়েট ও ঢাকা বিশ্ববিদ্যালয় ভর্তি পরীক্ষার জন্য ক্যালকুলেটর শর্টকাট হ্যাকস',
-      'অধ্যায়ভিত্তিক লাইভ MCQ মক টেস্ট ও রিয়েলটাইম লিডারবোর্ড র‍্যাংকিং',
-      'লেকচার ভিত্তিক এক্সক্লুসিভ ডাউনলোডযোগ্য PDF হ্যান্ডনোট',
-    ],
-    requirements: [
-      'মাধ্যমিক বা উচ্চমাধ্যমিক স্তরের মৌলিক গণিত জ্ঞান',
-      'নিয়মিত অনুশীলন করার আগ্রহ ও খাতা-কলম',
-    ],
-    announcements: [
-      { id: 'an_01', date: '১৫ ফেব্রুয়ারি', titleBn: 'ক্যালকুলাস লাইভ ক্লাসের প্রস্তুতি', messageBn: 'আজ রাত ৮টায় ক্যালকুলাসের লাইভ ক্লাস হবে। সবাই সময়মতো হ্যান্ডনোট নিয়ে যুক্ত হোন।' },
-      { id: 'an_02', date: '১০ ফেব্রুয়ারি', titleBn: 'দ্বিঘাত সমীকরণ প্র্যাকটিস শিট', messageBn: 'অধ্যায় ২ এর প্র্যাকটিস শিট ও ক্লাস কুইজ আপলোড করা হয়েছে।' },
-    ],
-    classes: initialClasses.filter((c) => c.courseId === 'course_hsc_math'),
-    createdAt: '2026-01-10T00:00:00Z',
-    updatedAt: '2026-02-15T00:00:00Z',
-    status: 'published',
-    isBookmarked: true,
-    userProgressPercentage: 65,
-  },
-  {
-    id: 'course_bcs_special',
-    titleBn: '৪৬তম বিসিএস ও সরকারি চাকরি স্পেশাল ফাউন্ডেশন কোর্স',
-    titleEn: '46th BCS & Gov Job Foundation',
-    category: 'BCS',
-    descriptionBn: 'বিসিএস প্রিলিমিনারি ও ব্যাংক পরীক্ষার সাধারণ জ্ঞান, বাংলাদেশ বিষয়াবলী, বাংলা ও গণিতের ২০০ নম্বরের পূর্ণাঙ্গ প্রস্তুতি।',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?auto=format&fit=crop&w=600&q=80',
-    teacherId: 't_rafiq',
-    teacherNameBn: 'ড. রফিকুল ইসলাম',
-    teacherAvatarUrl: '',
-    teacherBioBn: 'সাবেক বিসিএস ক্যাডার ও ইতিহাস গবেষক। বিসিএস ও ব্যাংক প্রস্তুতিতে ১৫+ বছরের নির্ভরযোগ্য অভিজ্ঞ পরামর্শক।',
-    subjectId: 'gk',
-    subjectNameBn: 'সাধারণ জ্ঞান ও বাংলাদেশ বিষয়াবলী',
-    topicId: 'top_gk_liberation',
-    topicNameBn: 'মুক্তিযুদ্ধ ও সংবিধান',
-    subtopicId: 'sub_gk_sectors',
-    subtopicNameBn: 'সেক্টর ও ভৌগোলিক ইতিহাস',
-    subjectsCount: 3,
-    totalClasses: 48,
-    totalDurationHours: 42,
-    completedClasses: 12,
-    enrolledStudents: 8900,
-    rating: 4.92,
-    reviewCount: 610,
-    isPremium: true,
-    priceBn: '৳ ৪৯৯ (প্রিমিয়াম)',
-    priceAmount: 499,
-    discountPriceBn: '৳ ৯৯৯',
-    scheduleBn: 'রবি, মঙ্গল, বৃহস্পতি (রাত ৯:০০ টা)',
-    whatYouWillLearn: [
-      '১৯৪৭ থেকে ১৯৭১ পর্যন্ত সকল ঐতিহাসিক ঘটনার নিখুঁত ক্রনোলজি',
-      'সংবিধানের সকল গুরুত্বপূর্ণ অনুচ্ছেদ ও সংশোধনীর শর্টকাট মনে রাখার উপায়',
-      'বিগত ১০ বছরের বিসিএস প্রিলিমিনারি প্রশ্ন সমাধান ও এনালাইসিস',
-      'আন্তর্জাতিক বিষয়াবলী ও সাম্প্রতিক বিশ্ব ঘটনাবলীর নিয়মিত আপডেট',
-    ],
-    requirements: [
-      'স্নাতক/ডিগ্রি শিক্ষার্থী বা বিসিএস পরীক্ষার্থী',
-    ],
-    announcements: [
-      { id: 'an_03', date: '১২ ফেব্রুয়ারি', titleBn: 'সংবিধান স্পেশাল নোট উন্মুক্ত', messageBn: 'বাংলাদেশ সংবিধানের স্পেশাল হ্যান্ডনোট লাইব্রেরিতে উন্মুক্ত হয়েছে।' },
-    ],
-    classes: initialClasses.filter((c) => c.courseId === 'course_bcs_special'),
-    createdAt: '2026-01-05T00:00:00Z',
-    updatedAt: '2026-02-12T00:00:00Z',
-    status: 'published',
-    isBookmarked: false,
-    userProgressPercentage: 80,
-  },
-  {
-    id: 'course_eng_grammar',
-    titleBn: 'English Grammar & Vocabulary Hacks (Admission & BCS)',
-    titleEn: 'Grammar & Vocabulary Hacks',
-    category: 'Admission',
-    descriptionBn: 'বিশ্ববিদ্যালয় ভর্তি ও সরকারি চাকরির জন্য নিয়ম মুখস্থ ছাড়া সহজে ইংরেজি শেখার স্পেশাল ক্র্যাশ কোর্স।',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=600&q=80',
-    teacherId: 't_nusrat',
-    teacherNameBn: 'নুসরাত জাহান ম্যাম',
-    teacherAvatarUrl: '',
-    teacherBioBn: 'ঢাকা বিশ্ববিদ্যালয় ইংরেজি বিভাগ। আইইএলটিএস ৮.৫ ও ভর্তি পরীক্ষার শীর্ষ ট্রেইনার।',
-    subjectId: 'english',
-    subjectNameBn: 'English Language',
-    topicId: 'top_eng_parts',
-    topicNameBn: 'Grammar Rules & Preposition',
-    subtopicId: 'sub_eng_prep',
-    subtopicNameBn: 'Vocabulary & Idioms',
-    subjectsCount: 1,
-    totalClasses: 24,
-    totalDurationHours: 20,
-    completedClasses: 5,
-    enrolledStudents: 5200,
-    rating: 4.88,
-    reviewCount: 312,
-    isPremium: true,
-    priceBn: '৳ ২৯৯ (প্রিমিয়াম)',
-    priceAmount: 299,
-    discountPriceBn: '৳ ৫৯৯',
-    scheduleBn: 'সোম, বৃহস্পতি (সন্ধ্যা ৭:৩০ টা)',
-    whatYouWillLearn: [
-      'Confusing Prepositions & Idioms মনে রাখার পিক্টোরিয়াল টেকনিক',
-      'Sentence Correction ও Identification of Parts of Speech',
-      'বিশ্ববিদ্যালয় ভর্তি পরীক্ষার বিগত বছরের ৫০ সেট প্রশ্ন সলভ',
-    ],
-    requirements: ['মৌলিক ইংরেজি ব্যাকরণ সম্পর্কে প্রাথমিক ধারণা'],
-    classes: initialClasses.filter((c) => c.courseId === 'course_eng_grammar'),
-    createdAt: '2026-01-20T00:00:00Z',
-    updatedAt: '2026-02-14T00:00:00Z',
-    status: 'published',
-    isBookmarked: false,
-    userProgressPercentage: 25,
-  },
-];
+export const initialCourses: Course[] = [];
 
 class CourseService {
   private courses: Course[] = [];
@@ -237,10 +65,19 @@ class CourseService {
     this.loadFromStorage();
   }
 
+  private static readonly LEGACY_SEED_COURSE_IDS = new Set([
+    'course_hsc_math',
+    'course_bcs_special',
+    'course_eng_grammar',
+  ]);
+
   private loadFromStorage(): void {
     try {
       const savedCourses = localStorage.getItem(STORAGE_KEYS.COURSES);
-      this.courses = savedCourses ? JSON.parse(savedCourses) : [...initialCourses];
+      const parsedCourses = savedCourses ? JSON.parse(savedCourses) : [];
+      this.courses = Array.isArray(parsedCourses)
+        ? parsedCourses.filter((c: Course) => c?.id && !CourseService.LEGACY_SEED_COURSE_IDS.has(c.id))
+        : [];
 
       const savedClasses = localStorage.getItem(STORAGE_KEYS.CLASSES);
       this.classes = savedClasses ? JSON.parse(savedClasses) : [...initialClasses];
@@ -836,7 +673,7 @@ class CourseService {
       teacherNameBn: data.teacherNameBn || course?.teacherNameBn || 'ইন্সট্রাক্টর',
       teacherAvatarUrl: data.teacherAvatarUrl || course?.teacherAvatarUrl,
       durationMinutes: data.durationMinutes || 45,
-      videoUrl: data.videoUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+      videoUrl: data.videoUrl || '',
       videoProvider: data.videoProvider || 'storage',
       thumbnailUrl:
         data.thumbnailUrl ||

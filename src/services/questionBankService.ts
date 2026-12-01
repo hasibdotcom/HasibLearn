@@ -154,7 +154,7 @@ class QuestionBankService {
       }
     } catch (e) {
       console.warn('Local storage parse error in question bank service:', e);
-      this.questions = seedQuestionsRaw.map((raw) => this.normalizeQuestion(raw));
+      this.questions = [];
     }
   }
 

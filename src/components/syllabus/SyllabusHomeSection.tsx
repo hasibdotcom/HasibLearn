@@ -189,31 +189,30 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
         </div>
 
         <div className="relative z-10 space-y-2">
-          {/* Level tags badge */}
-          <div className="flex flex-wrap items-center gap-1 text-[10px] font-semibold text-white">
-            <span className="bg-white/[0.14] px-1.5 py-0.5 rounded border border-white/20">
-              প্রাথমিক
-            </span>
-            <span className="text-white/40">•</span>
-            <span className="bg-white/[0.14] px-1.5 py-0.5 rounded border border-white/20">
-              মাধ্যমিক
-            </span>
-            <span className="text-white/40">•</span>
-            <span className="bg-white/[0.14] px-1.5 py-0.5 rounded border border-white/20">
-              SSC
-            </span>
-            <span className="text-white/40">•</span>
-            <span className="bg-white/[0.14] px-1.5 py-0.5 rounded border border-white/20">
-              HSC
-            </span>
-            <span className="text-white/40">•</span>
-            <span className="bg-white/[0.14] px-1.5 py-0.5 rounded border border-white/20">
-              ভর্তি
-            </span>
-            <span className="text-white/40">•</span>
-            <span className="bg-white/[0.14] px-1.5 py-0.5 rounded border border-white/20">
-              চাকরি
-            </span>
+          {/* Interactive Level filter chips */}
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-white">
+            {[
+              { label: 'প্রাথমিক', levelId: 'level_primary' },
+              { label: 'মাধ্যমিক', levelId: 'level_secondary' },
+              { label: 'SSC', levelId: 'level_ssc' },
+              { label: 'HSC', levelId: 'level_hsc' },
+              { label: 'ভর্তি', levelId: 'level_admission' },
+              { label: 'চাকরি', levelId: 'level_job' },
+            ].map((chip, idx, arr) => (
+              <React.Fragment key={chip.levelId}>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenSyllabus(chip.levelId);
+                  }}
+                  className="bg-white/[0.16] hover:bg-white/[0.28] active:scale-95 px-2 py-0.5 rounded-md border border-white/25 transition-all cursor-pointer"
+                >
+                  {chip.label}
+                </button>
+                {idx < arr.length - 1 && <span className="text-white/40">•</span>}
+              </React.Fragment>
+            ))}
           </div>
 
           <div>
@@ -231,7 +230,7 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
               <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
             </span>
             <span className="text-[10.5px] font-semibold text-white/90">
-              ৫০+ বিষয় ও ১০০০+ অধ্যায়
+              শ্রেণি, বিষয় ও অধ্যায়ভিত্তিক সিলেবাস
             </span>
           </div>
         </div>

@@ -75,7 +75,7 @@ class VideoProviderService {
   async getSecurePlaybackToken(classId: string, userId: string): Promise<{ playbackUrl: string; token: string }> {
     // In production, calls /api/video/secure-token with Firebase auth token
     return {
-      playbackUrl: `https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4`,
+      playbackUrl: '',
       token: `jwt_secure_token_${classId}_${userId}`,
     };
   }

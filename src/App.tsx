@@ -13,12 +13,13 @@ import {
   LiveClassItem,
   MCQQuestion,
 } from './types';
-import { subjectsData, examsData, coursesData, classesData } from './data/mockData';
+import { subjectsData } from './data/mockData';
 import { authService } from './services/authService';
 import { progressGamificationService } from './services/progressGamificationService';
 import { examService } from './services/examService';
 import { courseService } from './services/courseService';
 import { questionBankService } from './services/questionBankService';
+import { settingsService } from './services/settingsService';
 
 // Common Layout Components
 import { MobileContainer } from './components/common/MobileContainer';
@@ -151,12 +152,14 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
   const [initialRollNumber, setInitialRollNumber] = useState<string>('');
   const [initialIdentifier, setInitialIdentifier] = useState<string>('');
   const [selectedSubject, setSelectedSubject] = useState<Subject>(subjectsData[0]);
-  const [activeExam, setActiveExam] = useState<Exam>(examsData[0]);
+  const [activeExam, setActiveExam] = useState<Exam | null>(null);
   const [examResult, setExamResult] = useState<ExamSubmission | null>(null);
-  const [selectedCourse, setSelectedCourse] = useState<Course>(coursesData[0]);
-  const [selectedClass, setSelectedClass] = useState<ClassItem>(classesData[0]);
-  const [selectedLiveClass, setSelectedLiveClass] = useState<LiveClassItem>(courseService.getLiveClasses()[0]);
+  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [selectedClass, setSelectedClass] = useState<ClassItem | null>(null);
+  const [selectedLiveClass, setSelectedLiveClass] = useState<LiveClassItem | null>(null);
   const [noteInitialSubjectId, setNoteInitialSubjectId] = useState<string>('all');
+  const [syllabusInitialLevelId, setSyllabusInitialLevelId] = useState<string>('level_ssc');
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => settingsService.getSettings().darkMode);
   const [categoryHubContext, setCategoryHubContext] = useState<CategoryHubContext>({
     sectionType: 'job_solution',
     categoryId: 'job_bcs_preli',
@@ -386,6 +389,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     timeSpentSeconds: number,
     attemptId?: string
   ) => {
+    if (!activeExam) return;
     if (isRealAdmin && previewMode !== 'admin') {
       const questions = examService.resolveExamQuestions(activeExam);
       const marksPerQ = activeExam?.marksPerQuestion || 1;
@@ -509,8 +513,15 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
   const isActiveAuthSurface = ['splash', 'login', 'signup', 'forgot_password'].includes(activeScreen);
 
   useEffect(() => {
+    const unsub = settingsService.subscribe((s) => {
+      setIsDarkMode(s.darkMode);
+    });
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
     if (typeof document === 'undefined') return;
-    const isDarkDoc = document.documentElement.classList.contains('dark');
+    const isDarkDoc = isDarkMode || document.documentElement.classList.contains('dark');
     const isLandingOrIntro = activeScreen === 'splash' || showIntro;
     const rootBg = isLandingOrIntro
       ? '#030711'
@@ -522,25 +533,47 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       ? '#090D16'
       : '#F1F4F8';
 
+    const statusBarColor = isLandingOrIntro
+      ? '#030711'
+      : isActiveAuthSurface || (authLoading && !showIntro)
+      ? isDarkDoc
+        ? '#050B1D'
+        : '#F2F6FF'
+      : isDarkDoc
+      ? '#0D1520'
+      : '#FFFFFF';
+
+    const navBarColor = isLandingOrIntro
+      ? '#030711'
+      : isActiveAuthSurface || (authLoading && !showIntro)
+      ? isDarkDoc
+        ? '#050B1D'
+        : '#F2F6FF'
+      : isDarkDoc
+      ? '#0D1520'
+      : '#FFFFFF';
+
     document.documentElement.style.backgroundColor = rootBg;
     document.body.style.backgroundColor = rootBg;
 
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute(
-        'content',
-        isLandingOrIntro
-          ? '#030711'
-          : isActiveAuthSurface || (authLoading && !showIntro)
-          ? isDarkDoc
-            ? '#050B1D'
-            : '#2563EB'
-          : isDarkDoc
-          ? '#090D16'
-          : '#10B981'
-      );
+      themeMeta.setAttribute('content', statusBarColor);
     }
-  }, [activeScreen, isActiveAuthSurface, authLoading, showIntro]);
+
+    const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (appleMeta) {
+      appleMeta.setAttribute('content', isDarkDoc || isLandingOrIntro ? 'black-translucent' : 'default');
+    }
+
+    try {
+      (window as any).HasibSystemBar?.setTheme?.(
+        Boolean(isDarkDoc || isLandingOrIntro),
+        statusBarColor,
+        navBarColor
+      );
+    } catch {}
+  }, [activeScreen, isActiveAuthSurface, authLoading, showIntro, isDarkMode]);
 
   const getScreenTitle = (): { titleBn?: string; subtitleBn?: string } => {
     switch (activeScreen) {
@@ -553,7 +586,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       case 'chapters':
         return { titleBn: selectedSubject.nameBn, subtitleBn: `${selectedSubject.nameEn} অধ্যায়সমূহ` };
       case 'question_bank':
-        return { titleBn: 'প্রশ্নব্যাংক', subtitleBn: '১৫,০০০+ বিগত প্রশ্ন' };
+        return { titleBn: 'প্রশ্নব্যাংক', subtitleBn: 'সকল প্রশ্ন ও অনুশীলন' };
       case 'custom_exam_creator':
         return { titleBn: 'কাস্টম পরীক্ষা ক্রিয়েটর' };
       case 'courses':
@@ -561,7 +594,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       case 'course_detail':
         return { titleBn: selectedCourse?.titleBn || 'কোর্স বিস্তারিত', subtitleBn: selectedCourse?.teacherNameBn };
       case 'class_detail':
-        return { titleBn: selectedClass.titleBn, subtitleBn: selectedClass.teacherNameBn };
+        return { titleBn: selectedClass?.titleBn || 'ক্লাস বিস্তারিত', subtitleBn: selectedClass?.teacherNameBn };
       case 'live_class':
         return { titleBn: selectedLiveClass?.titleBn || 'লাইভ ক্লাস রুম', subtitleBn: selectedLiveClass?.teacherNameBn };
       case 'bookmarks':
@@ -760,6 +793,10 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
             onSelectSubject={handleSelectSubject}
             onStartExam={handleStartExam}
             onOpenCategoryHub={handleOpenCategoryHub}
+            onOpenSyllabus={(levelId) => {
+              if (levelId) setSyllabusInitialLevelId(levelId);
+              navigateTo('syllabus');
+            }}
           />
         )}
 
@@ -779,6 +816,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
 
         {activeScreen === 'syllabus' && (
           <SyllabusScreen
+            initialLevelId={syllabusInitialLevelId}
             onNavigate={(screen) => navigateTo(screen)}
             onSelectSubject={handleSelectSubject}
             onStartExam={handleStartExam}
@@ -900,15 +938,16 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
           />
         )}
 
-        {activeScreen === 'class_detail' && (
+        {activeScreen === 'class_detail' && selectedClass && (
           <ClassDetailScreen
             classItem={selectedClass}
             user={effectiveUser}
             onNavigate={(screen) => navigateTo(screen)}
             onSelectClass={handleSelectClass}
             onStartQuiz={(examId) => {
-              const e = examsData.find((item) => item.id === examId) || examsData[0];
-              handleStartExam(e);
+              const e = examService.getAllExams().find((item) => item.id === examId);
+              if (e) handleStartExam(e);
+              else navigateTo('exam_hub');
             }}
             onBack={handleBack}
           />
@@ -1027,7 +1066,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
           />
         )}
 
-        {activeScreen === 'exam' && (
+        {activeScreen === 'exam' && activeExam && (
           <MCQExamScreen
             exam={activeExam}
             onSubmitExam={handleSubmitExam}
@@ -1041,6 +1080,10 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
           <QuizResultScreen
             result={examResult}
             onRetakeExam={() => {
+              if (!activeExam) {
+                navigateTo('exam_hub');
+                return;
+              }
               examService.clearActiveSession(activeExam.id);
               setActiveExam({ ...activeExam });
               navigateTo('exam');

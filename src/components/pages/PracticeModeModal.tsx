@@ -80,6 +80,7 @@ export const PracticeModeModal: React.FC<PracticeModeModalProps> = ({
 
   // Result summary
   const [resultSummary, setResultSummary] = useState<PracticeResultSummary | null>(null);
+  const [filterError, setFilterError] = useState<string | null>(null);
 
   // Inline reporting modal
   const [reportingQ, setReportingQ] = useState<MCQQuestion | null>(null);
@@ -144,10 +145,11 @@ export const PracticeModeModal: React.FC<PracticeModeModalProps> = ({
       randomize: isRandomize,
     };
 
+    setFilterError(null);
     const practiceQuestions = questionBankService.generatePracticeQuestions(config);
 
     if (practiceQuestions.length === 0) {
-      alert('নির্বাচিত সাবটপিক বা ফিল্টারে কোনো প্রকাশিত প্রশ্ন পাওয়া যায়নি। অনুগ্রহ করে অন্য ফিল্টার নির্বাচন করুন।');
+      setFilterError('নির্বাচিত সাবটপিক বা ফিল্টারে কোনো প্রকাশিত প্রশ্ন পাওয়া যায়নি। অনুগ্রহ করে অন্য ফিল্টার নির্বাচন করুন।');
       return;
     }
 
@@ -464,6 +466,13 @@ export const PracticeModeModal: React.FC<PracticeModeModalProps> = ({
                 className="w-4 h-4 text-emerald-600 rounded-md focus:ring-emerald-500"
               />
             </div>
+
+            {filterError && (
+              <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>{filterError}</span>
+              </div>
+            )}
 
             {/* Start Button */}
             <button

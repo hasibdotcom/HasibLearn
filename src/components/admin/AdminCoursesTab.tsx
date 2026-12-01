@@ -38,13 +38,14 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
   // Form State
   const [titleBn, setTitleBn] = useState('');
   const [descriptionBn, setDescriptionBn] = useState('');
-  const [teacherNameBn, setTeacherNameBn] = useState(teachersData[0]?.name || 'হাসিবুল হাসান');
+  const [teacherNameBn, setTeacherNameBn] = useState(teachersData[0]?.name || currentUser?.name || 'শিক্ষক');
   const [subjectId, setSubjectId] = useState(subjectsData[0]?.id || 'sub_01');
   const [priceAmount, setPriceAmount] = useState<number>(499);
   const [isPremium, setIsPremium] = useState<boolean>(true);
   const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [scheduleBn, setScheduleBn] = useState('প্রতি শনি ও সোমবার রাত ৮:০০');
   const [status, setStatus] = useState<'draft' | 'published' | 'archived'>('published');
+  const [formError, setFormError] = useState<string | null>(null);
 
   const loadCourses = () => {
     setCourses(courseService.getAllCourses('admin'));
@@ -55,10 +56,11 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
   }, []);
 
   const openCreateModal = () => {
+    setFormError(null);
     setEditingCourse(null);
     setTitleBn('');
     setDescriptionBn('');
-    setTeacherNameBn(teachersData[0]?.name || 'হাসিবুল হাসান');
+    setTeacherNameBn(teachersData[0]?.name || currentUser?.name || 'শিক্ষক');
     setSubjectId(subjectsData[0]?.id || 'sub_01');
     setPriceAmount(499);
     setIsPremium(true);
@@ -69,6 +71,7 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
   };
 
   const openEditModal = (course: Course) => {
+    setFormError(null);
     setEditingCourse(course);
     setTitleBn(course.titleBn);
     setDescriptionBn(course.descriptionBn);
@@ -85,9 +88,10 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!titleBn.trim()) {
-      alert('কোর্সের শিরোনাম প্রদান করুন');
+      setFormError('কোর্সের শিরোনাম প্রদান করুন');
       return;
     }
+    setFormError(null);
 
     const selectedSubject = subjectsData.find((s) => s.id === subjectId);
     const teacher = teachersData.find((t) => t.name === teacherNameBn) || teachersData[0];
@@ -267,7 +271,7 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
               <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
                 <div className="flex items-center gap-1">
                   <Users className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{(course as any).studentsCount || (course as any).studentCount || '৫০০+ শিক্ষার্থী'}</span>
+                  <span>{(course as any).studentsCount ?? (course as any).studentCount ?? '০ শিক্ষার্থী'}</span>
                 </div>
                 <div className="flex items-center gap-1">
                   <Video className="w-3.5 h-3.5 text-slate-400" />
@@ -275,7 +279,7 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
                 </div>
                 <div className="flex items-center gap-1">
                   <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                  <span>{course.rating || '৪.৯'}</span>
+                  <span>{course.rating || '০.০'}</span>
                 </div>
               </div>
             </div>
@@ -329,6 +333,11 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
             </div>
 
             <form onSubmit={handleFormSubmit} className="space-y-3.5 text-xs">
+              {formError && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold">
+                  {formError}
+                </div>
+              )}
               <div>
                 <label className="block font-bold text-slate-700 mb-1">কোর্সের পূর্ণ নাম *</label>
                 <input

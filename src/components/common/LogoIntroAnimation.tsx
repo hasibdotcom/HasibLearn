@@ -7,7 +7,7 @@ interface LogoIntroAnimationProps {
 
 const STATUS_MESSAGES = [
   'Preparing your digital study workspace...',
-  'Loading 15,000+ MCQs, smart notes & model tests...',
+  'Loading question banks, smart notes & model tests...',
   'Welcome to HasibLearn',
 ];
 

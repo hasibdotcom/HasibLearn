@@ -82,7 +82,7 @@ export const Header: React.FC<HeaderProps> = ({
   const showBackArrow = !isHome && Boolean(onBack);
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#0D1520]/95 backdrop-blur-md border-b border-[#E1E7EE] dark:border-slate-800 px-3 sm:px-4 py-2 sm:py-2.5 shadow-[0_2px_8px_rgba(30,41,59,0.05)] transition-all">
+    <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#0D1520]/95 backdrop-blur-md border-b border-[#E1E7EE] dark:border-slate-800 px-3 sm:px-4 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] pb-2 sm:pt-[calc(env(safe-area-inset-top,0px)+0.625rem)] sm:pb-2.5 shadow-[0_2px_8px_rgba(30,41,59,0.05)] transition-all">
       <div className="flex items-center justify-between gap-2 max-w-5xl mx-auto">
         {/* Left Side: Back button or App Logo */}
         <div className="flex items-center gap-2.5 min-w-0">
