@@ -5,11 +5,13 @@ const config: CapacitorConfig = {
   appName: 'HasibLearn',
   webDir: 'dist',
   server: {
+    url: 'https://hasiblearn.onrender.com',
     androidScheme: 'https',
-    cleartext: process.env.CAP_ALLOW_CLEARTEXT === 'true'
+    cleartext: false,
+    errorPath: 'offline.html'
   },
   android: {
-    allowMixedContent: process.env.CAP_ALLOW_MIXED_CONTENT === 'true',
+    allowMixedContent: false,
     captureInput: true,
     webContentsDebuggingEnabled: process.env.CAP_DEBUG === 'true'
   },
@@ -17,9 +19,9 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchShowDuration: 400,
       launchAutoHide: true,
-      backgroundColor: "#030711",
-      androidSplashResourceName: "splash",
-      androidScaleType: "CENTER_CROP",
+      backgroundColor: '#030711',
+      androidSplashResourceName: 'splash',
+      androidScaleType: 'CENTER_CROP',
       showSpinner: false,
       splashFullScreen: true,
       splashImmersive: true

@@ -64,8 +64,26 @@ export function isNativePlatformContext(): boolean {
   }
 }
 
+export function isRemoteHttpsOriginContext(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const protocol = (window.location?.protocol || '').toLowerCase();
+    const host = (window.location?.hostname || '').toLowerCase();
+    return (
+      protocol === 'https:' &&
+      host !== 'localhost' &&
+      host !== '127.0.0.1' &&
+      host !== '0.0.0.0'
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function isNativeApiBaseUrlMissing(): boolean {
   if (!isNativePlatformContext()) return false;
+  // When Capacitor loads the live Render HTTPS site via server.url, same-origin /api calls work directly.
+  if (isRemoteHttpsOriginContext()) return false;
   const custom = getCustomApiUrl();
   const envUrl = sanitize(import.meta.env.VITE_API_BASE_URL);
   return !custom && !envUrl;
@@ -81,10 +99,10 @@ export function getApiBaseUrl(): string {
   const envUrl = sanitize(import.meta.env.VITE_API_BASE_URL);
   const isNative = isNativePlatformContext();
 
-  // 2. Web browser environments (non-Capacitor native app):
+  // 2. Web browser environments (non-Capacitor native app) OR Capacitor loading live remote HTTPS Render app:
   // Prefer same-origin relative URLs ("") when served by Express/Render/AI Studio,
   // unless hosted on static Firebase Hosting (*.web.app / *.firebaseapp.com) with explicit remote VITE_API_BASE_URL.
-  if (!isNative) {
+  if (!isNative || isRemoteHttpsOriginContext()) {
     if (typeof window !== 'undefined' && window.location?.origin && envUrl) {
       try {
         const parsedEnv = new URL(envUrl);
@@ -102,7 +120,7 @@ export function getApiBaseUrl(): string {
     return '';
   }
 
-  // 3. Build-time environment variable for Native mobile apps (Android/iOS APK)
+  // 3. Build-time environment variable for local-asset Native mobile apps (Android/iOS APK)
   if (envUrl) {
     if (typeof window !== 'undefined' && window.location?.origin && envUrl.startsWith(window.location.origin)) {
       return '';

@@ -3,8 +3,10 @@
 	"appName": "HasibLearn",
 	"webDir": "dist",
 	"server": {
+		"url": "https://hasiblearn.onrender.com",
 		"androidScheme": "https",
-		"cleartext": false
+		"cleartext": false,
+		"errorPath": "offline.html"
 	},
 	"android": {
 		"allowMixedContent": false,
@@ -13,9 +15,9 @@
 	},
 	"plugins": {
 		"SplashScreen": {
-			"launchShowDuration": 1800,
+			"launchShowDuration": 400,
 			"launchAutoHide": true,
-			"backgroundColor": "#05090c",
+			"backgroundColor": "#030711",
 			"androidSplashResourceName": "splash",
 			"androidScaleType": "CENTER_CROP",
 			"showSpinner": false,

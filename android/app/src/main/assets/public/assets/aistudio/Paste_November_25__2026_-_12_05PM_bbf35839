@@ -1,0 +1,408 @@
+4
+32
+12:04:54.682
+Backend
+Log
+ CONNECTED 
+12:04:54.736
+Backend
+Log
+ Server restarting... 
+12:04:54.736
+Backend
+Log
+ Server stopped. 
+12:04:54.736
+Backend
+Log
+ Server started on port 3000. 
+12:04:54.736
+Backend
+Log
+ Pre-warming 1 paths...
+  
+  > react-example@0.0.0 dev
+  > tsx server.ts --port 3000 --host 0.0.0.0
+  
+  ◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+  [HasibLearn Server] Firebase Admin SDK initialized for project: hasib-learn (bucket: hasib-learn.firebasestorage.app)
+  [HasibLearn Storage] Mode: Firebase Cloud Storage (hasib-learn.firebasestorage.app) + Firestore | Render Persistent Disk Required: false
+  HasibLearn server running on http://0.0.0.0:3000 [Port Mode: CLI argument --port 3000] (ENV: development) 
+12:04:54.736
+Backend
+Log
+ Pre-warming completed.
+  [HasibLearn Firebase Sync] Hydrated persistent state from Firestore/Storage successfully.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded.
+  [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:04:58.135
+System
+Build
+ Render End 
+12:04:58.304
+App
+Debug
+ [vite] connecting... 
+12:04:58.471
+App
+Log
+ [LiveUpdateService] Real-time live update stream connected. 
+12:04:58.775
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:04:58.775
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:04:58.775
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:04:58.775
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:04:58.775
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:04:58.839
+App
+Warning
+ Firestore securityAlerts sync note:
+  FirebaseError: Missing or insufficient permissions. 
+12:04:58.841
+App
+Warning
+ Firestore trash sync note:
+  FirebaseError: Missing or insufficient permissions. 
+12:04:58.841
+App
+Warning
+ [TeacherApplicationService] sync note:
+  FirebaseError: Missing or insufficient permissions. 
+12:04:58.841
+App
+Warning
+ Firestore teamMembers sync note:
+  FirebaseError: Missing or insufficient permissions. 
+12:04:59.000
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:04:59.097
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:04:59.097
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:04:59.227
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:04:59.377
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:04:59.441
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:05:19.284
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:05:19.284
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:05:19.284
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:05:19.284
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:05:19.284
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:05:19.475
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:05:19.526
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:05:19.526
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:05:19.526
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:05:19.903
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:05:20.451
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:05:21.065
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
+12:05:31.819
+Backend
+Log
+ [HasibLearn User Lookup] Firestore query warning: 8 RESOURCE_EXHAUSTED: Quota exceeded. 
