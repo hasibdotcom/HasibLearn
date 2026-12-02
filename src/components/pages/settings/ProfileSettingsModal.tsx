@@ -11,6 +11,7 @@ import {
   Calendar,
   Lock,
   MapPin,
+  Upload,
 } from 'lucide-react';
 import { UserProfile } from '../../../types';
 import { Button } from '../../common/Button';
@@ -18,25 +19,19 @@ import { authService } from '../../../services/authService';
 import { PremiumSelect } from '../../common/PremiumSelect';
 import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
+import {
+  BOY_CHARACTER_AVATARS,
+  GIRL_CHARACTER_AVATARS,
+  sanitizeAvatarSrc,
+  compressAvatarImageFile,
+} from '../../../constants/defaultAvatars';
 
 interface ProfileSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser: UserProfile | null;
-  onUpdateUser?: (updated: UserProfile) => void;
+  onUpdateUser: (updatedUser: UserProfile) => void;
 }
-
-const makeSvgAvatar = (bg1: string, bg2: string, glyph: string) =>
-  `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect width="96" height="96" rx="48" fill="url(#g)"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-size="38" font-family="sans-serif" font-weight="700" fill="#ffffff">${glyph}</text></svg>`
-  )}`;
-
-const PRESET_AVATARS = [
-  { id: '1', url: makeSvgAvatar('#2563EB', '#4F46E5', 'S'), label: 'স্মার্ট লার্নার' },
-  { id: '2', url: makeSvgAvatar('#059669', '#0D9488', 'H'), label: 'স্কলার' },
-  { id: '3', url: makeSvgAvatar('#7C3AED', '#6D28D9', 'A'), label: 'অ্যাচিভার' },
-  { id: '4', url: makeSvgAvatar('#D97706', '#EA580C', 'T'), label: 'টপার' },
-];
 
 export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
   isOpen,
@@ -57,7 +52,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
   const [country, setCountry] = useState(currentUser?.country || '');
   const [address, setAddress] = useState(currentUser?.address || '');
   const [bio, setBio] = useState(currentUser?.bio || '');
-  const [avatarUrl, setAvatarUrl] = useState(currentUser?.photoURL || currentUser?.avatarUrl || '');
+  const [avatarUrl, setAvatarUrl] = useState(sanitizeAvatarSrc(currentUser?.photoURL || currentUser?.avatarUrl));
   const [institution, setInstitution] = useState(currentUser?.institution || '');
   const [classLevel, setClassLevel] = useState(currentUser?.classLevel || '');
   const [targetExam, setTargetExam] = useState(currentUser?.targetExam || '');
@@ -69,28 +64,30 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
   const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
-    if (currentUser) {
-      setName(currentUser.name || '');
-      setEmail(currentUser.email || '');
-      setPhone(currentUser.phone || currentUser.phoneNumber || '');
-      setDateOfBirth(currentUser.dateOfBirth || '');
-      setGender(currentUser.gender || '');
-      setUpazila(currentUser.upazila || '');
-      setDistrict(currentUser.district || '');
-      setDivision(currentUser.division || '');
-      setCapitalCity(currentUser.capitalCity || '');
-      setCountry(currentUser.country || '');
-      setAddress(currentUser.address || '');
-      setBio(currentUser.bio || '');
-      setAvatarUrl(currentUser.photoURL || currentUser.avatarUrl || '');
-      setInstitution(currentUser.institution || '');
-      setClassLevel(currentUser.classLevel || '');
-      setTargetExam(currentUser.targetExam || '');
-      setDepartment(currentUser.department || '');
-      setPreferredLanguage(currentUser.preferredLanguage || 'বাংলা');
-      setLearningGoal(currentUser.learningGoal || '');
-    }
-  }, [currentUser, isOpen]);
+    if (!isOpen || !currentUser) return;
+    setError(null);
+    setSuccess(null);
+    setName(currentUser.name || '');
+    setEmail(currentUser.email || '');
+    setPhone(currentUser.phone || currentUser.phoneNumber || '');
+    setDateOfBirth(currentUser.dateOfBirth || '');
+    setGender(currentUser.gender || '');
+    setUpazila(currentUser.upazila || '');
+    setDistrict(currentUser.district || '');
+    setDivision(currentUser.division || '');
+    setCapitalCity(currentUser.capitalCity || '');
+    setCountry(currentUser.country || '');
+    setAddress(currentUser.address || '');
+    setBio(currentUser.bio || '');
+    setAvatarUrl(sanitizeAvatarSrc(currentUser.photoURL || currentUser.avatarUrl));
+    setInstitution(currentUser.institution || '');
+    setClassLevel(currentUser.classLevel || '');
+    setTargetExam(currentUser.targetExam || '');
+    setDepartment(currentUser.department || '');
+    setPreferredLanguage(currentUser.preferredLanguage || 'বাংলা');
+    setLearningGoal(currentUser.learningGoal || '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, currentUser?.id]);
 
   if (!isOpen) return null;
 
@@ -263,28 +260,96 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
             </div>
           </EditableElement>
 
-          {/* Avatar selector */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              প্রোফাইল অবতার নির্বাচন করুন
-            </label>
-            <div className="flex items-center gap-3">
-              <img
-                src={avatarUrl || PRESET_AVATARS[0].url}
-                alt="Profile Preview"
-                className="w-12 h-12 rounded-full object-cover border-2 border-purple-400 dark:border-purple-500 shadow-xs"
-              />
-              <div className="flex gap-2">
-                {PRESET_AVATARS.map((avatar) => (
+          {/* Avatar selector: 10 Character Avatars (5 Boys + 5 Girls) + Custom Upload */}
+          <div className="space-y-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-[#182238] border border-slate-200 dark:border-[#27354F]">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt="Profile Preview"
+                    className="w-12 h-12 rounded-full object-cover border-2 border-purple-500 shadow-xs bg-white"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-purple-600 text-white flex items-center justify-center font-black text-base border-2 border-purple-400">
+                    {(name || currentUser?.name || 'শ').trim().charAt(0)}
+                  </div>
+                )}
+                <div>
+                  <span className="text-xs font-bold text-slate-800 dark:text-white block">
+                    প্রোফাইল ছবি / ক্যারেক্টার (১০টি ডিফল্ট)
+                  </span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                    ৫টি ছেলে ও ৫টি মেয়ে ক্যারেক্টার থেকে বাছাই করুন অথবা ছবি আপলোড করুন
+                  </span>
+                </div>
+              </div>
+              <label className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-purple-600 dark:text-purple-300 hover:bg-purple-50 cursor-pointer inline-flex items-center gap-1 shrink-0">
+                <Upload className="w-3.5 h-3.5" />
+                <span>আপলোড</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.currentTarget.value = '';
+                    if (!file) return;
+                    try {
+                      const compressed = await compressAvatarImageFile(file);
+                      setAvatarUrl(compressed);
+                      setError(null);
+                    } catch (imgErr: any) {
+                      setError(imgErr?.message || 'ছবি আপলোড করা যায়নি');
+                    }
+                  }}
+                />
+              </label>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold text-blue-700 dark:text-blue-300">পুরুষ / স্কলার প্রোফাইল (৫টি):</p>
+              <div className="grid grid-cols-5 gap-2">
+                {BOY_CHARACTER_AVATARS.map((avatar) => (
                   <button
                     key={avatar.id}
                     type="button"
                     onClick={() => setAvatarUrl(avatar.url)}
-                    className={`w-9 h-9 rounded-full overflow-hidden border-2 transition-transform active:scale-95 cursor-pointer ${
-                      avatarUrl === avatar.url ? 'border-purple-600 scale-110' : 'border-transparent opacity-80 hover:opacity-100'
+                    title={`${avatar.labelBn} · ${avatar.tagBn}`}
+                    className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 transition-all cursor-pointer ${
+                      avatarUrl === avatar.url
+                        ? 'border-blue-600 bg-blue-50/80 dark:bg-blue-950/40 scale-105 shadow-xs'
+                        : 'border-transparent bg-white/70 dark:bg-slate-900/50 hover:border-blue-300'
                     }`}
                   >
-                    <img src={avatar.url} alt={avatar.label} className="w-full h-full object-cover" />
+                    <img src={avatar.url} alt={avatar.labelBn} className="w-11 h-11 rounded-full object-cover shadow-xs" />
+                    <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200 truncate w-full text-center">
+                      {avatar.labelBn}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">নারী / স্কলার প্রোফাইল (৫টি):</p>
+              <div className="grid grid-cols-5 gap-2">
+                {GIRL_CHARACTER_AVATARS.map((avatar) => (
+                  <button
+                    key={avatar.id}
+                    type="button"
+                    onClick={() => setAvatarUrl(avatar.url)}
+                    title={`${avatar.labelBn} · ${avatar.tagBn}`}
+                    className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 transition-all cursor-pointer ${
+                      avatarUrl === avatar.url
+                        ? 'border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/40 scale-105 shadow-xs'
+                        : 'border-transparent bg-white/70 dark:bg-slate-900/50 hover:border-indigo-300'
+                    }`}
+                  >
+                    <img src={avatar.url} alt={avatar.labelBn} className="w-11 h-11 rounded-full object-cover shadow-xs" />
+                    <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200 truncate w-full text-center">
+                      {avatar.labelBn}
+                    </span>
                   </button>
                 ))}
               </div>

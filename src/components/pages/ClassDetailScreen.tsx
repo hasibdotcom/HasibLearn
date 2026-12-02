@@ -34,6 +34,7 @@ import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { AutoPositionPopover } from '../common/AutoPositionPopover';
 import { studyTrackerService } from '../../services/studyTrackerService';
+import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 
 interface ClassDetailScreenProps {
   classItem: ClassItem;
@@ -687,9 +688,9 @@ export const ClassDetailScreen: React.FC<ClassDetailScreenProps> = ({
               <div className="space-y-4">
                 {(classItem.quiz?.questions || []).map((q, qIndex) => (
                   <div key={q.id} className="p-4 bg-slate-900 rounded-2xl border border-slate-700/70 space-y-3">
-                    <div className="text-xs sm:text-sm font-bold text-white leading-snug">
+                    <div className="font-math text-xs sm:text-sm font-bold text-white leading-snug">
                       <span className="text-blue-400 font-bold mr-1.5">{qIndex + 1}.</span>
-                      {q.questionBn}
+                      <MathMarkdownRenderer content={q.questionBn} inline />
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -720,8 +721,8 @@ export const ClassDetailScreen: React.FC<ClassDetailScreenProps> = ({
                             <span className="w-7 h-7 rounded-xl bg-white/10 flex items-center justify-center font-bold text-xs shrink-0">
                               {String.fromCharCode(65 + optIndex)}
                             </span>
-                            <span className="leading-relaxed break-words whitespace-normal flex-1 font-medium">
-                              {opt}
+                            <span className="font-math leading-relaxed break-words whitespace-normal flex-1 font-medium">
+                              <MathMarkdownRenderer content={opt} inline />
                             </span>
                           </button>
                         );
@@ -729,8 +730,9 @@ export const ClassDetailScreen: React.FC<ClassDetailScreenProps> = ({
                     </div>
 
                     {quizSubmitted && q.explanationBn && (
-                      <div className="p-3 bg-blue-950/50 border border-blue-800/40 rounded-xl text-xs text-blue-200 leading-relaxed">
-                        <span className="font-bold text-blue-300">ব্যাখ্যা:</span> {q.explanationBn}
+                      <div className="font-math p-3 bg-blue-950/50 border border-blue-800/40 rounded-xl text-xs text-blue-200 leading-relaxed">
+                        <span className="font-bold text-blue-300 mr-1">ব্যাখ্যা:</span>
+                        <MathMarkdownRenderer content={q.explanationBn} inline />
                       </div>
                     )}
                   </div>

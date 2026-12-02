@@ -17,6 +17,7 @@ import { courseService } from '../../services/courseService';
 import { examService } from '../../services/examService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 
 interface SearchScreenProps {
   onNavigate: (screen: ScreenType) => void;
@@ -235,7 +236,9 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-bold text-slate-900 leading-snug">{q.questionBn}</p>
+                    <div className="font-math text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">
+                      <MathMarkdownRenderer content={q.questionBn} inline />
+                    </div>
                   </div>
                 ))}
               </div>

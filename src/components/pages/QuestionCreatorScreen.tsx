@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   PlusCircle,
   Save,
@@ -33,6 +33,7 @@ import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { authService } from '../../services/authService';
 import { useAdminEdit } from '../../context/AdminEditContext';
+import { MathSymbolToolbar, MathTargetField } from '../common/MathSymbolToolbar';
 
 interface QuestionCreatorScreenProps {
   user: UserProfile | null;
@@ -97,6 +98,15 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
   const [explanation, setExplanation] = useState(
     editQuestionData?.explanation || editQuestionData?.explanationBn || ''
   );
+
+  // Math Symbol Toolbar target & refs
+  const [activeMathTarget, setActiveMathTarget] = useState<string>('question');
+  const questionRef = useRef<HTMLTextAreaElement | null>(null);
+  const optARef = useRef<HTMLInputElement | null>(null);
+  const optBRef = useRef<HTMLInputElement | null>(null);
+  const optCRef = useRef<HTMLInputElement | null>(null);
+  const optDRef = useRef<HTMLInputElement | null>(null);
+  const explanationRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Metadata
   const [difficulty, setDifficulty] = useState<QuestionDifficulty>(
@@ -408,15 +418,67 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
           </div>
         </div>
 
+        {/* MATH & SYMBOL PALETTE */}
+        <MathSymbolToolbar
+          activeTargetId={activeMathTarget}
+          onSelectTargetId={setActiveMathTarget}
+          targets={[
+            {
+              id: 'question',
+              label: 'প্রশ্ন',
+              value: questionText,
+              onChange: setQuestionText,
+              elementRef: questionRef,
+            },
+            {
+              id: 'optA',
+              label: 'অপশন ক',
+              value: optionA,
+              onChange: setOptionA,
+              elementRef: optARef,
+            },
+            {
+              id: 'optB',
+              label: 'অপশন খ',
+              value: optionB,
+              onChange: setOptionB,
+              elementRef: optBRef,
+            },
+            {
+              id: 'optC',
+              label: 'অপশন গ',
+              value: optionC,
+              onChange: setOptionC,
+              elementRef: optCRef,
+            },
+            {
+              id: 'optD',
+              label: 'অপশন ঘ',
+              value: optionD,
+              onChange: setOptionD,
+              elementRef: optDRef,
+            },
+            {
+              id: 'explanation',
+              label: 'ব্যাখ্যা ও সমাধান',
+              value: explanation,
+              onChange: setExplanation,
+              elementRef: explanationRef,
+            },
+          ] satisfies MathTargetField[]}
+        />
+
         {/* 2. QUESTION TEXT & IMAGE */}
         <div className="space-y-3">
-          <label className="text-xs font-bold text-slate-800 block">২. প্রশ্ন ও চিত্র (Question Statement)*</label>
+          <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">২. প্রশ্ন ও চিত্র (Question Statement)*</label>
           <textarea
+            ref={questionRef}
             value={questionText}
+            onFocus={() => setActiveMathTarget('question')}
             onChange={(e) => setQuestionText(e.target.value)}
             rows={3}
             placeholder="প্রশ্নের মূল বক্তব্য লিখুন (যেমন: নিচের কোনটি অমূলদ সংখ্যা?)..."
-            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-teal-500"
+            className="font-math w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs sm:text-sm font-semibold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500"
             required
           />
 
@@ -428,7 +490,7 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
                 value={questionImage}
                 onChange={(e) => setQuestionImage(e.target.value)}
                 placeholder="ছবির লিংক (ঐচ্ছিক ডায়াগ্রাম / সমীকরণ URL)"
-                className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
           </div>
@@ -437,27 +499,27 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
         {/* 3. FOUR OPTIONS AND CORRECT ANSWER */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-slate-800 block">
+            <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
               ৩. ৪টি অপশন ও সঠিক উত্তর চিহ্নিত করুন (Select Correct Option)*
             </label>
-            <span className="text-[11px] text-teal-700 font-bold">
+            <span className="text-[11px] text-teal-700 dark:text-teal-400 font-bold">
               ক্লিক করে সঠিক উত্তর বাটনটি সবুজ করুন
             </span>
           </div>
 
           <div className="space-y-2">
             {[
-              { val: optionA, setVal: setOptionA, label: 'ক', idx: 0 },
-              { val: optionB, setVal: setOptionB, label: 'খ', idx: 1 },
-              { val: optionC, setVal: setOptionC, label: 'গ', idx: 2 },
-              { val: optionD, setVal: setOptionD, label: 'ঘ', idx: 3 },
+              { val: optionA, setVal: setOptionA, label: 'ক', idx: 0, targetId: 'optA', inputRef: optARef },
+              { val: optionB, setVal: setOptionB, label: 'খ', idx: 1, targetId: 'optB', inputRef: optBRef },
+              { val: optionC, setVal: setOptionC, label: 'গ', idx: 2, targetId: 'optC', inputRef: optCRef },
+              { val: optionD, setVal: setOptionD, label: 'ঘ', idx: 3, targetId: 'optD', inputRef: optDRef },
             ].map((item) => (
               <div
                 key={item.idx}
                 className={`flex items-center gap-2.5 p-2 rounded-2xl border transition-all ${
                   correctAnswer === item.idx
-                    ? 'bg-emerald-50/80 border-emerald-500 ring-2 ring-emerald-500/20'
-                    : 'bg-slate-50 border-slate-200'
+                    ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-500 ring-2 ring-emerald-500/20'
+                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
                 }`}
               >
                 <button
@@ -466,18 +528,20 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
                   className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black transition-colors ${
                     correctAnswer === item.idx
                       ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                      : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-300'
                   }`}
                   title="এই অপশনটিকে সঠিক উত্তর হিসেবে নির্বাচন করুন"
                 >
                   {item.label}
                 </button>
                 <input
+                  ref={item.inputRef}
                   type="text"
                   value={item.val}
+                  onFocus={() => setActiveMathTarget(item.targetId)}
                   onChange={(e) => item.setVal(e.target.value)}
                   placeholder={`অপশন (${item.label}) লিখুন`}
-                  className="flex-1 bg-transparent text-xs sm:text-sm font-semibold text-slate-900 outline-none"
+                  className="font-math flex-1 bg-transparent text-xs sm:text-sm font-semibold text-slate-900 dark:text-white outline-none"
                   required
                 />
               </div>
@@ -487,15 +551,17 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
 
         {/* 4. DETAILED EXPLANATION */}
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-800 block">
+          <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
             ৪. বিস্তারিত ব্যাখ্যা ও রেফারেন্স (Explanation & Reference)*
           </label>
           <textarea
+            ref={explanationRef}
             value={explanation}
+            onFocus={() => setActiveMathTarget('explanation')}
             onChange={(e) => setExplanation(e.target.value)}
             rows={3}
             placeholder="সঠিক উত্তরের পেছনে সূত্র, প্রমাণ বা যুক্তি লিখুন..."
-            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-teal-500"
+            className="font-math w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs sm:text-sm font-medium text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500"
             required
           />
         </div>

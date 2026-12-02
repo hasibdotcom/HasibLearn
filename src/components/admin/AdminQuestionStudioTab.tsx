@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   BookOpen,
   Plus,
@@ -38,6 +38,7 @@ import { teamPermissionService } from '../../services/teamPermissionService';
 import { AdminBulkImportModal } from './AdminBulkImportModal';
 import { PremiumSelect } from '../common/PremiumSelect';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
+import { MathSymbolToolbar, MathTargetField } from '../common/MathSymbolToolbar';
 
 interface AdminQuestionStudioTabProps {
   user: UserProfile | null;
@@ -81,6 +82,15 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
 
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState('');
+
+  // Cursor refs & active target for MathSymbolToolbar
+  const [activeMathTarget, setActiveMathTarget] = useState<string>('question');
+  const questionInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const option0InputRef = useRef<HTMLInputElement | null>(null);
+  const option1InputRef = useRef<HTMLInputElement | null>(null);
+  const option2InputRef = useRef<HTMLInputElement | null>(null);
+  const option3InputRef = useRef<HTMLInputElement | null>(null);
+  const explanationInputRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Permissions
   const canAdd = teamPermissionService.hasPermission(user, 'question_add');
@@ -842,23 +852,91 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                 )}
               </div>
 
+              {/* Math & Special Symbol Palette */}
+              <MathSymbolToolbar
+                activeTargetId={activeMathTarget}
+                onSelectTargetId={setActiveMathTarget}
+                targets={[
+                  {
+                    id: 'question',
+                    label: 'প্রশ্ন',
+                    value: formQuestionBn,
+                    onChange: setFormQuestionBn,
+                    elementRef: questionInputRef,
+                  },
+                  {
+                    id: 'opt0',
+                    label: 'অপশন ক',
+                    value: formOptions[0],
+                    onChange: (val) => {
+                      const next = [...formOptions] as [string, string, string, string];
+                      next[0] = val;
+                      setFormOptions(next);
+                    },
+                    elementRef: option0InputRef,
+                  },
+                  {
+                    id: 'opt1',
+                    label: 'অপশন খ',
+                    value: formOptions[1],
+                    onChange: (val) => {
+                      const next = [...formOptions] as [string, string, string, string];
+                      next[1] = val;
+                      setFormOptions(next);
+                    },
+                    elementRef: option1InputRef,
+                  },
+                  {
+                    id: 'opt2',
+                    label: 'অপশন গ',
+                    value: formOptions[2],
+                    onChange: (val) => {
+                      const next = [...formOptions] as [string, string, string, string];
+                      next[2] = val;
+                      setFormOptions(next);
+                    },
+                    elementRef: option2InputRef,
+                  },
+                  {
+                    id: 'opt3',
+                    label: 'অপশন ঘ',
+                    value: formOptions[3],
+                    onChange: (val) => {
+                      const next = [...formOptions] as [string, string, string, string];
+                      next[3] = val;
+                      setFormOptions(next);
+                    },
+                    elementRef: option3InputRef,
+                  },
+                  {
+                    id: 'explanation',
+                    label: 'ব্যাখ্যা ও সমাধান',
+                    value: formExplanationBn,
+                    onChange: setFormExplanationBn,
+                    elementRef: explanationInputRef,
+                  },
+                ] satisfies MathTargetField[]}
+              />
+
               {/* Question Text */}
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                     প্রশ্নের মূল টেক্সট (Question Text in Bengali) *
                   </label>
-                  <span className="text-[10px] sm:text-[11px] text-slate-400">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     KaTeX ফর্মুলা লিখতে <code className="text-indigo-500 font-mono">$...$</code> ব্যবহার করুন
                   </span>
                 </div>
                 <textarea
+                  ref={questionInputRef}
                   rows={3}
                   value={formQuestionBn}
+                  onFocus={() => setActiveMathTarget('question')}
                   onChange={(e) => setFormQuestionBn(e.target.value)}
                   required
                   placeholder="যেমন: একটি বস্তুকে $20\text{ m/s}$ বেগে খাড়া উপরের দিকে নিক্ষেপ করা হলে সর্বোচ্চ উচ্চতা কত হবে? ($g = 9.8\text{ m/s}^2$)"
-                  className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="font-math w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
@@ -868,7 +946,7 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                     ৪টি বিকল্প অপশন ও সঠিক উত্তর নির্বাচন *
                   </label>
-                  <span className="text-[10px] sm:text-[11px] text-emerald-600 font-semibold">
+                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
                     সঠিক উত্তরের পাশের রেডিও বাটনে ক্লিক করুন
                   </span>
                 </div>
@@ -877,6 +955,7 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                   {formOptions.map((opt, idx) => {
                     const isSelected = formCorrectIndex === idx;
                     const optLabels = ['(ক)', '(খ)', '(গ)', '(ঘ)'];
+                    const optRef = [option0InputRef, option1InputRef, option2InputRef, option3InputRef][idx];
                     return (
                       <div
                         key={idx}
@@ -903,8 +982,10 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                           </label>
                         </div>
                         <input
+                          ref={optRef}
                           type="text"
                           value={opt}
+                          onFocus={() => setActiveMathTarget(`opt${idx}`)}
                           onChange={(e) => {
                             const newOpts = [...formOptions] as [string, string, string, string];
                             newOpts[idx] = e.target.value;
@@ -912,7 +993,7 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                           }}
                           required
                           placeholder={`অপশন ${optLabels[idx]} এর টেক্সট বা KaTeX...`}
-                          className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          className="font-math w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                         />
                       </div>
                     );
@@ -926,12 +1007,14 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                   ব্যাখ্যা ও গাণিতিক বিশ্লেষণ (Explanation with KaTeX)
                 </label>
                 <textarea
+                  ref={explanationInputRef}
                   rows={3}
                   value={formExplanationBn}
                   disabled={!canEditExplanation}
+                  onFocus={() => setActiveMathTarget('explanation')}
                   onChange={(e) => setFormExplanationBn(e.target.value)}
                   placeholder="ধাপ ১: $H = \frac{u^2}{2g}$ সূত্রে মান বসিয়ে পাই, $H = \frac{20^2}{2 \times 9.8} = 20.4\text{ m}$..."
-                  className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="font-math w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 

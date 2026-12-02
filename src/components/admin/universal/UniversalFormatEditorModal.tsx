@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Layers,
@@ -57,6 +57,7 @@ import { universalFormatService } from '../../../services/universalFormatService
 import { DynamicCmsIcon } from '../../cms/DynamicCmsIcon';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
 import { AutoPositionSelect } from '../../common/AutoPositionSelect';
+import { MathSymbolToolbar, MathTargetField } from '../../common/MathSymbolToolbar';
 
 interface UniversalFormatEditorModalProps {
   isOpen: boolean;
@@ -90,6 +91,16 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
 
   // Search in tabs
   const [searchQuery, setSearchQuery] = useState('');
+
+  // MathSymbolToolbar cursor refs
+  const [activeMathTarget, setActiveMathTarget] = useState<string>('question');
+  const qTextRef = useRef<HTMLTextAreaElement | null>(null);
+  const qOpt0Ref = useRef<HTMLInputElement | null>(null);
+  const qOpt1Ref = useRef<HTMLInputElement | null>(null);
+  const qOpt2Ref = useRef<HTMLInputElement | null>(null);
+  const qOpt3Ref = useRef<HTMLInputElement | null>(null);
+  const qExpRef = useRef<HTMLTextAreaElement | null>(null);
+  const qShortRef = useRef<HTMLInputElement | null>(null);
 
   const loadFormat = () => {
     if (formatId) {
@@ -1269,15 +1280,59 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
               </div>
 
               <form onSubmit={handleSaveQuestion} className="space-y-3 text-xs">
+                <MathSymbolToolbar
+                  compact
+                  activeTargetId={activeMathTarget}
+                  onSelectTargetId={setActiveMathTarget}
+                  targets={[
+                    {
+                      id: 'question',
+                      label: 'প্রশ্ন',
+                      value: editingQuestion.questionBn || '',
+                      onChange: (val) => setEditingQuestion((prev) => (prev ? { ...prev, questionBn: val } : prev)),
+                      elementRef: qTextRef,
+                    },
+                    ...[0, 1, 2, 3].map((idx) => ({
+                      id: `opt${idx}`,
+                      label: `অপশন ${['ক', 'খ', 'গ', 'ঘ'][idx]}`,
+                      value: (editingQuestion.optionsBn || ['', '', '', ''])[idx] || '',
+                      onChange: (val: string) =>
+                        setEditingQuestion((prev) => {
+                          if (!prev) return prev;
+                          const nextOpts = [...(prev.optionsBn || ['', '', '', ''])];
+                          nextOpts[idx] = val;
+                          return { ...prev, optionsBn: nextOpts };
+                        }),
+                      elementRef: [qOpt0Ref, qOpt1Ref, qOpt2Ref, qOpt3Ref][idx],
+                    })),
+                    {
+                      id: 'explanation',
+                      label: 'ব্যাখ্যা',
+                      value: editingQuestion.explanationBn || '',
+                      onChange: (val) => setEditingQuestion((prev) => (prev ? { ...prev, explanationBn: val } : prev)),
+                      elementRef: qExpRef,
+                    },
+                    {
+                      id: 'shortcut',
+                      label: 'শর্টকাট সূত্র',
+                      value: editingQuestion.shortcutFormulaBn || '',
+                      onChange: (val) => setEditingQuestion((prev) => (prev ? { ...prev, shortcutFormulaBn: val } : prev)),
+                      elementRef: qShortRef,
+                    },
+                  ] satisfies MathTargetField[]}
+                />
+
                 <div>
                   <label className="block font-bold mb-1">প্রশ্নের মূল বক্তব্য (বাংলা)*</label>
                   <textarea
+                    ref={qTextRef}
                     rows={2}
                     required
                     value={editingQuestion.questionBn || ''}
+                    onFocus={() => setActiveMathTarget('question')}
                     onChange={(e) => setEditingQuestion({ ...editingQuestion, questionBn: e.target.value })}
                     placeholder="যেমন: বাংলাদেশের সংবিধান কত তারিখে কার্যকর হয়?"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border rounded-xl"
+                    className="font-math w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
                   />
                 </div>
 
@@ -1289,15 +1344,17 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                         {['ক', 'খ', 'গ', 'ঘ'][oIdx] || oIdx + 1}
                       </span>
                       <input
+                        ref={[qOpt0Ref, qOpt1Ref, qOpt2Ref, qOpt3Ref][oIdx]}
                         type="text"
                         value={opt}
+                        onFocus={() => setActiveMathTarget(`opt${oIdx}`)}
                         onChange={(e) => {
                           const newOpts = [...(editingQuestion.optionsBn || ['', '', '', ''])];
                           newOpts[oIdx] = e.target.value;
                           setEditingQuestion({ ...editingQuestion, optionsBn: newOpts });
                         }}
                         placeholder={`অপশন ${['ক', 'খ', 'গ', 'ঘ'][oIdx]}`}
-                        className="flex-1 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border rounded-xl"
+                        className="font-math flex-1 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
                         required
                       />
                       <input
@@ -1315,22 +1372,26 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                 <div>
                   <label className="block font-bold mb-1">বিস্তারিত ব্যাখ্যা (Explanation)</label>
                   <textarea
+                    ref={qExpRef}
                     rows={3}
                     value={editingQuestion.explanationBn || ''}
+                    onFocus={() => setActiveMathTarget('explanation')}
                     onChange={(e) => setEditingQuestion({ ...editingQuestion, explanationBn: e.target.value })}
                     placeholder="প্রশ্নের বিস্তারিত ব্যাখ্যা ও তথ্যসূত্র..."
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border rounded-xl"
+                    className="font-math w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
                   />
                 </div>
 
                 <div>
                   <label className="block font-bold mb-1">সংক্ষিপ্ত সূত্র বা সমাধান টেকনিক (Shortcut)</label>
                   <input
+                    ref={qShortRef}
                     type="text"
                     value={editingQuestion.shortcutFormulaBn || ''}
+                    onFocus={() => setActiveMathTarget('shortcut')}
                     onChange={(e) => setEditingQuestion({ ...editingQuestion, shortcutFormulaBn: e.target.value })}
                     placeholder="যেমন: শতকরা হার = (লাভ/ক্রয়মূল্য) × ১০০"
-                    className="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border rounded-xl"
+                    className="font-math w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
                   />
                 </div>
 

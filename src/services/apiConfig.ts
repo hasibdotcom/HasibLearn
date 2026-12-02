@@ -206,14 +206,27 @@ export async function safeApiFetch(
     headers.set('Accept', 'application/json');
   }
   if (!headers.has('Authorization')) {
+    let tokenAttached = false;
     try {
       if (typeof localStorage !== 'undefined') {
         const storedToken = localStorage.getItem('hasiblearn_auth_token');
         if (storedToken) {
           headers.set('Authorization', `Bearer ${storedToken}`);
+          tokenAttached = true;
         }
       }
     } catch {}
+    if (!tokenAttached) {
+      try {
+        const { auth } = await import('./firebase');
+        if (auth?.currentUser) {
+          const idToken = await auth.currentUser.getIdToken();
+          if (idToken) {
+            headers.set('Authorization', `Bearer ${idToken}`);
+          }
+        }
+      } catch {}
+    }
   }
 
   if (options.signal) {

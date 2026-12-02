@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Award,
   PlusCircle,
@@ -37,6 +37,8 @@ import { useAdminEdit } from '../../context/AdminEditContext';
 import { EditableElement } from '../cms/EditableElement';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { GlobalExamCard } from '../common/GlobalExamCard';
+import { MathSymbolToolbar, MathTargetField } from '../common/MathSymbolToolbar';
+import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 
 interface TeacherDashboardScreenProps {
   user: UserProfile | null;
@@ -90,6 +92,15 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
   const [newQOptions, setNewQOptions] = useState(['', '', '', '']);
   const [newQCorrect, setNewQCorrect] = useState(0);
   const [newQExplanation, setNewQExplanation] = useState('');
+
+  // MathSymbolToolbar refs
+  const [activeMathTarget, setActiveMathTarget] = useState<string>('question');
+  const qTextRef = useRef<HTMLTextAreaElement | null>(null);
+  const qOpt0Ref = useRef<HTMLInputElement | null>(null);
+  const qOpt1Ref = useRef<HTMLInputElement | null>(null);
+  const qOpt2Ref = useRef<HTMLInputElement | null>(null);
+  const qOpt3Ref = useRef<HTMLInputElement | null>(null);
+  const qExpRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Toast / Status Feedback
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
@@ -960,13 +971,13 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
                       {q.optionsBn.map((opt, oIdx) => (
                         <span
                           key={oIdx}
-                          className={`px-2 py-0.5 rounded-md ${
+                          className={`font-math px-2 py-0.5 rounded-md ${
                             oIdx === q.correctAnswer
-                              ? 'bg-emerald-100 text-emerald-800 font-bold'
-                              : 'bg-white border border-slate-200'
+                              ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 font-bold'
+                              : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700'
                           }`}
                         >
-                          {String.fromCharCode(65 + oIdx)}. {opt}
+                          {String.fromCharCode(65 + oIdx)}. <MathMarkdownRenderer content={opt} inline />
                         </span>
                       ))}
                     </div>
@@ -986,20 +997,56 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
             {/* Add New Question to this Exam Form */}
             <form
               onSubmit={handleAddQuestionToExam}
-              className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 space-y-2 text-xs"
+              className="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/60 space-y-2.5 text-xs"
             >
-              <h4 className="font-bold text-indigo-900">নতুন প্রশ্ন যোগ করুন</h4>
-              <input
-                type="text"
-                placeholder="প্রশ্নের বিষয়বস্তু..."
-                value={newQText}
-                onChange={(e) => setNewQText(e.target.value)}
-                className="w-full px-3 py-1.5 bg-white border border-indigo-200 rounded-xl"
+              <h4 className="font-bold text-indigo-900 dark:text-indigo-200">নতুন প্রশ্ন যোগ করুন</h4>
+
+              <MathSymbolToolbar
+                compact
+                activeTargetId={activeMathTarget}
+                onSelectTargetId={setActiveMathTarget}
+                targets={[
+                  {
+                    id: 'question',
+                    label: 'প্রশ্ন',
+                    value: newQText,
+                    onChange: setNewQText,
+                    elementRef: qTextRef,
+                  },
+                  ...[0, 1, 2, 3].map((idx) => ({
+                    id: `opt${idx}`,
+                    label: `অপশন ${['ক', 'খ', 'গ', 'ঘ'][idx]}`,
+                    value: newQOptions[idx] || '',
+                    onChange: (val: string) => {
+                      const copy = [...newQOptions];
+                      copy[idx] = val;
+                      setNewQOptions(copy);
+                    },
+                    elementRef: [qOpt0Ref, qOpt1Ref, qOpt2Ref, qOpt3Ref][idx],
+                  })),
+                  {
+                    id: 'explanation',
+                    label: 'ব্যাখ্যা',
+                    value: newQExplanation,
+                    onChange: setNewQExplanation,
+                    elementRef: qExpRef,
+                  },
+                ] satisfies MathTargetField[]}
               />
 
-              <div className="grid grid-cols-2 gap-2">
+              <textarea
+                ref={qTextRef}
+                rows={2}
+                placeholder="প্রশ্নের বিষয়বস্তু বা সমীকরণ লিখুন..."
+                value={newQText}
+                onFocus={() => setActiveMathTarget('question')}
+                onChange={(e) => setNewQText(e.target.value)}
+                className="font-math w-full px-3 py-2 bg-white dark:bg-slate-900 border border-indigo-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white"
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {newQOptions.map((opt, i) => (
-                  <div key={i} className="flex items-center gap-1">
+                  <div key={i} className="flex items-center gap-1.5">
                     <input
                       type="radio"
                       name="correctOption"
@@ -1007,19 +1054,31 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
                       onChange={() => setNewQCorrect(i)}
                     />
                     <input
+                      ref={[qOpt0Ref, qOpt1Ref, qOpt2Ref, qOpt3Ref][i]}
                       type="text"
-                      placeholder={`অপশন ${String.fromCharCode(65 + i)}`}
+                      placeholder={`অপশন ${['ক', 'খ', 'গ', 'ঘ'][i]}`}
                       value={opt}
+                      onFocus={() => setActiveMathTarget(`opt${i}`)}
                       onChange={(e) => {
                         const copy = [...newQOptions];
                         copy[i] = e.target.value;
                         setNewQOptions(copy);
                       }}
-                      className="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs"
+                      className="font-math w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                 ))}
               </div>
+
+              <textarea
+                ref={qExpRef}
+                rows={2}
+                placeholder="বিস্তারিত ব্যাখ্যা ও সমাধান (ঐচ্ছিক)..."
+                value={newQExplanation}
+                onFocus={() => setActiveMathTarget('explanation')}
+                onChange={(e) => setNewQExplanation(e.target.value)}
+                className="font-math w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-indigo-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white"
+              />
 
               <div className="flex justify-end pt-1">
                 <button

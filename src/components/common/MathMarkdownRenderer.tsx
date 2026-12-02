@@ -74,7 +74,7 @@ export const MathMarkdownRenderer: React.FC<MathMarkdownRendererProps> = React.m
   const normalized = normalizeMathDelimiters(content);
 
   return (
-    <div className={`math-markdown-content overflow-hidden ${className}`}>
+    <div className={`math-markdown-content max-w-full overflow-x-auto overflow-y-visible ${className}`}>
       <Markdown
         remarkPlugins={[remarkMath]}
         rehypePlugins={[
@@ -91,37 +91,37 @@ export const MathMarkdownRenderer: React.FC<MathMarkdownRendererProps> = React.m
         components={{
           p: ({ children }) =>
             inline ? (
-              <span className="inline leading-relaxed">{children}</span>
+              <span className="inline leading-relaxed font-hind">{children}</span>
             ) : (
               <p className="my-1.5 leading-relaxed font-hind break-normal">{children}</p>
             ),
           h1: ({ children }) => (
-            <h1 className="text-base sm:text-lg font-black text-slate-900 mt-4 mb-2 pb-1 border-b border-slate-200">
+            <h1 className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-4 mb-2 pb-1 border-b border-slate-200 dark:border-slate-700">
               {children}
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="text-sm sm:text-base font-bold text-slate-900 mt-3.5 mb-1.5 pb-0.5 border-b border-slate-100">
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 mt-3.5 mb-1.5 pb-0.5 border-b border-slate-100 dark:border-slate-800">
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="text-xs sm:text-sm font-bold text-blue-900 mt-3 mb-1">
+            <h3 className="text-xs sm:text-sm font-bold text-blue-900 dark:text-blue-300 mt-3 mb-1">
               {children}
             </h3>
           ),
           h4: ({ children }) => (
-            <h4 className="text-xs font-bold text-slate-800 mt-2 mb-1">
+            <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 mt-2 mb-1">
               {children}
             </h4>
           ),
           ul: ({ children }) => (
-            <ul className="list-disc pl-5 my-2 space-y-1 text-slate-800 text-xs sm:text-sm font-hind">
+            <ul className="list-disc pl-5 my-2 space-y-1 text-slate-800 dark:text-slate-200 text-xs sm:text-sm font-hind">
               {children}
             </ul>
           ),
           ol: ({ children }) => (
-            <ol className="list-decimal pl-5 my-2 space-y-1 text-slate-800 text-xs sm:text-sm font-hind">
+            <ol className="list-decimal pl-5 my-2 space-y-1 text-slate-800 dark:text-slate-200 text-xs sm:text-sm font-hind">
               {children}
             </ol>
           ),
@@ -129,29 +129,29 @@ export const MathMarkdownRenderer: React.FC<MathMarkdownRendererProps> = React.m
             <li className="leading-relaxed font-hind pl-1 my-0.5">{children}</li>
           ),
           strong: ({ children }) => (
-            <strong className="font-bold text-slate-900">{children}</strong>
+            <strong className="font-bold text-slate-900 dark:text-white">{children}</strong>
           ),
-          em: ({ children }) => <em className="italic text-slate-800">{children}</em>,
+          em: ({ children }) => <em className="italic text-slate-800 dark:text-slate-200">{children}</em>,
           blockquote: ({ children }) => (
-            <blockquote className="border-l-4 border-blue-500 pl-3.5 py-1.5 my-2.5 bg-blue-50/60 rounded-r-xl text-slate-700 italic text-xs sm:text-sm font-hind">
+            <blockquote className="border-l-4 border-blue-500 pl-3.5 py-1.5 my-2.5 bg-blue-50/70 dark:bg-blue-950/40 rounded-r-xl text-slate-700 dark:text-slate-200 italic text-xs sm:text-sm font-hind">
               {children}
             </blockquote>
           ),
-          hr: () => <hr className="my-3.5 border-slate-200" />,
+          hr: () => <hr className="my-3.5 border-slate-200 dark:border-slate-700" />,
           table: ({ children }) => (
-            <div className="overflow-x-auto my-3 rounded-xl border border-slate-200">
-              <table className="min-w-full divide-y divide-slate-200 text-xs text-left">
+            <div className="overflow-x-auto my-3 rounded-xl border border-slate-200 dark:border-slate-700">
+              <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700 text-xs text-left">
                 {children}
               </table>
             </div>
           ),
           th: ({ children }) => (
-            <th className="bg-slate-100 px-3 py-2 font-bold text-slate-700 border-b border-slate-200">
+            <th className="bg-slate-100 dark:bg-slate-800 px-3 py-2 font-bold text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
               {children}
             </th>
           ),
           td: ({ children }) => (
-            <td className="px-3 py-2 text-slate-700 border-b border-slate-100 font-hind">
+            <td className="px-3 py-2 text-slate-700 dark:text-slate-200 border-b border-slate-100 dark:border-slate-800 font-hind">
               {children}
             </td>
           ),
@@ -165,7 +165,7 @@ export const MathMarkdownRenderer: React.FC<MathMarkdownRendererProps> = React.m
               );
             }
             return (
-              <code className="px-1.5 py-0.5 bg-slate-100 text-blue-700 font-mono text-[11px] sm:text-xs rounded-md border border-slate-200 font-medium">
+              <code className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-blue-700 dark:text-blue-300 font-mono text-[11px] sm:text-xs rounded-md border border-slate-200 dark:border-slate-700 font-medium">
                 {children}
               </code>
             );

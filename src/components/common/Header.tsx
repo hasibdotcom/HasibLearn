@@ -14,6 +14,7 @@ import {
 } from '../cms/GlobalHeaderNavEditorModal';
 import { DynamicCmsIcon } from '../cms/DynamicCmsIcon';
 import { cmsService } from '../../services/cmsService';
+import { sanitizeAvatarSrc } from '../../constants/defaultAvatars';
 
 interface HeaderProps {
   currentScreen: ScreenType;
@@ -213,10 +214,10 @@ export const Header: React.FC<HeaderProps> = ({
               aria-label="প্রোফাইল"
               title={user?.name ? `${user.name}-এর প্রোফাইল` : 'প্রোফাইল'}
             >
-              {user?.photoURL || user?.avatarUrl ? (
+              {sanitizeAvatarSrc(user?.photoURL || user?.avatarUrl) ? (
                 <img
-                  src={user.photoURL || user.avatarUrl}
-                  alt={user.name}
+                  src={sanitizeAvatarSrc(user?.photoURL || user?.avatarUrl)}
+                  alt={user?.name || 'User'}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover rounded-[9px]"
                 />

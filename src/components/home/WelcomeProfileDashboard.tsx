@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { ScreenType, UserProfile } from '../../types';
 import { EditableElement } from '../cms/EditableElement';
+import { sanitizeAvatarSrc } from '../../constants/defaultAvatars';
 
 interface WelcomeProfileDashboardProps {
   user: UserProfile | null;
@@ -98,9 +99,9 @@ export const WelcomeProfileDashboard: React.FC<WelcomeProfileDashboardProps> = (
           <div className="relative shrink-0">
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full p-0.5 bg-gradient-to-tr from-blue-600 via-indigo-600 to-blue-400 shadow-2xs group-hover:scale-105 transition-transform">
               <div className="w-full h-full rounded-full overflow-hidden bg-white flex items-center justify-center border border-white">
-                {user?.photoURL || user?.avatarUrl ? (
+                {sanitizeAvatarSrc(user?.photoURL || user?.avatarUrl) ? (
                   <img
-                    src={user.photoURL || user.avatarUrl}
+                    src={sanitizeAvatarSrc(user?.photoURL || user?.avatarUrl)}
                     alt={user?.name || 'Hasib Bhai'}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"

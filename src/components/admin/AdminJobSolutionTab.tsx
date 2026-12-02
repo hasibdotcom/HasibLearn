@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Briefcase,
   Layers,
@@ -37,6 +37,7 @@ import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
 import { BcsQuestionSetModal } from '../bcs/BcsQuestionSetModal';
 import { UniversalFormatEditorModal } from './universal/UniversalFormatEditorModal';
+import { MathSymbolToolbar, MathTargetField } from '../common/MathSymbolToolbar';
 
 interface AdminJobSolutionTabProps {
   user: UserProfile | null;
@@ -132,6 +133,16 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
   const [qStatus, setQStatus] = useState<UniversalContentStatus>('published');
   const [uploadingImage, setUploadingImage] = useState(false);
   const [savingQuestion, setSavingQuestion] = useState(false);
+
+  // MathSymbolToolbar cursor refs
+  const [activeMathTarget, setActiveMathTarget] = useState<string>('question');
+  const qTextRef = useRef<HTMLTextAreaElement | null>(null);
+  const qOpt0Ref = useRef<HTMLInputElement | null>(null);
+  const qOpt1Ref = useRef<HTMLInputElement | null>(null);
+  const qOpt2Ref = useRef<HTMLInputElement | null>(null);
+  const qOpt3Ref = useRef<HTMLInputElement | null>(null);
+  const qExpRef = useRef<HTMLTextAreaElement | null>(null);
+  const qShortRef = useRef<HTMLInputElement | null>(null);
 
   // Move question state
   const [moveSource, setMoveSource] = useState<{ formatId: string; questionId: string } | null>(null);
@@ -1200,15 +1211,57 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
               </div>
             )}
 
+            <MathSymbolToolbar
+              compact
+              activeTargetId={activeMathTarget}
+              onSelectTargetId={setActiveMathTarget}
+              targets={[
+                {
+                  id: 'question',
+                  label: 'প্রশ্ন',
+                  value: qTextBn,
+                  onChange: setQTextBn,
+                  elementRef: qTextRef,
+                },
+                ...OPTION_LABELS_BN.map((lbl, idx) => ({
+                  id: `opt${idx}`,
+                  label: `অপশন ${lbl}`,
+                  value: qOptions[idx] || '',
+                  onChange: (val: string) => {
+                    const next = [...qOptions] as [string, string, string, string];
+                    next[idx] = val;
+                    setQOptions(next);
+                  },
+                  elementRef: [qOpt0Ref, qOpt1Ref, qOpt2Ref, qOpt3Ref][idx],
+                })),
+                {
+                  id: 'explanation',
+                  label: 'ব্যাখ্যা',
+                  value: qExplanation,
+                  onChange: setQExplanation,
+                  elementRef: qExpRef,
+                },
+                {
+                  id: 'shortcut',
+                  label: 'শর্টকাট',
+                  value: qShortcut,
+                  onChange: setQShortcut,
+                  elementRef: qShortRef,
+                },
+              ] satisfies MathTargetField[]}
+            />
+
             <div>
               <label className="font-bold block mb-1">প্রশ্ন *</label>
               <textarea
+                ref={qTextRef}
                 rows={2}
                 required
                 value={qTextBn}
+                onFocus={() => setActiveMathTarget('question')}
                 onChange={(e) => setQTextBn(e.target.value)}
                 placeholder="প্রশ্নের টেক্সট লিখুন..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                className="font-math w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
               />
             </div>
 
@@ -1228,15 +1281,17 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
                     {lbl}
                   </button>
                   <input
+                    ref={[qOpt0Ref, qOpt1Ref, qOpt2Ref, qOpt3Ref][idx]}
                     type="text"
                     value={qOptions[idx]}
+                    onFocus={() => setActiveMathTarget(`opt${idx}`)}
                     onChange={(e) => {
                       const next = [...qOptions] as [string, string, string, string];
                       next[idx] = e.target.value;
                       setQOptions(next);
                     }}
                     placeholder={`অপশন ${lbl}`}
-                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                    className="font-math flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
                   />
                 </div>
               ))}
@@ -1245,11 +1300,13 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
             <div>
               <label className="font-bold block mb-1">বিস্তারিত ব্যাখ্যা</label>
               <textarea
+                ref={qExpRef}
                 rows={2}
                 value={qExplanation}
+                onFocus={() => setActiveMathTarget('explanation')}
                 onChange={(e) => setQExplanation(e.target.value)}
                 placeholder="সঠিক উত্তরের ব্যাখ্যা..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                className="font-math w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
               />
             </div>
 
@@ -1257,10 +1314,12 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
               <div>
                 <label className="font-bold block mb-1">শর্টকাট সূত্র (ঐচ্ছিক)</label>
                 <input
+                  ref={qShortRef}
                   type="text"
                   value={qShortcut}
+                  onFocus={() => setActiveMathTarget('shortcut')}
                   onChange={(e) => setQShortcut(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  className="font-math w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
                 />
               </div>
               <div>

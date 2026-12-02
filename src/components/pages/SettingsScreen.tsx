@@ -58,6 +58,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { ScreenType, UserProfile } from '../../types';
+import { sanitizeAvatarSrc } from '../../constants/defaultAvatars';
 import { Button } from '../common/Button';
 import { authService } from '../../services/authService';
 import {
@@ -932,11 +933,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           {/* Header & Edit Button */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              {currentUser?.photoURL || currentUser?.avatarUrl ? (
+              {sanitizeAvatarSrc(currentUser?.photoURL || currentUser?.avatarUrl) ? (
                 <img
-                  src={currentUser.photoURL || currentUser.avatarUrl}
+                  src={sanitizeAvatarSrc(currentUser?.photoURL || currentUser?.avatarUrl)}
                   alt={currentUser?.name || 'User'}
-                  className="w-10 h-10 rounded-full object-cover border border-purple-400 dark:border-purple-500/80 shadow-2xs shrink-0"
+                  className="w-10 h-10 rounded-full object-cover border border-purple-400 dark:border-purple-500/80 shadow-2xs shrink-0 bg-white"
                   referrerPolicy="no-referrer"
                 />
               ) : (

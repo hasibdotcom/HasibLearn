@@ -1525,6 +1525,10 @@ class AuthService implements IAuthService {
     };
 
     let serverUpdatedUser: Partial<UserProfile> | null = null;
+    let serverSaved = false;
+    let firestoreSaved = false;
+    let lastFirestoreError: any = null;
+
     if (this.hasVerifiedClientSession()) {
       let apiRes: { ok: boolean; status: number; data: any } | null = null;
       try {
@@ -1539,7 +1543,8 @@ class AuthService implements IAuthService {
       if (apiRes) {
         if (apiRes.ok && apiRes.data?.success && apiRes.data?.user) {
           serverUpdatedUser = apiRes.data.user;
-        } else if (apiRes.status === 400 || apiRes.status === 401 || apiRes.status === 403 || apiRes.status === 409) {
+          serverSaved = true;
+        } else if (apiRes.status === 400 || apiRes.status === 401 || apiRes.status === 403 || apiRes.status === 404 || apiRes.status === 409) {
           throw new Error(
             this.getApiError(apiRes.data, apiRes.status, 'প্রোফাইল আপডেট করা যায়নি। তথ্য যাচাই করে আবার চেষ্টা করুন।')
           );
@@ -1557,6 +1562,7 @@ class AuthService implements IAuthService {
         delete firestorePayload.rollNumber;
         if (!isAdminUser) {
           delete firestorePayload.email;
+          delete firestorePayload.teacherTitleBn;
         }
         Object.keys(firestorePayload).forEach((k) => {
           if (firestorePayload[k] === undefined) {
@@ -1564,9 +1570,15 @@ class AuthService implements IAuthService {
           }
         });
         await updateDoc(userDocRef, firestorePayload);
+        firestoreSaved = true;
       } catch (e) {
+        lastFirestoreError = e;
         console.warn('Could not update profile in Firestore:', e);
       }
+    }
+
+    if (!serverSaved && !firestoreSaved && isFirebaseConfigured && lastFirestoreError) {
+      throw new Error('প্রোফাইল তথ্য সার্ভারে সংরক্ষণ করা যায়নি। অনুগ্রহ করে ইন্টারনেট সংযোগ বা লগইন সেশন যাচাই করে আবার চেষ্টা করুন।');
     }
 
     const finalUpdated: UserProfile = {

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <radialGradient id="bg-b2" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#091E26"/>
+    </radialGradient>
+    <linearGradient id="skin-b2" x1="100" y1="45" x2="100" y2="126" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D4956A"/>
+      <stop offset="100%" stop-color="#BE7B52"/>
+    </linearGradient>
+    <linearGradient id="jacket-b2" x1="36" y1="142" x2="164" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="100" fill="url(#bg-b2)"/>
+  <circle cx="100" cy="100" r="94" stroke="#5EEAD4" stroke-opacity="0.14" stroke-width="1.5"/>
+
+  <!-- Smart Layered Overshirt / Jacket & Crewneck -->
+  <path d="M22 200C27 163 51 143 82 140H118C149 143 173 163 178 200H22Z" fill="url(#jacket-b2)"/>
+  <path d="M79 140C84 156 116 156 121 140V200H79V140Z" fill="#0F172A"/>
+  <!-- Jacket Collar Fold -->
+  <path d="M79 140L67 160L81 174L83 140H79Z" fill="#475569"/>
+  <path d="M121 140L133 160L119 174L117 140H121Z" fill="#475569"/>
+
+  <!-- Neck & Shadow -->
+  <path d="M84 114H116V146C116 152 108 155 100 155C92 155 84 152 84 146V114Z" fill="#AF6E47"/>
+  <path d="M84 117C91 129 109 129 116 117V125C108 132 92 132 84 125V117Z" fill="#7C4728" fill-opacity="0.48"/>
+
+  <!-- Ears -->
+  <path d="M72 80C67 80 66 87 68 92C69.5 96 72 97 74 96V80H72Z" fill="#BE7B52"/>
+  <path d="M128 80C133 80 134 87 132 92C130.5 96 128 97 126 96V80H128Z" fill="#BE7B52"/>
+
+  <!-- Face (Defined Cheekbones & Chin) -->
+  <path d="M72 78C72 54 84 45 100 45C116 45 128 54 128 78L126 98C124 111 114 121 100 123C86 121 76 111 74 98L72 78Z" fill="url(#skin-b2)"/>
+
+  <!-- Swept-Back Adult Hair -->
+  <path d="M71 77C69 57 76 38 96 34C116 30 129 44 130 62C131 68 129 73 128 77C126 63 118 55 102 53C88 52 79 58 74 70L71 77Z" fill="#18181B"/>
+  <path d="M78 48C90 36 112 37 123 48C110 43 92 43 78 48Z" fill="#3F3F46" fill-opacity="0.55"/>
+
+  <!-- Eyebrows -->
+  <path d="M78 72.5C82.5 70 88.5 70.5 93 72.5" stroke="#18181B" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M107 72.5C111.5 70.5 117.5 70 122 72.5" stroke="#18181B" stroke-width="2.6" stroke-linecap="round"/>
+
+  <!-- Eyes -->
+  <path d="M80 80C83 77 89 77 92 80C89 82.4 83 82.4 80 80Z" fill="#FFFFFF"/>
+  <circle cx="86" cy="79.8" r="2.6" fill="#18181B"/>
+  <circle cx="86.8" cy="79" r="0.8" fill="#FFFFFF"/>
+  <path d="M79.5 79.8C82.5 76.7 89.5 76.7 92.5 79.8" stroke="#18181B" stroke-width="1.6" stroke-linecap="round"/>
+
+  <path d="M108 80C111 77 117 77 120 80C117 82.4 111 82.4 108 80Z" fill="#FFFFFF"/>
+  <circle cx="114" cy="79.8" r="2.6" fill="#18181B"/>
+  <circle cx="114.8" cy="79" r="0.8" fill="#FFFFFF"/>
+  <path d="M107.5 79.8C110.5 76.7 117.5 76.7 120.5 79.8" stroke="#18181B" stroke-width="1.6" stroke-linecap="round"/>
+
+  <!-- Nose -->
+  <path d="M100 77L98.5 92.5C99.8 94 102 94 103.2 92.8" stroke="#925634" stroke-width="1.7" stroke-linecap="round"/>
+
+  <!-- Subtle Jaw Shadow & Confident Smile -->
+  <path d="M91 105C96 108.5 104 108.5 109 105" stroke="#78350F" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M96 110.5C98.5 111.5 101.5 111.5 104 110.5" stroke="#9A5B3A" stroke-width="1.2" stroke-linecap="round"/>
+</svg>

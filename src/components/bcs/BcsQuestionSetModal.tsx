@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   X,
   BookOpen,
@@ -33,6 +33,8 @@ import { universalFormatService } from '../../services/universalFormatService';
 import { toBengaliDigits } from '../../services/bcsPreliminaryService';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
+import { MathSymbolToolbar, MathTargetField } from '../common/MathSymbolToolbar';
+import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 
 interface BcsQuestionSetModalProps {
   isOpen: boolean;
@@ -99,6 +101,16 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
   const [uploadingImage, setUploadingImage] = useState(false);
   const [movingQuestionId, setMovingQuestionId] = useState<string | null>(null);
   const [moveTargetId, setMoveTargetId] = useState<string>('');
+
+  // MathSymbolToolbar cursor refs
+  const [activeMathTarget, setActiveMathTarget] = useState<string>('question');
+  const qTextRef = useRef<HTMLTextAreaElement | null>(null);
+  const qOpt0Ref = useRef<HTMLInputElement | null>(null);
+  const qOpt1Ref = useRef<HTMLInputElement | null>(null);
+  const qOpt2Ref = useRef<HTMLInputElement | null>(null);
+  const qOpt3Ref = useRef<HTMLInputElement | null>(null);
+  const qShortRef = useRef<HTMLInputElement | null>(null);
+  const qExpRef = useRef<HTMLTextAreaElement | null>(null);
 
   const activeQuestions = useMemo(() => {
     if (!format) return [];
@@ -631,16 +643,63 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                 </button>
               </div>
 
+              <MathSymbolToolbar
+                compact
+                activeTargetId={activeMathTarget}
+                onSelectTargetId={setActiveMathTarget}
+                targets={[
+                  {
+                    id: 'question',
+                    label: 'প্রশ্ন',
+                    value: editingQuestion.questionBn,
+                    onChange: (val) =>
+                      setEditingQuestion((prev) => (prev ? { ...prev, questionBn: val } : prev)),
+                    elementRef: qTextRef,
+                  },
+                  ...OPTION_LABELS_BN.map((lbl, idx) => ({
+                    id: `opt${idx}`,
+                    label: `অপশন ${lbl}`,
+                    value: editingQuestion.optionsBn[idx] || '',
+                    onChange: (val: string) =>
+                      setEditingQuestion((prev) => {
+                        if (!prev) return prev;
+                        const nextOpts = [...prev.optionsBn] as [string, string, string, string];
+                        nextOpts[idx] = val;
+                        return { ...prev, optionsBn: nextOpts };
+                      }),
+                    elementRef: [qOpt0Ref, qOpt1Ref, qOpt2Ref, qOpt3Ref][idx],
+                  })),
+                  {
+                    id: 'explanation',
+                    label: 'ব্যাখ্যা',
+                    value: editingQuestion.explanationBn,
+                    onChange: (val) =>
+                      setEditingQuestion((prev) => (prev ? { ...prev, explanationBn: val } : prev)),
+                    elementRef: qExpRef,
+                  },
+                  {
+                    id: 'shortcut',
+                    label: 'শর্টকাট',
+                    value: editingQuestion.shortcutFormulaBn,
+                    onChange: (val) =>
+                      setEditingQuestion((prev) => (prev ? { ...prev, shortcutFormulaBn: val } : prev)),
+                    elementRef: qShortRef,
+                  },
+                ] satisfies MathTargetField[]}
+              />
+
               <div>
                 <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
                   প্রশ্ন *
                 </label>
                 <textarea
+                  ref={qTextRef}
                   rows={2}
                   value={editingQuestion.questionBn}
+                  onFocus={() => setActiveMathTarget('question')}
                   onChange={(e) => setEditingQuestion({ ...editingQuestion, questionBn: e.target.value })}
                   placeholder="এখানে প্রশ্ন লিখুন..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                  className="font-math w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white outline-none focus:border-blue-500"
                   required
                 />
               </div>
@@ -661,20 +720,22 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                       {lbl}
                     </button>
                     <input
+                      ref={[qOpt0Ref, qOpt1Ref, qOpt2Ref, qOpt3Ref][idx]}
                       type="text"
                       value={editingQuestion.optionsBn[idx]}
+                      onFocus={() => setActiveMathTarget(`opt${idx}`)}
                       onChange={(e) => {
                         const nextOpts = [...editingQuestion.optionsBn] as [string, string, string, string];
                         nextOpts[idx] = e.target.value;
                         setEditingQuestion({ ...editingQuestion, optionsBn: nextOpts });
                       }}
                       placeholder={`অপশন ${lbl}`}
-                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                      className="font-math flex-1 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
                     />
                   </div>
                 ))}
               </div>
-              <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
                 টিপস: সবুজ চিহ্নিত ({OPTION_LABELS_BN[editingQuestion.correctIndex]}) অপশনটি সঠিক উত্তর হিসেবে সেট করা আছে।
               </p>
 
@@ -695,10 +756,12 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                     শর্টকাট সূত্র (ঐচ্ছিক)
                   </label>
                   <input
+                    ref={qShortRef}
                     type="text"
                     value={editingQuestion.shortcutFormulaBn}
+                    onFocus={() => setActiveMathTarget('shortcut')}
                     onChange={(e) => setEditingQuestion({ ...editingQuestion, shortcutFormulaBn: e.target.value })}
-                    className="w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none"
+                    className="font-math w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none"
                   />
                 </div>
               </div>
@@ -708,11 +771,13 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                   বিস্তারিত ব্যাখ্যা
                 </label>
                 <textarea
+                  ref={qExpRef}
                   rows={2}
                   value={editingQuestion.explanationBn}
+                  onFocus={() => setActiveMathTarget('explanation')}
                   onChange={(e) => setEditingQuestion({ ...editingQuestion, explanationBn: e.target.value })}
                   placeholder="সঠিক উত্তরের ব্যাখ্যা লিখুন..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                  className="font-math w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -938,9 +1003,9 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                     </div>
                   )}
 
-                  <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-relaxed">
-                    {q.questionBn}
-                  </p>
+                  <div className="font-math text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-relaxed">
+                    <MathMarkdownRenderer content={q.questionBn} inline />
+                  </div>
 
                   {q.imageUrl && (
                     <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-1.5">
@@ -994,7 +1059,9 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                             >
                               {OPTION_LABELS_BN[optIdx] || optIdx + 1}
                             </span>
-                            <span className="break-words leading-snug">{opt}</span>
+                            <span className="font-math break-words leading-snug">
+                              <MathMarkdownRenderer content={opt} inline />
+                            </span>
                           </div>
                           {revealAnswer && isCorrectOpt && (
                             <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -1005,16 +1072,20 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                   </div>
 
                   {revealAnswer && (q.explanationBn || q.shortcutFormulaBn) && (
-                    <div className="p-2.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/50 text-[11px] text-blue-950 dark:text-blue-200 space-y-1">
+                    <div className="p-2.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/50 text-xs text-blue-950 dark:text-blue-200 space-y-1">
                       <div className="font-bold text-blue-800 dark:text-blue-300 flex items-center gap-1">
                         <HelpCircle className="w-3.5 h-3.5" />
                         <span>ব্যাখ্যা ও সমাধান</span>
                       </div>
-                      {q.explanationBn && <p className="leading-relaxed">{q.explanationBn}</p>}
+                      {q.explanationBn && (
+                        <div className="font-math leading-relaxed">
+                          <MathMarkdownRenderer content={q.explanationBn} />
+                        </div>
+                      )}
                       {q.shortcutFormulaBn && (
-                        <p className="font-bold text-indigo-700 dark:text-indigo-300">
-                          শর্টকাট: {q.shortcutFormulaBn}
-                        </p>
+                        <div className="font-math font-bold text-indigo-700 dark:text-indigo-300">
+                          শর্টকাট: <MathMarkdownRenderer content={q.shortcutFormulaBn} inline />
+                        </div>
                       )}
                     </div>
                   )}

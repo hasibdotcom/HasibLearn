@@ -27,6 +27,7 @@ import {
 import { universalFormatService } from '../../services/universalFormatService';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
+import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 
 const OPTION_LABELS_BN = ['ক', 'খ', 'গ', 'ঘ'];
 
@@ -199,9 +200,9 @@ export const BcsAnswerSheetModal: React.FC<BcsAnswerSheetModalProps> = ({
                       </span>
                     </div>
 
-                    <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug">
-                      {q.questionText || q.questionBn}
-                    </p>
+                    <div className="font-math text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                      <MathMarkdownRenderer content={q.questionText || q.questionBn} inline />
+                    </div>
 
                     <div className="space-y-1.5">
                       {opts.map((opt, oIdx) => {
@@ -218,9 +219,11 @@ export const BcsAnswerSheetModal: React.FC<BcsAnswerSheetModalProps> = ({
                                 : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                             }`}
                           >
-                            <div className="flex items-center gap-2">
-                              <span className="font-black">{OPTION_LABELS_BN[oIdx] || oIdx + 1}.</span>
-                              <span>{opt}</span>
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="font-black shrink-0">{OPTION_LABELS_BN[oIdx] || oIdx + 1}.</span>
+                              <span className="font-math break-words">
+                                <MathMarkdownRenderer content={opt} inline />
+                              </span>
                             </div>
                             {isOptCorrect && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
                             {isOptChosen && !isOptCorrect && <XCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
@@ -230,11 +233,13 @@ export const BcsAnswerSheetModal: React.FC<BcsAnswerSheetModalProps> = ({
                     </div>
 
                     {(q.explanation || q.explanationBn) && (
-                      <div className="p-2.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/50 text-[11px] text-blue-950 dark:text-blue-200">
+                      <div className="p-2.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/50 text-xs text-blue-950 dark:text-blue-200">
                         <span className="font-bold flex items-center gap-1 mb-0.5 text-blue-800 dark:text-blue-300">
                           <HelpCircle className="w-3 h-3" /> ব্যাখ্যা:
                         </span>
-                        {q.explanation || q.explanationBn}
+                        <div className="font-math leading-relaxed">
+                          <MathMarkdownRenderer content={q.explanation || q.explanationBn} />
+                        </div>
                       </div>
                     )}
                   </div>

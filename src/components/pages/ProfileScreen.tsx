@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   GraduationCap,
   Award,
@@ -31,6 +31,8 @@ import {
   Fingerprint,
   MapPin,
   Trash2,
+  Camera,
+  Loader2,
 } from 'lucide-react';
 import {
   UserProfile,
@@ -54,6 +56,12 @@ import { teacherApplicationService, TeacherApplication } from '../../services/te
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { useAdminEdit } from '../../context/AdminEditContext';
+import {
+  BOY_CHARACTER_AVATARS,
+  GIRL_CHARACTER_AVATARS,
+  sanitizeAvatarSrc,
+  compressAvatarImageFile,
+} from '../../constants/defaultAvatars';
 
 interface ProfileScreenProps {
   user: UserProfile | null;
@@ -102,7 +110,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [country, setCountry] = useState(user?.country || '');
   const [address, setAddress] = useState(user?.address || '');
   const [bio, setBio] = useState(user?.bio || '');
-  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || user?.photoURL || '');
+  const [avatarUrl, setAvatarUrl] = useState(sanitizeAvatarSrc(user?.avatarUrl || user?.photoURL));
   const [editIsPremium, setEditIsPremium] = useState<boolean>(Boolean(user?.isPremium));
   const [editPoints, setEditPoints] = useState<string>(String(user?.points ?? 0));
   const [editRank, setEditRank] = useState<string>(String(user?.rank ?? 0));
@@ -112,9 +120,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [editJoinedDate, setEditJoinedDate] = useState<string>(user?.joinedDate || '');
   const [editTeacherTitleBn, setEditTeacherTitleBn] = useState<string>(user?.teacherTitleBn || '');
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [copyRollSuccess, setCopyRollSuccess] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const editCardRef = useRef<HTMLDivElement | null>(null);
 
   // Biometric / Fingerprint Enrollment State
   const [biometricSupported, setBiometricSupported] = useState(true);
@@ -155,70 +165,43 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [appSubmitting, setAppSubmitting] = useState(false);
   const [appMsg, setAppMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  const syncEditFormFromUser = useCallback((sourceUser: UserProfile | null) => {
+    setName(sourceUser?.name || '');
+    setEmail(sourceUser?.email || '');
+    setPhone(sourceUser?.phone || sourceUser?.phoneNumber || '');
+    setClassLevel(sourceUser?.classLevel || '');
+    setTargetExam(sourceUser?.targetExam || '');
+    setDepartment(sourceUser?.department || '');
+    setInstitution(sourceUser?.institution || '');
+    setPreferredLanguage(sourceUser?.preferredLanguage || 'বাংলা');
+    setLearningGoal(sourceUser?.learningGoal || '');
+    setPreferredSubjects(Array.isArray(sourceUser?.preferredSubjects) ? sourceUser.preferredSubjects : []);
+    setDateOfBirth(sourceUser?.dateOfBirth || '');
+    setGender(sourceUser?.gender || '');
+    setUpazila(sourceUser?.upazila || '');
+    setDistrict(sourceUser?.district || '');
+    setDivision(sourceUser?.division || '');
+    setCapitalCity(sourceUser?.capitalCity || '');
+    setCountry(sourceUser?.country || '');
+    setAddress(sourceUser?.address || '');
+    setBio(sourceUser?.bio || '');
+    setAvatarUrl(sanitizeAvatarSrc(sourceUser?.avatarUrl || sourceUser?.photoURL));
+    setEditIsPremium(Boolean(sourceUser?.isPremium));
+    setEditPoints(String(sourceUser?.points ?? 0));
+    setEditRank(String(sourceUser?.rank ?? 0));
+    setEditStreakDays(String(sourceUser?.streakDays ?? 0));
+    setEditExamsTaken(String(sourceUser?.examsTaken ?? 0));
+    setEditAvgAccuracy(String(sourceUser?.avgAccuracy ?? 0));
+    setEditJoinedDate(sourceUser?.joinedDate || '');
+    setEditTeacherTitleBn(sourceUser?.teacherTitleBn || '');
+    setShowOnLeaderboard(sourceUser?.showOnPublicLeaderboard ?? true);
+  }, []);
+
   useEffect(() => {
-    setName(user?.name || '');
-    setEmail(user?.email || '');
-    setPhone(user?.phone || user?.phoneNumber || '');
-    setClassLevel(user?.classLevel || '');
-    setTargetExam(user?.targetExam || '');
-    setDepartment(user?.department || '');
-    setInstitution(user?.institution || '');
-    setPreferredLanguage(user?.preferredLanguage || 'বাংলা');
-    setLearningGoal(user?.learningGoal || '');
-    setPreferredSubjects(Array.isArray(user?.preferredSubjects) ? user.preferredSubjects : []);
-    setDateOfBirth(user?.dateOfBirth || '');
-    setGender(user?.gender || '');
-    setUpazila(user?.upazila || '');
-    setDistrict(user?.district || '');
-    setDivision(user?.division || '');
-    setCapitalCity(user?.capitalCity || '');
-    setCountry(user?.country || '');
-    setAddress(user?.address || '');
-    setBio(user?.bio || '');
-    setAvatarUrl(user?.avatarUrl || user?.photoURL || '');
-    setEditIsPremium(Boolean(user?.isPremium));
-    setEditPoints(String(user?.points ?? 0));
-    setEditRank(String(user?.rank ?? 0));
-    setEditStreakDays(String(user?.streakDays ?? 0));
-    setEditExamsTaken(String(user?.examsTaken ?? 0));
-    setEditAvgAccuracy(String(user?.avgAccuracy ?? 0));
-    setEditJoinedDate(user?.joinedDate || '');
-    setEditTeacherTitleBn(user?.teacherTitleBn || '');
-    setShowOnLeaderboard(user?.showOnPublicLeaderboard ?? true);
-  }, [
-    user?.id,
-    user?.name,
-    user?.email,
-    user?.phone,
-    user?.phoneNumber,
-    user?.classLevel,
-    user?.targetExam,
-    user?.department,
-    user?.institution,
-    user?.preferredLanguage,
-    user?.learningGoal,
-    user?.preferredSubjects,
-    user?.dateOfBirth,
-    user?.gender,
-    user?.upazila,
-    user?.district,
-    user?.division,
-    user?.capitalCity,
-    user?.country,
-    user?.address,
-    user?.bio,
-    user?.avatarUrl,
-    user?.photoURL,
-    user?.isPremium,
-    user?.points,
-    user?.rank,
-    user?.streakDays,
-    user?.examsTaken,
-    user?.avgAccuracy,
-    user?.joinedDate,
-    user?.teacherTitleBn,
-    user?.showOnPublicLeaderboard,
-  ]);
+    // CRITICAL: Do NOT overwrite active unsaved form fields if user is currently editing!
+    if (isEditing) return;
+    syncEditFormFromUser(user);
+  }, [isEditing, user, syncEditFormFromUser]);
 
   const loadData = useCallback(async () => {
     if (!user) {
@@ -351,11 +334,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   const isVerifiedAdminUser = authService.isVerifiedAdmin(user);
 
+  const handleStartEditing = () => {
+    syncEditFormFromUser(user);
+    setProfileError(null);
+    setActiveTab('profile');
+    setIsEditing(true);
+    setTimeout(() => {
+      editCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  };
+
   const handleSaveProfile = async () => {
-    if (isPreviewMode) {
-      setIsEditing(false);
-      return;
-    }
+    if (isSavingProfile) return;
     setProfileError(null);
 
     if (!name.trim() || name.trim().length < 2) {
@@ -375,8 +365,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       return;
     }
 
+    setIsSavingProfile(true);
     try {
-      const cleanAvatar = avatarUrl.trim();
+      const cleanAvatar = sanitizeAvatarSrc(avatarUrl) || avatarUrl.trim();
       const updated = await authService.updateProfile({
         name: name.trim(),
         ...(isVerifiedAdminUser
@@ -417,9 +408,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       onUpdateUser(updated);
       setIsEditing(false);
       setSavedSuccess(true);
-      setTimeout(() => setSavedSuccess(false), 2500);
+      setTimeout(() => setSavedSuccess(false), 3000);
     } catch (err: any) {
-      setProfileError(err?.message || 'প্রোফাইল তথ্য সংরক্ষণ করা যায়নি।');
+      setProfileError(err?.message || 'প্রোফাইল তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।');
+    } finally {
+      setIsSavingProfile(false);
     }
   };
 
@@ -519,7 +512,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   }
 
   const displayName = user.name?.trim() || 'শিক্ষার্থী';
-  const avatarSrc = user.photoURL || user.avatarUrl || '';
+  const avatarSrc = sanitizeAvatarSrc(user.photoURL || user.avatarUrl);
   const initialLetter = displayName.charAt(0);
   const totalPoints = isVerifiedAdminUser
     ? (user.points ?? progress?.totalPoints ?? 0)
@@ -579,15 +572,26 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/15 border border-white/20">
                 {isVerifiedAdminUser ? 'অ্যাডমিন প্রোফাইল' : 'শিক্ষার্থী প্রোফাইল'}
               </span>
-              <button
-                type="button"
-                onClick={() => onNavigate('settings')}
-                className="min-h-[44px] px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                title="সেটিংস"
-              >
-                <Settings className="w-4 h-4" />
-                <span>সেটিংস</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleStartEditing}
+                  className="min-h-[44px] px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title="প্রোফাইল সম্পাদনা করুন"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>এডিট</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('settings')}
+                  className="min-h-[44px] px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title="সেটিংস"
+                >
+                  <Settings className="w-4 h-4" />
+                  <span>সেটিংস</span>
+                </button>
+              </div>
             </div>
 
             {/* Identity Block */}
@@ -598,28 +602,21 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     src={avatarSrc}
                     alt={displayName}
                     referrerPolicy="no-referrer"
-                    className="w-20 h-20 rounded-full border-4 border-white/90 object-cover shadow-lg mx-auto"
+                    className="w-20 h-20 rounded-full border-4 border-white/90 object-cover shadow-lg mx-auto bg-white"
                   />
                 ) : (
                   <div className="w-20 h-20 rounded-full border-4 border-white/90 bg-white/20 backdrop-blur-sm text-white flex items-center justify-center font-black text-2xl shadow-lg mx-auto">
                     {initialLetter}
                   </div>
                 )}
-                {isPremiumUser ? (
-                  <span
-                    className="absolute bottom-0 right-0 p-1.5 bg-amber-400 rounded-full text-slate-950 ring-2 ring-[#2563EB] shadow-md"
-                    title="Hasib Learn PRO"
-                  >
-                    <Crown className="w-3.5 h-3.5 fill-slate-950" />
-                  </span>
-                ) : (
-                  <span
-                    className="absolute bottom-0 right-0 p-1.5 bg-emerald-500 rounded-full text-white ring-2 ring-[#2563EB]"
-                    title="ভেরিফাইড অ্যাকাউন্ট"
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                  </span>
-                )}
+                <button
+                  type="button"
+                  onClick={handleStartEditing}
+                  title="প্রোফাইল ছবি বা তথ্য পরিবর্তন করুন"
+                  className="absolute bottom-0 right-0 p-1.5 bg-white text-[#1E40AF] hover:bg-blue-50 rounded-full ring-2 ring-[#2563EB] shadow-md cursor-pointer transition-transform active:scale-95"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                </button>
               </div>
 
               <div className="flex items-center justify-center gap-2 flex-wrap">
@@ -870,7 +867,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               titleBn="ব্যক্তিগত ও একাডেমিক তথ্য কার্ড"
               type="card"
             >
-              <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs space-y-3">
+              <div ref={editCardRef} className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                     ব্যক্তিগত ও একাডেমিক তথ্য
@@ -878,8 +875,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setIsEditing(!isEditing);
-                      setProfileError(null);
+                      if (isEditing) {
+                        syncEditFormFromUser(user);
+                        setIsEditing(false);
+                        setProfileError(null);
+                      } else {
+                        handleStartEditing();
+                      }
                     }}
                     className="min-h-[44px] px-2.5 text-xs text-[#2563EB] dark:text-[#60A5FA] font-bold flex items-center gap-1 hover:underline cursor-pointer"
                   >
@@ -1236,39 +1238,113 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       </div>
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-3 pt-1">
                       <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block">
-                        প্রোফাইল ফটো লিংক (URL) বা গ্যালারি থেকে ছবি আপলোড (ঐচ্ছিক)
+                        প্রোফাইল ছবি বাছাই (১০টি ডিফল্ট ক্যারেক্টার: ৫টি ছেলে ও ৫টি মেয়ে) অথবা নিজের ছবি আপলোড
                       </label>
+
+                      {/* 10 Character Avatars Picker (5 Boys + 5 Girls) */}
+                      <div className="p-3 rounded-2xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] space-y-3">
+                        <div className="flex items-center gap-3">
+                          {sanitizeAvatarSrc(avatarUrl) ? (
+                            <img
+                              src={sanitizeAvatarSrc(avatarUrl)}
+                              alt="Selected Avatar"
+                              className="w-12 h-12 rounded-full object-cover border-2 border-[#2563EB] bg-white shrink-0"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-full bg-[#2563EB] text-white flex items-center justify-center font-black text-base shrink-0">
+                              {(name || displayName).charAt(0)}
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                              বর্তমান প্রোফাইল ছবি
+                            </p>
+                            <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                              নিচের ১০টি একাডেমিক ও প্রফেশনাল প্রোফাইল ছবি থেকে পছন্দ করুন
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] font-bold text-[#2563EB] dark:text-[#60A5FA] block">
+                            পুরুষ / স্কলার প্রোফাইল (৫টি):
+                          </span>
+                          <div className="grid grid-cols-5 gap-2">
+                            {BOY_CHARACTER_AVATARS.map((av) => (
+                              <button
+                                key={av.id}
+                                type="button"
+                                onClick={() => setAvatarUrl(av.url)}
+                                title={`${av.labelBn} · ${av.tagBn}`}
+                                className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 transition-all cursor-pointer ${
+                                  avatarUrl === av.url
+                                    ? 'border-[#2563EB] bg-blue-50/90 dark:bg-blue-950/50 scale-105 shadow-xs'
+                                    : 'border-transparent bg-white dark:bg-[#131D33] hover:border-blue-300'
+                                }`}
+                              >
+                                <img src={av.url} alt={av.labelBn} className="w-11 h-11 rounded-full object-cover shadow-xs" />
+                                <span className="text-[10px] font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate w-full text-center">
+                                  {av.labelBn}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 block">
+                            নারী / স্কলার প্রোফাইল (৫টি):
+                          </span>
+                          <div className="grid grid-cols-5 gap-2">
+                            {GIRL_CHARACTER_AVATARS.map((av) => (
+                              <button
+                                key={av.id}
+                                type="button"
+                                onClick={() => setAvatarUrl(av.url)}
+                                title={`${av.labelBn} · ${av.tagBn}`}
+                                className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 transition-all cursor-pointer ${
+                                  avatarUrl === av.url
+                                    ? 'border-indigo-600 bg-indigo-50/90 dark:bg-indigo-950/50 scale-105 shadow-xs'
+                                    : 'border-transparent bg-white dark:bg-[#131D33] hover:border-indigo-300'
+                                }`}
+                              >
+                                <img src={av.url} alt={av.labelBn} className="w-11 h-11 rounded-full object-cover shadow-xs" />
+                                <span className="text-[10px] font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate w-full text-center">
+                                  {av.labelBn}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
                       <div className="flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"
                           value={avatarUrl}
                           onChange={(e) => setAvatarUrl(e.target.value)}
-                          placeholder="https://... অথবা নিচ থেকে ছবি বাছাই করুন"
+                          placeholder="ছবির লিংক (URL) অথবা ওপরের ক্যারেক্টার বাছাই করুন"
                           className="flex-1 p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
                         />
                         <label className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-[#F8FAFC] dark:bg-[#0B1221] hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-[#2563EB] dark:text-[#60A5FA] cursor-pointer inline-flex items-center justify-center shrink-0">
-                          <span>ছবি আপলোড</span>
+                          <span>গ্যালারি থেকে আপলোড</span>
                           <input
                             type="file"
                             accept="image/*"
                             className="hidden"
-                            onChange={(e) => {
+                            onChange={async (e) => {
                               const file = e.target.files?.[0];
+                              e.currentTarget.value = '';
                               if (!file) return;
-                              if (file.size > 512 * 1024) {
-                                setProfileError('ছবির সাইজ ৫১২ KB-এর কম হতে হবে।');
-                                return;
+                              try {
+                                const compressed = await compressAvatarImageFile(file);
+                                setAvatarUrl(compressed);
+                                setProfileError(null);
+                              } catch (imgErr: any) {
+                                setProfileError(imgErr?.message || 'ছবি প্রসেস করা যায়নি।');
                               }
-                              const reader = new FileReader();
-                              reader.onload = () => {
-                                if (typeof reader.result === 'string') {
-                                  setAvatarUrl(reader.result);
-                                  setProfileError(null);
-                                }
-                              };
-                              reader.readAsDataURL(file);
                             }}
                           />
                         </label>
@@ -1371,15 +1447,39 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       </div>
                     )}
 
-                    <Button
-                      variant="primary"
-                      size="md"
-                      fullWidth
-                      onClick={handleSaveProfile}
-                      className="min-h-[44px] font-bold text-xs bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
-                    >
-                      পরিবর্তন সংরক্ষণ করুন
-                    </Button>
+                    {profileError && (
+                      <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium">
+                        {profileError}
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <Button
+                        variant="outline"
+                        size="md"
+                        type="button"
+                        disabled={isSavingProfile}
+                        onClick={() => {
+                          syncEditFormFromUser(user);
+                          setIsEditing(false);
+                          setProfileError(null);
+                        }}
+                        className="min-h-[44px] font-bold text-xs w-1/3"
+                      >
+                        বাতিল
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="md"
+                        type="button"
+                        disabled={isSavingProfile}
+                        onClick={handleSaveProfile}
+                        className="min-h-[44px] font-bold text-xs bg-[#2563EB] hover:bg-[#1D4ED8] text-white w-2/3 inline-flex items-center justify-center gap-1.5"
+                      >
+                        {isSavingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
+                        <span>{isSavingProfile ? 'সংরক্ষণ হচ্ছে...' : 'পরিবর্তন সংরক্ষণ করুন'}</span>
+                      </Button>
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-2 text-xs pt-1">

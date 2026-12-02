@@ -2643,7 +2643,11 @@ async function findUserByAnyIdentifier(query: {
 }
 
 // Update user in Firestore and local store (STRICT IMMUTABILITY ENFORCED)
-async function saveUserDocument(user: StoredUser, updates: Partial<StoredUser>): Promise<void> {
+async function saveUserDocument(
+  user: StoredUser,
+  updates: Partial<StoredUser>,
+  options?: { allowAdminStatsUpdate?: boolean }
+): Promise<void> {
   // CRITICAL: Permanent Roll Number Immutability Rule
   // Roll Number is permanently fixed upon account creation. Any attempt to mutate or update it is strictly deleted!
   if (updates.rollNumber && normalizeRollNumber(updates.rollNumber) !== normalizeRollNumber(user.rollNumber)) {
@@ -2651,14 +2655,18 @@ async function saveUserDocument(user: StoredUser, updates: Partial<StoredUser>):
   }
   delete (updates as any).rollNumber;
 
-  // Strictly strip privileged and sensitive fields from caller updates
+  // Role is NEVER mutated through saveUserDocument; role updates use dedicated role endpoints
   delete (updates as any).role;
-  delete (updates as any).isPremium;
-  delete (updates as any).points;
-  delete (updates as any).rank;
-  delete (updates as any).tier;
   delete (updates as any).currentEntitlement;
-  delete (updates as any).subscriptionStatus;
+
+  if (!options?.allowAdminStatsUpdate) {
+    // Strictly strip privileged and sensitive fields from caller updates
+    delete (updates as any).isPremium;
+    delete (updates as any).points;
+    delete (updates as any).rank;
+    delete (updates as any).tier;
+    delete (updates as any).subscriptionStatus;
+  }
 
   const updatedUser: StoredUser = {
     ...user,
@@ -2674,13 +2682,22 @@ async function saveUserDocument(user: StoredUser, updates: Partial<StoredUser>):
       const fsPayload: Record<string, any> = {
         updatedAt: updatedUser.updatedAt,
       };
-      for (const field of [
+      const standardFields = [
         'lastLoginAt', 'name', 'classLevel', 'targetExam', 'institution',
-        'avatarUrl', 'photoURL', 'dateOfBirth', 'department', 'preferredSubjects',
+        'avatarUrl', 'userAvatarUrl', 'photoURL', 'dateOfBirth', 'department', 'preferredSubjects',
         'preferredLanguage', 'learningGoal', 'bio', 'upazila', 'district', 'division',
-        'capitalCity', 'country', 'address', 'gender',
+        'capitalCity', 'country', 'address', 'gender', 'guardianPhone',
         'showOnPublicLeaderboard',
-      ]) {
+      ];
+      const adminFields = options?.allowAdminStatsUpdate
+        ? [
+            'email', 'isPremium', 'tier', 'subscriptionStatus',
+            'points', 'rank', 'streakDays', 'studyStreak', 'longestStreak',
+            'examsTaken', 'questionsSolved', 'avgAccuracy', 'studyTimeMinutes',
+            'joinedDate', 'teacherTitleBn', 'teacherSubjects', 'teacherInstitution', 'experienceYears',
+          ]
+        : [];
+      for (const field of [...standardFields, ...adminFields]) {
         if ((updates as any)[field] !== undefined) {
           fsPayload[field] = (updates as any)[field];
         }
@@ -6535,7 +6552,7 @@ app.put(['/api/user/profile', '/api/user/profile/:uid', '/api/user'], requireAut
     updates.updatedAt = nowIso;
     user.updatedAt = nowIso;
 
-    await saveUserDocument(user, updates);
+    await saveUserDocument(user, updates, { allowAdminStatsUpdate: isAdminUpdater });
 
     return res.json({
       success: true,

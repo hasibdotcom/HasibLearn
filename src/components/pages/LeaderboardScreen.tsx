@@ -19,6 +19,7 @@ import { progressGamificationService } from '../../services/progressGamification
 import { authService } from '../../services/authService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { sanitizeAvatarSrc } from '../../constants/defaultAvatars';
 
 interface LeaderboardScreenProps {
   currentUser?: UserProfile | null;
@@ -32,10 +33,11 @@ const LeaderboardAvatar: React.FC<{
   className: string;
   fallbackBgClass?: string;
 }> = ({ name, avatarUrl, className, fallbackBgClass = 'bg-blue-600 text-white' }) => {
-  if (avatarUrl && avatarUrl.trim()) {
+  const safeAvatar = sanitizeAvatarSrc(avatarUrl);
+  if (safeAvatar) {
     return (
       <img
-        src={avatarUrl}
+        src={safeAvatar}
         alt={name}
         referrerPolicy="no-referrer"
         className={`${className} object-cover`}

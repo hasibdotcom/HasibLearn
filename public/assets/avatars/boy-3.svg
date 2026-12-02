@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <radialGradient id="bg-b3" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#312E81"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </radialGradient>
+    <linearGradient id="skin-b3" x1="100" y1="45" x2="100" y2="126" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E5B089"/>
+      <stop offset="100%" stop-color="#CE926B"/>
+    </linearGradient>
+    <linearGradient id="knit-b3" x1="34" y1="142" x2="166" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#065F46"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="100" fill="url(#bg-b3)"/>
+  <circle cx="100" cy="100" r="94" stroke="#A5B4FC" stroke-opacity="0.14" stroke-width="1.5"/>
+
+  <!-- Sweater Over Collared Shirt -->
+  <path d="M22 200C27 163 51 143 82 140H118C149 143 173 163 178 200H22Z" fill="url(#knit-b3)"/>
+  <path d="M81 140L100 158L119 140H81Z" fill="#F1F5F9"/>
+  <path d="M78 140C86 155 114 155 122 140" stroke="#047857" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Neck & Chin Shadow -->
+  <path d="M84 114H116V146C116 151 108 154 100 154C92 154 84 151 84 146V114Z" fill="#BD8059"/>
+  <path d="M84 116C90 128 110 128 116 116V124C109 131 91 131 84 124V116Z" fill="#8C5434" fill-opacity="0.45"/>
+
+  <!-- Ears -->
+  <path d="M72 79C67 79 66 86 68 92C69.5 96 72 97 74 96V79H72Z" fill="#CE926B"/>
+  <path d="M128 79C133 79 134 86 132 92C130.5 96 128 97 126 96V79H128Z" fill="#CE926B"/>
+
+  <!-- Face -->
+  <path d="M72 77C72 53 84 44 100 44C116 44 128 53 128 77L127 98C125 111 114 121 100 123C86 121 75 111 73 98L72 77Z" fill="url(#skin-b3)"/>
+
+  <!-- Neat Beard & Mustache -->
+  <path d="M73 92C74 111 85 122 100 124C115 122 126 111 127 92C125 103 118 112 108 115C105 116 95 116 92 115C82 112 75 103 73 92Z" fill="#1E293B"/>
+  <path d="M89 101C93 99.5 107 99.5 111 101C108 103 92 103 89 101Z" fill="#1E293B"/>
+
+  <!-- Hair -->
+  <path d="M71 76C70 55 80 39 100 39C120 39 130 55 129 76C127 62 119 54 106 53C92 52 79 58 71 76Z" fill="#18181B"/>
+  <path d="M82 43C95 38 113 40 121 49" stroke="#3F3F46" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.6"/>
+
+  <!-- Eyebrows -->
+  <path d="M78 72C82.5 69.8 88.5 70 93 72" stroke="#18181B" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M107 72C111.5 70 117.5 69.8 122 72" stroke="#18181B" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Eyes -->
+  <path d="M80 79.5C83 76.5 89 76.5 92 79.5C89 82 83 82 80 79.5Z" fill="#FFFFFF"/>
+  <circle cx="86" cy="79.3" r="2.5" fill="#18181B"/>
+  <circle cx="86.8" cy="78.5" r="0.8" fill="#FFFFFF"/>
+  <path d="M79.5 79.3C82.5 76.2 89.5 76.2 92.5 79.3" stroke="#18181B" stroke-width="1.5" stroke-linecap="round"/>
+
+  <path d="M108 79.5C111 76.5 117 76.5 120 79.5C117 82 111 82 108 79.5Z" fill="#FFFFFF"/>
+  <circle cx="114" cy="79.3" r="2.5" fill="#18181B"/>
+  <circle cx="114.8" cy="78.5" r="0.8" fill="#FFFFFF"/>
+  <path d="M107.5 79.3C110.5 76.2 117.5 76.2 120.5 79.3" stroke="#18181B" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Sleek Wire-Frame Glasses -->
+  <circle cx="86" cy="79.5" r="9.5" stroke="#CBD5E1" stroke-width="1.8" fill="#FFFFFF" fill-opacity="0.06"/>
+  <circle cx="114" cy="79.5" r="9.5" stroke="#CBD5E1" stroke-width="1.8" fill="#FFFFFF" fill-opacity="0.06"/>
+  <path d="M95.5 79.5H104.5" stroke="#CBD5E1" stroke-width="1.7"/>
+
+  <!-- Nose -->
+  <path d="M100 77L98.5 92C99.8 93.5 102 93.5 103.2 92.3" stroke="#9F6644" stroke-width="1.6" stroke-linecap="round"/>
+
+  <!-- Smile inside beard -->
+  <path d="M93 105.5C97 108 103 108 107 105.5" stroke="#F8FAFC" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.85"/>
+</svg>

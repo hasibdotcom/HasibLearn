@@ -39,6 +39,7 @@ import { SocialLoginRow } from '../auth/SocialLoginRow';
 import { GlassyOtpCard } from '../auth/GlassyOtpCard';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
 import { PremierCalendarModal, formatIsoToDisplay } from '../common/PremierCalendarModal';
+import { getDefaultAvatarForUser } from '../../constants/defaultAvatars';
 
 // Feature toggle: Mandatory OTP verification is active for Sign Up.
 export const SIGNUP_OTP_ENABLED = true;
@@ -275,7 +276,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
     inFlightOtpRequestRef.current = true;
     setIsLoading(true);
-    const avatar = '🎓';
+    const avatar = getDefaultAvatarForUser(gender, name || email || phone);
 
     try {
       const result = await authService.registerWithoutOtp({
@@ -371,7 +372,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
         ? customTargetExam.trim() || 'Other'
         : targetExam;
 
-    const avatar = '🎓';
+    const avatar = getDefaultAvatarForUser(gender, name || email || phone);
 
     try {
       const result = await authService.verifySignupOtp({

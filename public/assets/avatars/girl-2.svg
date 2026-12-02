@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <radialGradient id="bg-g2" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#042F2E"/>
+    </radialGradient>
+    <linearGradient id="skin-g2" x1="100" y1="47" x2="100" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EAC09E"/>
+      <stop offset="100%" stop-color="#D4A07A"/>
+    </linearGradient>
+    <linearGradient id="coat-g2" x1="30" y1="140" x2="170" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="100" fill="url(#bg-g2)"/>
+  <circle cx="100" cy="100" r="94" stroke="#99F6E4" stroke-opacity="0.16" stroke-width="1.5"/>
+
+  <!-- Sleek Low Academic Bun & Back Hair -->
+  <circle cx="100" cy="40" r="14" fill="#18181B"/>
+  <path d="M68 78C68 50 82 38 100 38C118 38 132 50 132 78V116C132 122 68 122 68 116V78Z" fill="#18181B"/>
+
+  <!-- White Medical Coat Over Dark Teal Top + Stethoscope -->
+  <path d="M24 200C29 163 53 143 83 140H117C147 143 171 163 176 200H24Z" fill="url(#coat-g2)"/>
+  <path d="M81 140L100 184L119 140H81Z" fill="#0F766E"/>
+  <path d="M81 140L68 166L82 172L97 196L83 140H81Z" fill="#CBD5E1"/>
+  <path d="M119 140L132 166L118 172L103 196L117 140H119Z" fill="#CBD5E1"/>
+  <path d="M75 142C74 162 84 176 100 180C116 176 126 162 125 142" stroke="#1E293B" stroke-width="3.6" stroke-linecap="round"/>
+  <circle cx="100" cy="182" r="4.5" fill="#475569" stroke="#CBD5E1" stroke-width="1.4"/>
+
+  <!-- Neck & Chin Shadow -->
+  <path d="M86 114H114V146C114 151 107 154 100 154C93 154 86 151 86 146V114Z" fill="#C48F69"/>
+  <path d="M86 116C92 127 108 127 114 116V124C108 130 92 130 86 124V116Z" fill="#9A6847" fill-opacity="0.4"/>
+
+  <!-- Ears & Minimal Studs -->
+  <circle cx="74" cy="87" r="4.5" fill="#D4A07A"/>
+  <circle cx="126" cy="87" r="4.5" fill="#D4A07A"/>
+  <circle cx="74" cy="91" r="1.6" fill="#F8FAFC"/>
+  <circle cx="126" cy="91" r="1.6" fill="#F8FAFC"/>
+
+  <!-- Adult Female Face -->
+  <path d="M74 79C74 56 84 47 100 47C116 47 126 56 126 79L124 98C122 110 112 119 100 121C88 119 78 110 76 98L74 79Z" fill="url(#skin-g2)"/>
+
+  <!-- Middle-Parted Hair Framing Face -->
+  <path d="M73 79C72 56 83 41 100 41C117 41 128 56 127 79C124 62 115 53 100 52C85 53 76 62 73 79Z" fill="#18181B"/>
+  <path d="M100 43V52" stroke="#D4A07A" stroke-width="1.2"/>
+
+  <!-- Eyebrows -->
+  <path d="M80 73.5C84.5 71 90 71 94 73" stroke="#18181B" stroke-width="2" stroke-linecap="round"/>
+  <path d="M106 73C110 71 115.5 71 120 73.5" stroke="#18181B" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Eyes -->
+  <path d="M81 80.5C84 77.5 89.5 77.5 92.5 80.5C89.5 82.8 84 82.8 81 80.5Z" fill="#FFFFFF"/>
+  <circle cx="86.8" cy="80.3" r="2.5" fill="#18181B"/>
+  <circle cx="87.5" cy="79.5" r="0.8" fill="#FFFFFF"/>
+  <path d="M80 80.3C83.5 76.8 90 76.8 93 80.3" stroke="#18181B" stroke-width="1.8" stroke-linecap="round"/>
+
+  <path d="M107.5 80.5C110.5 77.5 116 77.5 119 80.5C116 82.8 110.5 82.8 107.5 80.5Z" fill="#FFFFFF"/>
+  <circle cx="113.2" cy="80.3" r="2.5" fill="#18181B"/>
+  <circle cx="114" cy="79.5" r="0.8" fill="#FFFFFF"/>
+  <path d="M107 80.3C110 76.8 116.5 76.8 120 80.3" stroke="#18181B" stroke-width="1.8" stroke-linecap="round"/>
+
+  <!-- Nose -->
+  <path d="M100 78L98.8 92C99.8 93.2 101.8 93.2 102.8 92.2" stroke="#AD734D" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Warm Confident Lips -->
+  <path d="M92.5 104.5C96.5 107.2 103.5 107.2 107.5 104.5C104 103 101.5 103.6 100 104.2C98.5 103.6 96 103 92.5 104.5Z" fill="#B45368"/>
+  <path d="M94 105.8C97 108 103 108 106 105.8" stroke="#881337" stroke-width="1.2" stroke-linecap="round"/>
+</svg>

@@ -35,6 +35,7 @@ import { PremiumSelect } from '../common/PremiumSelect';
 import { UniversalModal } from '../common/UniversalModal';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { EditableElement } from '../cms/EditableElement';
+import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 
 interface PracticeModeModalProps {
   user: UserProfile | null;
@@ -544,8 +545,8 @@ export const PracticeModeModal: React.FC<PracticeModeModalProps> = ({
                 <span>➔</span>
                 <span>{currentQ.subtopicNameBn || currentQ.topicNameBn}</span>
               </div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">
-                {currentQ.questionText || currentQ.questionBn}
+              <h3 className="font-math text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed">
+                <MathMarkdownRenderer content={currentQ.questionText || currentQ.questionBn} inline />
               </h3>
               {currentQ.questionImage && (
                 <img
@@ -563,14 +564,14 @@ export const PracticeModeModal: React.FC<PracticeModeModalProps> = ({
                 const hasAnswered = selectedAnswers[currentQ.id] !== undefined;
                 const isCorrect = optIdx === currentQ.correctAnswer;
 
-                let btnStyle = 'bg-white border-slate-200 hover:bg-slate-50 text-slate-900 hover:border-blue-300';
+                let btnStyle = 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-slate-900 dark:text-slate-100 hover:border-blue-300';
                 if (hasAnswered) {
                   if (isCorrect) {
-                    btnStyle = 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-2 ring-emerald-400/20';
+                    btnStyle = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-950 dark:text-emerald-100 ring-2 ring-emerald-400/20';
                   } else if (isSelected) {
-                    btnStyle = 'bg-rose-50 border-rose-500 text-rose-950 ring-2 ring-rose-400/20';
+                    btnStyle = 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-950 dark:text-rose-100 ring-2 ring-rose-400/20';
                   } else {
-                    btnStyle = 'bg-slate-50 border-slate-200 text-slate-700';
+                    btnStyle = 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300';
                   }
                 }
 
@@ -588,13 +589,13 @@ export const PracticeModeModal: React.FC<PracticeModeModalProps> = ({
                             ? 'bg-emerald-600 text-white shadow-xs'
                             : hasAnswered && isSelected && !isCorrect
                             ? 'bg-rose-600 text-white shadow-xs'
-                            : 'bg-slate-100 text-slate-800 border border-slate-200'
+                            : 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-600'
                         }`}
                       >
                         {['ক', 'খ', 'গ', 'ঘ'][optIdx]}
                       </span>
-                      <span className="leading-relaxed break-words whitespace-normal flex-1">
-                        {opt}
+                      <span className="font-math leading-relaxed break-words whitespace-normal flex-1">
+                        <MathMarkdownRenderer content={opt} inline />
                       </span>
                     </div>
 
@@ -611,13 +612,13 @@ export const PracticeModeModal: React.FC<PracticeModeModalProps> = ({
 
             {/* Explanation box after answer */}
             {revealedExplanations[currentQ.id] && (
-              <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-2xl text-xs space-y-1 animate-in fade-in">
-                <span className="font-extrabold text-blue-800 block">ব্যাখ্যা (Explanation):</span>
-                <p className="text-slate-700 leading-relaxed">
-                  {currentQ.explanation || currentQ.explanationBn || 'কোনো ব্যাখ্যা দেওয়া হয়নি।'}
-                </p>
+              <div className="p-3.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-2xl text-xs space-y-1 animate-in fade-in">
+                <span className="font-extrabold text-blue-800 dark:text-blue-300 block">ব্যাখ্যা (Explanation):</span>
+                <div className="font-math text-slate-700 dark:text-slate-200 leading-relaxed">
+                  <MathMarkdownRenderer content={currentQ.explanation || currentQ.explanationBn || 'কোনো ব্যাখ্যা দেওয়া হয়নি।'} />
+                </div>
                 {currentQ.source && (
-                  <span className="text-[10px] text-blue-600 block pt-1 font-semibold">
+                  <span className="text-[11px] text-blue-600 dark:text-blue-400 block pt-1 font-semibold">
                     উৎস/পরীক্ষা: {currentQ.source}
                   </span>
                 )}
@@ -719,29 +720,34 @@ export const PracticeModeModal: React.FC<PracticeModeModalProps> = ({
                         </span>
                       </div>
 
-                      <p className="font-bold text-slate-900">{q.questionText || q.questionBn}</p>
+                      <div className="font-math font-bold text-slate-900 dark:text-white">
+                        <MathMarkdownRenderer content={q.questionText || q.questionBn} inline />
+                      </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                         {(q.options || q.optionsBn || []).map((opt, oIdx) => (
                           <div
                             key={oIdx}
-                            className={`p-2 rounded-xl border text-[11px] ${
+                            className={`font-math p-2 rounded-xl border text-xs ${
                               oIdx === q.correctAnswer
-                                ? 'bg-emerald-100/70 border-emerald-400 font-bold text-emerald-900'
+                                ? 'bg-emerald-100/70 dark:bg-emerald-950/50 border-emerald-400 font-bold text-emerald-900 dark:text-emerald-200'
                                 : oIdx === selected
-                                ? 'bg-rose-100/70 border-rose-300 font-bold text-rose-900'
-                                : 'bg-white border-slate-200 text-slate-600'
+                                ? 'bg-rose-100/70 dark:bg-rose-950/50 border-rose-300 font-bold text-rose-900 dark:text-rose-200'
+                                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
                             }`}
                           >
                             <span className="font-bold mr-1">{['(ক)', '(খ)', '(গ)', '(ঘ)'][oIdx]}</span>
-                            <span>{opt}</span>
+                            <MathMarkdownRenderer content={opt} inline />
                           </div>
                         ))}
                       </div>
 
-                      <p className="text-slate-600 bg-white p-2.5 rounded-xl border border-slate-200 text-[11px]">
-                        <span className="font-bold text-blue-700">ব্যাখ্যা:</span> {q.explanation || q.explanationBn}
-                      </p>
+                      {(q.explanation || q.explanationBn) && (
+                        <div className="font-math text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
+                          <span className="font-bold text-blue-700 dark:text-blue-300 mr-1">ব্যাখ্যা:</span>
+                          <MathMarkdownRenderer content={q.explanation || q.explanationBn} inline />
+                        </div>
+                      )}
                     </div>
                   );
                 })}

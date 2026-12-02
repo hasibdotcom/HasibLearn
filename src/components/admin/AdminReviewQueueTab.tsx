@@ -21,6 +21,7 @@ import { questionQualityService } from '../../services/questionQualityService';
 import { adminService } from '../../services/adminService';
 import { teamPermissionService } from '../../services/teamPermissionService';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
+import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 
 interface AdminReviewQueueTabProps {
   user: UserProfile | null;
@@ -256,8 +257,8 @@ export const AdminReviewQueueTab: React.FC<AdminReviewQueueTabProps> = ({
                   <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
                     প্রশ্নের বিবরণ:
                   </h4>
-                  <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl leading-relaxed break-words">
-                    {selectedQuestion.questionBn}
+                  <div className="font-math text-xs sm:text-sm font-semibold text-slate-900 dark:text-white p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl leading-relaxed break-words">
+                    <MathMarkdownRenderer content={selectedQuestion.questionBn} inline />
                   </div>
                 </div>
 
@@ -281,10 +282,12 @@ export const AdminReviewQueueTab: React.FC<AdminReviewQueueTabProps> = ({
                         >
                           <span className="flex items-center gap-2 min-w-0">
                             <span className="text-slate-400 font-mono shrink-0">{labels[idx]}</span>
-                            <span className="break-words">{opt}</span>
+                            <span className="font-math break-words">
+                              <MathMarkdownRenderer content={opt} inline />
+                            </span>
                           </span>
                           {isCorrect && (
-                            <span className="text-[9px] sm:text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold shrink-0">
+                            <span className="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold shrink-0">
                               সঠিক উত্তর
                             </span>
                           )}
@@ -299,8 +302,12 @@ export const AdminReviewQueueTab: React.FC<AdminReviewQueueTabProps> = ({
                   <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
                     ব্যাখ্যা ও বিশ্লেষণ:
                   </h4>
-                  <div className="text-xs text-slate-700 dark:text-slate-300 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl leading-relaxed break-words">
-                    {selectedQuestion.explanationBn || 'কোনো ব্যাখ্যা দেওয়া হয়নি।'}
+                  <div className="font-math text-xs text-slate-700 dark:text-slate-300 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl leading-relaxed break-words">
+                    {selectedQuestion.explanationBn ? (
+                      <MathMarkdownRenderer content={selectedQuestion.explanationBn} />
+                    ) : (
+                      'কোনো ব্যাখ্যা দেওয়া হয়নি।'
+                    )}
                   </div>
                 </div>
 

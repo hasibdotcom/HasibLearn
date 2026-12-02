@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <radialGradient id="bg-g3" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#44403C"/>
+      <stop offset="100%" stop-color="#1C1917"/>
+    </radialGradient>
+    <linearGradient id="skin-g3" x1="100" y1="47" x2="100" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DDA278"/>
+      <stop offset="100%" stop-color="#C6875D"/>
+    </linearGradient>
+    <linearGradient id="kurti-g3" x1="30" y1="140" x2="170" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#065F46"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="100" fill="url(#bg-g3)"/>
+  <circle cx="100" cy="100" r="94" stroke="#FDE68A" stroke-opacity="0.14" stroke-width="1.5"/>
+
+  <!-- Long Dark Hair Behind Shoulders -->
+  <path d="M62 76C62 46 78 36 100 36C122 36 138 46 138 76V154C138 162 62 162 62 154V76Z" fill="#18181B"/>
+
+  <!-- Kurti & Draped Mustard Shawl / Dupatta -->
+  <path d="M24 200C29 163 53 143 83 140H117C147 143 171 163 176 200H24Z" fill="url(#kurti-g3)"/>
+  <path d="M84 140C90 156 110 156 116 140" stroke="#A7F3D0" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round"/>
+  <!-- Draped Dupatta Over Left Shoulder -->
+  <path d="M44 150C56 141 68 140 78 140C72 164 78 185 96 200H32C34 178 38 162 44 150Z" fill="#B45309"/>
+  <path d="M52 146C56 164 62 184 74 200" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="2"/>
+
+  <!-- Neck & Chin Shadow -->
+  <path d="M86 114H114V146C114 151 107 154 100 154C93 154 86 151 86 146V114Z" fill="#B67850"/>
+  <path d="M86 116C92 127 108 127 114 116V124C108 130 92 130 86 124V116Z" fill="#855130" fill-opacity="0.45"/>
+
+  <!-- Adult Female Face -->
+  <path d="M74 79C74 56 84 47 100 47C116 47 126 56 126 79L124 98C122 110 112 119 100 121C88 119 78 110 76 98L74 79Z" fill="url(#skin-g3)"/>
+
+  <!-- Side-Parted Long Hair Framing Face -->
+  <path d="M73 82C72 56 82 40 101 40C119 40 129 55 127 82C125 63 116 53 102 52C88 52 77 61 73 82Z" fill="#18181B"/>
+
+  <!-- Eyebrows -->
+  <path d="M80 73C84.5 70.8 90 70.8 94 72.8" stroke="#18181B" stroke-width="2" stroke-linecap="round"/>
+  <path d="M106 72.8C110 70.8 115.5 70.8 120 73" stroke="#18181B" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Almond Eyes -->
+  <path d="M81 80.5C84 77.5 89.5 77.5 92.5 80.5C89.5 82.8 84 82.8 81 80.5Z" fill="#FFFFFF"/>
+  <circle cx="86.8" cy="80.3" r="2.5" fill="#18181B"/>
+  <circle cx="87.5" cy="79.5" r="0.8" fill="#FFFFFF"/>
+  <path d="M80 80.3C83.5 76.8 90 76.8 93 80.3" stroke="#18181B" stroke-width="1.8" stroke-linecap="round"/>
+
+  <path d="M107.5 80.5C110.5 77.5 116 77.5 119 80.5C116 82.8 110.5 82.8 107.5 80.5Z" fill="#FFFFFF"/>
+  <circle cx="113.2" cy="80.3" r="2.5" fill="#18181B"/>
+  <circle cx="114" cy="79.5" r="0.8" fill="#FFFFFF"/>
+  <path d="M107 80.3C110 76.8 116.5 76.8 120 80.3" stroke="#18181B" stroke-width="1.8" stroke-linecap="round"/>
+
+  <!-- Round Gold-Rim Scholarly Glasses -->
+  <circle cx="86.8" cy="80.3" r="9.2" stroke="#D97706" stroke-width="1.8" fill="#FFFFFF" fill-opacity="0.06"/>
+  <circle cx="113.2" cy="80.3" r="9.2" stroke="#D97706" stroke-width="1.8" fill="#FFFFFF" fill-opacity="0.06"/>
+  <path d="M96 80H104" stroke="#D97706" stroke-width="1.7"/>
+
+  <!-- Nose -->
+  <path d="M100 78L98.8 92C99.8 93.2 101.8 93.2 102.8 92.2" stroke="#9B603C" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Subtle Bindi & Natural Lip -->
+  <circle cx="100" cy="68" r="1.4" fill="#7F1D1D"/>
+  <path d="M92.5 104.5C96.5 107.2 103.5 107.2 107.5 104.5C104 103 101.5 103.6 100 104.2C98.5 103.6 96 103 92.5 104.5Z" fill="#9D4E55"/>
+</svg>
