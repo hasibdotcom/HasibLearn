@@ -60,6 +60,8 @@ import { TeachersScreen } from './components/pages/TeachersScreen';
 import { TeacherDashboardScreen } from './components/pages/TeacherDashboardScreen';
 import { QuestionCreatorScreen } from './components/pages/QuestionCreatorScreen';
 import { AdminPanelScreen } from './components/pages/AdminPanelScreen';
+import { CertificateVerifyScreen } from './components/pages/CertificateVerifyScreen';
+import { VisualCmsEditorScreen } from './components/cms/VisualCmsEditorScreen';
 import { SearchScreen } from './components/pages/SearchScreen';
 import { PremiumPlanScreen } from './components/pages/PremiumPlanScreen';
 import { SyllabusScreen } from './components/pages/SyllabusScreen';
@@ -165,6 +167,8 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     categoryId: 'job_bcs_preli',
     categoryTitle: 'বিসিএস প্রিলিমিনারি',
   });
+  const [visualCmsPageKey, setVisualCmsPageKey] = useState<string>('home_visual_cms');
+  const [certInitialCode, setCertInitialCode] = useState<string>('');
 
   const [showCoursesComingSoonModal, setShowCoursesComingSoonModal] = useState<boolean>(false);
   const [unreadNotifCount, setUnreadNotifCount] = useState<number>(() =>
@@ -194,9 +198,18 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     if (['courses', 'course_detail', 'class_detail', 'live_class', 'teachers'].includes(screen)) return 'classes';
     if (['exam_hub', 'exam', 'quiz_result'].includes(screen)) return 'exam';
     if (['ai_assistant', 'ai_math', 'ai_study_plan', 'ai_question_generator'].includes(screen)) return 'ai';
-    if (['profile', 'progress', 'bookmarks', 'settings', 'teacher_dashboard', 'admin_panel'].includes(screen)) return 'profile';
+    if (['profile', 'progress', 'bookmarks', 'settings', 'teacher_dashboard', 'admin_panel', 'certificate_verify', 'visual_cms_editor'].includes(screen)) return 'profile';
     return currentTab;
   };
+
+  // Dismiss opening intro cleanly if user presses hardware back
+  useEffect(() => {
+    if (!showIntro) return;
+    return navigationService.registerBackHandler(() => {
+      setShowIntro(false);
+      return true;
+    });
+  }, [showIntro]);
 
   // Sync navigation service with React state
   useEffect(() => {
@@ -523,52 +536,98 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     if (typeof document === 'undefined') return;
     const isDarkDoc = isDarkMode || document.documentElement.classList.contains('dark');
     const isLandingOrIntro = activeScreen === 'splash' || showIntro;
+    const isMintHubScreen = [
+      'bcs_preli',
+      'category_hub',
+      'teacher_recruitment',
+      'bank_jobs',
+      'ministries',
+      'edu_officer',
+      'judicial',
+      'admission',
+      'subjects',
+    ].includes(activeScreen);
+    const isDarkCinemaScreen = ['chapters', 'live_class', 'class_detail'].includes(activeScreen);
+
     const rootBg = isLandingOrIntro
       ? '#030711'
       : isActiveAuthSurface || (authLoading && !showIntro)
       ? isDarkDoc
         ? '#050B1D'
         : '#F2F6FF'
+      : isDarkCinemaScreen
+      ? '#0F172A'
+      : isMintHubScreen
+      ? isDarkDoc
+        ? '#0B1E15'
+        : '#E2F5E7'
       : isDarkDoc
       ? '#090D16'
       : '#F1F4F8';
 
-    const statusBarColor = isLandingOrIntro
+    // Standard 6-digit hex for browser <meta name="theme-color">
+    const metaThemeColor = isLandingOrIntro
       ? '#030711'
       : isActiveAuthSurface || (authLoading && !showIntro)
       ? isDarkDoc
         ? '#050B1D'
         : '#F2F6FF'
+      : isDarkCinemaScreen
+      ? '#0F172A'
+      : isMintHubScreen
+      ? isDarkDoc
+        ? '#0B1E15'
+        : '#E2F5E7'
       : isDarkDoc
       ? '#0D1520'
       : '#FFFFFF';
 
-    const navBarColor = isLandingOrIntro
-      ? '#030711'
+    // Soft translucent ARGB scrims for Android edge-to-edge WebView
+    const useLightIconsOnDark = isLandingOrIntro || isDarkDoc || isDarkCinemaScreen;
+    const statusBarColor = isLandingOrIntro
+      ? '#59030711'
       : isActiveAuthSurface || (authLoading && !showIntro)
       ? isDarkDoc
-        ? '#050B1D'
-        : '#F2F6FF'
+        ? '#66050B1D'
+        : '#CCF2F6FF'
+      : isDarkCinemaScreen
+      ? '#730F172A'
+      : isMintHubScreen
+      ? isDarkDoc
+        ? '#730B1E15'
+        : '#BFE2F5E7'
       : isDarkDoc
-      ? '#0D1520'
-      : '#FFFFFF';
+      ? '#800D1520'
+      : '#CCF8FAFC';
+
+    const navBarColor = isLandingOrIntro
+      ? '#8C030711'
+      : isActiveAuthSurface || (authLoading && !showIntro)
+      ? isDarkDoc
+        ? '#99050B1D'
+        : '#E6E6F0FF'
+      : isDarkCinemaScreen
+      ? '#CC0F172A'
+      : isDarkDoc
+      ? '#CC0D1520'
+      : '#E6FFFFFF';
 
     document.documentElement.style.backgroundColor = rootBg;
     document.body.style.backgroundColor = rootBg;
 
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', statusBarColor);
+      themeMeta.setAttribute('content', metaThemeColor);
     }
 
     const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (appleMeta) {
-      appleMeta.setAttribute('content', isDarkDoc || isLandingOrIntro ? 'black-translucent' : 'default');
+      appleMeta.setAttribute('content', useLightIconsOnDark ? 'black-translucent' : 'default');
     }
 
     try {
       (window as any).HasibSystemBar?.setTheme?.(
-        Boolean(isDarkDoc || isLandingOrIntro),
+        Boolean(useLightIconsOnDark),
         statusBarColor,
         navBarColor
       );
@@ -627,6 +686,10 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         return { titleBn: 'MCQ পরীক্ষা পোর্টাল', subtitleBn: 'মডেল টেস্ট ও অনুশীলন' };
       case 'quiz_result':
         return { titleBn: 'কুইজের ফলাফল' };
+      case 'certificate_verify':
+        return { titleBn: 'সনদপত্র যাচাইকরণ' };
+      case 'visual_cms_editor':
+        return { titleBn: 'ভিজ্যুয়াল পেজ এডিটর' };
       default:
         return {};
     }
@@ -667,6 +730,14 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         <AdminPanelScreen
           user={currentUser}
           onNavigate={(screen) => navigateTo(screen)}
+          onOpenVisualEditor={(pageKey) => {
+            if (pageKey) setVisualCmsPageKey(pageKey);
+            navigateTo('visual_cms_editor');
+          }}
+          onViewCertificate={(code) => {
+            setCertInitialCode(code || '');
+            navigateTo('certificate_verify');
+          }}
           onSelectCourse={handleSelectCourse}
           onLogout={async () => {
             await authService.logout();
@@ -683,6 +754,23 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         <ReorderModal />
         <GlobalThemeEditorModal />
         <GlobalHeaderNavEditorModal />
+        <AppUpdateModal />
+      </div>
+    );
+  }
+
+  if (activeScreen === 'visual_cms_editor' && isRealAdmin) {
+    return (
+      <div className="min-h-screen w-full overflow-x-clip">
+        {showIntro && (
+          <LogoIntroAnimation minDurationMs={7000} onComplete={() => setShowIntro(false)} />
+        )}
+        <VisualCmsEditorScreen
+          pageKey={visualCmsPageKey}
+          user={currentUser}
+          onNavigate={(screen) => navigateTo(screen)}
+          onBack={handleBack}
+        />
         <AppUpdateModal />
       </div>
     );
@@ -761,9 +849,6 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         <LogoIntroAnimation minDurationMs={7000} onComplete={() => setShowIntro(false)} />
       )}
 
-      {/* Live Admin Announcement & Critical Over-The-Air Update Banner */}
-      <LiveNoticeBanner onNavigate={(screen) => navigateTo(screen)} />
-
       {/* Top Mobile/App Header */}
       <Header
         currentScreen={activeScreen}
@@ -775,6 +860,26 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         unreadNotificationsCount={unreadNotifCount}
       />
 
+      {/* Live Admin Announcement & Critical Over-The-Air Update Banner (below Header so it never collides with Android status bar) */}
+      {![
+        'category_hub',
+        'bcs_preli',
+        'teacher_recruitment',
+        'bank_jobs',
+        'ministries',
+        'edu_officer',
+        'judicial',
+        'admission',
+        'exam',
+        'quiz_result',
+        'chapters',
+        'live_class',
+        'certificate_verify',
+        'visual_cms_editor',
+      ].includes(activeScreen) && (
+        <LiveNoticeBanner onNavigate={(screen) => navigateTo(screen)} />
+      )}
+
       {/* Screen Router with bottom spacing for global fixed bottom nav */}
       <main
         key={activeScreen}
@@ -782,7 +887,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         style={{
           paddingBottom: activeScreen === 'exam'
             ? '0px'
-            : 'calc(68px + env(safe-area-inset-bottom, 0px))',
+            : 'calc(68px + var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px)))',
         }}
       >
 
@@ -1148,6 +1253,33 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
             }}
             onUpdateUser={(updated) => setCurrentUser(updated)}
           />
+        )}
+
+        {activeScreen === 'certificate_verify' && (
+          <CertificateVerifyScreen
+            initialCode={certInitialCode}
+            user={effectiveUser}
+            onNavigate={(screen) => navigateTo(screen)}
+            onBack={handleBack}
+          />
+        )}
+
+        {activeScreen === 'visual_cms_editor' && !isRealAdmin && (
+          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4 min-h-[400px]">
+            <div className="w-16 h-16 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto shadow-sm">
+              <Sparkles className="w-8 h-8" />
+            </div>
+            <h2 className="text-xl font-bold text-slate-900">অ্যাডমিন অ্যাক্সেস সীমাবদ্ধ</h2>
+            <p className="text-xs text-slate-600 max-w-xs leading-relaxed">
+              ভিজ্যুয়াল পেজ এডিটর শুধুমাত্র অ্যাডমিনিস্ট্রেটরের জন্য সংরক্ষিত।
+            </p>
+            <button
+              onClick={() => navigateTo('home')}
+              className="px-5 py-2.5 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition-all shadow-md"
+            >
+              হোমপেজে ফিরে যান
+            </button>
+          </div>
         )}
       </main>
 

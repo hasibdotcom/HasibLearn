@@ -83,6 +83,35 @@ export const AdminAppSettingsTab: React.FC<AdminAppSettingsTabProps> = ({ user, 
     }
   };
 
+  const handleDownloadBackup = async (backupId: string) => {
+    setFeedback({});
+    try {
+      const token =
+        typeof localStorage !== 'undefined' ? localStorage.getItem('hasiblearn_auth_token') : null;
+      const res = await fetch(getApiUrl(`/api/admin/backups/${encodeURIComponent(backupId)}/download`), {
+        method: 'GET',
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        throw new Error(`ব্যাকআপ ডাউনলোড ব্যর্থ হয়েছে (HTTP ${res.status})`);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hasiblearn-backup-${backupId}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err: any) {
+      setFeedback({ err: err?.message || 'ব্যাকআপ ডাউনলোড ব্যর্থ হয়েছে।' });
+    }
+  };
+
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* Top Sub-Navigation */}
@@ -310,15 +339,14 @@ export const AdminAppSettingsTab: React.FC<AdminAppSettingsTabProps> = ({ user, 
                       {new Date(b.createdAt).toLocaleString('bn-BD')} • {Math.round(b.sizeBytes / 1024)} KB • ইউজার: {b.collectionsSummary?.users ?? 0}, পরীক্ষা: {b.collectionsSummary?.exams ?? 0}
                     </p>
                   </div>
-                  <a
-                    href={getApiUrl(`/api/admin/backups/${encodeURIComponent(b.id)}/download`)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-bold inline-flex items-center gap-1"
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadBackup(b.id)}
+                    className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>ডাউনলোড</span>
-                  </a>
+                  </button>
                 </div>
               ))}
             </div>

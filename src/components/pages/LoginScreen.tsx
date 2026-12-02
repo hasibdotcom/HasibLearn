@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ScreenType, UserProfile } from '../../types';
 import { authService } from '../../services/authService';
+import { navigationService } from '../../services/navigationService';
 import { isNativeApiBaseUrlMissing } from '../../services/apiConfig';
 import { normalizeIdentifier } from '../../utils/authValidation';
 import { useEditablePage } from '../../hooks/useEditablePage';
@@ -80,6 +81,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       setIdentifier(normalizeIdentifier(initialIdentifier));
     }
   }, [initialIdentifier]);
+
+  useEffect(() => {
+    if (step !== 'otp') return;
+    return navigationService.registerBackHandler(() => {
+      setStep('credentials');
+      setErrorMsg('');
+      setSuccessMsg('');
+      return true;
+    });
+  }, [step]);
 
   const triggerShake = () => {
     setHasShaked(true);

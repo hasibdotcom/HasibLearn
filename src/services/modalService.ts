@@ -33,19 +33,6 @@ class ModalService {
         this.closeTopModal();
       }
     });
-
-    // Listen to Android hardware / browser popstate
-    window.addEventListener('popstate', (e) => {
-      if (this.hasOpenModals()) {
-        // If a modal is open, close the modal first without leaving the screen
-        const closed = this.closeTopModal();
-        if (closed) {
-          // Prevent browser from navigating back to prior route
-          // Re-push current state to counteract the popstate
-          window.history.pushState(e.state || null, '', window.location.href);
-        }
-      }
-    });
   }
 
   public register(

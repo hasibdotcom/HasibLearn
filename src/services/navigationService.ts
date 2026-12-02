@@ -57,15 +57,23 @@ class NavigationService {
 
     // Listen to Android hardware back and browser popstate
     window.addEventListener('popstate', (e) => {
-      // 1. If any modal is currently open, modalService already intercepts or closes it
+      // 1. If any modal is currently open, dismiss it first and restore history without leaving the screen
       if (modalService.hasOpenModals()) {
-        modalService.closeTopModal();
+        const closed = modalService.closeTopModal();
+        if (closed) {
+          try {
+            window.history.pushState(e.state || null, '', window.location.href);
+          } catch {}
+        }
         return;
       }
 
       // 2. Otherwise perform true hierarchical back navigation
       this.handleSystemBack();
     });
+
+    // Expose deterministic synchronous back-press hook for Capacitor MainActivity
+    (window as any).__hasibHandleBackPress = () => this.back();
 
     // Setup left-edge swipe back gesture on mobile devices
     this.setupEdgeSwipeBack();
@@ -213,6 +221,17 @@ class NavigationService {
       return true;
     }
 
+    // If stack is empty on auth screens, return to splash (or false if already on splash)
+    if (this.currentScreen === 'splash') {
+      return false;
+    }
+
+    if (['login', 'signup', 'forgot_password'].includes(this.currentScreen)) {
+      this.setCurrentState('splash', 'home', {});
+      this.notify('splash', {}, 'home');
+      return true;
+    }
+
     // If stack is empty and not on home, go back to home root
     if (this.currentScreen !== 'home') {
       this.setCurrentState('home', 'home', {});
@@ -228,7 +247,10 @@ class NavigationService {
   }
 
   public canGoBack(): boolean {
-    return this.stack.length > 0 || this.currentScreen !== 'home';
+    return (
+      this.stack.length > 0 ||
+      (this.currentScreen !== 'home' && this.currentScreen !== 'splash')
+    );
   }
 
   public getStackDepth(): number {

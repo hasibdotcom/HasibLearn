@@ -16,6 +16,10 @@ const config: CapacitorConfig = {
     webContentsDebuggingEnabled: process.env.CAP_DEBUG === 'true'
   },
   plugins: {
+    SystemBars: {
+      insetsHandling: 'disable',
+      style: 'DARK'
+    },
     SplashScreen: {
       launchShowDuration: 400,
       launchAutoHide: true,

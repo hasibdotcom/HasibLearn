@@ -545,7 +545,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
           PAGE HEADER (Curved Soft-Green HasibLearn Header)
          ======================================================== */}
       <header className="bg-gradient-to-b from-[#D7F3DF] via-[#E6F8EC] to-[#F3FBF5] dark:from-[#0B1E15] dark:via-[#0E241A] dark:to-[#112B1F] border-b border-emerald-200/80 dark:border-emerald-800/60 sticky top-0 z-30 rounded-b-[26px] shadow-2xs">
-        <div className="max-w-2xl mx-auto px-3.5 sm:px-4 pt-3 pb-3 space-y-2.5">
+        <div className="max-w-2xl mx-auto px-3.5 sm:px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.75rem)] pb-3 space-y-2.5">
           <div className="flex items-center gap-2.5">
             <button
               type="button"

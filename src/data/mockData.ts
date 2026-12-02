@@ -480,7 +480,7 @@ export const contentReportsData: ContentReportItem[] = [];
 export const appSettingsData: AppSettings = {
   appName: 'Hasib Learn',
   logoUrl: '/assets/branding/hasiblearn-logo-icon.png',
-  supportEmail: 'support@hasiblearn.com',
+  supportEmail: 'hasiblearnsupport@gmail.com',
   supportPhone: '+880 1700-123456',
   freeDailyAiLimit: 5,
   premiumDailyAiLimit: 100,

@@ -58,12 +58,17 @@
   background: #94A3B8;
 }
 
+:root {
+  --hl-safe-top: env(safe-area-inset-top, 0px);
+  --hl-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 /* Mobile app safe area and smooth touches */
 .safe-top {
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--hl-safe-top, env(safe-area-inset-top, 0px));
 }
 .safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px));
 }
 
 /* ==========================================================================

@@ -55,7 +55,20 @@ const useEnvOverrides = Boolean(envProjectId && envProjectId === activeProjectId
 const envOrFallback = (envVal: string | undefined, fallback: string): string =>
   useEnvOverrides ? sanitizeEnvVar(envVal, fallback) : fallback;
 
-const firebaseConfig = {
+const resolvedMeasurementId = envOrFallback(
+  import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+  firebaseAppletConfig.measurementId || ''
+);
+
+const firebaseConfig: {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  storageBucket: string;
+  messagingSenderId: string;
+  appId: string;
+  measurementId?: string;
+} = {
   apiKey: envOrFallback(import.meta.env.VITE_FIREBASE_API_KEY, firebaseAppletConfig.apiKey),
   authDomain: envOrFallback(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN, firebaseAppletConfig.authDomain),
   projectId: envOrFallback(import.meta.env.VITE_FIREBASE_PROJECT_ID, firebaseAppletConfig.projectId),
@@ -66,12 +79,9 @@ const firebaseConfig = {
   ),
   appId: envOrFallback(
     import.meta.env.VITE_FIREBASE_APP_ID,
-    '1:272822987530:web:f7a29491ecae5a458628f3'
+    firebaseAppletConfig.appId
   ),
-  measurementId: envOrFallback(
-    import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
-    'G-9X0NHQVFD4'
-  ),
+  ...(resolvedMeasurementId ? { measurementId: resolvedMeasurementId } : {}),
 };
 
 const configuredDatabaseId = envOrFallback(

@@ -51,7 +51,7 @@ export const LogoIntroAnimation: React.FC<LogoIntroAnimationProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="HasibLearn Welcome Animation"
-      className="hl-intro-root fixed inset-0 z-[99999] flex flex-col items-center justify-between px-6 py-8 select-none overflow-hidden text-white"
+      className="hl-intro-root fixed inset-0 z-[99999] flex flex-col items-center justify-between px-6 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+2rem)] pb-[calc(var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))+2rem)] select-none overflow-hidden text-white"
       style={{
         background:
           'radial-gradient(ellipse 78% 58% at 50% 42%, #071C36 0%, #040B1A 52%, #030711 100%)',

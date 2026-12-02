@@ -48,7 +48,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onNavigate }) => {
       />
 
       {/* Top Navigation Bar (Brand Left — সাইন ইন & সাইন আপ Right) */}
-      <header className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-10 py-5 flex items-center justify-between gap-4">
+      <header className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-10 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+1rem)] pb-4 flex items-center justify-between gap-4">
         <button
           type="button"
           onClick={() => onNavigate('splash')}
@@ -167,7 +167,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onNavigate }) => {
       </main>
 
       {/* Quiet Footer */}
-      <footer className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-10 py-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-hind">
+      <footer className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-10 pt-4 pb-[calc(var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))+1.1rem)] border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-hind">
         <span>© {new Date().getFullYear()} HasibLearn · শিক্ষা ও পরীক্ষার ডিজিটাল একাডেমি</span>
         <div className="flex items-center gap-5">
           <button

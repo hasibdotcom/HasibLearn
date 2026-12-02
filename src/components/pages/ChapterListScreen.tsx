@@ -182,7 +182,7 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
   return (
     <div className="flex-1 bg-slate-50 pb-12 space-y-4">
       {/* Subject Header Banner */}
-      <div className="bg-gradient-to-r from-blue-800 via-indigo-900 to-slate-900 text-white p-5 rounded-b-3xl shadow-sm">
+      <div className="bg-gradient-to-r from-blue-800 via-indigo-900 to-slate-900 text-white px-5 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+1.25rem)] pb-5 rounded-b-3xl shadow-sm">
         <div className="flex items-center justify-between gap-3 mb-2">
           <div className="flex items-center gap-2">
             {onBack && (

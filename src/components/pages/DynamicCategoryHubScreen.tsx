@@ -331,7 +331,7 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
           PAGE HEADER (Soft Green Tone + Brand: "Hasib Learn")
          ======================================================== */}
       <header className="bg-gradient-to-b from-[#E2F5E7] via-[#EBF8EF] to-[#F4FAF6] dark:from-[#0B1E15] dark:via-[#0E241A] dark:to-[#112B1F] border-b border-emerald-200/90 dark:border-emerald-800/60 sticky top-0 z-30 shadow-xs rounded-b-2xl sm:rounded-b-3xl transition-colors">
-        <div className="max-w-2xl mx-auto px-3.5 sm:px-4 pt-3 pb-3.5 space-y-3">
+        <div className="max-w-2xl mx-auto px-3.5 sm:px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.75rem)] pb-3.5 space-y-3">
           {/* Rounded rectangular title container */}
           <div className="bg-white/95 dark:bg-emerald-950/80 rounded-2xl p-2.5 px-3 border border-emerald-200 dark:border-emerald-800/80 shadow-2xs flex items-center justify-between gap-2.5">
             {/* Left side: Back Button */}

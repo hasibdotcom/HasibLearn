@@ -123,7 +123,7 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
     <div className="flex-1 bg-slate-50 min-h-screen pb-16 space-y-5">
       {/* Top Banner / Scoreboard */}
       <div
-        className={`p-6 sm:p-8 rounded-b-3xl text-white shadow-lg text-center relative overflow-hidden ${
+        className={`px-6 sm:px-8 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+1.5rem)] sm:pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+2rem)] pb-6 sm:pb-8 rounded-b-3xl text-white shadow-lg text-center relative overflow-hidden ${
           isPass
             ? 'bg-gradient-to-b from-blue-700 via-indigo-800 to-slate-900'
             : 'bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950'
@@ -133,7 +133,8 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="absolute top-4 left-4 z-20 w-9 h-9 rounded-xl bg-white/20 hover:bg-white/30 active:scale-95 text-white flex items-center justify-center transition-all cursor-pointer border border-white/25 shadow-xs"
+            style={{ top: 'calc(var(--hl-safe-top, env(safe-area-inset-top, 0px)) + 1rem)' }}
+            className="absolute left-4 z-20 w-9 h-9 rounded-xl bg-white/20 hover:bg-white/30 active:scale-95 text-white flex items-center justify-center transition-all cursor-pointer border border-white/25 shadow-xs"
             aria-label="পেছনে যান"
             title="পূর্ববর্তী স্ক্রিনে ফিরে যান"
           >

@@ -335,7 +335,9 @@ class SettingsService {
     }
 
     // 1b. Match browser theme-color, apple status bar, and Android Capacitor bridge
-    const barColor = isDark ? '#0D1520' : '#FFFFFF';
+    const metaBarColor = isDark ? '#0D1520' : '#FFFFFF';
+    const nativeStatusColor = isDark ? '#800D1520' : '#CCF8FAFC';
+    const nativeNavColor = isDark ? '#CC0D1520' : '#E6FFFFFF';
     const rootSurface = isDark ? '#090D16' : '#F1F4F8';
     root.style.backgroundColor = rootSurface;
     if (document.body) {
@@ -343,7 +345,7 @@ class SettingsService {
     }
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', barColor);
+      themeMeta.setAttribute('content', metaBarColor);
     }
     const appleStatusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (appleStatusMeta) {
@@ -352,7 +354,7 @@ class SettingsService {
     try {
       const bridge = (window as any)?.HasibSystemBar;
       if (bridge && typeof bridge.setTheme === 'function') {
-        bridge.setTheme(isDark, barColor, barColor);
+        bridge.setTheme(isDark, nativeStatusColor, nativeNavColor);
       }
     } catch {
       // Ignore outside native WebView

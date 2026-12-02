@@ -198,7 +198,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
   const renderSidebarNav = (isMobile: boolean) => (
     <div className="flex flex-col h-full bg-[#0F172A] text-slate-100 select-none">
       {/* Brand Block */}
-      <div className="px-4 py-4 border-b border-slate-800/90 flex items-center justify-between gap-2 shrink-0">
+      <div className={`px-4 border-b border-slate-800/90 flex items-center justify-between gap-2 shrink-0 ${isMobile ? 'pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+1rem)] pb-4' : 'py-4'}`}>
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
             <img
@@ -375,7 +375,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Utility Header */}
-        <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
+        <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.625rem)] pb-2.5 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Mobile drawer button + Breadcrumb */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button

@@ -37,7 +37,7 @@ export const AppUpdateModal: React.FC = () => {
     return null;
   }
 
-  const targetUrl = versionConfig.updateUrl || 'https://play.google.com/store/apps/details?id=com.hasiblearn.app';
+  const targetUrl = versionConfig.updateUrl || 'https://play.google.com/store/apps/details?id=com.hasiblearn.ai';
 
   return (
     <AdaptiveModalPortal

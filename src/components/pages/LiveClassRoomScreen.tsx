@@ -129,7 +129,7 @@ export const LiveClassRoomScreen: React.FC<LiveClassRoomScreenProps> = ({
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 pb-20 flex flex-col">
       {/* Top Header */}
-      <div className="bg-slate-900/90 border-b border-slate-800 px-4 py-3 sticky top-0 z-30 flex items-center justify-between">
+      <div className="bg-slate-900/90 border-b border-slate-800 px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.75rem)] pb-3 sticky top-0 z-30 flex items-center justify-between">
         <button
           onClick={() => {
             if (onBack) onBack();

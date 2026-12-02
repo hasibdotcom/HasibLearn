@@ -22,6 +22,7 @@ import { Button } from '../common/Button';
 import { UniversalModal } from '../common/UniversalModal';
 import { examService, ActiveExamSession } from '../../services/examService';
 import { authService } from '../../services/authService';
+import { navigationService } from '../../services/navigationService';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 import { useEditablePage } from '../../hooks/useEditablePage';
@@ -265,6 +266,15 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
   const attemptIdRef = useRef<string>(
     `att_${exam.id}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`
   );
+
+  // Intercept Android hardware / edge-swipe back while exam is in progress
+  useEffect(() => {
+    if (attemptError || questions.length === 0) return;
+    return navigationService.registerBackHandler(() => {
+      setShowConfirmExit(true);
+      return true;
+    });
+  }, [attemptError, questions.length]);
 
   // Progressively hydrate remaining questions smoothly without pagination
   useEffect(() => {
@@ -573,7 +583,7 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
       {/* ===================================================================== */}
       {/* STICKY TOP EXAM HEADER: Timer, Exam Info, Palette & Top Submit        */}
       {/* ===================================================================== */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#131C31]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#27354F] shadow-xs px-3 sm:px-5 py-2.5">
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#131C31]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#27354F] shadow-xs px-3 sm:px-5 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.625rem)] pb-2.5">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
           {/* Left: Exit Button + Exam Info */}
           <div className="flex items-center gap-2 min-w-0 flex-1">

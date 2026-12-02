@@ -138,6 +138,8 @@ export const VisualCmsEditorScreen: React.FC<VisualCmsEditorScreenProps> = ({
   const [viewportMode, setViewportMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
+  const [errorToastMsg, setErrorToastMsg] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [isMediaModalOpen, setIsMediaModalOpen] = useState(false);
 
   // Undo / Redo Stacks
@@ -199,7 +201,8 @@ export const VisualCmsEditorScreen: React.FC<VisualCmsEditorScreenProps> = ({
       setSaveSuccessMsg('ড্রাফট সফলভাবে লোকাল স্টোরেজে সংরক্ষিত হয়েছে!');
       setTimeout(() => setSaveSuccessMsg(null), 3000);
     } catch (err: any) {
-      alert('সংরক্ষণ ব্যর্থ: ' + err?.message);
+      setErrorToastMsg('সংরক্ষণ ব্যর্থ: ' + (err?.message || 'অজানা ত্রুটি'));
+      setTimeout(() => setErrorToastMsg(null), 3500);
     } finally {
       setIsSaving(false);
     }
@@ -281,10 +284,21 @@ export const VisualCmsEditorScreen: React.FC<VisualCmsEditorScreenProps> = ({
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (sections.length <= 1) {
-      alert('কমপক্ষে একটি সেকশন পেজে থাকতে হবে।');
+      setErrorToastMsg('কমপক্ষে একটি সেকশন পেজে থাকতে হবে।');
+      setTimeout(() => setErrorToastMsg(null), 3000);
       return;
     }
-    if (!confirm('আপনি কি এই সেকশনটি মুছে ফেলতে চান?')) return;
+    if (pendingDeleteId !== id) {
+      setPendingDeleteId(id);
+      setErrorToastMsg('মুছে ফেলতে আবার ডিলিট আইকনে ক্লিক করুন।');
+      setTimeout(() => {
+        setPendingDeleteId((prev) => (prev === id ? null : prev));
+        setErrorToastMsg(null);
+      }, 3000);
+      return;
+    }
+    setPendingDeleteId(null);
+    setErrorToastMsg(null);
     const updated = sections.filter((s) => s.id !== id);
     updated.forEach((s, i) => (s.order = i + 1));
     updateSectionsWithHistory(updated);
@@ -314,7 +328,7 @@ export const VisualCmsEditorScreen: React.FC<VisualCmsEditorScreenProps> = ({
   return (
     <div className="min-h-screen bg-slate-900 text-white flex flex-col font-sans select-none">
       {/* Top Universal Editor Toolbar */}
-      <header className="h-14 bg-slate-950 border-b border-slate-800 px-4 flex items-center justify-between z-40 shrink-0">
+      <header className="min-h-14 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.5rem)] pb-2 bg-slate-950 border-b border-slate-800 px-4 flex items-center justify-between gap-2 flex-wrap z-40 shrink-0">
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
@@ -409,11 +423,17 @@ export const VisualCmsEditorScreen: React.FC<VisualCmsEditorScreenProps> = ({
         </div>
       </header>
 
-      {/* Save Success Toast */}
+      {/* Save Success / Error Toasts */}
       {saveSuccessMsg && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-emerald-500 text-slate-950 font-bold px-4 py-2 rounded-2xl shadow-xl flex items-center gap-2 text-xs animate-in fade-in slide-in-from-top-2">
           <CheckCircle className="w-4 h-4" />
           <span>{saveSuccessMsg}</span>
+        </div>
+      )}
+      {errorToastMsg && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-rose-600 text-white font-bold px-4 py-2 rounded-2xl shadow-xl flex items-center gap-2 text-xs animate-in fade-in slide-in-from-top-2">
+          <AlertCircle className="w-4 h-4" />
+          <span>{errorToastMsg}</span>
         </div>
       )}
 

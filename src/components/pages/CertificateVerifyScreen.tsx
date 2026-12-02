@@ -22,12 +22,14 @@ import { EditableElement } from '../cms/EditableElement';
 interface CertificateVerifyScreenProps {
   initialCode?: string;
   onNavigate: (screen: ScreenType) => void;
+  onBack?: () => void;
   user: UserProfile | null;
 }
 
 export const CertificateVerifyScreen: React.FC<CertificateVerifyScreenProps> = ({
   initialCode = '',
   onNavigate,
+  onBack,
   user,
 }) => {
   const { isEditModeActive } = useEditablePage(
@@ -78,13 +80,13 @@ export const CertificateVerifyScreen: React.FC<CertificateVerifyScreenProps> = (
   return (
     <div className="min-h-screen bg-slate-50/70 pb-20">
       {/* Top Header */}
-      <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3.5 flex items-center justify-between shadow-xs">
+      <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.875rem)] pb-3.5 flex items-center justify-between shadow-xs">
         <button
-          onClick={() => onNavigate('home')}
+          onClick={() => (onBack ? onBack() : onNavigate('home'))}
           className="flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-blue-600 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>মূল পাতায় ফিরুন</span>
+          <span>ফিরে যান</span>
         </button>
 
         <div className="flex items-center gap-2">
