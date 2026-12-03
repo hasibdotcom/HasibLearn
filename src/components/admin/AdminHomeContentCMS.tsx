@@ -643,7 +643,7 @@ export const AdminHomeContentCMS: React.FC<AdminHomeContentCMSProps> = ({ user }
       >
         <form
           onSubmit={handleSaveCategory}
-          className="bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 space-y-3.5 border border-slate-200 dark:border-slate-800 shadow-xl max-h-full overflow-y-auto overscroll-contain"
+          className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl max-w-md w-full p-5 space-y-3.5 border border-slate-200 dark:border-slate-800 shadow-xl max-h-full overflow-y-auto overscroll-contain"
         >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -790,7 +790,7 @@ export const AdminHomeContentCMS: React.FC<AdminHomeContentCMSProps> = ({ user }
       >
         <form
           onSubmit={handleSaveItem}
-          className="bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-2xl max-w-sm w-full p-5 space-y-3.5 border border-slate-200 dark:border-slate-800 shadow-xl max-h-full overflow-y-auto overscroll-contain"
+          className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl max-w-sm w-full p-5 space-y-3.5 border border-slate-200 dark:border-slate-800 shadow-xl max-h-full overflow-y-auto overscroll-contain"
         >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">

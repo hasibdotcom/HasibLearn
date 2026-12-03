@@ -1350,14 +1350,9 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
       <AdaptiveModalPortal
         isOpen={isFilterSheetOpen}
         onClose={() => setIsFilterSheetOpen(false)}
-        bottomSheetOnMobile
       >
-        <div className="w-full max-w-xl bg-[#FFFFFF] dark:bg-[#131B30] rounded-t-[26px] sm:rounded-[24px] border border-[#E6E8F2] dark:border-[#25314D] shadow-2xl overflow-hidden flex flex-col max-h-[88vh] animate-sheet-up">
-          <div className="sm:hidden flex justify-center pt-3 pb-1">
-            <div className="w-10 h-1.5 rounded-full bg-[#E6E8F2] dark:bg-[#2B3B5E]" />
-          </div>
-
-          <div className="px-5 py-3.5 border-b border-[#E6E8F2] dark:border-[#25314D] flex items-center justify-between bg-gradient-to-r from-[#14213D]/5 via-[#6554D9]/8 to-transparent">
+        <div className="w-full max-w-xl bg-[#FFFFFF] dark:bg-[#131B30] rounded-2xl sm:rounded-[24px] border border-[#E6E8F2] dark:border-[#25314D] shadow-2xl overflow-hidden flex flex-col min-h-0 max-h-full animate-in fade-in zoom-in-95 duration-200">
+          <div className="px-5 py-3.5 border-b border-[#E6E8F2] dark:border-[#25314D] flex items-center justify-between shrink-0 bg-gradient-to-r from-[#14213D]/5 via-[#6554D9]/8 to-transparent">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-[#6554D9]/15 text-[#6554D9] dark:text-[#A49BFF] flex items-center justify-center">
                 <Filter className="w-4 h-4" />
@@ -1381,7 +1376,7 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
             </button>
           </div>
 
-          <div className="p-4 sm:p-5 space-y-4 overflow-y-auto">
+          <div className="p-4 sm:p-5 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
             {/* Status Chips */}
             <div className="rounded-2xl border border-[#E6E8F2] dark:border-[#25314D] bg-[#F5F6FC]/70 dark:bg-[#0E162B] p-3 space-y-2">
               <div className="text-xs font-semibold text-[#1C2942] dark:text-[#F1F5FB] flex items-center gap-1.5">

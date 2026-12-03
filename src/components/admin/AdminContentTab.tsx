@@ -750,7 +750,7 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
         bottomSheetOnMobile
         backdropClassName="bg-slate-900/60 backdrop-blur-xs"
       >
-        <div className="bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 max-w-2xl w-full p-4 sm:p-6 shadow-xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 max-w-2xl w-full p-4 sm:p-6 shadow-xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                 {editingNote ? 'বই / স্টাডি মেটেরিয়াল সম্পাদনা' : 'নতুন বই / PDF যোগ করুন'}
@@ -1004,7 +1004,7 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
         bottomSheetOnMobile
         backdropClassName="bg-slate-900/60 backdrop-blur-xs"
       >
-        <div className="bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-4 sm:p-6 shadow-xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-4 sm:p-6 shadow-xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                 {editingClass ? 'ভিডিও ক্লাস সম্পাদনা' : 'নতুন ভিডিও ক্লাস যুক্ত করুন'}
@@ -1167,7 +1167,7 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
         backdropClassName="bg-slate-900/60 backdrop-blur-xs"
       >
         {readingNote && (
-          <div className="bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 max-w-2xl w-full p-4 sm:p-6 shadow-xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 max-w-2xl w-full p-4 sm:p-6 shadow-xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
             <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
                 <span className="text-[10px] font-bold px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md">

@@ -3,9 +3,9 @@
 
 @layer base {
   :root {
-    --font-hind: 'Hind Siliguri', 'Noto Sans Bengali', 'Plus Jakarta Sans', 'Noto Sans Math', 'Segoe UI Symbol', system-ui, -apple-system, sans-serif;
-    --font-sans: 'Plus Jakarta Sans', 'Hind Siliguri', 'Noto Sans Bengali', 'Noto Sans Math', system-ui, sans-serif;
-    --font-math: 'KaTeX_Main', 'Noto Sans Math', 'Cambria Math', 'STIX Two Text', 'DejaVu Sans', 'Segoe UI Symbol', 'Apple Symbols', 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+    --font-hind: 'Plus Jakarta Sans', 'Noto Sans Bengali', 'Noto Sans Math', 'Segoe UI Symbol', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Bengali', 'Noto Sans Math', system-ui, -apple-system, sans-serif;
+    --font-math: 'KaTeX_Main', 'Noto Sans Math', 'Cambria Math', 'STIX Two Text', 'DejaVu Sans', 'Segoe UI Symbol', 'Apple Symbols', 'Plus Jakarta Sans', 'Noto Sans Bengali', sans-serif;
     --bottom-nav-height: 64px;
   }
 

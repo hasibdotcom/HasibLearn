@@ -76,7 +76,7 @@ export const BcsAnswerSheetModal: React.FC<BcsAnswerSheetModalProps> = ({
 
   return (
     <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={80} bottomSheetOnMobile>
-      <div className="bg-[#F1F5F9] dark:bg-[#0B1120] w-full max-w-2xl max-h-full sm:max-h-[92dvh] sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden animate-in fade-in duration-150">
+      <div className="bg-[#F1F5F9] dark:bg-[#0B1120] w-full max-w-2xl max-h-full sm:max-h-[92dvh] rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden animate-in fade-in duration-150">
         <div className="bg-white dark:bg-[#131C31] px-4 py-3.5 border-b border-slate-200 dark:border-[#27354F] flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
@@ -293,7 +293,7 @@ export const BcsResultModal: React.FC<BcsResultModalProps> = ({
 
   return (
     <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={80} bottomSheetOnMobile>
-      <div className="bg-[#F1F5F9] dark:bg-[#0B1120] w-full max-w-lg max-h-full sm:max-h-[90dvh] sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden animate-in fade-in duration-150">
+      <div className="bg-[#F1F5F9] dark:bg-[#0B1120] w-full max-w-lg max-h-full sm:max-h-[90dvh] rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden animate-in fade-in duration-150">
         <div className="bg-white dark:bg-[#131C31] px-4 py-3.5 border-b border-slate-200 dark:border-[#27354F] flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
@@ -608,7 +608,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
 
   return (
     <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={80} bottomSheetOnMobile>
-      <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
+      <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
         <div className="px-4 py-3.5 border-b border-slate-200 dark:border-[#27354F] flex items-center justify-between shrink-0">
           <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
             <Sparkles className="w-4 h-4 text-blue-600" />

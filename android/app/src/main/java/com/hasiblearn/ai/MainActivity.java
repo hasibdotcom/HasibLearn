@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
@@ -43,6 +44,11 @@ public class MainActivity extends BridgeActivity {
 
         if (this.bridge != null && this.bridge.getWebView() != null) {
             WebView webView = this.bridge.getWebView();
+            WebSettings settings = webView.getSettings();
+            if (settings != null) {
+                settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+                settings.setDomStorageEnabled(true);
+            }
             webView.addJavascriptInterface(new SystemBarBridge(), "HasibSystemBar");
 
             this.bridge.addWebViewListener(new WebViewListener() {
@@ -123,16 +129,18 @@ public class MainActivity extends BridgeActivity {
         if (contentView == null) return;
 
         ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, insets) -> {
-            if (Build.VERSION.SDK_INT >= 35) {
-                Insets systemBars = insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
-                );
-                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
-                int bottomPad = Math.max(systemBars.bottom, ime.bottom);
+            Insets systemBars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+            );
+            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            int bottomPad = Math.max(systemBars.bottom, ime.bottom);
+
+            if (systemBars.left > 0 || systemBars.top > 0 || systemBars.right > 0 || bottomPad > 0) {
                 v.setPadding(systemBars.left, systemBars.top, systemBars.right, bottomPad);
                 injectSafeAreaCssVars();
                 return WindowInsetsCompat.CONSUMED;
             }
+
             v.setPadding(0, 0, 0, 0);
             injectSafeAreaCssVars();
             return ViewCompat.onApplyWindowInsets(v, insets);
@@ -168,9 +176,12 @@ public class MainActivity extends BridgeActivity {
         Window window = getWindow();
         if (window == null) return;
 
+        WindowCompat.setDecorFitsSystemWindows(window, true);
         window.clearFlags(
             WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS |
-            WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+            WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION |
+            WindowManager.LayoutParams.FLAG_FULLSCREEN |
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
         );
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
 
@@ -205,6 +216,22 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void setTheme(final boolean isDark, final String statusColor, final String navColor) {
             runOnUiThread(() -> applySystemBarsTheme(isDark, statusColor, navColor));
+        }
+
+        @JavascriptInterface
+        public void clearWebCache(final String targetUrl) {
+            runOnUiThread(() -> {
+                WebView webView = (bridge != null) ? bridge.getWebView() : null;
+                if (webView == null) return;
+                try {
+                    webView.clearCache(true);
+                } catch (Exception ignored) {}
+                if (targetUrl != null && (targetUrl.startsWith("https://") || targetUrl.startsWith("http://"))) {
+                    webView.loadUrl(targetUrl);
+                } else {
+                    webView.reload();
+                }
+            });
         }
     }
 }

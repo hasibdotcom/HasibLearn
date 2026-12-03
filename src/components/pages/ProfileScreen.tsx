@@ -28,7 +28,6 @@ import {
   Bell,
   LogOut,
   LogIn,
-  Fingerprint,
   MapPin,
   Trash2,
   Camera,
@@ -61,6 +60,7 @@ import {
   GIRL_CHARACTER_AVATARS,
   sanitizeAvatarSrc,
   compressAvatarImageFile,
+  getDefaultAvatarForUser,
 } from '../../constants/defaultAvatars';
 import { navigationService } from '../../services/navigationService';
 
@@ -135,14 +135,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [copyRollSuccess, setCopyRollSuccess] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const editCardRef = useRef<HTMLDivElement | null>(null);
-
-  // Biometric / Fingerprint Enrollment State
-  const [biometricSupported, setBiometricSupported] = useState(true);
-  const [biometricDevices, setBiometricDevices] = useState<
-    Array<{ credentialId: string; deviceLabel: string; createdAt: string; lastUsedAt?: string | null }>
-  >([]);
-  const [biometricBusy, setBiometricBusy] = useState(false);
-  const [biometricFeedback, setBiometricFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const [achievements, setAchievements] = useState<AchievementBadge[]>([]);
   const [activities, setActivities] = useState<LearningActivity[]>([]);
@@ -224,26 +216,21 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       setActiveEntitlement(null);
       setPurchases([]);
       setMyApplication(null);
-      setBiometricDevices([]);
       return;
     }
 
-    const [badges, acts, p, g, s, devices, supported] = await Promise.all([
+    const [badges, acts, p, g, s] = await Promise.all([
       progressGamificationService.getAchievements(),
       progressGamificationService.getActivities(),
       progressGamificationService.getProgress(),
       progressGamificationService.getDailyGoal(),
       progressGamificationService.getStreak(),
-      authService.getBiometricDevices().catch(() => []),
-      authService.isBiometricSupported().catch(() => false),
     ]);
     setAchievements(badges);
     setActivities(acts);
     setProgress(p);
     setDailyGoal(g);
     setStreak(s);
-    setBiometricDevices(devices);
-    setBiometricSupported(supported);
     setUnreadNotificationsCount(progressGamificationService.getUnreadNotificationCountSync());
 
     const active = entitlementService.getUserActiveEntitlement(user.id);
@@ -426,44 +413,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     }
   };
 
-  const handleEnrollFingerprint = async () => {
-    if (isPreviewMode || biometricBusy || !user) return;
-    setBiometricBusy(true);
-    setBiometricFeedback(null);
-    try {
-      const device = await authService.registerBiometricFingerprint();
-      setBiometricDevices((prev) => [device, ...prev.filter((d) => d.credentialId !== device.credentialId)]);
-      setBiometricFeedback({
-        type: 'success',
-        text: 'ফিঙ্গারপ্রিন্ট সফলভাবে যুক্ত হয়েছে! এখন থেকে ফিংগার দিয়ে লগইন করতে পারবেন।',
-      });
-    } catch (err: any) {
-      setBiometricFeedback({
-        type: 'error',
-        text: err?.message || 'ফিঙ্গারপ্রিন্ট যুক্ত করা যায়নি।',
-      });
-    } finally {
-      setBiometricBusy(false);
-    }
-  };
-
-  const handleRemoveFingerprint = async (credentialId: string) => {
-    if (isPreviewMode || biometricBusy) return;
-    setBiometricBusy(true);
-    setBiometricFeedback(null);
-    try {
-      const removed = await authService.removeBiometricDevice(credentialId);
-      if (removed) {
-        setBiometricDevices((prev) => prev.filter((d) => d.credentialId !== credentialId));
-        setBiometricFeedback({ type: 'success', text: 'ডিভাইসের ফিঙ্গারপ্রিন্ট সরানো হয়েছে।' });
-      }
-    } catch {
-      setBiometricFeedback({ type: 'error', text: 'ফিঙ্গারপ্রিন্ট সরাতে সমস্যা হয়েছে।' });
-    } finally {
-      setBiometricBusy(false);
-    }
-  };
-
   const handleToggleLeaderboardPrivacy = async () => {
     if (isPreviewMode || !user) return;
     const nextVal = !showOnLeaderboard;
@@ -522,7 +471,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   }
 
   const displayName = user.name?.trim() || 'শিক্ষার্থী';
-  const avatarSrc = sanitizeAvatarSrc(user.photoURL || user.avatarUrl);
+  const avatarSrc =
+    sanitizeAvatarSrc(user.photoURL || user.avatarUrl) ||
+    (user.gender ? getDefaultAvatarForUser(user.gender, user.uid || user.id || user.rollNumber || displayName) : '');
   const initialLetter = displayName.charAt(0);
   const totalPoints = isVerifiedAdminUser
     ? (user.points ?? progress?.totalPoints ?? 0)
@@ -1279,53 +1230,65 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
                         <div className="space-y-1.5">
                           <span className="text-[11px] font-bold text-[#2563EB] dark:text-[#60A5FA] block">
-                            পুরুষ / স্কলার প্রোফাইল (৫টি):
+                            ছেলে প্রোফাইল ছবি (৫টি):
                           </span>
                           <div className="grid grid-cols-5 gap-2">
-                            {BOY_CHARACTER_AVATARS.map((av) => (
-                              <button
-                                key={av.id}
-                                type="button"
-                                onClick={() => setAvatarUrl(av.url)}
-                                title={`${av.labelBn} · ${av.tagBn}`}
-                                className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 transition-all cursor-pointer ${
-                                  avatarUrl === av.url
-                                    ? 'border-[#2563EB] bg-blue-50/90 dark:bg-blue-950/50 scale-105 shadow-xs'
-                                    : 'border-transparent bg-white dark:bg-[#131D33] hover:border-blue-300'
-                                }`}
-                              >
-                                <img src={av.url} alt={av.labelBn} className="w-11 h-11 rounded-full object-cover shadow-xs" />
-                                <span className="text-[10px] font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate w-full text-center">
-                                  {av.labelBn}
-                                </span>
-                              </button>
-                            ))}
+                            {BOY_CHARACTER_AVATARS.map((av) => {
+                              const selected = avatarUrl === av.url;
+                              return (
+                                <button
+                                  key={av.id}
+                                  type="button"
+                                  onClick={() => setAvatarUrl(av.url)}
+                                  aria-label={av.altBn}
+                                  aria-pressed={selected}
+                                  className={`relative flex items-center justify-center p-1.5 rounded-2xl border-2 transition-all cursor-pointer ${
+                                    selected
+                                      ? 'border-[#2563EB] bg-blue-50/90 dark:bg-blue-950/50 scale-105 shadow-xs'
+                                      : 'border-slate-200/70 dark:border-slate-700/60 bg-white dark:bg-[#131D33] hover:border-blue-300'
+                                  }`}
+                                >
+                                  <img src={av.url} alt={av.altBn} className="w-12 h-12 rounded-full object-cover shadow-xs" />
+                                  {selected && (
+                                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#2563EB] text-white flex items-center justify-center shadow-xs">
+                                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
                           </div>
                         </div>
 
                         <div className="space-y-1.5">
                           <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 block">
-                            নারী / স্কলার প্রোফাইল (৫টি):
+                            মেয়ে প্রোফাইল ছবি (৫টি):
                           </span>
                           <div className="grid grid-cols-5 gap-2">
-                            {GIRL_CHARACTER_AVATARS.map((av) => (
-                              <button
-                                key={av.id}
-                                type="button"
-                                onClick={() => setAvatarUrl(av.url)}
-                                title={`${av.labelBn} · ${av.tagBn}`}
-                                className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 transition-all cursor-pointer ${
-                                  avatarUrl === av.url
-                                    ? 'border-indigo-600 bg-indigo-50/90 dark:bg-indigo-950/50 scale-105 shadow-xs'
-                                    : 'border-transparent bg-white dark:bg-[#131D33] hover:border-indigo-300'
-                                }`}
-                              >
-                                <img src={av.url} alt={av.labelBn} className="w-11 h-11 rounded-full object-cover shadow-xs" />
-                                <span className="text-[10px] font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate w-full text-center">
-                                  {av.labelBn}
-                                </span>
-                              </button>
-                            ))}
+                            {GIRL_CHARACTER_AVATARS.map((av) => {
+                              const selected = avatarUrl === av.url;
+                              return (
+                                <button
+                                  key={av.id}
+                                  type="button"
+                                  onClick={() => setAvatarUrl(av.url)}
+                                  aria-label={av.altBn}
+                                  aria-pressed={selected}
+                                  className={`relative flex items-center justify-center p-1.5 rounded-2xl border-2 transition-all cursor-pointer ${
+                                    selected
+                                      ? 'border-indigo-600 bg-indigo-50/90 dark:bg-indigo-950/50 scale-105 shadow-xs'
+                                      : 'border-slate-200/70 dark:border-slate-700/60 bg-white dark:bg-[#131D33] hover:border-indigo-300'
+                                  }`}
+                                >
+                                  <img src={av.url} alt={av.altBn} className="w-12 h-12 rounded-full object-cover shadow-xs" />
+                                  {selected && (
+                                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
                           </div>
                         </div>
                       </div>
@@ -1660,74 +1623,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 >
                   {showOnLeaderboard ? 'অন রয়েছে' : 'অফ'}
                 </button>
-              </div>
-
-              {/* Fingerprint / Biometric Login Setup */}
-              <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="p-2 rounded-xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E]">
-                      <Fingerprint className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                        ফিঙ্গারপ্রিন্ট / বায়োমেট্রিক লগইন
-                      </h4>
-                      <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">
-                        {biometricDevices.length > 0
-                          ? `${biometricDevices.length}টি ডিভাইসে ফিঙ্গারপ্রিন্ট সক্রিয় আছে`
-                          : biometricSupported
-                          ? 'পাসওয়ার্ড ছাড়াই ফিংগার দিয়ে দ্রুত লগইন চালু করুন'
-                          : 'এই ব্রাউজারে বায়োমেট্রিক সীমিত হতে পারে'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleEnrollFingerprint}
-                    disabled={biometricBusy}
-                    className="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-all cursor-pointer shrink-0 disabled:opacity-60"
-                  >
-                    {biometricBusy ? 'অপেক্ষা করুন...' : 'ফিঙ্গারপ্রিন্ট যুক্ত করুন'}
-                  </button>
-                </div>
-
-                {biometricFeedback && (
-                  <p
-                    className={`text-[11px] font-medium px-2.5 py-1.5 rounded-lg ${
-                      biometricFeedback.type === 'success'
-                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300'
-                    }`}
-                  >
-                    {biometricFeedback.text}
-                  </p>
-                )}
-
-                {biometricDevices.length > 0 && (
-                  <div className="space-y-1.5 pt-1">
-                    {biometricDevices.map((dev) => (
-                      <div
-                        key={dev.credentialId}
-                        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] text-[11px]"
-                      >
-                        <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate">
-                          {dev.deviceLabel}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveFingerprint(dev.credentialId)}
-                          disabled={biometricBusy}
-                          className="text-rose-600 dark:text-rose-400 hover:underline font-bold flex items-center gap-1 cursor-pointer shrink-0"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                          <span>সরান</span>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
 
               {/* Action Row: Notifications & Full Settings */}
@@ -2360,7 +2255,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         bottomSheetOnMobile
         backdropClassName="bg-black/60 backdrop-blur-xs"
       >
-        <div className="bg-[#FFFFFF] dark:bg-[#131D33] rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-full sm:max-h-[90vh] flex flex-col min-h-0 overflow-hidden border border-[#E2E8F0] dark:border-[#24324E]">
+        <div className="bg-[#FFFFFF] dark:bg-[#131D33] rounded-2xl sm:rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-full sm:max-h-[90vh] flex flex-col min-h-0 overflow-hidden border border-[#E2E8F0] dark:border-[#24324E]">
           <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#24324E] pb-3 shrink-0">
             <div className="flex items-center gap-2">
               <div className="p-2 bg-emerald-100 text-emerald-800 rounded-xl">

@@ -26,9 +26,17 @@ import { WaterDropletsBackground } from '../auth/WaterDropletsBackground';
 
 interface ForgotPasswordScreenProps {
   onNavigate: (screen: ScreenType, payload?: any) => void;
+  initialIdentifier?: string;
+  isLoggedIn?: boolean;
+  onBack?: () => void;
 }
 
-export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNavigate }) => {
+export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
+  onNavigate,
+  initialIdentifier = '',
+  isLoggedIn = false,
+  onBack,
+}) => {
   useEditablePage(
     {
       pageKey: 'forgot_password',
@@ -42,8 +50,14 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
   );
 
   // Form states: Identifier (Email or Mobile Number)
-  const [identifier, setIdentifier] = useState('');
+  const [identifier, setIdentifier] = useState(initialIdentifier);
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+
+  useEffect(() => {
+    if (initialIdentifier && !identifier) {
+      setIdentifier(initialIdentifier);
+    }
+  }, [initialIdentifier]);
 
   // Refs for Autofill resilience
   const identifierInputRef = useRef<HTMLInputElement>(null);
@@ -78,13 +92,21 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
   }, [countdown]);
 
   useEffect(() => {
-    if (step !== 'otp') return;
-    return navigationService.registerBackHandler(() => {
-      setStep('input');
-      setErrorMsg('');
-      return true;
-    });
-  }, [step]);
+    if (step === 'otp') {
+      return navigationService.registerBackHandler(() => {
+        setStep('input');
+        setErrorMsg('');
+        return true;
+      });
+    }
+    if (step === 'input' && isLoggedIn && onBack) {
+      return navigationService.registerBackHandler(() => {
+        onBack();
+        return true;
+      });
+    }
+    return undefined;
+  }, [step, isLoggedIn, onBack]);
 
   const triggerShake = () => {
     setHasShaked(true);
@@ -249,13 +271,26 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onNa
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4 px-1">
           <button
             type="button"
-            onClick={() => onNavigate('login')}
+            onClick={() => {
+              if (step === 'otp') {
+                setStep('input');
+                setErrorMsg('');
+                return;
+              }
+              if (isLoggedIn && onBack) {
+                onBack();
+              } else {
+                onNavigate('login');
+              }
+            }}
             className="flex items-center gap-1.5 sm:gap-2 cursor-pointer group text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors shrink-0"
           >
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-blue-400/25 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:border-blue-500 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-all shrink-0 shadow-2xs">
               <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
             </div>
-            <span className="text-xs font-semibold whitespace-nowrap">Back to Sign In</span>
+            <span className="text-xs font-semibold whitespace-nowrap">
+              {step === 'otp' ? 'Back' : isLoggedIn ? 'Back to Settings' : 'Back to Sign In'}
+            </span>
           </button>
 
           <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-blue-700 dark:text-sky-300 font-semibold shrink-0">

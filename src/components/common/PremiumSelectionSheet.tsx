@@ -117,8 +117,8 @@ export function PremiumSelectionSheet<T = string | number>({
   const shouldShowSearch = searchable && options.length > 4;
   const resolvedZIndex = modalService.getDynamicZIndex(sheetId, 130);
   const sheetMaxHeight = Math.min(
-    Math.round(vp.height * (vp.width < 640 ? 0.88 : 0.84)),
-    Math.max(240, vp.height - 16)
+    Math.round(vp.height * 0.84),
+    Math.max(240, vp.height - 32)
   );
 
   const getBadgeClass = (color?: SelectionOption<T>['badgeColor']) => {
@@ -149,29 +149,27 @@ export function PremiumSelectionSheet<T = string | number>({
 
   const sheetNode = (
     <div
-      className="fixed flex flex-col justify-end sm:justify-center items-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity duration-200 overflow-hidden"
+      className="fixed flex flex-col justify-center items-center p-3.5 sm:p-5 bg-slate-900/60 backdrop-blur-xs transition-opacity duration-200 overflow-hidden"
       style={{
         top: `${vp.offsetTop}px`,
         left: `${vp.offsetLeft}px`,
         width: `${vp.width}px`,
         height: `${vp.height}px`,
         zIndex: resolvedZIndex,
-        paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0.5rem))',
-        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        paddingTop: 'max(0.875rem, var(--hl-safe-top, env(safe-area-inset-top, 0px)))',
+        paddingBottom: 'max(0.875rem, var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px)))',
+        paddingLeft: 'max(0.875rem, var(--hl-safe-left, env(safe-area-inset-left, 0px)))',
+        paddingRight: 'max(0.875rem, var(--hl-safe-right, env(safe-area-inset-right, 0px)))',
       }}
       onClick={onClose}
       aria-modal="true"
       role="dialog"
     >
       <div
-        className="w-full sm:max-w-lg bg-white dark:bg-[#131C31] rounded-t-3xl sm:rounded-3xl border-t sm:border border-slate-200/90 dark:border-[#27354F] shadow-2xl flex flex-col overflow-hidden transition-all transform animate-in slide-in-from-bottom duration-250"
+        className="w-full max-w-lg bg-white dark:bg-[#131C31] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden transition-all transform animate-in fade-in zoom-in-95 duration-200"
         style={{ maxHeight: `${sheetMaxHeight}px` }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Mobile Swipe / Drag Indicator */}
-        <div className="pt-2.5 pb-1 flex justify-center sm:hidden">
-          <div className="w-12 h-1 bg-slate-300 dark:bg-slate-600 rounded-full" />
-        </div>
 
         {/* Sheet Header */}
         <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-[#27354F] flex items-center justify-between gap-3 shrink-0 bg-white/80 dark:bg-[#131C31]/80 backdrop-blur-md">
@@ -362,10 +360,7 @@ export function PremiumSelectionSheet<T = string | number>({
         </div>
 
         {/* Footer (Compact and clean) */}
-        <div
-          className="px-4 sm:px-5 py-2.5 border-t border-slate-100 dark:border-[#27354F] bg-slate-50/80 dark:bg-[#182238]/60 flex items-center justify-between text-xs shrink-0"
-          style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom, 0.625rem))' }}
-        >
+        <div className="px-4 sm:px-5 py-2.5 border-t border-slate-100 dark:border-[#27354F] bg-slate-50/80 dark:bg-[#182238]/60 flex items-center justify-between text-xs shrink-0">
           <span className="text-[11px] text-slate-500 dark:text-slate-400">
             {filteredOptions.length}টি বিষয়বস্তু দেখানো হচ্ছে
           </span>

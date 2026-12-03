@@ -287,7 +287,7 @@ export const AdminAdsTab: React.FC = () => {
         baseZIndex={75}
         backdropClassName="bg-slate-900/60 backdrop-blur-xs"
       >
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-full overflow-y-auto overscroll-contain touch-pan-y">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               {editingId ? 'বিজ্ঞাপন সম্পাদনা' : 'নতুন বিজ্ঞাপন ক্যাম্পেইন'}

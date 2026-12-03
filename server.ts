@@ -384,7 +384,23 @@ const enterpriseSecurityState = createEnterpriseSecurityState(DATA_DIR, atomicWr
 
 const ROLL_COUNTER_FILE = path.join(DATA_DIR, 'roll_counter.json');
 const USERS_DB_FILE = path.join(DATA_DIR, 'users.json');
-const BIOMETRIC_CREDS_FILE = path.join(DATA_DIR, 'biometric_credentials.json');
+
+function getDefaultAvatarForGenderServer(gender?: string | null, seed?: string | null): string {
+  const g = typeof gender === 'string' ? gender.trim().toLowerCase() : '';
+  if (!g) return '';
+  const isFemale =
+    g.includes('মহিলা') || g.includes('মেয়ে') || g.includes('female') || g.includes('girl');
+  const isMale =
+    !isFemale && (g.includes('পুরুষ') || g.includes('ছেলে') || g.includes('male') || g.includes('boy'));
+  if (!isFemale && !isMale) return '';
+  const s = (seed || 'hasiblearn').trim();
+  let hash = 0;
+  for (let i = 0; i < s.length; i++) {
+    hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+  }
+  const index = (hash % 5) + 1;
+  return isFemale ? `/assets/avatars/girl-${index}.jpg` : `/assets/avatars/boy-${index}.jpg`;
+}
 
 interface StoredUser {
   id: string;
@@ -11235,6 +11251,12 @@ app.post('/api/auth/signup-direct', async (req, res) => {
     const isAdminAcct = isAdminEmail(cleanEmail);
     const nowIso = new Date().toISOString();
 
+    const cleanGender = (gender || '').trim();
+    const resolvedDirectAvatar =
+      (typeof photoURL === 'string' && photoURL.trim()) ||
+      (typeof avatarUrl === 'string' && avatarUrl.trim()) ||
+      getDefaultAvatarForGenderServer(cleanGender, cleanName || cleanEmail || cleanPhone);
+
     const newUser: StoredUser = {
       id: newUid,
       uid: newUid,
@@ -11243,10 +11265,10 @@ app.post('/api/auth/signup-direct', async (req, res) => {
       email: cleanEmail,
       phone: cleanPhone,
       phoneNumber: cleanPhone,
-      photoURL: photoURL || avatarUrl || '',
-      avatarUrl: avatarUrl || photoURL || '',
+      photoURL: resolvedDirectAvatar,
+      avatarUrl: resolvedDirectAvatar,
       dateOfBirth: (dateOfBirth || '').trim(),
-      gender: (gender || '').trim(),
+      gender: cleanGender,
       department: (department || '').trim(),
       preferredSubjects: Array.isArray(preferredSubjects) ? preferredSubjects : [],
       preferredLanguage: preferredLanguage || 'English',
@@ -11586,6 +11608,12 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
 
     const users = getStoredUsers();
 
+    const cleanSignupGender = (gender || '').trim();
+    const resolvedSignupAvatar =
+      (typeof photoURL === 'string' && photoURL.trim()) ||
+      (typeof avatarUrl === 'string' && avatarUrl.trim()) ||
+      getDefaultAvatarForGenderServer(cleanSignupGender, (name || '').trim() || resolvedEmail || resolvedPhone);
+
     const newUser: StoredUser = {
       id: newUid,
       uid: newUid,
@@ -11594,10 +11622,10 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
       email: resolvedEmail,
       phone: resolvedPhone,
       phoneNumber: resolvedPhone,
-      photoURL: photoURL || avatarUrl || '',
-      avatarUrl: avatarUrl || photoURL || '',
+      photoURL: resolvedSignupAvatar,
+      avatarUrl: resolvedSignupAvatar,
       dateOfBirth: (dateOfBirth || '').trim(),
-      gender: (gender || '').trim(),
+      gender: cleanSignupGender,
       department: (department || '').trim(),
       preferredSubjects: Array.isArray(preferredSubjects) ? preferredSubjects : [],
       preferredLanguage: preferredLanguage || 'English',
@@ -12119,7 +12147,7 @@ app.post('/api/auth/otp/verify-login', async (req, res) => {
 });
 
 // ============================================================================
-// 🔐 Direct Email / Phone + Password Login & WebAuthn Fingerprint Login
+// 🔐 Direct Email / Phone + Password Login
 // ============================================================================
 
 app.post('/api/auth/login-password', async (req, res) => {
@@ -12224,464 +12252,6 @@ app.post('/api/auth/login-password', async (req, res) => {
       success: false,
       error: 'Unable to complete sign in right now. Please try again shortly.',
     });
-  }
-});
-
-interface BiometricCredentialRecord {
-  credentialId: string;
-  publicKeySpki: string;
-  alg: number;
-  userId: string;
-  email?: string;
-  rollNumber?: string;
-  deviceLabel: string;
-  createdAt: string;
-  lastUsedAt?: string;
-}
-
-interface BiometricChallengeRecord {
-  challenge: string;
-  purpose: 'register' | 'login';
-  userId?: string;
-  expiresAt: number;
-}
-
-const biometricChallenges = new Map<string, BiometricChallengeRecord>();
-
-function pruneBiometricChallenges() {
-  const now = Date.now();
-  for (const [k, v] of biometricChallenges.entries()) {
-    if (v.expiresAt <= now) {
-      biometricChallenges.delete(k);
-    }
-  }
-}
-
-function loadBiometricCredentials(): BiometricCredentialRecord[] {
-  try {
-    if (fs.existsSync(BIOMETRIC_CREDS_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(BIOMETRIC_CREDS_FILE, 'utf8'));
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch {}
-  return [];
-}
-
-function saveBiometricCredentials(records: BiometricCredentialRecord[]) {
-  try {
-    atomicWriteFileSync(BIOMETRIC_CREDS_FILE, JSON.stringify(records, null, 2));
-  } catch (err) {
-    console.warn('[Biometric] Local credential save warning:', err);
-  }
-}
-
-async function getBiometricCredentialById(credentialId: string): Promise<BiometricCredentialRecord | null> {
-  const local = loadBiometricCredentials();
-  const hit = local.find((c) => c.credentialId === credentialId);
-  if (hit) return hit;
-
-  const adminFs = isFirestoreQuotaCooldownActive() ? null : getAdminFirestore();
-  if (adminFs) {
-    try {
-      const safeDocId = Buffer.from(credentialId).toString('base64url').slice(0, 120);
-      const snap = await adminFs.collection('biometric_credentials').doc(safeDocId).get();
-      if (snap.exists) {
-        return snap.data() as BiometricCredentialRecord;
-      }
-    } catch {}
-  }
-  return null;
-}
-
-async function getBiometricCredentialsForUser(userId: string): Promise<BiometricCredentialRecord[]> {
-  const local = loadBiometricCredentials().filter((c) => c.userId === userId);
-  if (local.length > 0) return local;
-
-  const adminFs = isFirestoreQuotaCooldownActive() ? null : getAdminFirestore();
-  if (adminFs) {
-    try {
-      const snap = await adminFs.collection('biometric_credentials').where('userId', '==', userId).get();
-      if (!snap.empty) {
-        return snap.docs.map((d) => d.data() as BiometricCredentialRecord);
-      }
-    } catch {}
-  }
-  return [];
-}
-
-async function upsertBiometricCredential(record: BiometricCredentialRecord): Promise<void> {
-  const local = loadBiometricCredentials();
-  const idx = local.findIndex((c) => c.credentialId === record.credentialId);
-  if (idx >= 0) {
-    local[idx] = record;
-  } else {
-    local.push(record);
-  }
-  saveBiometricCredentials(local);
-
-  const adminFs = isFirestoreQuotaCooldownActive() ? null : getAdminFirestore();
-  if (adminFs) {
-    try {
-      const safeDocId = Buffer.from(record.credentialId).toString('base64url').slice(0, 120);
-      await adminFs.collection('biometric_credentials').doc(safeDocId).set(record, { merge: true });
-    } catch {}
-  }
-}
-
-async function deleteBiometricCredential(credentialId: string, userId: string): Promise<boolean> {
-  const local = loadBiometricCredentials();
-  const existing = local.find((c) => c.credentialId === credentialId && c.userId === userId);
-  if (existing) {
-    saveBiometricCredentials(local.filter((c) => !(c.credentialId === credentialId && c.userId === userId)));
-  }
-
-  const adminFs = isFirestoreQuotaCooldownActive() ? null : getAdminFirestore();
-  let removedRemote = false;
-  if (adminFs) {
-    try {
-      const safeDocId = Buffer.from(credentialId).toString('base64url').slice(0, 120);
-      const docRef = adminFs.collection('biometric_credentials').doc(safeDocId);
-      const snap = await docRef.get();
-      if (snap.exists && snap.data()?.userId === userId) {
-        await docRef.delete();
-        removedRemote = true;
-      }
-    } catch {}
-  }
-  return Boolean(existing || removedRemote);
-}
-
-function getExpectedOriginHostname(req: express.Request): string {
-  const originHeader = req.headers.origin;
-  if (typeof originHeader === 'string' && originHeader) {
-    try {
-      return new URL(originHeader).hostname;
-    } catch {}
-  }
-  const hostHeader = req.headers.host;
-  if (typeof hostHeader === 'string' && hostHeader) {
-    return hostHeader.split(':')[0];
-  }
-  return req.hostname || 'localhost';
-}
-
-app.post('/api/auth/biometric/register-challenge', requireAuth, async (req: AuthenticatedRequest, res) => {
-  try {
-    pruneBiometricChallenges();
-    const uid = req.auth!.uid;
-    const user = await findUserByAnyIdentifier({ uid });
-    if (!user) {
-      return res.status(404).json({ success: false, error: 'ব্যবহারকারী পাওয়া যায়নি।' });
-    }
-
-    const existing = await getBiometricCredentialsForUser(uid);
-    const challenge = crypto.randomBytes(32).toString('base64url');
-    const challengeId = crypto.randomBytes(16).toString('base64url');
-    biometricChallenges.set(challengeId, {
-      challenge,
-      purpose: 'register',
-      userId: uid,
-      expiresAt: Date.now() + 120_000,
-    });
-
-    return res.json({
-      success: true,
-      challengeId,
-      challenge,
-      rpName: 'HasibLearn',
-      rpId: getExpectedOriginHostname(req),
-      user: {
-        id: Buffer.from(uid).toString('base64url'),
-        name: user.email || user.phone || user.rollNumber || uid,
-        displayName: user.name || 'HasibLearn User',
-      },
-      excludeCredentials: existing.map((c) => c.credentialId),
-    });
-  } catch (err) {
-    console.error('Biometric register challenge error:', err);
-    return res.status(500).json({ success: false, error: 'বায়োমেট্রিক চ্যালেঞ্জ তৈরি ব্যর্থ হয়েছে।' });
-  }
-});
-
-app.post('/api/auth/biometric/register', requireAuth, async (req: AuthenticatedRequest, res) => {
-  try {
-    pruneBiometricChallenges();
-    const { challengeId, credentialId, publicKeySpki, alg, clientDataJSON, deviceLabel } = req.body || {};
-
-    if (
-      typeof challengeId !== 'string' ||
-      typeof credentialId !== 'string' ||
-      typeof publicKeySpki !== 'string' ||
-      typeof clientDataJSON !== 'string' ||
-      credentialId.length > 512 ||
-      publicKeySpki.length > 4096
-    ) {
-      return res.status(400).json({ success: false, error: 'অবৈধ বায়োমেট্রিক রেজিস্ট্রেশন ডেটা।' });
-    }
-
-    const challengeEntry = biometricChallenges.get(challengeId);
-    biometricChallenges.delete(challengeId);
-
-    if (
-      !challengeEntry ||
-      challengeEntry.purpose !== 'register' ||
-      challengeEntry.userId !== req.auth!.uid ||
-      challengeEntry.expiresAt < Date.now()
-    ) {
-      return res.status(400).json({ success: false, error: 'বায়োমেট্রিক সেশনের মেয়াদ শেষ হয়েছে। আবার চেষ্টা করুন।' });
-    }
-
-    const clientData = JSON.parse(Buffer.from(clientDataJSON, 'base64url').toString('utf8'));
-    if (clientData.type !== 'webauthn.create' || clientData.challenge !== challengeEntry.challenge) {
-      return res.status(400).json({ success: false, error: 'বায়োমেট্রিক চ্যালেঞ্জ যাচাই ব্যর্থ হয়েছে।' });
-    }
-
-    const expectedHost = getExpectedOriginHostname(req);
-    const clientOriginHost = new URL(clientData.origin).hostname;
-    if (clientOriginHost !== expectedHost) {
-      return res.status(403).json({ success: false, error: 'অরিজিন যাচাই ব্যর্থ হয়েছে।' });
-    }
-
-    // Validate DER SPKI public key format
-    crypto.createPublicKey({
-      key: Buffer.from(publicKeySpki, 'base64'),
-      format: 'der',
-      type: 'spki',
-    });
-
-    const user = await findUserByAnyIdentifier({ uid: req.auth!.uid });
-    const record: BiometricCredentialRecord = {
-      credentialId,
-      publicKeySpki,
-      alg: typeof alg === 'number' ? alg : -7,
-      userId: req.auth!.uid,
-      email: user?.email || req.auth!.email,
-      rollNumber: user?.rollNumber || req.auth!.rollNumber,
-      deviceLabel: typeof deviceLabel === 'string' && deviceLabel.trim() ? deviceLabel.trim().slice(0, 60) : 'এই ডিভাইস (Fingerprint)',
-      createdAt: new Date().toISOString(),
-    };
-
-    await upsertBiometricCredential(record);
-
-    return res.json({
-      success: true,
-      device: {
-        credentialId: record.credentialId,
-        deviceLabel: record.deviceLabel,
-        createdAt: record.createdAt,
-      },
-      message: 'ফিঙ্গারপ্রিন্ট বায়োমেট্রিক সফলভাবে যুক্ত হয়েছে!',
-    });
-  } catch (err) {
-    console.error('Biometric register error:', err);
-    return res.status(400).json({ success: false, error: 'ফিঙ্গারপ্রিন্ট সংরক্ষণ করা যায়নি।' });
-  }
-});
-
-app.get('/api/auth/biometric/devices', requireAuth, async (req: AuthenticatedRequest, res) => {
-  try {
-    const list = await getBiometricCredentialsForUser(req.auth!.uid);
-    return res.json({
-      success: true,
-      devices: list.map((d) => ({
-        credentialId: d.credentialId,
-        deviceLabel: d.deviceLabel,
-        createdAt: d.createdAt,
-        lastUsedAt: d.lastUsedAt || null,
-      })),
-    });
-  } catch {
-    return res.status(500).json({ success: false, error: 'ডিভাইস তালিকা লোড করা যায়নি।' });
-  }
-});
-
-app.delete('/api/auth/biometric/devices/:credentialId', requireAuth, async (req: AuthenticatedRequest, res) => {
-  try {
-    const credentialId = decodeURIComponent(req.params.credentialId || '');
-    if (!credentialId) {
-      return res.status(400).json({ success: false, error: 'ডিভাইস আইডি প্রয়োজন।' });
-    }
-    const removed = await deleteBiometricCredential(credentialId, req.auth!.uid);
-    return res.json({ success: removed });
-  } catch {
-    return res.status(500).json({ success: false, error: 'ডিভাইস মুছে ফেলতে সমস্যা হয়েছে।' });
-  }
-});
-
-app.post('/api/auth/biometric/login-challenge', async (req, res) => {
-  try {
-    pruneBiometricChallenges();
-    const rawIdentifier = typeof req.body?.identifier === 'string' ? normalizeIdentifier(req.body.identifier) : '';
-    const rawHints = Array.isArray(req.body?.credentialIds)
-      ? req.body.credentialIds.filter((id: any) => typeof id === 'string' && id.length <= 512).slice(0, 10)
-      : [];
-
-    let matchedCreds: BiometricCredentialRecord[] = [];
-    if (rawIdentifier) {
-      const targetUser = await findUserByIdentifierStrict(rawIdentifier);
-      if (targetUser && !(targetUser as any).isDeleted && targetUser.status !== 'suspended') {
-        matchedCreds = await getBiometricCredentialsForUser(targetUser.uid || targetUser.id);
-      }
-    } else if (rawHints.length > 0) {
-      for (const id of rawHints) {
-        const hit = await getBiometricCredentialById(id);
-        if (hit) matchedCreds.push(hit);
-      }
-    }
-
-    const challenge = crypto.randomBytes(32).toString('base64url');
-    const challengeId = crypto.randomBytes(16).toString('base64url');
-    biometricChallenges.set(challengeId, {
-      challenge,
-      purpose: 'login',
-      expiresAt: Date.now() + 120_000,
-    });
-
-    return res.json({
-      success: true,
-      challengeId,
-      challenge,
-      rpId: getExpectedOriginHostname(req),
-      allowCredentials: matchedCreds.map((c) => c.credentialId),
-      hasRegisteredCredentials: matchedCreds.length > 0,
-    });
-  } catch (err) {
-    console.error('Biometric login challenge error:', err);
-    return res.status(500).json({ success: false, error: 'ফিঙ্গারপ্রিন্ট সেশন শুরু করা যায়নি।' });
-  }
-});
-
-app.post('/api/auth/biometric/verify-login', async (req, res) => {
-  try {
-    pruneBiometricChallenges();
-    const { challengeId, credentialId, clientDataJSON, authenticatorData, signature } = req.body || {};
-
-    if (
-      typeof challengeId !== 'string' ||
-      typeof credentialId !== 'string' ||
-      typeof clientDataJSON !== 'string' ||
-      typeof authenticatorData !== 'string' ||
-      typeof signature !== 'string' ||
-      credentialId.length > 512
-    ) {
-      return res.status(400).json({ success: false, error: 'অবৈধ বায়োমেট্রিক লগইন তথ্য।' });
-    }
-
-    const lockoutKey = `bio:${credentialId.slice(0, 64)}`;
-    const lockout = await checkLoginLockout(lockoutKey, lockoutKey);
-    if (lockout.locked) {
-      return res.status(429).json({
-        success: false,
-        error: lockout.message || 'অতিরিক্ত ব্যর্থ চেষ্টার কারণে বায়োমেট্রিক সাময়িকভাবে লক করা হয়েছে।',
-      });
-    }
-
-    const challengeEntry = biometricChallenges.get(challengeId);
-    biometricChallenges.delete(challengeId);
-
-    if (!challengeEntry || challengeEntry.purpose !== 'login' || challengeEntry.expiresAt < Date.now()) {
-      return res.status(400).json({ success: false, error: 'ফিঙ্গারপ্রিন্ট সেশনের মেয়াদ শেষ হয়েছে। আবার চেষ্টা করুন।' });
-    }
-
-    const cred = await getBiometricCredentialById(credentialId);
-    if (!cred) {
-      await recordFailedLoginAttempt(lockoutKey, lockoutKey);
-      return res.status(404).json({
-        success: false,
-        error: 'এই ফিঙ্গারপ্রিন্টটি কোনো অ্যাকাউন্টের সাথে যুক্ত নেই। প্রথমে প্রোফাইল থেকে ফিঙ্গারপ্রিন্ট সেটআপ করুন।',
-      });
-    }
-
-    const clientDataBuf = Buffer.from(clientDataJSON, 'base64url');
-    const clientData = JSON.parse(clientDataBuf.toString('utf8'));
-    if (clientData.type !== 'webauthn.get' || clientData.challenge !== challengeEntry.challenge) {
-      await recordFailedLoginAttempt(lockoutKey, lockoutKey);
-      return res.status(401).json({ success: false, error: 'বায়োমেট্রিক চ্যালেঞ্জ যাচাই ব্যর্থ হয়েছে।' });
-    }
-
-    const expectedHost = getExpectedOriginHostname(req);
-    const clientOriginHost = new URL(clientData.origin).hostname;
-    if (clientOriginHost !== expectedHost) {
-      await recordFailedLoginAttempt(lockoutKey, lockoutKey);
-      return res.status(403).json({ success: false, error: 'অরিজিন যাচাই ব্যর্থ হয়েছে।' });
-    }
-
-    const authDataBuf = Buffer.from(authenticatorData, 'base64url');
-    if (authDataBuf.length < 37) {
-      await recordFailedLoginAttempt(lockoutKey, lockoutKey);
-      return res.status(400).json({ success: false, error: 'অবৈধ authenticatorData।' });
-    }
-
-    const expectedRpHash = crypto.createHash('sha256').update(expectedHost).digest();
-    const receivedRpHash = authDataBuf.subarray(0, 32);
-    if (!crypto.timingSafeEqual(expectedRpHash, receivedRpHash)) {
-      await recordFailedLoginAttempt(lockoutKey, lockoutKey);
-      return res.status(401).json({ success: false, error: 'RP ID যাচাই ব্যর্থ হয়েছে।' });
-    }
-
-    // User Present bit (0x01) must be set
-    if ((authDataBuf[32] & 0x01) === 0) {
-      await recordFailedLoginAttempt(lockoutKey, lockoutKey);
-      return res.status(401).json({ success: false, error: 'ইউজার যাচাই সম্পন্ন হয়নি।' });
-    }
-
-    const clientDataHash = crypto.createHash('sha256').update(clientDataBuf).digest();
-    const signedPayload = Buffer.concat([authDataBuf, clientDataHash]);
-    const signatureBuf = Buffer.from(signature, 'base64url');
-    const keyObj = crypto.createPublicKey({
-      key: Buffer.from(cred.publicKeySpki, 'base64'),
-      format: 'der',
-      type: 'spki',
-    });
-
-    const isSigValid = crypto.verify('sha256', signedPayload, keyObj, signatureBuf);
-    if (!isSigValid) {
-      await recordFailedLoginAttempt(lockoutKey, lockoutKey);
-      return res.status(401).json({ success: false, error: 'ফিঙ্গারপ্রিন্ট ডিজিটাল স্বাক্ষর যাচাই ব্যর্থ হয়েছে।' });
-    }
-
-    const user = await findUserByAnyIdentifier({ uid: cred.userId });
-    if (!user) {
-      return res.status(404).json({ success: false, error: 'অ্যাকাউন্ট পাওয়া যায়নি।' });
-    }
-    if ((user as any).isDeleted || user.status === 'suspended') {
-      return res.status(403).json({
-        success: false,
-        error: 'আপনার অ্যাকাউন্টটি স্থগিত বা নিষ্ক্রিয় করা হয়েছে।',
-        code: 'account_suspended',
-      });
-    }
-
-    const nowIso = new Date().toISOString();
-    user.lastLoginAt = nowIso;
-    await saveUserDocument(user, { lastLoginAt: nowIso });
-    await upsertBiometricCredential({ ...cred, lastUsedAt: nowIso });
-    await clearFailedLoginAttempts(lockoutKey, lockoutKey);
-
-    let customToken: string | undefined = undefined;
-    const adminAuth = getAdminAuth();
-    if (adminAuth && (user.uid || user.id)) {
-      try {
-        customToken = await adminAuth.createCustomToken(user.uid || user.id, {
-          role: user.role,
-          rollNumber: user.rollNumber,
-        });
-      } catch {}
-    }
-
-    const liveRank = await computeRankForUser(user.uid || user.id, user.role);
-    const authToken = generateServerAuthToken(user);
-
-    return res.status(200).json({
-      success: true,
-      user: sanitizeUserForResponse({ ...user, rank: liveRank }),
-      authToken,
-      customToken,
-      message: 'ফিঙ্গারপ্রিন্ট যাচাই সফল হয়েছে!',
-    });
-  } catch (err) {
-    console.error('Biometric verify login error:', err);
-    return res.status(500).json({ success: false, error: 'ফিঙ্গারপ্রিন্ট লগইন যাচাই করতে সমস্যা হয়েছে।' });
   }
 });
 
@@ -13575,6 +13145,122 @@ app.post('/api/auth/reset-password', async (req, res) => {
   }
 });
 
+// 16. Authenticated Change Password API (Works for Email, Phone, and OTP accounts)
+app.post('/api/auth/change-password', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const authUid = req.auth!.uid;
+    const rawCurrent = req.body?.currentPassword;
+    const rawNew = req.body?.newPassword;
+
+    if (typeof rawCurrent !== 'string' || typeof rawNew !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: 'বর্তমান পাসওয়ার্ড ও নতুন পাসওয়ার্ড উভয়ই আবশ্যক।',
+      });
+    }
+
+    const cleanCurr = rawCurrent.trim();
+    const cleanNew = rawNew.trim();
+
+    if (!cleanCurr) {
+      return res.status(400).json({
+        success: false,
+        error: 'বর্তমান পাসওয়ার্ড প্রদান করুন।',
+      });
+    }
+
+    const pwdCheck = validatePasswordStrength(cleanNew);
+    if (!pwdCheck.valid) {
+      return res.status(400).json({
+        success: false,
+        error: pwdCheck.error || 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের (বড় হাতের, ছোট হাতের, সংখ্যা ও চিহ্নসহ) হতে হবে।',
+      });
+    }
+
+    if (cleanCurr === cleanNew) {
+      return res.status(400).json({
+        success: false,
+        error: 'নতুন পাসওয়ার্ডটি বর্তমান পাসওয়ার্ড থেকে আলাদা হতে হবে।',
+      });
+    }
+
+    const user = await findUserByAnyIdentifier({ uid: authUid, email: req.auth!.email });
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: 'ব্যবহারকারীর অ্যাকাউন্ট পাওয়া যায়নি।',
+      });
+    }
+
+    if ((user as any).isDeleted || user.status === 'suspended') {
+      return res.status(403).json({
+        success: false,
+        error: 'আপনার অ্যাকাউন্টটি স্থগিত বা নিষ্ক্রিয় করা হয়েছে।',
+      });
+    }
+
+    const isCurrentValid = await verifyUserPasswordAuthoritative(user, rawCurrent);
+    if (!isCurrentValid) {
+      return res.status(401).json({
+        success: false,
+        error: 'বর্তমান পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে পুনরায় যাচাই করুন।',
+      });
+    }
+
+    const { hash: passwordHash, salt: passwordSalt } = hashPassword(cleanNew);
+    const updatedAt = new Date().toISOString();
+    user.passwordHash = passwordHash;
+    user.passwordSalt = passwordSalt;
+    (user as any).password_hash = passwordHash;
+    (user as any).password_salt = passwordSalt;
+    (user as any).passwordUpdatedAt = updatedAt;
+    user.updatedAt = updatedAt;
+
+    await saveUserDocument(user, {
+      passwordHash,
+      passwordSalt,
+      updatedAt,
+    });
+
+    const adminAuth = getAdminAuth();
+    if (adminAuth && user.email && user.email.includes('@')) {
+      try {
+        let fbUid: string | null = null;
+        try {
+          const fbUser = await adminAuth.getUserByEmail(user.email.toLowerCase().trim());
+          fbUid = fbUser.uid;
+        } catch (getErr: any) {
+          if (getErr?.code === 'auth/user-not-found') {
+            const created = await adminAuth.createUser({
+              uid: user.uid || user.id,
+              email: user.email.toLowerCase().trim(),
+              password: cleanNew,
+              displayName: user.name,
+            });
+            fbUid = created.uid;
+          }
+        }
+        if (fbUid) {
+          await adminAuth.updateUser(fbUid, { password: cleanNew });
+        }
+      } catch (fbErr: any) {
+        console.warn('[HasibLearn Change Password] Non-fatal Firebase Auth sync notice:', fbErr?.message);
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'আপনার পাসওয়ার্ড সফলভাবে পরিবর্তিত হয়েছে। পরবর্তী লগইনে নতুন পাসওয়ার্ড ব্যবহার করুন।',
+    });
+  } catch (err: any) {
+    console.error('Change password error:', err);
+    return res.status(500).json({
+      success: false,
+      error: 'পাসওয়ার্ড পরিবর্তন করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+    });
+  }
+});
+
 // ============================================================================
 // 📡 HASIBLEARN — AUTOMATIC LIVE APP UPDATE & OVER-THE-AIR (OTA) SYNC ENGINE
 // Enables live content, CMS, notices, and native version management across all devices
@@ -13823,8 +13509,58 @@ function isLiveNoticeVisibleNow(n: any): boolean {
   return true;
 }
 
+const SERVER_BOOT_TIME = Date.now();
+function computeWebBuildSignature(): { webBuildId: string; entryAsset: string } {
+  const isProdMode = isProduction();
+  if (!isProdMode) {
+    return {
+      webBuildId: `dev_${SERVER_BOOT_TIME}`,
+      entryAsset: '',
+    };
+  }
+  const distIndexPath = path.join(process.cwd(), 'dist', 'index.html');
+  try {
+    if (fs.existsSync(distIndexPath)) {
+      const html = fs.readFileSync(distIndexPath, 'utf8');
+      const assetMatch = html.match(/src=["'](\/assets\/index-[^"']+\.js)["']/i);
+      const entryAsset = assetMatch ? assetMatch[1] : '';
+      const digest = crypto.createHash('sha256').update(html).digest('hex').slice(0, 12);
+      const gitCommit = (process.env.RENDER_GIT_COMMIT || '').trim().slice(0, 8);
+      return {
+        webBuildId: gitCommit ? `${gitCommit}_${digest}` : digest,
+        entryAsset,
+      };
+    }
+  } catch {}
+  const fallbackCommit = (process.env.RENDER_GIT_COMMIT || '').trim().slice(0, 12);
+  return {
+    webBuildId: fallbackCommit || `boot_${SERVER_BOOT_TIME}`,
+    entryAsset: '',
+  };
+}
+
+const { webBuildId: SERVER_WEB_BUILD_ID, entryAsset: SERVER_ENTRY_ASSET } = computeWebBuildSignature();
+
+// Light no-store endpoint so mobile APK / WebView can verify live deployed Render build
+app.get('/api/app/version', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  return res.json({
+    success: true,
+    webBuildId: SERVER_WEB_BUILD_ID,
+    entryAsset: SERVER_ENTRY_ASSET,
+    contentVersion: lastContentVersionHash,
+    revision: lastContentRevision,
+    serverTime: new Date().toISOString(),
+  });
+});
+
 // 1. GET /api/app/live-sync: Cold-start or foreground sync endpoint for all app clients
 app.get('/api/app/live-sync', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
   try {
     await ensureFirebaseHydrated();
     const notices = loadLiveNotices().filter(isLiveNoticeVisibleNow);
@@ -13848,6 +13584,8 @@ app.get('/api/app/live-sync', async (req, res) => {
       revision: lastContentRevision,
       lastEventId: latestEvt ? latestEvt.eventId : null,
       contentVersion: lastContentVersionHash,
+      webBuildId: SERVER_WEB_BUILD_ID,
+      entryAsset: SERVER_ENTRY_ASSET,
       serverTime: new Date().toISOString(),
       notices,
       versionConfig: cloudVersionConfig,
@@ -13885,6 +13623,8 @@ app.get('/api/app/live-stream', async (req, res) => {
     eventId: latestEvt ? latestEvt.eventId : `sync_${lastContentRevision}`,
     revision: lastContentRevision,
     contentVersion: lastContentVersionHash,
+    webBuildId: SERVER_WEB_BUILD_ID,
+    entryAsset: SERVER_ENTRY_ASSET,
     payload: {
       notices: visibleNotices,
       versionConfig: loadAppVersionConfig(),
@@ -13909,6 +13649,8 @@ app.get('/api/app/live-stream', async (req, res) => {
         reason: 'cursor_not_found_or_evicted',
         revision: lastContentRevision,
         contentVersion: lastContentVersionHash,
+        webBuildId: SERVER_WEB_BUILD_ID,
+        entryAsset: SERVER_ENTRY_ASSET,
         timestamp: new Date().toISOString(),
       });
       res.write(`id: refresh_${lastContentRevision}\nevent: live_update\ndata: ${refreshPayload}\n\n`);
@@ -14303,8 +14045,26 @@ async function startServer() {
   } else {
     const distPath = path.join(process.cwd(), 'dist');
     if (fs.existsSync(distPath)) {
-      app.use(express.static(distPath));
+      app.use(
+        express.static(distPath, {
+          index: false,
+          setHeaders: (res, filePath) => {
+            if (filePath.includes(`${path.sep}assets${path.sep}`) || filePath.includes('/assets/')) {
+              res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+            } else if (filePath.endsWith('.html')) {
+              res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+              res.setHeader('Pragma', 'no-cache');
+              res.setHeader('Expires', '0');
+              res.setHeader('Surrogate-Control', 'no-store');
+            }
+          },
+        })
+      );
       app.get('*', (req, res) => {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+        res.setHeader('Surrogate-Control', 'no-store');
         const indexPath = path.join(distPath, 'index.html');
         try {
           const rawHtml = fs.readFileSync(indexPath, 'utf-8');

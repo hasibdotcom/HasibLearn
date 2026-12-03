@@ -367,7 +367,7 @@ export const PremiumPlanScreen: React.FC<PremiumPlanScreenProps> = ({
         bottomSheetOnMobile
       >
         {initResult && (
-          <div className="bg-white sm:rounded-3xl rounded-t-3xl max-w-md w-full max-h-full overflow-y-auto overscroll-contain p-6 shadow-2xl border border-slate-200 space-y-4 animate-fade-in relative">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full max-h-full overflow-y-auto overscroll-contain p-6 shadow-2xl border border-slate-200 space-y-4 animate-fade-in relative">
             <button
               onClick={() => setShowCheckoutModal(false)}
               className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700"

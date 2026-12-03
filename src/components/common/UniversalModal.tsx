@@ -154,13 +154,13 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
   if (!isOpen) return null;
 
   const resolvedZIndex = modalService.getDynamicZIndex(modalId, zIndex);
-  const maxModalHeight = Math.max(240, vp.height - (vp.width < 640 ? 20 : 40));
+  const maxModalHeight = Math.max(240, vp.height - (vp.width < 640 ? 32 : 48));
 
   const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-hidden"
+      className="fixed flex items-center justify-center p-3.5 sm:p-5 md:p-6 overflow-hidden"
       style={{
         top: `${vp.offsetTop}px`,
         left: `${vp.offsetLeft}px`,
@@ -168,10 +168,10 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
         height: `${vp.height}px`,
         zIndex: resolvedZIndex,
         // Account for safe area insets on mobile (notches, virtual navbars, gesture bars)
-        paddingTop: 'max(0.75rem, var(--hl-safe-top, env(safe-area-inset-top, 0px)))',
-        paddingBottom: 'max(0.75rem, var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px)))',
-        paddingLeft: 'max(0.75rem, env(safe-area-inset-left, 0px))',
-        paddingRight: 'max(0.75rem, env(safe-area-inset-right, 0px))',
+        paddingTop: 'max(0.875rem, var(--hl-safe-top, env(safe-area-inset-top, 0px)))',
+        paddingBottom: 'max(0.875rem, var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px)))',
+        paddingLeft: 'max(0.875rem, var(--hl-safe-left, env(safe-area-inset-left, 0px)))',
+        paddingRight: 'max(0.875rem, var(--hl-safe-right, env(safe-area-inset-right, 0px)))',
       }}
     >
       {/* 1. Backdrop (Subtle dark blur with smooth fade-in) */}

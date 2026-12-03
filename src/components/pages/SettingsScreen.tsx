@@ -58,9 +58,10 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { ScreenType, UserProfile } from '../../types';
-import { sanitizeAvatarSrc } from '../../constants/defaultAvatars';
+import { sanitizeAvatarSrc, getDefaultAvatarForUser } from '../../constants/defaultAvatars';
 import { Button } from '../common/Button';
 import { authService } from '../../services/authService';
+import { liveUpdateService } from '../../services/liveUpdateService';
 import {
   settingsService,
   AppSettings,
@@ -371,7 +372,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       setUpdateMessage(null);
       const res = await settingsService.checkForUpdates();
       setUpdateMessage(res.releaseNotes || 'আপনি সর্বশেষ ভার্সন ব্যবহার করছেন।');
-      setTimeout(() => setUpdateMessage(null), 5000);
+      if (res.hasWebUpdate) {
+        setTimeout(() => {
+          liveUpdateService.applyLatestWebBuild(res.webBuildId);
+        }, 900);
+      } else {
+        setTimeout(() => setUpdateMessage(null), 5000);
+      }
     } catch {
       setUpdateMessage('আপডেট চেক করা সম্ভব হয়নি');
     } finally {
@@ -933,18 +940,28 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           {/* Header & Edit Button */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              {sanitizeAvatarSrc(currentUser?.photoURL || currentUser?.avatarUrl) ? (
-                <img
-                  src={sanitizeAvatarSrc(currentUser?.photoURL || currentUser?.avatarUrl)}
-                  alt={currentUser?.name || 'User'}
-                  className="w-10 h-10 rounded-full object-cover border border-purple-400 dark:border-purple-500/80 shadow-2xs shrink-0 bg-white"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-black text-sm border border-purple-400 dark:border-purple-500/80 shadow-2xs shrink-0">
-                  {(currentUser?.name || 'শ').trim().charAt(0)}
-                </div>
-              )}
+              {(() => {
+                const resolvedAvatar =
+                  sanitizeAvatarSrc(currentUser?.photoURL || currentUser?.avatarUrl) ||
+                  (currentUser?.gender
+                    ? getDefaultAvatarForUser(
+                        currentUser.gender,
+                        currentUser.uid || currentUser.id || currentUser.rollNumber || currentUser.name
+                      )
+                    : '');
+                return resolvedAvatar ? (
+                  <img
+                    src={resolvedAvatar}
+                    alt={currentUser?.name || 'User'}
+                    className="w-10 h-10 rounded-full object-cover border border-purple-400 dark:border-purple-500/80 shadow-2xs shrink-0 bg-white"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-black text-sm border border-purple-400 dark:border-purple-500/80 shadow-2xs shrink-0">
+                    {(currentUser?.name || 'শ').trim().charAt(0)}
+                  </div>
+                );
+              })()}
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <h3 className="text-xs font-bold text-slate-900 dark:text-white truncate">

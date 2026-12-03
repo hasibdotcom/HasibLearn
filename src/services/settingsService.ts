@@ -763,6 +763,8 @@ class SettingsService {
    */
   public async checkForUpdates(): Promise<{
     hasUpdate: boolean;
+    hasWebUpdate?: boolean;
+    webBuildId?: string;
     currentVersion: string;
     latestVersion: string;
     releaseNotes?: string;
@@ -772,9 +774,13 @@ class SettingsService {
       const updateData = await liveUpdateService.checkForLiveUpdates();
       return {
         hasUpdate: updateData.hasNativeUpdate,
+        hasWebUpdate: updateData.hasWebUpdate,
+        webBuildId: updateData.webBuildId,
         currentVersion: updateData.currentVersion,
         latestVersion: updateData.latestVersion,
-        releaseNotes: updateData.hasNativeUpdate
+        releaseNotes: updateData.hasWebUpdate
+          ? 'নতুন লাইভ ভার্সন পাওয়া গেছে! এখনই স্বয়ংক্রিয়ভাবে লোড করা হচ্ছে...'
+          : updateData.hasNativeUpdate
           ? updateData.releaseNotesBn
           : 'আপনি HasibLearn-এর সর্বশেষ ভার্সন ব্যবহার করছেন। লাইভ কন্টেন্ট অটো-সিঙ্ক সক্রিয় রয়েছে—সকল ক্লাস ও পরীক্ষা স্বয়ংক্রিয়ভাবে আপডেট হচ্ছে।',
         contentSyncActive: true,
@@ -782,6 +788,7 @@ class SettingsService {
     } catch {
       return {
         hasUpdate: false,
+        hasWebUpdate: false,
         currentVersion: this.settings.appVersion,
         latestVersion: this.settings.appVersion,
         releaseNotes: 'আপনি HasibLearn-এর সর্বশেষ ভার্সন ব্যবহার করছেন। সমস্ত কন্টেন্ট লাইভ সিঙ্ক হচ্ছে।',

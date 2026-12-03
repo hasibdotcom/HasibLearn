@@ -155,7 +155,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
 
   return (
     <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={100} bottomSheetOnMobile backdropClassName="bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-[#131C31] w-full max-w-lg rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-[#27354F] shadow-2xl overflow-hidden max-h-full sm:max-h-[90vh] flex flex-col min-h-0 transition-colors animate-fade-in">
+      <div className="bg-white dark:bg-[#131C31] w-full max-w-lg rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl overflow-hidden max-h-full sm:max-h-[90vh] flex flex-col min-h-0 transition-colors animate-fade-in">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-[#27354F] shrink-0">
           <div className="flex items-center gap-2.5">
@@ -308,50 +308,62 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-[11px] font-bold text-blue-700 dark:text-blue-300">পুরুষ / স্কলার প্রোফাইল (৫টি):</p>
+              <p className="text-[11px] font-bold text-blue-700 dark:text-blue-300">ছেলে প্রোফাইল ছবি (৫টি):</p>
               <div className="grid grid-cols-5 gap-2">
-                {BOY_CHARACTER_AVATARS.map((avatar) => (
-                  <button
-                    key={avatar.id}
-                    type="button"
-                    onClick={() => setAvatarUrl(avatar.url)}
-                    title={`${avatar.labelBn} · ${avatar.tagBn}`}
-                    className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 transition-all cursor-pointer ${
-                      avatarUrl === avatar.url
-                        ? 'border-blue-600 bg-blue-50/80 dark:bg-blue-950/40 scale-105 shadow-xs'
-                        : 'border-transparent bg-white/70 dark:bg-slate-900/50 hover:border-blue-300'
-                    }`}
-                  >
-                    <img src={avatar.url} alt={avatar.labelBn} className="w-11 h-11 rounded-full object-cover shadow-xs" />
-                    <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200 truncate w-full text-center">
-                      {avatar.labelBn}
-                    </span>
-                  </button>
-                ))}
+                {BOY_CHARACTER_AVATARS.map((avatar) => {
+                  const selected = avatarUrl === avatar.url;
+                  return (
+                    <button
+                      key={avatar.id}
+                      type="button"
+                      onClick={() => setAvatarUrl(avatar.url)}
+                      aria-label={avatar.altBn}
+                      aria-pressed={selected}
+                      className={`relative flex items-center justify-center p-1.5 rounded-2xl border-2 transition-all cursor-pointer ${
+                        selected
+                          ? 'border-blue-600 bg-blue-50/90 dark:bg-blue-950/50 scale-105 shadow-xs'
+                          : 'border-slate-200/70 dark:border-slate-700/60 bg-white/80 dark:bg-slate-900/50 hover:border-blue-300'
+                      }`}
+                    >
+                      <img src={avatar.url} alt={avatar.altBn} className="w-12 h-12 rounded-full object-cover shadow-xs" />
+                      {selected && (
+                        <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-xs">
+                          <CheckCircle className="w-3 h-3" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">নারী / স্কলার প্রোফাইল (৫টি):</p>
+              <p className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">মেয়ে প্রোফাইল ছবি (৫টি):</p>
               <div className="grid grid-cols-5 gap-2">
-                {GIRL_CHARACTER_AVATARS.map((avatar) => (
-                  <button
-                    key={avatar.id}
-                    type="button"
-                    onClick={() => setAvatarUrl(avatar.url)}
-                    title={`${avatar.labelBn} · ${avatar.tagBn}`}
-                    className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 transition-all cursor-pointer ${
-                      avatarUrl === avatar.url
-                        ? 'border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/40 scale-105 shadow-xs'
-                        : 'border-transparent bg-white/70 dark:bg-slate-900/50 hover:border-indigo-300'
-                    }`}
-                  >
-                    <img src={avatar.url} alt={avatar.labelBn} className="w-11 h-11 rounded-full object-cover shadow-xs" />
-                    <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200 truncate w-full text-center">
-                      {avatar.labelBn}
-                    </span>
-                  </button>
-                ))}
+                {GIRL_CHARACTER_AVATARS.map((avatar) => {
+                  const selected = avatarUrl === avatar.url;
+                  return (
+                    <button
+                      key={avatar.id}
+                      type="button"
+                      onClick={() => setAvatarUrl(avatar.url)}
+                      aria-label={avatar.altBn}
+                      aria-pressed={selected}
+                      className={`relative flex items-center justify-center p-1.5 rounded-2xl border-2 transition-all cursor-pointer ${
+                        selected
+                          ? 'border-indigo-600 bg-indigo-50/90 dark:bg-indigo-950/50 scale-105 shadow-xs'
+                          : 'border-slate-200/70 dark:border-slate-700/60 bg-white/80 dark:bg-slate-900/50 hover:border-indigo-300'
+                      }`}
+                    >
+                      <img src={avatar.url} alt={avatar.altBn} className="w-12 h-12 rounded-full object-cover shadow-xs" />
+                      {selected && (
+                        <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                          <CheckCircle className="w-3 h-3" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

@@ -1070,7 +1070,7 @@ export const AppControlCenterScreen: React.FC<AppControlCenterScreenProps> = ({ 
         bottomSheetOnMobile
         backdropClassName="bg-black/60 backdrop-blur-xs"
       >
-        <div className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 {editingSection ? 'সেকশন সম্পাদনা' : 'নতুন সেকশন যোগ'}
@@ -1178,7 +1178,7 @@ export const AppControlCenterScreen: React.FC<AppControlCenterScreenProps> = ({ 
         bottomSheetOnMobile
         backdropClassName="bg-black/60 backdrop-blur-xs"
       >
-        <div className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 {editingItem ? 'ক্যাটাগরি / কার্ড সম্পাদনা' : 'নতুন ক্যাটাগরি / কার্ড যোগ'}

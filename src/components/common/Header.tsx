@@ -14,7 +14,7 @@ import {
 } from '../cms/GlobalHeaderNavEditorModal';
 import { DynamicCmsIcon } from '../cms/DynamicCmsIcon';
 import { cmsService } from '../../services/cmsService';
-import { sanitizeAvatarSrc } from '../../constants/defaultAvatars';
+import { sanitizeAvatarSrc, getDefaultAvatarForUser } from '../../constants/defaultAvatars';
 
 interface HeaderProps {
   currentScreen: ScreenType;
@@ -214,18 +214,25 @@ export const Header: React.FC<HeaderProps> = ({
               aria-label="প্রোফাইল"
               title={user?.name ? `${user.name}-এর প্রোফাইল` : 'প্রোফাইল'}
             >
-              {sanitizeAvatarSrc(user?.photoURL || user?.avatarUrl) ? (
-                <img
-                  src={sanitizeAvatarSrc(user?.photoURL || user?.avatarUrl)}
-                  alt={user?.name || 'User'}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover rounded-[9px]"
-                />
-              ) : (
-                <div className="w-full h-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs rounded-[9px]">
-                  {user?.name ? user.name.charAt(0) : <UserIcon className="w-3.5 h-3.5" />}
-                </div>
-              )}
+              {(() => {
+                const resolvedAvatar =
+                  sanitizeAvatarSrc(user?.photoURL || user?.avatarUrl) ||
+                  (user?.gender
+                    ? getDefaultAvatarForUser(user.gender, user.uid || user.id || user.rollNumber || user.name)
+                    : '');
+                return resolvedAvatar ? (
+                  <img
+                    src={resolvedAvatar}
+                    alt={user?.name || 'User'}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover rounded-[9px]"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs rounded-[9px]">
+                    {user?.name ? user.name.charAt(0) : <UserIcon className="w-3.5 h-3.5" />}
+                  </div>
+                );
+              })()}
             </button>
           )}
         </div>

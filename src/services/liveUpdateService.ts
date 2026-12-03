@@ -44,6 +44,8 @@ const STORAGE_VERSION_CONFIG_KEY = 'hasiblearn_app_version_config';
 const STORAGE_CONTENT_VERSION_KEY = 'hasiblearn_content_version';
 const STORAGE_LAST_EVENT_ID_KEY = 'hasiblearn_live_last_event_id';
 const STORAGE_LAST_REVISION_KEY = 'hasiblearn_live_last_revision';
+const SESSION_RELOADED_WEB_BUILD_KEY = 'hasiblearn_reloaded_web_build';
+const SESSION_LAST_WEB_RELOAD_AT_KEY = 'hasiblearn_last_web_reload_at';
 
 class LiveUpdateService {
   private notices: LiveAppNotice[] = [];
@@ -59,6 +61,11 @@ class LiveUpdateService {
     contentSyncActive: true,
   };
   private contentVersion: string = 'v_initial';
+  private loadedWebBuildId: string = '';
+  private latestServerWebBuildId: string = '';
+  private latestServerEntryAsset: string = '';
+  private pendingWebUpdate: boolean = false;
+  private isReloadingForWebBuild: boolean = false;
   private lastEventId: string = '';
   private lastRevision: number = 0;
   private processedEventIds: Set<string> = new Set();
@@ -171,6 +178,119 @@ class LiveUpdateService {
     }
   }
 
+  private getRunningEntryAsset(): string {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return '';
+    try {
+      const scripts = Array.from(document.querySelectorAll('script[type="module"][src]'));
+      for (const script of scripts) {
+        const rawSrc = script.getAttribute('src') || '';
+        if (!rawSrc) continue;
+        try {
+          const parsed = new URL(rawSrc, window.location.origin);
+          if (parsed.pathname.startsWith('/assets/index-') && parsed.pathname.endsWith('.js')) {
+            return parsed.pathname;
+          }
+        } catch {
+          if (rawSrc.includes('/assets/index-')) return rawSrc;
+        }
+      }
+    } catch {}
+    return '';
+  }
+
+  private stripLiveQueryParamIfClean(): void {
+    if (typeof window === 'undefined' || !window.history?.replaceState) return;
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('_live')) {
+        url.searchParams.delete('_live');
+        const cleaned = `${url.pathname}${url.search}${url.hash}`;
+        window.history.replaceState(null, '', cleaned || '/');
+      }
+    } catch {}
+  }
+
+  private inspectServerWebBuild(webBuildId?: string, entryAsset?: string, autoReload = true): boolean {
+    if (typeof window === 'undefined') return false;
+    const cleanBuildId = typeof webBuildId === 'string' ? webBuildId.trim() : '';
+    const cleanEntryAsset = typeof entryAsset === 'string' ? entryAsset.trim() : '';
+
+    // Never auto-reload during local Vite dev mode
+    if (!cleanBuildId || cleanBuildId.startsWith('dev_')) {
+      return false;
+    }
+
+    this.latestServerWebBuildId = cleanBuildId;
+    if (cleanEntryAsset) {
+      this.latestServerEntryAsset = cleanEntryAsset;
+    }
+
+    if (!this.loadedWebBuildId) {
+      this.loadedWebBuildId = cleanBuildId;
+    }
+
+    const runningEntry = this.getRunningEntryAsset();
+    const entryMismatch = Boolean(cleanEntryAsset && runningEntry && cleanEntryAsset !== runningEntry);
+    const buildChangedMidSession = Boolean(this.loadedWebBuildId && this.loadedWebBuildId !== cleanBuildId);
+    const hasNewBuild = entryMismatch || buildChangedMidSession;
+
+    this.pendingWebUpdate = hasNewBuild;
+
+    if (!hasNewBuild) {
+      this.stripLiveQueryParamIfClean();
+      return false;
+    }
+
+    if (autoReload && !this.isReloadingForWebBuild) {
+      void this.applyLatestWebBuild(cleanBuildId);
+    }
+
+    return true;
+  }
+
+  public async applyLatestWebBuild(targetBuildId?: string): Promise<boolean> {
+    if (typeof window === 'undefined') return false;
+    if (this.isReloadingForWebBuild) return false;
+
+    const buildId = (targetBuildId || this.latestServerWebBuildId || String(Date.now())).trim();
+    try {
+      const lastBuild = sessionStorage.getItem(SESSION_RELOADED_WEB_BUILD_KEY) || '';
+      const lastAt = Number(sessionStorage.getItem(SESSION_LAST_WEB_RELOAD_AT_KEY) || '0');
+      if (lastBuild === buildId && Date.now() - lastAt < 45000) {
+        return false;
+      }
+      sessionStorage.setItem(SESSION_RELOADED_WEB_BUILD_KEY, buildId);
+      sessionStorage.setItem(SESSION_LAST_WEB_RELOAD_AT_KEY, String(Date.now()));
+    } catch {}
+
+    this.isReloadingForWebBuild = true;
+
+    try {
+      if (typeof caches !== 'undefined' && typeof caches.keys === 'function') {
+        const cacheKeys = await caches.keys();
+        await Promise.all(cacheKeys.map((key) => caches.delete(key).catch(() => false)));
+      }
+    } catch {}
+
+    let nextUrl = window.location.href;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('_live', buildId);
+      nextUrl = url.toString();
+    } catch {}
+
+    try {
+      const nativeBridge = (window as any)?.HasibSystemBar;
+      if (nativeBridge && typeof nativeBridge.clearWebCache === 'function') {
+        nativeBridge.clearWebCache(nextUrl);
+        return true;
+      }
+    } catch {}
+
+    window.location.replace(nextUrl);
+    return true;
+  }
+
   /**
    * Initialize live sync and real-time streaming
    */
@@ -250,6 +370,8 @@ class LiveUpdateService {
     type: string;
     payload?: any;
     contentVersion?: string;
+    webBuildId?: string;
+    entryAsset?: string;
     eventId?: string;
     revision?: number;
     notices?: LiveAppNotice[];
@@ -278,6 +400,11 @@ class LiveUpdateService {
     const previousRevision = this.lastRevision;
     const previousContentVer = this.contentVersion;
     this.saveSyncCursor(event.eventId, event.revision, event.contentVersion);
+
+    if (event.webBuildId || event.entryAsset) {
+      const triggeredReload = this.inspectServerWebBuild(event.webBuildId, event.entryAsset, true);
+      if (triggeredReload) return;
+    }
 
     switch (event.type) {
       case 'sync_state': {
@@ -358,9 +485,9 @@ class LiveUpdateService {
    */
   public async performLiveSync(): Promise<void> {
     try {
-      const res = await safeApiFetch('/api/app/live-sync', { timeoutMs: 4000 });
+      const res = await safeApiFetch(`/api/app/live-sync?_t=${Date.now()}`, { timeoutMs: 4500 });
       if (res.ok && res.data?.success) {
-        const { notices, versionConfig, contentVersion, revision, lastEventId } = res.data;
+        const { notices, versionConfig, contentVersion, revision, lastEventId, webBuildId, entryAsset } = res.data;
 
         if (Array.isArray(notices)) {
           this.notices = notices;
@@ -390,6 +517,8 @@ class LiveUpdateService {
         } else if (lastEventId) {
           this.saveSyncCursor(lastEventId, revision, contentVersion);
         }
+
+        this.inspectServerWebBuild(webBuildId, entryAsset, true);
       }
     } catch (e) {
       // Offline fallback: keep serving cached notices & configs seamlessly
@@ -431,6 +560,8 @@ class LiveUpdateService {
    */
   public async checkForLiveUpdates(): Promise<{
     hasNativeUpdate: boolean;
+    hasWebUpdate: boolean;
+    webBuildId: string;
     isForceUpdate: boolean;
     currentVersion: string;
     latestVersion: string;
@@ -440,6 +571,14 @@ class LiveUpdateService {
   }> {
     await this.performLiveSync();
 
+    // Direct fresh version ping so Settings "আপডেট" check detects newly deployed Render bundles immediately
+    try {
+      const verRes = await safeApiFetch(`/api/app/version?_t=${Date.now()}`, { timeoutMs: 4000 });
+      if (verRes.ok && verRes.data?.webBuildId) {
+        this.inspectServerWebBuild(verRes.data.webBuildId, verRes.data.entryAsset, false);
+      }
+    } catch {}
+
     const current = this.versionConfig.currentNativeVersion || '1.2.0';
     const latest = this.versionConfig.latestNativeVersion || '1.2.0';
     const hasNativeUpdate = this.compareVersions(latest, current) > 0;
@@ -447,6 +586,8 @@ class LiveUpdateService {
 
     return {
       hasNativeUpdate,
+      hasWebUpdate: Boolean(this.pendingWebUpdate),
+      webBuildId: this.latestServerWebBuildId,
       isForceUpdate,
       currentVersion: current,
       latestVersion: latest,

@@ -108,7 +108,7 @@ export const CourseCheckoutModal: React.FC<CourseCheckoutModalProps> = ({
 
   return (
     <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={80} bottomSheetOnMobile>
-      <div className="bg-white sm:rounded-3xl rounded-t-3xl max-w-lg w-full max-h-full shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
+      <div className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full max-h-full shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 p-4 sm:px-7 sm:py-5 shrink-0">
           <div className="flex items-center gap-2">

@@ -692,7 +692,7 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
         bottomSheetOnMobile
         backdropClassName="bg-black/60 backdrop-blur-xs"
       >
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl w-full max-w-lg p-4 sm:p-6 shadow-2xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-lg p-4 sm:p-6 shadow-2xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
             <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
               {editingSubject ? 'বিষয় সম্পাদনা' : 'নতুন বিষয় যোগ'}
             </h3>
@@ -768,7 +768,7 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
         bottomSheetOnMobile
         backdropClassName="bg-black/60 backdrop-blur-xs"
       >
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl w-full max-w-lg p-4 sm:p-6 shadow-2xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-lg p-4 sm:p-6 shadow-2xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
             <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
               {editingTopic ? 'টপিক সম্পাদনা' : 'নতুন টপিক / অধ্যায় যোগ'}
             </h3>
@@ -827,7 +827,7 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
         bottomSheetOnMobile
         backdropClassName="bg-black/60 backdrop-blur-xs"
       >
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl w-full max-w-lg p-4 sm:p-6 shadow-2xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-lg p-4 sm:p-6 shadow-2xl space-y-4 max-h-full overflow-y-auto overscroll-contain">
             <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
               {editingSubtopic ? 'সাবটপিক সম্পাদনা' : 'নতুন সাবটপিক যোগ'}
             </h3>

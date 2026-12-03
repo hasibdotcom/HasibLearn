@@ -92,7 +92,7 @@ export const MediaLibraryModal: React.FC<MediaLibraryModalProps> = ({
 
   return (
     <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={90} bottomSheetOnMobile>
-      <div className="bg-white sm:rounded-3xl rounded-t-3xl max-w-2xl w-full h-[min(580px,100%)] max-h-full shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
+      <div className="bg-white rounded-2xl sm:rounded-3xl max-w-2xl w-full h-[min(580px,100%)] max-h-full shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
         {/* Top Header */}
         <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2.5">

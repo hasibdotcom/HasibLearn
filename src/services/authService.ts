@@ -41,6 +41,7 @@ import {
   isValidRollNumber,
   validateStrongPassword,
 } from '../utils/authValidation';
+import { getDefaultAvatarForUser } from '../constants/defaultAvatars';
 
 export interface IAuthService {
   getCurrentUser(): Promise<UserProfile | null>;
@@ -766,6 +767,13 @@ class AuthService implements IAuthService {
       console.warn('[HasibLearn Auth] Server permanent roll allocation notice:', rollErr);
     }
 
+    const defaultAvatar = getDefaultAvatarForUser(
+      customData.gender,
+      uid || customData.name || cleanEmail || customData.phone
+    );
+    const resolvedPhoto = (customData.photoURL || fbUser.photoURL || defaultAvatar || '').trim();
+    const resolvedAvatar = (customData.avatarUrl || resolvedPhoto || defaultAvatar || '').trim();
+
     const newProfile: UserProfile = {
       id: uid,
       uid: uid,
@@ -773,8 +781,9 @@ class AuthService implements IAuthService {
       email: cleanEmail,
       phoneNumber: customData.phoneNumber || customData.phone || fbUser.phoneNumber || '',
       phone: customData.phoneNumber || customData.phone || fbUser.phoneNumber || '',
-      photoURL: customData.photoURL || fbUser.photoURL || '',
-      avatarUrl: customData.avatarUrl || fbUser.photoURL || '',
+      photoURL: resolvedPhoto,
+      avatarUrl: resolvedAvatar,
+      gender: customData.gender,
       provider: customData.provider || (fbUser.providerData?.[0]?.providerId as any) || 'password',
       role: isAdminUser ? 'admin' : (customData.role || 'student'),
       rollNumber: permanentRoll,
@@ -950,41 +959,31 @@ class AuthService implements IAuthService {
       throw new Error('নতুন পাসওয়ার্ডটি বর্তমান পাসওয়ার্ড থেকে আলাদা হতে হবে');
     }
 
-    // If Firebase Auth is active with a logged-in user
-    if (isFirebaseConfigured && auth && auth.currentUser && auth.currentUser.email) {
-      try {
-        const credential = EmailAuthProvider.credential(auth.currentUser.email, cleanCurr);
-        await reauthenticateWithCredential(auth.currentUser, credential);
-        await updatePassword(auth.currentUser, cleanNew);
-        return {
-          success: true,
-          message: 'আপনার পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে। পরবর্তী লগইনে নতুন পাসওয়ার্ড ব্যবহার করুন।',
-        };
-      } catch (err: any) {
-        console.error('[HasibLearn Auth] Password change error:', err?.code);
-        if (err?.code === 'auth/wrong-password' || err?.code === 'auth/invalid-credential') {
-          throw new Error('বর্তমান পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে পুনরায় যাচাই করুন।');
+    const res = await safeApiFetch('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({
+        currentPassword: cleanCurr,
+        newPassword: cleanNew,
+      }),
+    });
+
+    if (res.ok && res.data?.success) {
+      if (isFirebaseConfigured && auth?.currentUser?.email) {
+        try {
+          const credential = EmailAuthProvider.credential(auth.currentUser.email, cleanCurr);
+          await reauthenticateWithCredential(auth.currentUser, credential);
+          await updatePassword(auth.currentUser, cleanNew);
+        } catch {
+          // Server Admin SDK already synced Firebase Auth
         }
-        if (err?.code === 'auth/weak-password') {
-          throw new Error('নতুন পাসওয়ার্ডটি দুর্বল। আরও শক্তিশালী পাসওয়ার্ড নির্বাচন করুন।');
-        }
-        throw new Error(err?.message || 'পাসওয়ার্ড পরিবর্তন ব্যর্থ হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
       }
+      return {
+        success: true,
+        message: res.data.message || 'আপনার পাসওয়ার্ড সফলভাবে পরিবর্তিত হয়েছে। পরবর্তী লগইনে নতুন পাসওয়ার্ড ব্যবহার করুন।',
+      };
     }
 
-    // Local / Persistent Sandbox synchronization
-    const now = new Date().toISOString();
-    const registered = this.getRegisteredUsersLocal();
-    const idx = registered.findIndex((u) => u.id === this.currentUser?.id || u.email === this.currentUser?.email);
-    if (idx !== -1) {
-      registered[idx].updatedAt = now;
-      this.saveRegisteredUserLocal(registered[idx]);
-    }
-
-    return {
-      success: true,
-      message: 'আপনার অ্যাকাউন্টের পাসওয়ার্ড সফলভাবে আপডেট হয়েছে।',
-    };
+    throw new Error(this.getApiError(res.data, res.status, 'পাসওয়ার্ড পরিবর্তন ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'));
   }
 
   /**
@@ -1240,6 +1239,7 @@ class AuthService implements IAuthService {
     }
     const formattedPhone = normalizeInternationalPhoneNumber(cleanRawPhone, 'BD').e164 || cleanRawPhone;
     const newUid = 'usr_phone_' + Date.now();
+    const defaultPhoneAvatar = getDefaultAvatarForUser(customData?.gender, newUid || customData?.name || formattedPhone);
     const newProfile: UserProfile = {
       id: newUid,
       uid: newUid,
@@ -1248,8 +1248,9 @@ class AuthService implements IAuthService {
       name: customData?.name || `শিক্ষার্থী (${formattedPhone.slice(-4)})`,
       email: customData?.email || '',
       provider: 'phone',
-      photoURL: '',
-      avatarUrl: '',
+      photoURL: customData?.photoURL || defaultPhoneAvatar,
+      avatarUrl: customData?.avatarUrl || customData?.photoURL || defaultPhoneAvatar,
+      gender: customData?.gender,
       role: 'student',
       classLevel: customData?.classLevel || 'HSC 2026',
       targetExam: customData?.targetExam || 'বিশ্ববিদ্যালয় ভর্তি',
@@ -1732,7 +1733,18 @@ class AuthService implements IAuthService {
     });
 
     if (res.ok && res.data?.success && res.data?.user) {
-      const user: UserProfile = res.data.user;
+      const rawUser: UserProfile = res.data.user;
+      const resolvedGender = rawUser.gender || params.gender;
+      const fallbackAvatar = getDefaultAvatarForUser(
+        resolvedGender,
+        rawUser.uid || rawUser.id || rawUser.name || params.name || params.identifier
+      );
+      const user: UserProfile = {
+        ...rawUser,
+        gender: resolvedGender,
+        photoURL: rawUser.photoURL || rawUser.avatarUrl || params.photoURL || fallbackAvatar,
+        avatarUrl: rawUser.avatarUrl || rawUser.photoURL || params.avatarUrl || fallbackAvatar,
+      };
       this.currentUser = user;
       this.clearLogoutFlag();
       if (res.data.authToken) {
@@ -1907,15 +1919,29 @@ class AuthService implements IAuthService {
     authToken?: string,
     customToken?: string
   ): Promise<UserProfile> {
-    const normalizedUser: UserProfile = isAdminEmail(user.email)
+    const resolvedGenderAvatar =
+      !user.photoURL && !user.avatarUrl && user.gender
+        ? getDefaultAvatarForUser(user.gender, user.name || user.email || user.phone || user.uid)
+        : '';
+    const baseUser: UserProfile = resolvedGenderAvatar
       ? {
           ...user,
+          photoURL: resolvedGenderAvatar,
+          avatarUrl: resolvedGenderAvatar,
+        }
+      : user;
+    const normalizedUser: UserProfile = isAdminEmail(baseUser.email)
+      ? {
+          ...baseUser,
           role: 'admin',
           isPremium: true,
         }
-      : user;
+      : baseUser;
     this.currentUser = normalizedUser;
     this.clearLogoutFlag();
+    try {
+      localStorage.removeItem('hasiblearn_biometric_cred_hints_v1');
+    } catch {}
     if (authToken) {
       try {
         localStorage.setItem('hasiblearn_auth_token', authToken);
@@ -1967,272 +1993,6 @@ class AuthService implements IAuthService {
     throw new Error(
       this.getApiError(res.data, res.status, 'No account found with this email or mobile number, or incorrect password.')
     );
-  }
-
-  private base64UrlToUint8Array(base64url: string): Uint8Array {
-    const pad = '='.repeat((4 - (base64url.length % 4)) % 4);
-    const base64 = (base64url + pad).replace(/-/g, '+').replace(/_/g, '/');
-    const raw = window.atob(base64);
-    const arr = new Uint8Array(raw.length);
-    for (let i = 0; i < raw.length; i++) {
-      arr[i] = raw.charCodeAt(i);
-    }
-    return arr;
-  }
-
-  private arrayBufferToBase64Url(buf: ArrayBuffer): string {
-    const bytes = new Uint8Array(buf);
-    let binary = '';
-    for (let i = 0; i < bytes.byteLength; i++) {
-      binary += String.fromCharCode(bytes[i]);
-    }
-    return window.btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-  }
-
-  private arrayBufferToBase64(buf: ArrayBuffer): string {
-    const bytes = new Uint8Array(buf);
-    let binary = '';
-    for (let i = 0; i < bytes.byteLength; i++) {
-      binary += String.fromCharCode(bytes[i]);
-    }
-    return window.btoa(binary);
-  }
-
-  public getLocalBiometricHints(): string[] {
-    try {
-      const raw = localStorage.getItem('hasiblearn_biometric_cred_hints_v1');
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
-    } catch {
-      return [];
-    }
-  }
-
-  private saveLocalBiometricHint(credentialId: string) {
-    try {
-      const existing = this.getLocalBiometricHints().filter((id) => id !== credentialId);
-      existing.unshift(credentialId);
-      localStorage.setItem('hasiblearn_biometric_cred_hints_v1', JSON.stringify(existing.slice(0, 8)));
-    } catch {}
-  }
-
-  private removeLocalBiometricHint(credentialId: string) {
-    try {
-      const existing = this.getLocalBiometricHints().filter((id) => id !== credentialId);
-      localStorage.setItem('hasiblearn_biometric_cred_hints_v1', JSON.stringify(existing));
-    } catch {}
-  }
-
-  public async isBiometricSupported(): Promise<boolean> {
-    if (typeof window === 'undefined' || !window.PublicKeyCredential || !navigator.credentials) {
-      return false;
-    }
-    try {
-      if (typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
-        const available = await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-        return available;
-      }
-      return true;
-    } catch {
-      return true;
-    }
-  }
-
-  public async getBiometricDevices(): Promise<
-    Array<{ credentialId: string; deviceLabel: string; createdAt: string; lastUsedAt?: string | null }>
-  > {
-    const res = await safeApiFetch('/api/auth/biometric/devices', { method: 'GET' });
-    if (res.ok && res.data?.success && Array.isArray(res.data.devices)) {
-      return res.data.devices;
-    }
-    return [];
-  }
-
-  public async removeBiometricDevice(credentialId: string): Promise<boolean> {
-    const res = await safeApiFetch(`/api/auth/biometric/devices/${encodeURIComponent(credentialId)}`, {
-      method: 'DELETE',
-    });
-    if (res.ok && res.data?.success) {
-      this.removeLocalBiometricHint(credentialId);
-      return true;
-    }
-    return false;
-  }
-
-  public async registerBiometricFingerprint(deviceLabel?: string): Promise<{
-    credentialId: string;
-    deviceLabel: string;
-    createdAt: string;
-  }> {
-    if (typeof window === 'undefined' || !window.PublicKeyCredential || !navigator.credentials) {
-      throw new Error('আপনার ব্রাউজার বা ডিভাইস বায়োমেট্রিক/ফিঙ্গারপ্রিন্ট সমর্থন করে না।');
-    }
-
-    const challengeRes = await safeApiFetch('/api/auth/biometric/register-challenge', {
-      method: 'POST',
-      body: JSON.stringify({}),
-    });
-
-    if (!challengeRes.ok || !challengeRes.data?.success) {
-      throw new Error(this.getApiError(challengeRes.data, challengeRes.status, 'ফিঙ্গারপ্রিন্ট নিবন্ধন শুরু করা যায়নি।'));
-    }
-
-    const { challengeId, challenge, rpName, rpId, user, excludeCredentials } = challengeRes.data;
-
-    let credential: PublicKeyCredential | null = null;
-    try {
-      credential = (await navigator.credentials.create({
-        publicKey: {
-          challenge: this.base64UrlToUint8Array(challenge) as unknown as BufferSource,
-          rp: {
-            name: rpName || 'HasibLearn',
-            id: rpId || window.location.hostname,
-          },
-          user: {
-            id: this.base64UrlToUint8Array(user.id) as unknown as BufferSource,
-            name: user.name,
-            displayName: user.displayName,
-          },
-          pubKeyCredParams: [
-            { type: 'public-key', alg: -7 },   // ES256 (ECDSA P-256)
-            { type: 'public-key', alg: -257 }, // RS256
-          ],
-          authenticatorSelection: {
-            authenticatorAttachment: 'platform',
-            residentKey: 'preferred',
-            userVerification: 'preferred',
-          },
-          timeout: 60000,
-          attestation: 'none',
-          excludeCredentials: Array.isArray(excludeCredentials)
-            ? excludeCredentials.map((id: string) => ({
-                id: this.base64UrlToUint8Array(id) as unknown as BufferSource,
-                type: 'public-key' as const,
-              }))
-            : [],
-        },
-      })) as PublicKeyCredential | null;
-    } catch (webAuthnErr: any) {
-      if (webAuthnErr?.name === 'NotAllowedError') {
-        throw new Error('ফিঙ্গারপ্রিন্ট যাচাই বাতিল করা হয়েছে অথবা সময় শেষ হয়েছে।');
-      }
-      if (webAuthnErr?.name === 'InvalidStateError') {
-        throw new Error('এই ডিভাইসের ফিঙ্গারপ্রিন্ট ইতিমধ্যেই এই অ্যাকাউন্টে যুক্ত রয়েছে।');
-      }
-      if (webAuthnErr?.name === 'SecurityError' || String(webAuthnErr?.message || '').includes('permissions policy')) {
-        throw new Error('এই ব্রাউজার ফ্রেম থেকে বায়োমেট্রিক অনুমোদিত নয়। অনুগ্রহ করে সরাসরি মূল ব্রাউজার ট্যাবে খুলুন।');
-      }
-      throw new Error(webAuthnErr?.message || 'ডিভাইসের ফিঙ্গারপ্রিন্ট সেন্সর চালু করা যায়নি।');
-    }
-
-    if (!credential) {
-      throw new Error('ফিঙ্গারপ্রিন্ট ক্রেডেনশিয়াল তৈরি হয়নি।');
-    }
-
-    const response = credential.response as AuthenticatorAttestationResponse;
-    const spkiBuf = typeof response.getPublicKey === 'function' ? response.getPublicKey() : null;
-    if (!spkiBuf) {
-      throw new Error('এই ব্রাউজার পাবলিক-কী এক্সপোর্ট সমর্থন করছে না।');
-    }
-
-    const credentialId = this.arrayBufferToBase64Url(credential.rawId);
-    const registerRes = await safeApiFetch('/api/auth/biometric/register', {
-      method: 'POST',
-      body: JSON.stringify({
-        challengeId,
-        credentialId,
-        publicKeySpki: this.arrayBufferToBase64(spkiBuf),
-        alg: typeof response.getPublicKeyAlgorithm === 'function' ? response.getPublicKeyAlgorithm() : -7,
-        clientDataJSON: this.arrayBufferToBase64Url(response.clientDataJSON),
-        deviceLabel: deviceLabel?.trim() || undefined,
-      }),
-    });
-
-    if (registerRes.ok && registerRes.data?.success && registerRes.data?.device) {
-      this.saveLocalBiometricHint(credentialId);
-      return registerRes.data.device;
-    }
-
-    throw new Error(this.getApiError(registerRes.data, registerRes.status, 'ফিঙ্গারপ্রিন্ট সংরক্ষণ করা যায়নি।'));
-  }
-
-  public async loginWithBiometricFingerprint(identifier?: string): Promise<UserProfile> {
-    if (typeof window === 'undefined' || !window.PublicKeyCredential || !navigator.credentials) {
-      throw new Error('আপনার ডিভাইস বা ব্রাউজার ফিঙ্গারপ্রিন্ট লগইন সমর্থন করে না।');
-    }
-
-    const hints = this.getLocalBiometricHints();
-    const challengeRes = await safeApiFetch('/api/auth/biometric/login-challenge', {
-      method: 'POST',
-      body: JSON.stringify({
-        identifier: identifier ? normalizeIdentifier(identifier) : '',
-        credentialIds: hints,
-      }),
-    });
-
-    if (!challengeRes.ok || !challengeRes.data?.success) {
-      throw new Error(this.getApiError(challengeRes.data, challengeRes.status, 'ফিঙ্গারপ্রিন্ট সেশন শুরু করা যায়নি।'));
-    }
-
-    const { challengeId, challenge, rpId, allowCredentials, hasRegisteredCredentials } = challengeRes.data;
-
-    if (identifier && !hasRegisteredCredentials) {
-      throw new Error('এই অ্যাকাউন্টে এখনো কোনো ফিঙ্গারপ্রিন্ট সেটআপ করা হয়নি। পাসওয়ার্ড দিয়ে লগইন করে প্রোফাইল থেকে ফিঙ্গারপ্রিন্ট চালু করুন।');
-    }
-
-    let assertion: PublicKeyCredential | null = null;
-    try {
-      assertion = (await navigator.credentials.get({
-        publicKey: {
-          challenge: this.base64UrlToUint8Array(challenge) as unknown as BufferSource,
-          rpId: rpId || window.location.hostname,
-          userVerification: 'preferred',
-          timeout: 60000,
-          ...(Array.isArray(allowCredentials) && allowCredentials.length > 0
-            ? {
-                allowCredentials: allowCredentials.map((id: string) => ({
-                  id: this.base64UrlToUint8Array(id) as unknown as BufferSource,
-                  type: 'public-key' as const,
-                })),
-              }
-            : {}),
-        },
-      })) as PublicKeyCredential | null;
-    } catch (webAuthnErr: any) {
-      if (webAuthnErr?.name === 'NotAllowedError') {
-        throw new Error('ফিঙ্গারপ্রিন্ট যাচাই সম্পন্ন হয়নি অথবা এই ডিভাইসে সংরক্ষিত কোনো ফিঙ্গারপ্রিন্ট পাওয়া যায়নি। প্রথমে পাসওয়ার্ড দিয়ে লগইন করে প্রোফাইল থেকে ফিঙ্গারপ্রিন্ট যুক্ত করুন।');
-      }
-      if (webAuthnErr?.name === 'SecurityError' || String(webAuthnErr?.message || '').includes('permissions policy')) {
-        throw new Error('এই ব্রাউজার ফ্রেম থেকে বায়োমেট্রিক সেন্সর অনুমোদিত নয়। অনুগ্রহ করে মূল ব্রাউজার ট্যাবে অ্যাপটি খুলুন অথবা পাসওয়ার্ড দিয়ে লগইন করুন।');
-      }
-      throw new Error(webAuthnErr?.message || 'ফিঙ্গারপ্রিন্ট স্ক্যান করতে সমস্যা হয়েছে।');
-    }
-
-    if (!assertion) {
-      throw new Error('ফিঙ্গারপ্রিন্ট তথ্য পাওয়া যায়নি।');
-    }
-
-    const response = assertion.response as AuthenticatorAssertionResponse;
-    const credentialId = this.arrayBufferToBase64Url(assertion.rawId);
-
-    const verifyRes = await safeApiFetch('/api/auth/biometric/verify-login', {
-      method: 'POST',
-      body: JSON.stringify({
-        challengeId,
-        credentialId,
-        clientDataJSON: this.arrayBufferToBase64Url(response.clientDataJSON),
-        authenticatorData: this.arrayBufferToBase64Url(response.authenticatorData),
-        signature: this.arrayBufferToBase64Url(response.signature),
-      }),
-    });
-
-    if (verifyRes.ok && verifyRes.data?.success && verifyRes.data?.user) {
-      this.saveLocalBiometricHint(credentialId);
-      return await this.completeServerLoginSession(verifyRes.data.user, verifyRes.data.authToken, verifyRes.data.customToken);
-    }
-
-    throw new Error(this.getApiError(verifyRes.data, verifyRes.status, 'ফিঙ্গারপ্রিন্ট লগইন যাচাই ব্যর্থ হয়েছে।'));
   }
 
   public async requestRollRecoveryOtp(
@@ -2350,7 +2110,7 @@ class AuthService implements IAuthService {
     if (res.ok && res.data?.success) {
       this.currentUser = null;
       this.clearCachedUser();
-      this.clearLogoutFlag();
+      this.setLogoutFlag();
       try {
         localStorage.removeItem('hasiblearn_auth_token');
       } catch {}

@@ -137,7 +137,7 @@
     function retryConnection() {
       retryBtn.disabled = true;
       retryBtn.textContent = 'সংযোগ করা হচ্ছে...';
-      window.location.replace(TARGET_URL);
+      window.location.replace(TARGET_URL + '?_live=' + Date.now());
       setTimeout(function () {
         retryBtn.disabled = false;
         retryBtn.textContent = 'পুনরায় চেষ্টা করুন';

@@ -258,7 +258,7 @@ export const PracticeModeModal: React.FC<PracticeModeModalProps> = ({
 
   return (
     <AdaptiveModalPortal isOpen onClose={onClose} baseZIndex={70} bottomSheetOnMobile>
-      <div className="relative w-full max-w-2xl bg-white dark:bg-[#111A24] rounded-t-3xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-full sm:max-h-[calc(100dvh-4rem)] animate-in fade-in zoom-in-[0.96] duration-200">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-[#111A24] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-full sm:max-h-[calc(100dvh-4rem)] animate-in fade-in zoom-in-[0.96] duration-200">
         {/* MODAL HEADER */}
         <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 text-white p-4 sm:p-5 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">

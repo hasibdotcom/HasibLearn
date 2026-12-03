@@ -812,7 +812,7 @@ export const AdminTeachersTab: React.FC<AdminTeachersTabProps> = ({ currentUser 
         bottomSheetOnMobile
         backdropClassName="bg-black/60 backdrop-blur-xs"
       >
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-3xl w-full max-w-lg max-h-full overflow-y-auto overscroll-contain p-4 sm:p-6 shadow-2xl space-y-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-lg max-h-full overflow-y-auto overscroll-contain p-4 sm:p-6 shadow-2xl space-y-4">
             <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
               {editingTeacher ? 'শিক্ষক প্রোফাইল সম্পাদনা' : 'নতুন শিক্ষক প্রোফাইল'}
             </h3>
@@ -925,7 +925,7 @@ export const AdminTeachersTab: React.FC<AdminTeachersTabProps> = ({ currentUser 
         backdropClassName="bg-black/60 backdrop-blur-xs"
       >
         {reviewingApp && (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-3xl w-full max-w-md p-4 sm:p-5 shadow-2xl space-y-3.5">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-md max-h-full overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-5 shadow-2xl space-y-3.5">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -989,8 +989,8 @@ export const AdminTeachersTab: React.FC<AdminTeachersTabProps> = ({ currentUser 
           const uid = inspectingTeacherUser.uid || inspectingTeacherUser.id;
           const owned = teacherExams.filter((ex) => ex.createdBy === uid);
           return (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
-              <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-2xl max-h-full min-h-0 flex flex-col overflow-hidden shadow-2xl">
+              <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50 shrink-0">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     {inspectingTeacherUser.name} — প্রোফাইল ও তৈরিকৃত পরীক্ষা
@@ -1008,7 +1008,7 @@ export const AdminTeachersTab: React.FC<AdminTeachersTabProps> = ({ currentUser 
                 </button>
               </div>
 
-              <div className="p-4 overflow-y-auto space-y-3 text-xs">
+              <div className="p-4 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y space-y-3 text-xs">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl">
                   <div>
                     <span className="text-[10px] text-slate-400 block">প্রতিষ্ঠান</span>

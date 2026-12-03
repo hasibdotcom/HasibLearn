@@ -840,7 +840,7 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
         bottomSheetOnMobile
       >
         {selectedExamForEdit && (
-          <div className="bg-white sm:rounded-2xl rounded-t-3xl p-5 max-w-lg w-full max-h-full overflow-y-auto overscroll-contain shadow-xl space-y-4 border border-slate-200">
+          <div className="bg-white rounded-2xl sm:rounded-3xl p-5 max-w-lg w-full max-h-full overflow-y-auto overscroll-contain shadow-xl space-y-4 border border-slate-200">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">পরীক্ষার সেটিংস সম্পাদনা</h3>
               <button
@@ -938,8 +938,8 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
         bottomSheetOnMobile
       >
         {selectedExamForQuestions && (
-          <div className="bg-white sm:rounded-2xl rounded-t-3xl p-4 sm:p-5 max-w-2xl w-full shadow-xl space-y-4 max-h-full sm:max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+          <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 max-w-2xl w-full shadow-xl space-y-4 max-h-full flex flex-col min-h-0 overflow-hidden border border-slate-200">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200 shrink-0">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
                   {selectedExamForQuestions.titleBn} - প্রশ্ন তালিকা
@@ -957,7 +957,7 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
             </div>
 
             {/* Questions list */}
-            <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 text-xs">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y space-y-2.5 pr-1 text-xs">
               {selectedExamForQuestions.questions?.map((q, idx) => (
                 <div
                   key={q.id}
@@ -1101,7 +1101,7 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
         bottomSheetOnMobile
       >
         {resultsModalExam && (
-          <div className="bg-white sm:rounded-3xl rounded-t-3xl p-4 sm:p-5 max-w-2xl w-full shadow-2xl space-y-4 max-h-full sm:max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+          <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 max-w-2xl w-full shadow-2xl space-y-4 max-h-full flex flex-col min-h-0 overflow-hidden border border-slate-200">
             <div className="flex items-center justify-between pb-2.5 border-b border-slate-200">
               <div className="min-w-0 pr-2">
                 <h3 className="text-sm font-bold text-slate-900 truncate">

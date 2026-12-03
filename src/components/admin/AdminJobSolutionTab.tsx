@@ -1047,7 +1047,7 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
       >
         <form
           onSubmit={handleSaveFormat}
-          className="bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 space-y-3 border border-slate-200 dark:border-slate-800 shadow-xl max-h-full overflow-y-auto"
+          className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl max-w-md w-full p-5 space-y-3 border border-slate-200 dark:border-slate-800 shadow-xl max-h-full overflow-y-auto"
         >
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-black text-slate-900 dark:text-white">
@@ -1182,7 +1182,7 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
       >
         <form
           onSubmit={handleSaveQuestion}
-          className="bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-5 space-y-3 border border-slate-200 dark:border-slate-800 shadow-xl max-h-full overflow-y-auto"
+          className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl max-w-lg w-full p-5 space-y-3 border border-slate-200 dark:border-slate-800 shadow-xl max-h-full overflow-y-auto"
         >
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-black text-slate-900 dark:text-white">

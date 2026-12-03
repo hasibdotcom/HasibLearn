@@ -259,7 +259,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
       </div>
 
       {/* Navigation Modules */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1">
+      <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-2.5 py-3 space-y-1">
         {visibleModules.map((mod) => {
           const Icon = mod.icon;
           const isActive = activeModule === mod.id;
@@ -335,7 +335,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
       </div>
 
       {/* Bottom Admin Role Card */}
-      <div className="p-3 border-t border-slate-800/90 shrink-0">
+      <div className={`px-3 pt-3 border-t border-slate-800/90 shrink-0 ${isMobile ? 'pb-[calc(var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))+1rem)]' : 'pb-3'}`}>
         {!sidebarCollapsed || isMobile ? (
           <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0">
@@ -360,10 +360,10 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
   );
 
   return (
-    <div className="min-h-screen w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex overflow-x-hidden">
-      {/* Desktop Fixed/Sticky Sidebar */}
+    <div className="h-screen h-[100dvh] w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex overflow-hidden">
+      {/* Desktop Fixed Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-screen border-r border-slate-200 dark:border-slate-800 transition-all duration-200 z-40 ${
+        className={`hidden lg:flex flex-col shrink-0 h-full border-r border-slate-200 dark:border-slate-800 transition-all duration-200 z-40 ${
           sidebarCollapsed ? 'w-[74px]' : 'w-[264px]'
         }`}
       >
@@ -384,9 +384,9 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
         {/* Top Utility Header */}
-        <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.625rem)] pb-2.5 flex items-center justify-between gap-2 sm:gap-4">
+        <header className="shrink-0 relative z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.625rem)] pb-2.5 flex items-center justify-between gap-2 sm:gap-4 shadow-2xs">
           {/* Left: Mobile drawer button + Breadcrumb */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -667,7 +667,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
         </header>
 
         {/* Main Workspace Canvas */}
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 pb-[calc(var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))+1.5rem)] max-w-[1600px] w-full mx-auto">
+        <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-3 sm:p-5 lg:p-6 pb-[calc(var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))+2.75rem)] max-w-[1600px] w-full mx-auto">
           {children}
         </main>
       </div>
@@ -679,7 +679,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
         baseZIndex={80}
         backdropClassName="bg-slate-900/60 backdrop-blur-xs"
       >
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-full overflow-y-auto overscroll-contain touch-pan-y">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">অ্যাডমিন অ্যাকাউন্ট তথ্য</h3>
             <button

@@ -677,7 +677,7 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
         bottomSheetOnMobile
         backdropClassName="bg-black/60 backdrop-blur-xs"
       >
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl w-full max-w-4xl max-h-full overflow-y-auto overscroll-contain p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-6 animate-in fade-in zoom-in-95">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-4xl max-h-full overflow-y-auto overscroll-contain p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-6 animate-in fade-in zoom-in-95">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 sm:pb-4">
               <div className="flex items-center gap-2.5 sm:gap-3">

@@ -2,8 +2,7 @@ export interface DefaultCharacterAvatar {
   id: string;
   url: string;
   gender: 'male' | 'female';
-  labelBn: string;
-  tagBn: string;
+  altBn: string;
 }
 
 export const BOY_CHARACTER_AVATARS: DefaultCharacterAvatar[] = [
@@ -11,36 +10,31 @@ export const BOY_CHARACTER_AVATARS: DefaultCharacterAvatar[] = [
     id: 'boy-1',
     url: '/assets/avatars/boy-1.jpg',
     gender: 'male',
-    labelBn: 'আরিফ',
-    tagBn: 'বিসিএস ও জব',
+    altBn: 'ছাত্র প্রোফাইল ছবি ১',
   },
   {
     id: 'boy-2',
     url: '/assets/avatars/boy-2.jpg',
     gender: 'male',
-    labelBn: 'তানভীর',
-    tagBn: 'প্রকৌশল ও বিজ্ঞান',
+    altBn: 'ছাত্র প্রোফাইল ছবি ২',
   },
   {
     id: 'boy-3',
     url: '/assets/avatars/boy-3.jpg',
     gender: 'male',
-    labelBn: 'রাফি',
-    tagBn: 'গণিত ও আইসিটি',
+    altBn: 'ছাত্র প্রোফাইল ছবি ৩',
   },
   {
     id: 'boy-4',
     url: '/assets/avatars/boy-4.jpg',
     gender: 'male',
-    labelBn: 'সাকিব',
-    tagBn: 'প্রশাসন ক্যাডার',
+    altBn: 'ছাত্র প্রোফাইল ছবি ৪',
   },
   {
     id: 'boy-5',
     url: '/assets/avatars/boy-5.jpg',
     gender: 'male',
-    labelBn: 'নাবিল',
-    tagBn: 'মেডিকেল ও রিসার্চ',
+    altBn: 'ছাত্র প্রোফাইল ছবি ৫',
   },
 ];
 
@@ -49,36 +43,31 @@ export const GIRL_CHARACTER_AVATARS: DefaultCharacterAvatar[] = [
     id: 'girl-1',
     url: '/assets/avatars/girl-1.jpg',
     gender: 'female',
-    labelBn: 'নুসরাত',
-    tagBn: 'বিসিএস ও কর্পোরেট',
+    altBn: 'ছাত্রী প্রোফাইল ছবি ১',
   },
   {
     id: 'girl-2',
     url: '/assets/avatars/girl-2.jpg',
     gender: 'female',
-    labelBn: 'তাসনিম',
-    tagBn: 'মেডিকেল স্কলার',
+    altBn: 'ছাত্রী প্রোফাইল ছবি ২',
   },
   {
     id: 'girl-3',
     url: '/assets/avatars/girl-3.jpg',
     gender: 'female',
-    labelBn: 'মিম',
-    tagBn: 'সাহিত্য ও মানবিক',
+    altBn: 'ছাত্রী প্রোফাইল ছবি ৩',
   },
   {
     id: 'girl-4',
     url: '/assets/avatars/girl-4.jpg',
     gender: 'female',
-    labelBn: 'সাদিয়া',
-    tagBn: 'অনার্স ও ভর্তি',
+    altBn: 'ছাত্রী প্রোফাইল ছবি ৪',
   },
   {
     id: 'girl-5',
     url: '/assets/avatars/girl-5.jpg',
     gender: 'female',
-    labelBn: 'ফারহানা',
-    tagBn: 'আইসিটি ও বিজ্ঞান',
+    altBn: 'ছাত্রী প্রোফাইল ছবি ৫',
   },
 ];
 

@@ -865,7 +865,7 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
         bottomSheetOnMobile
         backdropClassName="bg-slate-900/70 backdrop-blur-xs"
       >
-        <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-full sm:max-h-[calc(100dvh-4rem)] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-2xl sm:rounded-3xl max-w-2xl w-full max-h-full sm:max-h-[calc(100dvh-4rem)] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
             {/* Header */}
             <div className="p-3.5 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <h3 className="text-sm sm:text-base font-black text-slate-900 truncate">
@@ -1216,7 +1216,7 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
         bottomSheetOnMobile
         backdropClassName="bg-slate-900/70 backdrop-blur-xs"
       >
-        <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-3xl w-full max-h-full sm:max-h-[calc(100dvh-4rem)] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-2xl sm:rounded-3xl max-w-3xl w-full max-h-full sm:max-h-[calc(100dvh-4rem)] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
             <div className="p-3.5 sm:p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-50">
               <div className="min-w-0">
                 <h3 className="text-xs sm:text-sm font-black text-slate-900 truncate">প্রশ্ন ব্যাংক থেকে প্রশ্ন নির্বাচন করুন</h3>
@@ -1329,7 +1329,7 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
         backdropClassName="bg-slate-900/70 backdrop-blur-xs"
       >
         {submissionsModalExam && (
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-full sm:max-h-[calc(100dvh-4rem)] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-2xl w-full max-h-full sm:max-h-[calc(100dvh-4rem)] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
             <div className="p-3.5 sm:p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div className="min-w-0 flex-1 pr-2">
                 <h3 className="text-xs sm:text-sm font-black text-slate-900 truncate">
@@ -1429,7 +1429,7 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
         backdropClassName="bg-slate-900/70 backdrop-blur-xs"
       >
         {scheduleModalExam && (
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-3">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full max-h-full overflow-y-auto overscroll-contain p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-3">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
               <h3 className="text-sm font-black text-slate-900 truncate">
                 সময়সূচি নির্ধারণ: {scheduleModalExam.titleBn}
@@ -1497,7 +1497,7 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
         backdropClassName="bg-slate-900/70 backdrop-blur-xs"
       >
         {rejectModalExam && (
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-3">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full max-h-full overflow-y-auto overscroll-contain p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-3">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
               <h3 className="text-sm font-black text-slate-900 truncate">
                 পরীক্ষা প্রত্যাখ্যান: {rejectModalExam.titleBn}

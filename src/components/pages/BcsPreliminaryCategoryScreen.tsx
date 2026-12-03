@@ -1226,7 +1226,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
           baseZIndex={85}
           bottomSheetOnMobile
         >
-          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
             <div className="px-4 py-3.5 flex items-center justify-between border-b border-slate-100 dark:border-[#27354F] shrink-0">
               <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                 <Award className="w-4 h-4 text-emerald-600" />
@@ -1249,7 +1249,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
               </button>
             </div>
 
-            <form onSubmit={handleSaveExamForm} className="p-4 space-y-3 overflow-y-auto overscroll-contain flex-1">
+            <form onSubmit={handleSaveExamForm} className="p-4 space-y-3 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0">
               <div>
                 <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
                   {examFormModal.mode === 'subject' ? 'বিষয়ের নাম *' : 'পরীক্ষার নাম *'}
@@ -1304,7 +1304,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
           baseZIndex={80}
           bottomSheetOnMobile
         >
-          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
             <div className="px-4 py-3.5 flex items-center justify-between border-b border-slate-100 dark:border-[#27354F] shrink-0">
               <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                 <BookOpen className="w-4 h-4 text-blue-600" />
@@ -1319,7 +1319,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubject} className="p-4 space-y-3 overflow-y-auto overscroll-contain flex-1">
+            <form onSubmit={handleCreateSubject} className="p-4 space-y-3 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0">
               <div>
                 <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
                   বিষয়ের নাম *

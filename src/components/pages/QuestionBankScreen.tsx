@@ -1111,15 +1111,10 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
       <AdaptiveModalPortal
         isOpen={isFilterSheetOpen}
         onClose={() => setIsFilterSheetOpen(false)}
-        bottomSheetOnMobile
       >
-        <div className="w-full max-w-2xl bg-[#FFFFFF] dark:bg-[#131D33] rounded-t-[26px] sm:rounded-[24px] border border-[#E7EAF2] dark:border-[#24324D] shadow-2xl overflow-hidden flex flex-col max-h-[88vh] animate-sheet-up">
-          <div className="sm:hidden flex justify-center pt-3 pb-1">
-            <div className="w-10 h-1.5 rounded-full bg-[#E7EAF2] dark:bg-[#2B3B5E]" />
-          </div>
-
+        <div className="w-full max-w-2xl bg-[#FFFFFF] dark:bg-[#131D33] rounded-2xl sm:rounded-[24px] border border-[#E7EAF2] dark:border-[#24324D] shadow-2xl overflow-hidden flex flex-col min-h-0 max-h-full animate-in fade-in zoom-in-95 duration-200">
           {/* Sheet Header */}
-          <div className="px-5 py-3.5 border-b border-[#E7EAF2] dark:border-[#24324D] flex items-center justify-between bg-gradient-to-r from-[#101B35]/4 via-[#5146C8]/6 to-transparent">
+          <div className="px-5 py-3.5 border-b border-[#E7EAF2] dark:border-[#24324D] flex items-center justify-between shrink-0 bg-gradient-to-r from-[#101B35]/4 via-[#5146C8]/6 to-transparent">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-[#5146C8]/12 text-[#5146C8] dark:text-[#49C6E5] flex items-center justify-center">
                 <Filter className="w-4 h-4" />
@@ -1145,7 +1140,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
 
           {/* Active Chips inside Drawer */}
           {activeFilterEntries.length > 0 && (
-            <div className="px-5 py-2.5 border-b border-[#E7EAF2] dark:border-[#24324D] bg-[#F5F7FC] dark:bg-[#0E162B] flex flex-wrap gap-1.5">
+            <div className="px-5 py-2.5 border-b border-[#E7EAF2] dark:border-[#24324D] bg-[#F5F7FC] dark:bg-[#0E162B] flex flex-wrap gap-1.5 shrink-0">
               {activeFilterEntries.map((entry) => (
                 <button
                   key={entry.key}
@@ -1166,7 +1161,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           )}
 
           {/* Filter Groups Body */}
-          <div className="p-4 sm:p-5 space-y-4 overflow-y-auto">
+          <div className="p-4 sm:p-5 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
             {facets.classes.length > 0 && (
               <PremiumFilterGroup
                 icon={<GraduationCap className="w-3.5 h-3.5" />}

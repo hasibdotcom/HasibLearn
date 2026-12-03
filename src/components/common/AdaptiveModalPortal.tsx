@@ -40,12 +40,8 @@ export const AdaptiveModalPortal: React.FC<AdaptiveModalPortalProps> = ({
 
   const resolvedZIndex = modalService.getDynamicZIndex(modalId, baseZIndex);
 
-  const alignmentClass = bottomSheetOnMobile
-    ? 'items-end sm:items-center'
-    : 'items-center';
-
-  const paddingClass =
-    disablePaddingOnMobile || bottomSheetOnMobile ? 'p-0 sm:p-4' : 'p-2.5 sm:p-4';
+  const alignmentClass = 'items-center';
+  const paddingClass = disablePaddingOnMobile ? 'p-2.5 sm:p-5' : 'p-3.5 sm:p-5';
 
   const node = (
     <div
@@ -58,13 +54,10 @@ export const AdaptiveModalPortal: React.FC<AdaptiveModalPortalProps> = ({
         width: `${vp.width}px`,
         height: `${vp.height}px`,
         zIndex: resolvedZIndex,
-        paddingTop:
-          bottomSheetOnMobile
-            ? 'max(0.75rem, var(--hl-safe-top, env(safe-area-inset-top, 0px)))'
-            : 'max(0.625rem, var(--hl-safe-top, env(safe-area-inset-top, 0px)))',
-        paddingBottom: bottomSheetOnMobile
-          ? 'var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px))'
-          : 'max(0.75rem, var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px)))',
+        paddingTop: 'max(0.875rem, var(--hl-safe-top, env(safe-area-inset-top, 0px)))',
+        paddingBottom: 'max(0.875rem, var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px)))',
+        paddingLeft: 'max(0.875rem, var(--hl-safe-left, env(safe-area-inset-left, 0px)))',
+        paddingRight: 'max(0.875rem, var(--hl-safe-right, env(safe-area-inset-right, 0px)))',
       }}
     >
       {/* Backdrop */}
@@ -76,12 +69,8 @@ export const AdaptiveModalPortal: React.FC<AdaptiveModalPortalProps> = ({
         aria-hidden="true"
       />
 
-      {/* Content Slot (definite height matching safe visual viewport box so child max-h-full & flex-1 overflow-y-auto always activate) */}
-      <div
-        className={`relative z-10 w-full h-full min-h-0 max-h-full flex justify-center pointer-events-none [&>*]:pointer-events-auto [&>*]:min-h-0 ${
-          bottomSheetOnMobile ? 'items-end sm:items-center' : 'items-center'
-        }`}
-      >
+      {/* Content Slot (always vertically & horizontally centered inside bounded safe viewport) */}
+      <div className="relative z-10 w-full h-full min-h-0 max-h-full flex items-center justify-center pointer-events-none [&>*]:pointer-events-auto [&>*]:min-h-0 [&>*]:max-h-full">
         {children}
       </div>
     </div>

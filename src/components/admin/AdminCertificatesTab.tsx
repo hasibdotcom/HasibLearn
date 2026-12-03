@@ -287,7 +287,7 @@ export const AdminCertificatesTab: React.FC<AdminCertificatesTabProps> = ({
         bottomSheetOnMobile
         backdropClassName="bg-slate-950/60 backdrop-blur-xs"
       >
-        <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-full overflow-y-auto overscroll-contain animate-in fade-in zoom-in-95">
+        <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-full overflow-y-auto overscroll-contain animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-black text-slate-900 font-bangla flex items-center gap-2">
                 <Award className="w-5 h-5 text-amber-500" />

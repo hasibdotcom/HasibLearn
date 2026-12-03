@@ -518,10 +518,11 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     navigateTo('notes');
   };
 
-  // Dynamic titles for header
+  // Dynamic titles for header (keep forgot_password accessible even while logged in from Settings)
+  const isUnauthOnlyScreen = ['splash', 'login', 'signup'].includes(currentScreen);
   const isAuthScreen = ['splash', 'login', 'signup', 'forgot_password'].includes(currentScreen);
   const activeScreen: ScreenType = currentUser
-    ? (isAuthScreen ? 'home' : currentScreen)
+    ? (isUnauthOnlyScreen ? 'home' : currentScreen)
     : (isAuthScreen ? currentScreen : 'splash');
   const isActiveAuthSurface = ['splash', 'login', 'signup', 'forgot_password'].includes(activeScreen);
 
@@ -739,7 +740,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
 
   if (activeScreen === 'admin_panel' && isRealAdmin) {
     return (
-      <div className="min-h-screen w-full overflow-x-clip">
+      <div className="h-screen h-[100dvh] w-full overflow-hidden">
         {showIntro && (
           <LogoIntroAnimation minDurationMs={7000} onComplete={() => setShowIntro(false)} />
         )}
@@ -841,6 +842,15 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
 
           {activeScreen === 'forgot_password' && (
             <ForgotPasswordScreen
+              initialIdentifier={currentUser?.email || currentUser?.phone || currentUser?.rollNumber || ''}
+              isLoggedIn={Boolean(currentUser)}
+              onBack={() => {
+                if (currentUser) {
+                  navigateTo('settings');
+                } else {
+                  navigateTo('login');
+                }
+              }}
               onNavigate={(screen, payload) => {
                 if (screen === 'login' && payload) {
                   if (payload.rollNumber) setInitialRollNumber(payload.rollNumber);

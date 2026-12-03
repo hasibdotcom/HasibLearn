@@ -369,7 +369,7 @@ export const AdminReviewQueueTab: React.FC<AdminReviewQueueTabProps> = ({
         backdropClassName="bg-black/60 backdrop-blur-xs"
       >
         {selectedQuestion && (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl w-full max-w-md p-4 sm:p-6 shadow-2xl space-y-3 sm:space-y-4 max-h-full overflow-y-auto overscroll-contain">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-md p-4 sm:p-6 shadow-2xl space-y-3 sm:space-y-4 max-h-full overflow-y-auto overscroll-contain">
             <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
               প্রশ্ন প্রত্যাখ্যানের কারণ / ফিডব্যাক
             </h3>

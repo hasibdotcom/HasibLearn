@@ -986,7 +986,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
           baseZIndex={85}
           bottomSheetOnMobile
         >
-          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
+          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
             <div className="px-4 py-3.5 flex items-center justify-between border-b border-slate-100 dark:border-[#27354F] shrink-0">
               <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                 <BookOpen className="w-4 h-4 text-emerald-600" />

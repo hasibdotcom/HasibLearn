@@ -769,6 +769,27 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     </div>
                   </div>
 
+                  {/* Immediate Default Profile Avatar Preview matched to Selected Gender */}
+                  {gender && (
+                    <div className="hl-stagger-enter flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gradient-to-r from-blue-50/90 via-indigo-50/70 to-cyan-50/80 dark:from-[#0C1938]/90 dark:via-[#101C42]/90 dark:to-[#0A1836]/90 border border-blue-200/80 dark:border-sky-400/25 shadow-2xs">
+                      <img
+                        src={getDefaultAvatarForUser(gender, name || email || phone || gender)}
+                        alt={gender === 'মহিলা' ? 'ছাত্রীর ডিফল্ট প্রোফাইল ছবি' : 'ছাত্রের ডিফল্ট প্রোফাইল ছবি'}
+                        className="w-11 h-11 rounded-full object-cover border-2 border-blue-500 dark:border-cyan-400 shadow-xs shrink-0 bg-white"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11.5px] font-bold text-slate-800 dark:text-sky-100 leading-snug">
+                          {gender === 'মহিলা'
+                            ? 'মেয়ের ডিফল্ট প্রোফাইল ছবি যুক্ত হয়েছে'
+                            : 'ছেলের ডিফল্ট প্রোফাইল ছবি যুক্ত হয়েছে'}
+                        </p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-300/80 leading-snug">
+                          অ্যাকাউন্ট খোলার পর প্রোফাইল এডিট থেকে যেকোনো সময় ছবি পরিবর্তন করতে পারবেন।
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Password & Confirm Password (Side-by-Side, Aligned) */}
                   <div className="hl-stagger-enter space-y-2" style={{ animationDelay: '210ms' }}>
                     <div className="grid grid-cols-2 gap-2.5 sm:gap-3 items-end">

@@ -46,7 +46,7 @@ export const AdminVisualCmsTab: React.FC<AdminVisualCmsTabProps> = ({
   const [accentColor, setAccentColor] = useState('#10B981');
   const [siteTitle, setSiteTitle] = useState('HasibLearn');
   const [siteLogoUrl, setSiteLogoUrl] = useState('');
-  const [fontChoice, setFontChoice] = useState('Hind Siliguri');
+  const [fontChoice, setFontChoice] = useState('Noto Sans Bengali');
   const [saveToast, setSaveToast] = useState(false);
 
   const managedPages: Array<{
@@ -428,10 +428,9 @@ export const AdminVisualCmsTab: React.FC<AdminVisualCmsTabProps> = ({
                   value={fontChoice}
                   onChange={(val) => setFontChoice(val)}
                   options={[
-                    { value: 'Hind Siliguri', label: 'হিন্দ শিলিগুড়ি (Hind Siliguri)' },
-                    { value: 'Kalpurush', label: 'কালপুরুষ (Kalpurush)' },
-                    { value: 'SolaimanLipi', label: 'সোলায়মান লিপি (SolaimanLipi)' },
-                    { value: 'Noto Sans Bengali', label: 'নোটো সান্স বেঙ্গলি (Noto Sans)' },
+                    { value: 'Noto Sans Bengali', label: 'নোটো সান্স বেঙ্গলি (Noto Sans Bengali)' },
+                    { value: 'Plus Jakarta Sans', label: 'প্লাস জাকার্তা সান্স + বাংলা' },
+                    { value: 'Noto Serif Bengali', label: 'নোটো সেরিফ বেঙ্গলি (Noto Serif)' },
                   ]}
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-purple-500"
                   ariaLabel="বাংলা টাইপোগ্রাফি ফন্ট"

@@ -344,7 +344,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
 
   return (
     <AdaptiveModalPortal isOpen={isOpen && Boolean(format)} onClose={onClose} baseZIndex={80} bottomSheetOnMobile>
-      <div className="bg-[#F1F5F9] dark:bg-[#0B1120] w-full max-w-2xl max-h-full sm:max-h-[94dvh] sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden animate-in fade-in duration-150">
+      <div className="bg-[#F1F5F9] dark:bg-[#0B1120] w-full max-w-2xl max-h-full sm:max-h-[94dvh] rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden animate-in fade-in duration-150">
         {/* Header */}
         <div className="bg-white dark:bg-[#131C31] px-4 py-3.5 border-b border-slate-200 dark:border-[#27354F] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">

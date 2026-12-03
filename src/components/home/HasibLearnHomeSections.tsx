@@ -527,7 +527,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
             </div>
           </div>
 
-          <p className="mt-0.5 text-center text-[10px] sm:text-[10.5px] text-emerald-800/80 dark:text-emerald-300/90 font-semibold leading-tight truncate px-1">
+          <p className="mt-1 text-center text-[11px] sm:text-xs text-emerald-800/85 dark:text-emerald-300/90 font-semibold leading-snug truncate px-1">
             ১ম - ১০ম শ্রেণি (NCTB) · {toBengaliDigits(boardClassesData.length)}টি শ্রেণি
           </p>
         </div>
