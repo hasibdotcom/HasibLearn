@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { BookOpen, Sparkles } from 'lucide-react';
 import {
   ScreenType,
@@ -255,7 +255,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       },
       nextTab
     );
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
   // Navigation Handler with full hierarchical state stack
@@ -281,7 +281,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       setAuthBannerMessage('Please sign in to access this page.');
       setCurrentScreen('login');
       setCurrentTab('home');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       return;
     }
 
@@ -301,7 +301,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       nextTab,
       resetHistory
     );
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
   const handleBack = () => {
@@ -582,35 +582,35 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       ? '#0D1520'
       : '#FFFFFF';
 
-    // Soft translucent ARGB scrims for Android edge-to-edge WebView
+    // Solid opaque 6-digit hex colors so Android status bar & bottom 3-button nav bar never overlap app content
     const useLightIconsOnDark = isLandingOrIntro || isDarkDoc || isDarkCinemaScreen;
     const statusBarColor = isLandingOrIntro
-      ? '#59030711'
+      ? '#030711'
       : isActiveAuthSurface || (authLoading && !showIntro)
       ? isDarkDoc
-        ? '#66050B1D'
-        : '#CCF2F6FF'
+        ? '#050B1D'
+        : '#F2F6FF'
       : isDarkCinemaScreen
-      ? '#730F172A'
+      ? '#0F172A'
       : isMintHubScreen
       ? isDarkDoc
-        ? '#730B1E15'
-        : '#BFE2F5E7'
+        ? '#0B1E15'
+        : '#E2F5E7'
       : isDarkDoc
-      ? '#800D1520'
-      : '#CCF8FAFC';
+      ? '#0D1520'
+      : '#FFFFFF';
 
     const navBarColor = isLandingOrIntro
-      ? '#8C030711'
+      ? '#030711'
       : isActiveAuthSurface || (authLoading && !showIntro)
       ? isDarkDoc
-        ? '#99050B1D'
-        : '#E6E6F0FF'
+        ? '#050B1D'
+        : '#E6F0FF'
       : isDarkCinemaScreen
-      ? '#CC0F172A'
+      ? '#0F172A'
       : isDarkDoc
-      ? '#CC0D1520'
-      : '#E6FFFFFF';
+      ? '#0D1520'
+      : '#FFFFFF';
 
     document.documentElement.style.backgroundColor = rootBg;
     document.body.style.backgroundColor = rootBg;
@@ -622,7 +622,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
 
     const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (appleMeta) {
-      appleMeta.setAttribute('content', useLightIconsOnDark ? 'black-translucent' : 'default');
+      appleMeta.setAttribute('content', useLightIconsOnDark ? 'black' : 'default');
     }
 
     try {
@@ -633,6 +633,14 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       );
     } catch {}
   }, [activeScreen, isActiveAuthSurface, authLoading, showIntro, isDarkMode]);
+
+  useLayoutEffect(() => {
+    if (!showIntro) {
+      try {
+        document.getElementById('hl-boot-curtain')?.remove();
+      } catch {}
+    }
+  }, [showIntro]);
 
   const getScreenTitle = (): { titleBn?: string; subtitleBn?: string } => {
     switch (activeScreen) {
@@ -695,7 +703,15 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     }
   };
 
-  if (authLoading && !showIntro) {
+  if (showIntro) {
+    return (
+      <div className="min-h-screen min-h-[100dvh] w-full bg-[#030711] overflow-hidden">
+        <LogoIntroAnimation minDurationMs={7000} onComplete={() => setShowIntro(false)} />
+      </div>
+    );
+  }
+
+  if (authLoading) {
     return (
       <div className="min-h-screen min-h-[100dvh] w-full flex flex-col items-center justify-center bg-[#030711] p-6 text-center space-y-4">
         <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-lg shadow-cyan-500/25 flex items-center justify-center animate-pulse">

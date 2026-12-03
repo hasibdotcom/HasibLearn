@@ -21,15 +21,11 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
-    // Track latest system bar styling so Capacitor/OEM lifecycle events never overwrite it
+    // Track latest solid opaque system bar styling so Capacitor/OEM lifecycle events never overwrite it
     private boolean lastIsDark = true;
-    private String lastStatusColor = "#59030711";
-    private String lastNavColor = "#99030711";
+    private String lastStatusColor = "#030711";
+    private String lastNavColor = "#030711";
 
-    private int lastTopInsetCssPx = 0;
-    private int lastBottomInsetCssPx = 0;
-    private int lastLeftInsetCssPx = 0;
-    private int lastRightInsetCssPx = 0;
     private long lastBackPressedMs = 0L;
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
@@ -39,10 +35,10 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
 
         Window window = getWindow();
-        WindowCompat.setDecorFitsSystemWindows(window, false);
+        WindowCompat.setDecorFitsSystemWindows(window, true);
         applySystemBarsTheme(lastIsDark, lastStatusColor, lastNavColor);
 
-        setupEdgeToEdgeInsetsListener(window);
+        setupSafeSystemInsetsListener(window);
         setupHardwareBackDispatcher();
 
         if (this.bridge != null && this.bridge.getWebView() != null) {
@@ -121,37 +117,40 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    private void setupEdgeToEdgeInsetsListener(Window window) {
+    private void setupSafeSystemInsetsListener(Window window) {
         if (window == null) return;
-        View decorView = window.getDecorView();
-        ViewCompat.setOnApplyWindowInsetsListener(decorView, (v, insets) -> {
-            Insets systemBars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
-            );
-            float density = getResources().getDisplayMetrics().density;
-            if (density <= 0f) density = 1f;
+        final View contentView = window.findViewById(android.R.id.content);
+        if (contentView == null) return;
 
-            lastTopInsetCssPx = Math.max(0, Math.round(systemBars.top / density));
-            lastBottomInsetCssPx = Math.max(0, Math.round(systemBars.bottom / density));
-            lastLeftInsetCssPx = Math.max(0, Math.round(systemBars.left / density));
-            lastRightInsetCssPx = Math.max(0, Math.round(systemBars.right / density));
-
+        ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, insets) -> {
+            if (Build.VERSION.SDK_INT >= 35) {
+                Insets systemBars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                );
+                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+                int bottomPad = Math.max(systemBars.bottom, ime.bottom);
+                v.setPadding(systemBars.left, systemBars.top, systemBars.right, bottomPad);
+                injectSafeAreaCssVars();
+                return WindowInsetsCompat.CONSUMED;
+            }
+            v.setPadding(0, 0, 0, 0);
             injectSafeAreaCssVars();
-            return insets;
+            return ViewCompat.onApplyWindowInsets(v, insets);
         });
-        ViewCompat.requestApplyInsets(decorView);
+        ViewCompat.requestApplyInsets(contentView);
     }
 
     private void injectSafeAreaCssVars() {
         if (this.bridge == null || this.bridge.getWebView() == null) return;
+        // System bars are strictly outside the WebView viewport (no edge-to-edge overlap), so CSS safe insets stay 0px to avoid double-padding.
         final String js =
             "(function(){" +
             "var r=document.documentElement;" +
             "if(!r)return;" +
-            "r.style.setProperty('--hl-safe-top','max(env(safe-area-inset-top, 0px), " + lastTopInsetCssPx + "px)');" +
-            "r.style.setProperty('--hl-safe-bottom','max(env(safe-area-inset-bottom, 0px), " + lastBottomInsetCssPx + "px)');" +
-            "r.style.setProperty('--hl-safe-left','max(env(safe-area-inset-left, 0px), " + lastLeftInsetCssPx + "px)');" +
-            "r.style.setProperty('--hl-safe-right','max(env(safe-area-inset-right, 0px), " + lastRightInsetCssPx + "px)');" +
+            "r.style.setProperty('--hl-safe-top','0px');" +
+            "r.style.setProperty('--hl-safe-bottom','0px');" +
+            "r.style.setProperty('--hl-safe-left','0px');" +
+            "r.style.setProperty('--hl-safe-right','0px');" +
             "})();";
 
         uiHandler.post(() -> {
@@ -188,7 +187,7 @@ public class MainActivity extends BridgeActivity {
         }
 
         View decorView = window.getDecorView();
-        decorView.setBackgroundColor(isDark ? Color.parseColor("#030711") : Color.parseColor("#F1F4F8"));
+        decorView.setBackgroundColor(isDark ? Color.parseColor("#030711") : Color.parseColor("#FFFFFF"));
 
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, decorView);
         if (controller != null) {
@@ -197,7 +196,7 @@ public class MainActivity extends BridgeActivity {
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.setNavigationBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(true);
             window.setStatusBarContrastEnforced(false);
         }
     }

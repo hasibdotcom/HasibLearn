@@ -30,7 +30,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, appVers
       bottomSheetOnMobile
       backdropClassName="bg-slate-900/60 backdrop-blur-xs"
     >
-      <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-[#27354F] shadow-2xl overflow-hidden flex flex-col transition-colors animate-fade-in">
+      <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-[#27354F] shadow-2xl overflow-hidden flex flex-col min-h-0 transition-colors animate-fade-in">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-[#27354F] shrink-0">
           <div className="flex items-center gap-2.5">
@@ -53,7 +53,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, appVers
         </div>
 
         {/* Content */}
-        <div className="p-5 space-y-4 text-xs text-slate-600 dark:text-slate-300 overflow-y-auto overscroll-contain flex-1">
+        <div className="p-5 space-y-4 text-xs text-slate-600 dark:text-slate-300 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
           {/* Logo & Tagline */}
           <div className="text-center py-2 space-y-1.5">
             <img

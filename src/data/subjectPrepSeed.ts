@@ -2217,11 +2217,153 @@ export const ALL_SPECIAL_FEATURE_SEEDS: UniversalFormatRecord[] = [
   ),
 ];
 
+const STANDARD_EXAM_CARDS: {
+  slug: string;
+  titleBn: string;
+  iconKey: SubjectPrepIconKey;
+}[] = [
+  { slug: 'bcs', titleBn: 'বিসিএস প্রিলিমিনারি', iconKey: 'bcs' },
+  { slug: 'teacher', titleBn: 'শিক্ষক নিয়োগ', iconKey: 'teacher' },
+  { slug: 'bank', titleBn: 'ব্যাংক জবস', iconKey: 'bank' },
+  { slug: 'ministry', titleBn: 'বিভিন্ন মন্ত্রণালয়', iconKey: 'ministry' },
+  { slug: 'edu_officer', titleBn: 'শিক্ষা অফিসার', iconKey: 'edu_officer' },
+  { slug: 'judicial', titleBn: 'জুডিসিয়াল সার্ভিস', iconKey: 'judicial' },
+  { slug: 'admission', titleBn: 'ভর্তি পরীক্ষা', iconKey: 'admission' },
+];
+
+function makeExamCardsForSubject(
+  subjectKey: TargetSubjectPrepKey,
+  prefix: string,
+  orderBase: number
+): UniversalFormatRecord[] {
+  return STANDARD_EXAM_CARDS.map((card, idx) =>
+    makeSubjectPrepRecord({
+      id: `${prefix}exam_${card.slug}`,
+      subjectKey,
+      subType: 'exam',
+      titleBn: card.titleBn,
+      iconKey: card.iconKey,
+      order: orderBase + idx + 1,
+      accessLevel: 'free',
+      questions: [],
+    })
+  );
+}
+
+function makeYearChapterCardsForSubject(
+  subjectKey: TargetSubjectPrepKey,
+  prefix: string,
+  orderBase: number,
+  titles: string[]
+): UniversalFormatRecord[] {
+  return titles.map((titleBn, idx) =>
+    makeSubjectPrepRecord({
+      id: `${prefix}year_${idx + 1}`,
+      subjectKey,
+      subType: 'year',
+      titleBn,
+      iconKey: 'books',
+      order: orderBase + idx + 1,
+      accessLevel: 'free',
+      questions: [],
+    })
+  );
+}
+
+// ============================================================================
+// 6. সাধারণ বিজ্ঞান (7 Exams + 6 Chapters)
+// ============================================================================
+const SCIENCE_SEEDS: UniversalFormatRecord[] = [
+  ...makeExamCardsForSubject('subj_prep_science', 'sp_science_', 6000),
+  ...makeYearChapterCardsForSubject('subj_prep_science', 'sp_science_', 6500, [
+    'ভৌত বিজ্ঞান_৩',
+    'জীব বিজ্ঞান_৩',
+    'আধুনিক বিজ্ঞান_৩',
+    'রসায়ন বিজ্ঞান_২',
+    'আমাদের জীবনে বিজ্ঞান_২',
+    'তথ্য, যোগাযোগ ও ইলেকট্রনিক্স প্রযুক্তি_২',
+  ]),
+];
+
+// ============================================================================
+// 7. কম্পিউটার ও তথ্য প্রযুক্তি (7 Exams + 9 Chapters)
+// ============================================================================
+const ICT_SEEDS: UniversalFormatRecord[] = [
+  ...makeExamCardsForSubject('subj_prep_ict', 'sp_ict_', 7000),
+  ...makeYearChapterCardsForSubject('subj_prep_ict', 'sp_ict_', 7500, [
+    'পাটিগণিত_4',
+    'Miscellaneous',
+    'কম্পিউটারের ইতিহাস ও প্রকারভেদ',
+    'সোশ্যাল নেটওয়ার্কিং',
+    'সংখ্যা পদ্ধতি ও প্রোগ্রামিং',
+    'কম্পিউটারের অঙ্গসংগঠন',
+    'অফিস ও গ্রাফিক্স',
+    'তথ্য ও যোগাযোগ প্রযুক্তি ও বাংলাদেশ',
+    'দৈনন্দিন জীবনে কম্পিউটার ও তথ্যপ্রযুক্তি',
+  ]),
+];
+
+// ============================================================================
+// 8. নৈতিকতা-মূল্যবোধ (7 Exams + 4 Chapters)
+// ============================================================================
+const ETHICS_SEEDS: UniversalFormatRecord[] = [
+  ...makeExamCardsForSubject('subj_prep_ethics', 'sp_ethics_', 9000),
+  ...makeYearChapterCardsForSubject('subj_prep_ethics', 'sp_ethics_', 9500, [
+    'নৈতিকতা',
+    'সুশাসন',
+    'মুল্যবোধ',
+    'মৌলিকতা',
+  ]),
+];
+
+// ============================================================================
+// 9. ভূগোল ও পরিবেশ (7 Exams + 6 Chapters)
+// ============================================================================
+const GEOGRAPHY_SEEDS: UniversalFormatRecord[] = [
+  ...makeExamCardsForSubject('subj_prep_geography', 'sp_geo_', 10000),
+  ...makeYearChapterCardsForSubject('subj_prep_geography', 'sp_geo_', 10500, [
+    'বাংলাদেশ ও অঞ্চলভিত্তিক ভৌগোলিক অবস্থান_২',
+    'ভৌত পরিবেশ (ভূ-প্রাকৃতিক)_০২',
+    'বাংলাদেশ ও বৈশ্বিক পরিবেশ পরিবর্তন_২',
+    'পরিবেশ প্রকৃতি ও সম্পদ_২',
+    'প্রাকৃতিক দুর্যোগ ও ব্যবস্থাপনা_০২',
+    'বাংলাদেশের পরিবেশ _০২',
+  ]),
+];
+
+// ============================================================================
+// 10. সাধারণ জ্ঞান (7 Exams)
+// ============================================================================
+const GK_SEEDS: UniversalFormatRecord[] = [
+  ...makeExamCardsForSubject('subj_prep_gk', 'sp_gk_', 11000),
+];
+
+// ============================================================================
+// 11. মানসিক দক্ষতা (7 Exams)
+// ============================================================================
+const MENTAL_SEEDS: UniversalFormatRecord[] = [
+  ...makeExamCardsForSubject('subj_prep_mental', 'sp_mental_', 12000),
+];
+
+// ============================================================================
+// 12. আইন-কানুন (7 Exams)
+// ============================================================================
+const LAW_SEEDS: UniversalFormatRecord[] = [
+  ...makeExamCardsForSubject('subj_prep_law', 'sp_law_', 13000),
+];
+
 export const ALL_SUBJECT_PREP_FIVE_SEEDS: UniversalFormatRecord[] = [
   ...BANGLA_SEEDS,
   ...ENGLISH_SEEDS,
   ...MATH_SEEDS,
   ...BANGLADESH_SEEDS,
   ...INTERNATIONAL_SEEDS,
+  ...SCIENCE_SEEDS,
+  ...ICT_SEEDS,
+  ...ETHICS_SEEDS,
+  ...GEOGRAPHY_SEEDS,
+  ...GK_SEEDS,
+  ...MENTAL_SEEDS,
+  ...LAW_SEEDS,
   ...ALL_SPECIAL_FEATURE_SEEDS,
 ];

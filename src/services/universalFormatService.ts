@@ -155,22 +155,33 @@ class UniversalFormatService {
       }
 
       if (res && res.ok && Array.isArray(res.data?.formats)) {
-        const nextFormats = new Map<string, UniversalFormatRecord>();
-        res.data.formats.forEach((serverFmt: UniversalFormatRecord) => {
-          if (serverFmt && serverFmt.id) {
-            nextFormats.set(serverFmt.id, serverFmt);
-          }
-        });
-        this.formats = nextFormats;
-
+        const nextTrash = new Map<string, UniversalFormatRecord>();
         if (Array.isArray(res.data?.trash)) {
-          const nextTrash = new Map<string, UniversalFormatRecord>();
           res.data.trash.forEach((t: UniversalFormatRecord) => {
             if (t && t.id) nextTrash.set(t.id, t);
           });
-          this.trashFormats = nextTrash;
         }
 
+        const nextFormats = new Map<string, UniversalFormatRecord>();
+        res.data.formats.forEach((serverFmt: UniversalFormatRecord) => {
+          if (serverFmt && serverFmt.id) {
+            const normalized =
+              serverFmt.rightTabTitleBn === 'সাল / অধ্যায় ভিত্তিক'
+                ? { ...serverFmt, rightTabTitleBn: 'অধ্যায় ভিত্তিক' }
+                : serverFmt;
+            nextFormats.set(serverFmt.id, normalized);
+          }
+        });
+
+        // Backfill newly introduced system seeds (e.g., sp_science_*, sp_ict_*, etc.) if not trashed
+        SEED_UNIVERSAL_FORMATS.forEach((seedFmt) => {
+          if (seedFmt?.id && !nextFormats.has(seedFmt.id) && !nextTrash.has(seedFmt.id)) {
+            nextFormats.set(seedFmt.id, { ...seedFmt });
+          }
+        });
+
+        this.trashFormats = nextTrash;
+        this.formats = nextFormats;
         this.isLoadedFromBackend = true;
         this.notify();
       }

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 interface LogoIntroAnimationProps {
   onComplete: () => void;
@@ -28,6 +28,12 @@ export const LogoIntroAnimation: React.FC<LogoIntroAnimationProps> = ({
 
   const completedRef = useRef(false);
   const [statusIdx, setStatusIdx] = useState(0);
+
+  useLayoutEffect(() => {
+    try {
+      document.getElementById('hl-boot-curtain')?.remove();
+    } catch {}
+  }, []);
 
   useEffect(() => {
     const duration = Math.max(4500, minDurationMs);

@@ -57,19 +57,42 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
   onSelectSubject,
   onOpenCategoryHub,
 }) => {
-  // Expand / Collapse state for each format - default 2 items visible for all
-  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
-    board_books: false,
-    job_solution: false,
-    format_2: false,
-    format_4: false,
-    format_5: false,
-    format_6: false,
-    all_features: false,
+  // Expand / Collapse state for each format - persisted across Back navigation until toggled via আরো / সংক্ষেপ
+  const EXPANDED_STORAGE_KEY = 'hasiblearn_home_expanded_sections_v1';
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>(() => {
+    const defaults: Record<string, boolean> = {
+      board_books: false,
+      job_solution: false,
+      format_2: false,
+      format_4: false,
+      format_5: false,
+      format_6: false,
+      all_features: false,
+    };
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem(EXPANDED_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            return { ...defaults, ...parsed };
+          }
+        }
+      }
+    } catch {}
+    return defaults;
   });
 
   const toggleSection = (key: string) => {
-    setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }));
+    setExpandedSections((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(EXPANDED_STORAGE_KEY, JSON.stringify(next));
+        }
+      } catch {}
+      return next;
+    });
   };
 
   const { isAdmin } = useAdminEdit();

@@ -37,7 +37,7 @@ export const OfflineDownloadsModal: React.FC<OfflineDownloadsModalProps> = ({ is
   return (
     <>
     <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={100} bottomSheetOnMobile backdropClassName="bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-[#131C31] w-full max-w-lg rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-[#27354F] shadow-2xl overflow-hidden max-h-full sm:max-h-[90vh] flex flex-col transition-colors animate-fade-in">
+      <div className="bg-white dark:bg-[#131C31] w-full max-w-lg rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-[#27354F] shadow-2xl overflow-hidden max-h-full sm:max-h-[90vh] flex flex-col min-h-0 transition-colors animate-fade-in">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-[#27354F] shrink-0">
           <div className="flex items-center gap-2.5">
@@ -60,7 +60,7 @@ export const OfflineDownloadsModal: React.FC<OfflineDownloadsModalProps> = ({ is
         </div>
 
         {/* Content */}
-        <div className="p-5 overflow-y-auto space-y-3 flex-1">
+        <div className="p-5 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y space-y-3">
           {downloads.length === 0 ? (
             <EditableElement
               elementKey="offline_downloads_empty_card"
@@ -176,7 +176,7 @@ export const OfflineDownloadsModal: React.FC<OfflineDownloadsModalProps> = ({ is
       backdropClassName="bg-slate-950/70 backdrop-blur-xs"
     >
       {activeReading && (
-        <div className="bg-white dark:bg-[#131C31] w-full max-w-lg max-h-full overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 dark:border-[#27354F] shadow-2xl p-5 space-y-4">
+        <div className="bg-white dark:bg-[#131C31] w-full max-w-lg max-h-full overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-slate-200 dark:border-[#27354F] shadow-2xl p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#27354F] pb-3">
             <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
               {activeReading.title}

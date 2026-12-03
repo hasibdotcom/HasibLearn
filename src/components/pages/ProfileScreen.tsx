@@ -62,6 +62,7 @@ import {
   sanitizeAvatarSrc,
   compressAvatarImageFile,
 } from '../../constants/defaultAvatars';
+import { navigationService } from '../../services/navigationService';
 
 interface ProfileScreenProps {
   user: UserProfile | null;
@@ -89,7 +90,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     }
   );
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'achievements' | 'activity' | 'purchases' | 'certificates'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'achievements' | 'activity' | 'purchases' | 'certificates'>(() => {
+    if (navigationService.isRestoringBack()) {
+      const saved = navigationService.getScreenUiState<{ activeTab?: 'profile' | 'achievements' | 'activity' | 'purchases' | 'certificates' }>('profile_screen');
+      if (saved?.activeTab) return saved.activeTab;
+    }
+    return 'profile';
+  });
+  useEffect(() => {
+    navigationService.setScreenUiState('profile_screen', { activeTab });
+  }, [activeTab]);
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
@@ -2350,7 +2360,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         bottomSheetOnMobile
         backdropClassName="bg-black/60 backdrop-blur-xs"
       >
-        <div className="bg-[#FFFFFF] dark:bg-[#131D33] rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-full sm:max-h-[90vh] flex flex-col overflow-hidden border border-[#E2E8F0] dark:border-[#24324E]">
+        <div className="bg-[#FFFFFF] dark:bg-[#131D33] rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-full sm:max-h-[90vh] flex flex-col min-h-0 overflow-hidden border border-[#E2E8F0] dark:border-[#24324E]">
           <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#24324E] pb-3 shrink-0">
             <div className="flex items-center gap-2">
               <div className="p-2 bg-emerald-100 text-emerald-800 rounded-xl">
@@ -2386,7 +2396,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </div>
           )}
 
-          <form onSubmit={handleSubmitTeacherApp} className="space-y-3 overflow-y-auto pr-1">
+          <form onSubmit={handleSubmitTeacherApp} className="flex-1 min-h-0 space-y-3 overflow-y-auto overscroll-contain touch-pan-y pr-1">
             <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] text-[11px]">
               <span className="font-bold text-[#475569] dark:text-[#CBD5E1]">অ্যাকাউন্ট রোল নম্বর (Auto-Bound):</span>
               <span className="font-mono font-black text-[#2563EB] dark:text-[#60A5FA]">{user.rollNumber || 'N/A'}</span>

@@ -35,6 +35,8 @@ class NavigationService {
   private listeners: Set<NavigationListener> = new Set();
   private backHandlers: (() => boolean)[] = [];
   private isHandlingPopstate = false;
+  private restoringBackFlag = false;
+  private screenUiState: Map<string, any> = new Map();
   private currentScreen: ScreenType = 'home';
   private currentTab: BottomNavTab = 'home';
   private currentContextSnapshot: NavigationContextSnapshot = {};
@@ -42,6 +44,22 @@ class NavigationService {
 
   constructor() {
     this.init();
+  }
+
+  public isRestoringBack(): boolean {
+    return this.restoringBackFlag;
+  }
+
+  public setScreenUiState<T = any>(key: string, value: T): void {
+    this.screenUiState.set(key, value);
+  }
+
+  public getScreenUiState<T = any>(key: string): T | undefined {
+    return this.screenUiState.get(key) as T | undefined;
+  }
+
+  public clearScreenUiState(key: string): void {
+    this.screenUiState.delete(key);
   }
 
   public registerBackHandler(handler: () => boolean): () => void {
@@ -116,6 +134,7 @@ class NavigationService {
     tab: BottomNavTab,
     resetHistory: boolean = false
   ) {
+    this.restoringBackFlag = false;
     if (resetHistory) {
       this.stack = [];
     } else {
@@ -158,11 +177,15 @@ class NavigationService {
           this.currentContextSnapshot?.categoryHubContext?.categoryId;
 
       if (!isSameScreenAsLast || !isSameCategoryAsLast) {
+        const currentScroll =
+          typeof window !== 'undefined'
+            ? window.scrollY || document.documentElement?.scrollTop || 0
+            : 0;
         this.stack.push({
           screen: this.currentScreen,
           tab: this.currentTab,
           contextSnapshot: { ...this.currentContextSnapshot },
-          scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+          scrollY: currentScroll,
           timestamp: Date.now(),
         });
 
@@ -205,18 +228,33 @@ class NavigationService {
     // 3. Hierarchical navigation
     if (this.stack.length > 0) {
       const prevEntry = this.stack.pop()!;
+      const targetScrollY = prevEntry.scrollY || 0;
       this.isHandlingPopstate = true;
+      this.restoringBackFlag = true;
       this.setCurrentState(prevEntry.screen, prevEntry.tab, prevEntry.contextSnapshot);
       this.notify(prevEntry.screen, prevEntry.contextSnapshot, prevEntry.tab);
 
-      // Restore scroll position
+      // Restore scroll position cleanly after React commits & paints restored view
       if (typeof window !== 'undefined') {
+        const applyScroll = () => {
+          try {
+            window.scrollTo({ top: targetScrollY, behavior: 'instant' as ScrollBehavior });
+          } catch {
+            window.scrollTo(0, targetScrollY);
+          }
+        };
+        requestAnimationFrame(() => {
+          applyScroll();
+          requestAnimationFrame(applyScroll);
+        });
         setTimeout(() => {
-          window.scrollTo({ top: prevEntry.scrollY || 0, behavior: 'instant' });
+          applyScroll();
           this.isHandlingPopstate = false;
-        }, 30);
+          this.restoringBackFlag = false;
+        }, 120);
       } else {
         this.isHandlingPopstate = false;
+        this.restoringBackFlag = false;
       }
       return true;
     }

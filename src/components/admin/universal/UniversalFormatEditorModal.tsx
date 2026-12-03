@@ -387,7 +387,7 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
       backdropClassName="bg-slate-950/80 backdrop-blur-md"
       containerClassName="p-2 sm:p-4"
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-5xl max-h-full flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-5xl max-h-full flex flex-col min-h-0 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         
         {/* Top Header Bar */}
         <div className="px-4 sm:px-6 py-3.5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between gap-3 border-b border-indigo-900/40">
@@ -475,7 +475,7 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
         </div>
 
         {/* Tab Body Content */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 text-slate-800 dark:text-slate-200">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-6 text-slate-800 dark:text-slate-200">
           
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (

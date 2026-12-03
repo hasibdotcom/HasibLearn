@@ -121,29 +121,40 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
   // Scoped Light/Dark mode: apply to html while inside Admin Dashboard, restore Student theme on exit
   useEffect(() => {
     const root = document.documentElement;
-    if (adminTheme === 'dark') {
+    const isDark = adminTheme === 'dark';
+    if (isDark) {
       root.classList.add('dark');
+      root.style.colorScheme = 'dark';
     } else {
       root.classList.remove('dark');
+      root.style.colorScheme = 'light';
     }
     try {
       localStorage.setItem(ADMIN_THEME_KEY, adminTheme);
+    } catch {}
+    try {
+      const bridge = (window as any)?.HasibSystemBar;
+      if (bridge && typeof bridge.setTheme === 'function') {
+        bridge.setTheme(isDark, isDark ? '#0F172A' : '#FFFFFF', isDark ? '#0F172A' : '#FFFFFF');
+      }
     } catch {}
   }, [adminTheme]);
 
   useEffect(() => {
     return () => {
       try {
-        const studentRaw = localStorage.getItem('hasiblearn_settings_v1');
+        const studentRaw = localStorage.getItem('hasiblearn_app_settings_v2');
+        let restoreDark = false;
         if (studentRaw) {
           const parsed = JSON.parse(studentRaw);
-          if (parsed?.darkMode) {
-            document.documentElement.classList.add('dark');
-          } else {
-            document.documentElement.classList.remove('dark');
-          }
-        } else {
-          document.documentElement.classList.remove('dark');
+          restoreDark = Boolean(parsed?.darkMode);
+        }
+        const root = document.documentElement;
+        root.classList.toggle('dark', restoreDark);
+        root.style.colorScheme = restoreDark ? 'dark' : 'light';
+        const bridge = (window as any)?.HasibSystemBar;
+        if (bridge && typeof bridge.setTheme === 'function') {
+          bridge.setTheme(restoreDark, restoreDark ? '#0D1520' : '#FFFFFF', restoreDark ? '#0D1520' : '#FFFFFF');
         }
       } catch {}
     };
@@ -656,7 +667,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
         </header>
 
         {/* Main Workspace Canvas */}
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-[1600px] w-full mx-auto">
+        <main className="flex-1 p-3 sm:p-5 lg:p-6 pb-[calc(var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))+1.5rem)] max-w-[1600px] w-full mx-auto">
           {children}
         </main>
       </div>

@@ -76,8 +76,8 @@ export const BcsAnswerSheetModal: React.FC<BcsAnswerSheetModalProps> = ({
 
   return (
     <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={80} bottomSheetOnMobile>
-      <div className="bg-[#F1F5F9] dark:bg-[#0B1120] w-full max-w-2xl max-h-full sm:max-h-[92dvh] sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col overflow-hidden animate-in fade-in duration-150">
-        <div className="bg-white dark:bg-[#131C31] px-4 py-3.5 border-b border-slate-200 dark:border-[#27354F] flex items-center justify-between gap-3">
+      <div className="bg-[#F1F5F9] dark:bg-[#0B1120] w-full max-w-2xl max-h-full sm:max-h-[92dvh] sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden animate-in fade-in duration-150">
+        <div className="bg-white dark:bg-[#131C31] px-4 py-3.5 border-b border-slate-200 dark:border-[#27354F] flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
               উত্তরপত্র (OMR Answer Sheet)
@@ -93,7 +93,7 @@ export const BcsAnswerSheetModal: React.FC<BcsAnswerSheetModalProps> = ({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-3.5 sm:p-4 space-y-3">
           {!activeAttempt ? (
             <div className="bg-white dark:bg-[#131C31] rounded-2xl p-6 border border-slate-200 dark:border-[#27354F] text-center space-y-3">
               <BookOpen className="w-10 h-10 text-blue-500 mx-auto" />
@@ -293,8 +293,8 @@ export const BcsResultModal: React.FC<BcsResultModalProps> = ({
 
   return (
     <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={80} bottomSheetOnMobile>
-      <div className="bg-[#F1F5F9] dark:bg-[#0B1120] w-full max-w-lg max-h-full sm:max-h-[90dvh] sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col overflow-hidden animate-in fade-in duration-150">
-        <div className="bg-white dark:bg-[#131C31] px-4 py-3.5 border-b border-slate-200 dark:border-[#27354F] flex items-center justify-between gap-3">
+      <div className="bg-[#F1F5F9] dark:bg-[#0B1120] w-full max-w-lg max-h-full sm:max-h-[90dvh] sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden animate-in fade-in duration-150">
+        <div className="bg-white dark:bg-[#131C31] px-4 py-3.5 border-b border-slate-200 dark:border-[#27354F] flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
               মডেল টেস্ট ফলাফল (Scorecard)
@@ -310,7 +310,7 @@ export const BcsResultModal: React.FC<BcsResultModalProps> = ({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 space-y-3.5">
           {!att ? (
             <div className="bg-white dark:bg-[#131C31] rounded-2xl p-6 border border-slate-200 dark:border-[#27354F] text-center space-y-3">
               <Award className="w-10 h-10 text-blue-600 mx-auto" />
@@ -608,7 +608,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
 
   return (
     <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={80} bottomSheetOnMobile>
-      <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col overflow-hidden">
+      <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
         <div className="px-4 py-3.5 border-b border-slate-200 dark:border-[#27354F] flex items-center justify-between shrink-0">
           <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
             <Sparkles className="w-4 h-4 text-blue-600" />
@@ -619,7 +619,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-3 overflow-y-auto overscroll-contain flex-1">
+        <form onSubmit={handleSubmit} className="p-4 space-y-3 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
           <div>
             <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
               মডেল টেস্টের নাম *

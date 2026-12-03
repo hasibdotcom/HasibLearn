@@ -60,11 +60,11 @@ export const AdaptiveModalPortal: React.FC<AdaptiveModalPortalProps> = ({
         zIndex: resolvedZIndex,
         paddingTop:
           bottomSheetOnMobile
-            ? 'max(0.75rem, env(safe-area-inset-top, 0.75rem))'
-            : 'max(0.625rem, env(safe-area-inset-top, 0.625rem))',
+            ? 'max(0.75rem, var(--hl-safe-top, env(safe-area-inset-top, 0px)))'
+            : 'max(0.625rem, var(--hl-safe-top, env(safe-area-inset-top, 0px)))',
         paddingBottom: bottomSheetOnMobile
-          ? 'env(safe-area-inset-bottom, 0px)'
-          : 'max(0.75rem, env(safe-area-inset-bottom, 0.75rem))',
+          ? 'var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px))'
+          : 'max(0.75rem, var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px)))',
       }}
     >
       {/* Backdrop */}
@@ -76,17 +76,11 @@ export const AdaptiveModalPortal: React.FC<AdaptiveModalPortalProps> = ({
         aria-hidden="true"
       />
 
-      {/* Content Slot (constrained strictly inside visual viewport) */}
+      {/* Content Slot (definite height matching safe visual viewport box so child max-h-full & flex-1 overflow-y-auto always activate) */}
       <div
-        className={`relative z-10 w-full flex justify-center ${
+        className={`relative z-10 w-full h-full min-h-0 max-h-full flex justify-center pointer-events-none [&>*]:pointer-events-auto [&>*]:min-h-0 ${
           bottomSheetOnMobile ? 'items-end sm:items-center' : 'items-center'
-        } max-h-full`}
-        style={{
-          maxHeight: bottomSheetOnMobile
-            ? `${Math.max(240, vp.height - 16)}px`
-            : `${Math.max(240, vp.height - 20)}px`,
-        }}
-        onClick={(e) => e.stopPropagation()}
+        }`}
       >
         {children}
       </div>

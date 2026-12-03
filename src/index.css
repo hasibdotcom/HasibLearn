@@ -711,9 +711,6 @@ html.font-large .text-base {
 
 @keyframes hlIntroRoot {
   0% {
-    opacity: 0;
-  }
-  8% {
     opacity: 1;
   }
   90% {

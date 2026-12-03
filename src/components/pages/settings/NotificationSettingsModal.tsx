@@ -102,7 +102,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
 
   return (
     <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={100} bottomSheetOnMobile backdropClassName="bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-[#131C31] w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-[#27354F] shadow-2xl overflow-hidden max-h-full sm:max-h-[90vh] flex flex-col transition-colors animate-fade-in">
+      <div className="bg-white dark:bg-[#131C31] w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-[#27354F] shadow-2xl overflow-hidden max-h-full sm:max-h-[90vh] flex flex-col min-h-0 transition-colors animate-fade-in">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-[#27354F] shrink-0">
           <div className="flex items-center gap-2.5">
@@ -123,7 +123,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
         </div>
 
         {/* Quick Batch Actions */}
-        <div className="px-5 py-2.5 bg-slate-50 dark:bg-[#182238] border-b border-slate-100 dark:border-[#27354F] flex items-center justify-between text-xs">
+        <div className="px-5 py-2.5 bg-slate-50 dark:bg-[#182238] border-b border-slate-100 dark:border-[#27354F] flex items-center justify-between text-xs shrink-0">
           <span className="text-slate-500 dark:text-slate-400 font-medium">দ্রুত অ্যাকশন:</span>
           <div className="flex items-center gap-2">
             <button
@@ -145,7 +145,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
         </div>
 
         {/* List of Toggles */}
-        <div className="p-5 overflow-y-auto space-y-3">
+        <div className="p-5 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y space-y-3">
           <EditableElement
             elementKey="notification_settings_toggles_list"
             titleBn="নোটিফিকেশন প্রেফারেন্স ও টগল তালিকা"
@@ -192,7 +192,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-slate-100 dark:border-[#27354F] bg-slate-50/50 dark:bg-[#182238]/50 flex items-center justify-between">
+        <div className="px-5 py-3 border-t border-slate-100 dark:border-[#27354F] bg-slate-50/50 dark:bg-[#182238]/50 flex items-center justify-between shrink-0">
           <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
             স্বয়ংক্রিয়ভাবে সংরক্ষিত হচ্ছে

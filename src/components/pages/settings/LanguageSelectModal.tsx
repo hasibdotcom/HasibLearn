@@ -46,7 +46,7 @@ export const LanguageSelectModal: React.FC<LanguageSelectModalProps> = ({
 
   return (
     <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={110} bottomSheetOnMobile backdropClassName="bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-[#131C31] w-full max-w-lg rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-[#27354F] shadow-2xl overflow-hidden max-h-full sm:max-h-[85vh] flex flex-col transition-colors animate-fade-in">
+      <div className="bg-white dark:bg-[#131C31] w-full max-w-lg rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-[#27354F] shadow-2xl overflow-hidden max-h-full sm:max-h-[85vh] flex flex-col min-h-0 transition-colors animate-fade-in">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-[#27354F] shrink-0">
           <div className="flex items-center gap-2.5">
@@ -138,7 +138,7 @@ export const LanguageSelectModal: React.FC<LanguageSelectModalProps> = ({
         </div>
 
         {/* Language List */}
-        <div className="overflow-y-auto flex-1 p-3 divide-y divide-slate-100 dark:divide-[#27354F]/50">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-3 divide-y divide-slate-100 dark:divide-[#27354F]/50">
           {filteredLanguages.length === 0 ? (
             <div className="py-12 text-center text-xs text-slate-400">
               কোনো ভাষা খুঁজে পাওয়া যায়নি।

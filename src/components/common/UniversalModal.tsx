@@ -168,10 +168,10 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
         height: `${vp.height}px`,
         zIndex: resolvedZIndex,
         // Account for safe area insets on mobile (notches, virtual navbars, gesture bars)
-        paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0.75rem))',
-        paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0.75rem))',
-        paddingLeft: 'max(0.75rem, env(safe-area-inset-left, 0.75rem))',
-        paddingRight: 'max(0.75rem, env(safe-area-inset-right, 0.75rem))',
+        paddingTop: 'max(0.75rem, var(--hl-safe-top, env(safe-area-inset-top, 0px)))',
+        paddingBottom: 'max(0.75rem, var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px)))',
+        paddingLeft: 'max(0.75rem, env(safe-area-inset-left, 0px))',
+        paddingRight: 'max(0.75rem, env(safe-area-inset-right, 0px))',
       }}
     >
       {/* 1. Backdrop (Subtle dark blur with smooth fade-in) */}
@@ -190,7 +190,7 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
         ref={modalRef}
         tabIndex={-1}
         style={{ maxHeight: `${maxModalHeight}px` }}
-        className={`relative w-full ${maxWidthStyles[maxWidth]} bg-white dark:bg-[#111A24] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] flex flex-col overflow-hidden transition-all outline-none animate-in fade-in zoom-in-[0.96] slide-in-from-bottom-2 duration-200 font-hind ${className}`}
+        className={`relative w-full ${maxWidthStyles[maxWidth]} bg-white dark:bg-[#111A24] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] flex flex-col min-h-0 overflow-hidden transition-all outline-none animate-in fade-in zoom-in-[0.96] slide-in-from-bottom-2 duration-200 font-hind ${className}`}
       >
         {/* Sticky/Fixed Modal Header */}
         {(title || icon || badge || !hideCloseButton) && (
@@ -244,7 +244,7 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
 
         {/* 3. Internal Scrollable Body (Guarantees content is never cut off) */}
         <div
-          className={`flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-3.5 text-slate-800 dark:text-slate-100 ${bodyClassName}`}
+          className={`flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-5 space-y-3.5 text-slate-800 dark:text-slate-100 ${bodyClassName}`}
         >
           {children}
         </div>

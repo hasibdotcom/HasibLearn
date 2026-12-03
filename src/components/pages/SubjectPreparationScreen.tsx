@@ -173,8 +173,18 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
   };
 
   useEffect(() => {
-    setActiveTab('exam');
-    setSearchQuery('');
+    const uiKey = `subject_prep:${effectiveConfig.key}`;
+    if (navigationService.isRestoringBack()) {
+      const saved = navigationService.getScreenUiState<{ activeTab?: SubjectTab; searchQuery?: string }>(uiKey);
+      if (saved) {
+        if (saved.activeTab) setActiveTab(saved.activeTab);
+        if (typeof saved.searchQuery === 'string') setSearchQuery(saved.searchQuery);
+      }
+    } else {
+      setActiveTab('exam');
+      setSearchQuery('');
+      navigationService.clearScreenUiState(uiKey);
+    }
     setSelectedQuestionSet(null);
     setLockedNoticeItem(null);
 
@@ -193,6 +203,13 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
       unsubLive();
     };
   }, [effectiveConfig.key]);
+
+  useEffect(() => {
+    navigationService.setScreenUiState(`subject_prep:${effectiveConfig.key}`, {
+      activeTab,
+      searchQuery,
+    });
+  }, [effectiveConfig.key, activeTab, searchQuery]);
 
   // Hardware/Android Back button support inside modals & quiz runner
   useEffect(() => {
@@ -969,7 +986,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
           baseZIndex={85}
           bottomSheetOnMobile
         >
-          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
             <div className="px-4 py-3.5 flex items-center justify-between border-b border-slate-100 dark:border-[#27354F] shrink-0">
               <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                 <BookOpen className="w-4 h-4 text-emerald-600" />
@@ -996,7 +1013,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
 
             <form
               onSubmit={handleSaveItem}
-              className="p-4 space-y-3 overflow-y-auto overscroll-contain flex-1"
+              className="p-4 space-y-3 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y"
             >
               <div>
                 <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">

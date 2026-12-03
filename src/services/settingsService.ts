@@ -336,8 +336,8 @@ class SettingsService {
 
     // 1b. Match browser theme-color, apple status bar, and Android Capacitor bridge
     const metaBarColor = isDark ? '#0D1520' : '#FFFFFF';
-    const nativeStatusColor = isDark ? '#800D1520' : '#CCF8FAFC';
-    const nativeNavColor = isDark ? '#CC0D1520' : '#E6FFFFFF';
+    const nativeStatusColor = isDark ? '#0D1520' : '#FFFFFF';
+    const nativeNavColor = isDark ? '#0D1520' : '#FFFFFF';
     const rootSurface = isDark ? '#090D16' : '#F1F4F8';
     root.style.backgroundColor = rootSurface;
     if (document.body) {
@@ -349,7 +349,7 @@ class SettingsService {
     }
     const appleStatusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (appleStatusMeta) {
-      appleStatusMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
+      appleStatusMeta.setAttribute('content', isDark ? 'black' : 'default');
     }
     try {
       const bridge = (window as any)?.HasibSystemBar;
