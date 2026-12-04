@@ -102,14 +102,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 onClick={() => onTabChange(tab.id)}
                 className={`relative flex flex-col items-center justify-center min-h-[44px] py-1.5 px-0.5 rounded-xl transition-colors duration-150 active:scale-95 cursor-pointer select-none ${
                   isActive
-                    ? 'text-[#3478E5] dark:text-blue-400 font-bold'
+                    ? 'text-[#059669] dark:text-emerald-400 font-bold'
                     : 'text-[#64748B] dark:text-slate-400 hover:text-[#1F2937] dark:hover:text-slate-100 font-medium'
                 }`}
               >
                 {isActive && (
                   <motion.div
                     layoutId="active-bottom-pill"
-                    className="absolute inset-0 bg-[#EAF2FF]/90 dark:bg-blue-950/60 border border-[#C9DDFB] dark:border-blue-800/60 rounded-xl shadow-xs"
+                    className="absolute inset-0 bg-[#E6F7F1]/95 dark:bg-emerald-950/60 border border-[#A7F3D0] dark:border-emerald-800/60 rounded-xl shadow-xs"
                     transition={{ type: 'spring', stiffness: 500, damping: 35 }}
                   />
                 )}

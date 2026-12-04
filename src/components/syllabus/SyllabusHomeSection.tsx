@@ -76,7 +76,7 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
         <div className="flex items-center justify-between px-0.5">
         <div className="flex items-center gap-2">
           {/* Minimal Education Icon (Open Book) — soft, clean, non-competing with top Header logo */}
-          <div className="w-7 h-7 rounded-lg bg-[#E7F0FF] border border-[#C9DDFB] text-[#3478E5] flex items-center justify-center shadow-xs">
+          <div className="w-7 h-7 rounded-lg bg-[#E6F7F1] border border-[#A7F3D0] text-[#059669] flex items-center justify-center shadow-xs">
             <BookOpen className="w-3.5 h-3.5 stroke-[2.2]" />
           </div>
           <div>
@@ -84,7 +84,7 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
               <h2 className="text-[15px] font-extrabold text-[#1F2937] tracking-tight">
                 সিলেবাস
               </h2>
-              <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#EAF2FF] text-[#3478E5] border border-[#C9DDFB] rounded-md">
+              <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] rounded-md">
                 সম্পূর্ণ গাইড
               </span>
             </div>
@@ -97,13 +97,13 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
         {/* Replaced 'সব দেখুন' with the essential Target / Progress Action Shortcut from the removed Welcome card */}
         <button
           onClick={() => (onNavigate ? onNavigate('progress') : onOpenSyllabus())}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-[#FAFBFD] border border-[#E1E7EE] text-[#3478E5] text-[11px] font-bold transition-all shadow-xs hover:border-[#C9DDFB] active:scale-95 cursor-pointer shrink-0"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-[#F2FBF8] border border-[#E1E7EE] text-[#059669] text-[11px] font-bold transition-all shadow-xs hover:border-[#A7F3D0] active:scale-95 cursor-pointer shrink-0"
           title="আপনার লক্ষ্য ও সার্বিক অগ্রগতি দেখুন"
           aria-label="টার্গেট অগ্রগতি"
         >
-          <Target className="w-3 h-3 text-[#3478E5] shrink-0" />
+          <Target className="w-3 h-3 text-[#059669] shrink-0" />
           <span className="font-bold">টার্গেট ও অগ্রগতি</span>
-          <ChevronRight className="w-3 h-3 text-[#3478E5] shrink-0" />
+          <ChevronRight className="w-3 h-3 text-[#059669] shrink-0" />
         </button>
       </div>
 
@@ -120,7 +120,7 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
             }}
             onFocus={() => setIsSearching(true)}
             placeholder="সিলেবাস, বিষয় বা অধ্যায় খুঁজুন..."
-            className="w-full pl-9 pr-8 py-2 bg-white border border-[#E1E7EE] rounded-xl text-xs font-medium text-[#475569] placeholder-[#A0AAB8] focus:outline-none focus:border-[#3478E5] focus:ring-2 focus:ring-blue-500/15 shadow-[0_1px_2px_rgba(30,41,59,0.04)] transition-all"
+            className="w-full pl-9 pr-8 py-2 bg-white border border-[#E1E7EE] rounded-xl text-xs font-medium text-[#475569] placeholder-[#A0AAB8] focus:outline-none focus:border-[#10B981] focus:ring-2 focus:ring-emerald-500/15 shadow-[0_1px_2px_rgba(30,41,59,0.04)] transition-all"
           />
           {searchQuery && (
             <button
@@ -177,14 +177,19 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
         </AutoPositionPopover>
       </div>
 
-      {/* 3. Main Focal Hero Card — "📖 সকল পাঠ্যবিষয়" (Smooth Blue -> Indigo -> Violet Gradient) */}
+      {/* 3. Main Focal Hero Card — "📖 সকল পাঠ্যবিষয়" (Deep Teal -> Emerald -> Jade Gradient) */}
       <div
         onClick={() => onOpenSyllabus()}
-        className="relative overflow-hidden p-3 sm:p-3.5 rounded-2xl bg-gradient-to-r from-[#2F6DF6] via-[#4C46F5] to-[#4A3FEF] text-white shadow-md shadow-indigo-500/15 cursor-pointer group hover:brightness-[1.03] active:scale-[0.99] transition-all border border-indigo-400/20"
+        className="relative overflow-hidden p-3 sm:p-3.5 rounded-2xl bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#0D9488] text-white shadow-md shadow-emerald-600/20 cursor-pointer group hover:brightness-[1.03] hover:shadow-lg hover:shadow-emerald-600/25 active:scale-[0.99] transition-all duration-200 border border-emerald-400/25"
       >
+        {/* Subtle emerald-teal specular sheen matching Brain-Leaf logo */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent skew-x-[-20deg] animate-shimmer"
+        />
         {/* Subtle background graphics */}
         <div className="absolute -right-8 -bottom-8 w-32 h-32 rounded-full bg-white/10 blur-2xl pointer-events-none" />
-        <div className="absolute right-3 top-3 text-white/20 group-hover:text-white/25 transition-opacity">
+        <div className="absolute right-3 top-3 text-white/20 group-hover:text-white/30 group-hover:scale-105 transition-all duration-200">
           <BookOpen className="w-16 h-16" />
         </div>
 
@@ -225,7 +230,7 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
           </div>
 
           <div className="pt-0.5 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-white text-[#2563EB] px-3 py-1 rounded-lg shadow-xs hover:bg-slate-50 transition-colors">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-white text-[#0A5363] px-3 py-1 rounded-lg shadow-xs hover:bg-emerald-50 transition-colors">
               সকল বিষয় দেখুন
               <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
             </span>

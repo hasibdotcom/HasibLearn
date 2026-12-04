@@ -15,6 +15,7 @@ import {
 import { DynamicCmsIcon } from '../cms/DynamicCmsIcon';
 import { cmsService } from '../../services/cmsService';
 import { sanitizeAvatarSrc, getDefaultAvatarForUser } from '../../constants/defaultAvatars';
+import { HasibLearnLogo } from './HasibLearnLogo';
 
 interface HeaderProps {
   currentScreen: ScreenType;
@@ -93,7 +94,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onBack}
-              className="w-9 h-9 -ml-1 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 bg-slate-100/80 dark:bg-slate-800/80 hover:bg-blue-50 dark:hover:bg-slate-700/80 rounded-xl transition-all active:scale-90 flex items-center justify-center cursor-pointer shadow-2xs border border-slate-200/60 dark:border-slate-700/60 shrink-0"
+              className="w-9 h-9 -ml-1 text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 bg-slate-100/80 dark:bg-slate-800/80 hover:bg-emerald-50 dark:hover:bg-slate-700/80 rounded-xl transition-all active:scale-90 flex items-center justify-center cursor-pointer shadow-2xs border border-slate-200/60 dark:border-slate-700/60 shrink-0"
               aria-label="পেছনে যান"
               title="পূর্ববর্তী স্ক্রিনে ফিরে যান"
             >
@@ -112,15 +113,7 @@ export const Header: React.FC<HeaderProps> = ({
               title={isEditModeActive ? 'হেডার ও লোগো এডিট করতে ক্লিক করুন' : 'HasibLearn হোম'}
             >
               {navConfig.logoVisible !== false && (
-                <div className="w-8 h-8 rounded-xl overflow-hidden shadow-xs shadow-emerald-500/25 group-hover:scale-105 transition-transform flex items-center justify-center shrink-0">
-                  <img
-                    src="/assets/branding/hasiblearn-logo-icon.png"
-                    alt="HasibLearn"
-                    width="32"
-                    height="32"
-                    className="w-full h-full object-contain rounded-xl"
-                  />
-                </div>
+                <HasibLearnLogo variant="icon" size="sm" animated />
               )}
               <div className="leading-tight">
                 <span className="font-extrabold text-base tracking-tight text-[#1F2937] dark:text-white font-english">
@@ -139,7 +132,7 @@ export const Header: React.FC<HeaderProps> = ({
                 )}
               </div>
               {isEditModeActive && (
-                <span className="text-[9px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded-md">
+                <span className="text-[9px] font-bold px-1.5 py-0.5 bg-emerald-100 text-emerald-700 rounded-md">
                   এডিট
                 </span>
               )}
@@ -195,7 +188,7 @@ export const Header: React.FC<HeaderProps> = ({
           {navConfig.showNotifications !== false && (
             <button
               onClick={() => onNavigate('notifications')}
-              className="relative p-1.5 text-[#64748B] hover:text-[#3478E5] hover:bg-[#FAFBFD] rounded-xl transition-colors cursor-pointer active:scale-95"
+              className="relative p-1.5 text-[#64748B] hover:text-[#059669] hover:bg-[#F2FBF8] rounded-xl transition-colors cursor-pointer active:scale-95"
               aria-label="বিজ্ঞপ্তি"
               title="বিজ্ঞপ্তি"
             >
@@ -210,7 +203,7 @@ export const Header: React.FC<HeaderProps> = ({
           {navConfig.showProfile !== false && (
             <button
               onClick={() => onNavigate('profile')}
-              className="relative w-8 h-8 rounded-xl overflow-hidden border border-[#E1E7EE] hover:border-[#3478E5] transition-all cursor-pointer active:scale-95 p-0.5 bg-[#FAFBFD] group shrink-0"
+              className="relative w-8 h-8 rounded-xl overflow-hidden border border-[#E1E7EE] hover:border-[#10B981] transition-all cursor-pointer active:scale-95 p-0.5 bg-[#FAFBFD] group shrink-0"
               aria-label="প্রোফাইল"
               title={user?.name ? `${user.name}-এর প্রোফাইল` : 'প্রোফাইল'}
             >
@@ -228,7 +221,7 @@ export const Header: React.FC<HeaderProps> = ({
                     className="w-full h-full object-cover rounded-[9px]"
                   />
                 ) : (
-                  <div className="w-full h-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs rounded-[9px]">
+                  <div className="w-full h-full bg-gradient-to-br from-[#0A5363] to-[#059669] text-white flex items-center justify-center font-bold text-xs rounded-[9px]">
                     {user?.name ? user.name.charAt(0) : <UserIcon className="w-3.5 h-3.5" />}
                   </div>
                 );

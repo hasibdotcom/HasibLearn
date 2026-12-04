@@ -23,6 +23,7 @@ import {
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { WaterDropletsBackground } from '../auth/WaterDropletsBackground';
+import { HasibLearnLogo } from '../common/HasibLearnLogo';
 
 interface ForgotPasswordScreenProps {
   onNavigate: (screen: ScreenType, payload?: any) => void;
@@ -285,7 +286,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
             }}
             className="flex items-center gap-1.5 sm:gap-2 cursor-pointer group text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors shrink-0"
           >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-blue-400/25 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:border-blue-500 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-all shrink-0 shadow-2xs">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-emerald-400/25 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:border-emerald-500 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-all shrink-0 shadow-2xs">
               <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
             </div>
             <span className="text-xs font-semibold whitespace-nowrap">
@@ -293,40 +294,32 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
             </span>
           </button>
 
-          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-blue-700 dark:text-sky-300 font-semibold shrink-0">
-            <ShieldCheck className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0" />
+          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-emerald-700 dark:text-emerald-300 font-semibold shrink-0">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span className="whitespace-nowrap">Secure Password Reset</span>
           </div>
         </div>
 
         {/* Main Card */}
         <div
-          className={`relative rounded-3xl bg-white/95 dark:bg-[#0B1530]/92 backdrop-blur-2xl border border-blue-100 dark:border-blue-400/20 shadow-[0_24px_64px_-16px_rgba(30,64,175,0.14),0_8px_24px_-8px_rgba(15,23,42,0.06)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_45px_rgba(37,99,235,0.22)] overflow-hidden transition-all duration-300 ${
+          className={`relative rounded-3xl bg-white/95 dark:bg-[#07181E]/92 backdrop-blur-2xl border border-emerald-100 dark:border-emerald-400/20 shadow-[0_24px_64px_-16px_rgba(10,83,99,0.14),0_8px_24px_-8px_rgba(15,23,42,0.06)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_45px_rgba(16,185,129,0.2)] overflow-hidden transition-all duration-300 ${
             hasShaked ? 'animate-error-shake ring-2 ring-rose-500/50' : ''
           }`}
         >
           {/* Top Brand Header matching Login & Signup */}
-          <div className="flex items-center justify-between gap-2 border-b border-blue-100/80 dark:border-blue-400/15 px-4 sm:px-8 py-3.5 sm:py-4 bg-gradient-to-r from-[#F5F9FF] via-white to-[#F2F7FF] dark:from-[#0F1E42]/80 dark:via-[#0B1530]/80 dark:to-[#0F1E42]/80">
+          <div className="flex items-center justify-between gap-2 border-b border-emerald-100/80 dark:border-emerald-400/15 px-4 sm:px-8 py-3.5 sm:py-4 bg-gradient-to-r from-[#F2FBF8] via-white to-[#ECFDF5] dark:from-[#09242B]/85 dark:via-[#07181E]/85 dark:to-[#09242B]/85">
             <button
               type="button"
               onClick={() => onNavigate('splash')}
               className="flex items-center gap-2 sm:gap-2.5 min-w-0 group cursor-pointer text-left"
               title="Back to Home"
             >
-              <div className="w-8 h-8 rounded-xl overflow-hidden shadow-[0_4px_14px_rgba(37,99,235,0.28)] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                <img
-                  src="/assets/branding/hasiblearn-logo-icon.png"
-                  alt="HasibLearn"
-                  width="32"
-                  height="32"
-                  className="w-full h-full object-contain rounded-xl"
-                />
-              </div>
+              <HasibLearnLogo variant="icon" size="sm" animated />
               <h1 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-1 font-english truncate">
-                Hasib<span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-sky-500 dark:from-sky-400 dark:to-blue-400">Learn</span>
+                Hasib<span className="hl-color-flow-text">Learn</span>
               </h1>
             </button>
-            <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold text-blue-600/85 dark:text-sky-300/85 font-english tracking-wide uppercase">
+            <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold text-teal-700/85 dark:text-emerald-300/85 font-english tracking-wide uppercase">
               Security Portal
             </span>
           </div>
@@ -362,7 +355,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                     }}
                   >
                     <div>
-                      <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#1D4ED8] to-[#0EA5E9] text-white font-black shadow-[0_8px_22px_rgba(37,99,235,0.3)] mb-2.5">
+                      <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#0A5363] to-[#10B981] text-white font-black shadow-[0_8px_22px_rgba(16,185,129,0.3)] mb-2.5">
                         <KeyRound className="w-6 h-6" />
                       </div>
                       <h2 className="text-xl font-bold text-slate-900 dark:text-white">Reset Your Password</h2>
@@ -380,7 +373,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                       Registered Email or Mobile Number <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative group">
-                      <Mail className="w-4 h-4 text-blue-600/75 dark:text-sky-400/80 group-focus-within:text-blue-600 dark:group-focus-within:text-sky-400 transition-all duration-200 absolute left-3.5 top-3.5 pointer-events-none" />
+                      <Mail className="w-4 h-4 text-emerald-600/80 dark:text-emerald-400/80 group-focus-within:text-emerald-600 dark:group-focus-within:text-emerald-400 transition-all duration-200 absolute left-3.5 top-3.5 pointer-events-none" />
                       <input
                         ref={identifierInputRef}
                         id="fp-identifier"
@@ -402,7 +395,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                           if (norm && norm !== identifier) setIdentifier(norm);
                         }}
                         placeholder="e.g. student@example.com or 01712345678"
-                        className="w-full pl-10 pr-3.5 py-3 bg-[#F8FAFC] dark:bg-[#081128]/90 hover:bg-white dark:hover:bg-[#0D1A3B] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-blue-400/20 hover:border-blue-300 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 focus:ring-4 focus:ring-blue-500/12 outline-none transition-all"
+                        className="w-full pl-10 pr-3.5 py-3 bg-[#F8FAFC] dark:bg-[#051419]/90 hover:bg-white dark:hover:bg-[#0A2229] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-300 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/12 outline-none transition-all"
                         required
                       />
                     </div>
@@ -411,9 +404,12 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="relative w-full overflow-hidden group flex items-center justify-center gap-2 font-bold py-3.5 px-4 text-sm rounded-2xl text-white bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#0284C7] hover:from-[#1E40AF] hover:via-[#1D4ED8] hover:to-[#0369A1] shadow-[0_12px_28px_-6px_rgba(37,99,235,0.45)] hover:shadow-[0_16px_34px_-6px_rgba(37,99,235,0.58)] active:scale-[0.985] disabled:opacity-60 disabled:pointer-events-none transition-all duration-200 cursor-pointer"
+                    className="relative w-full overflow-hidden group flex items-center justify-center gap-2 font-bold py-3.5 px-4 text-sm rounded-2xl text-white bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#10B981] hover:brightness-105 shadow-[0_12px_28px_-6px_rgba(5,150,105,0.45)] hover:shadow-[0_16px_34px_-6px_rgba(16,185,129,0.55)] active:scale-[0.985] disabled:opacity-60 disabled:pointer-events-none transition-all duration-200 cursor-pointer"
                   >
-                    <div className="absolute inset-0 w-1/2 h-full bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-12 -translate-x-full group-hover:animate-shimmer pointer-events-none" />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent skew-x-[-20deg] animate-shimmer"
+                    />
 
                     {isLoading ? (
                       <div className="flex items-center gap-2">
@@ -435,18 +431,18 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
             {step === 'otp' && (
               <div>
                 <div className="text-center mb-5">
-                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#1D4ED8] to-[#0EA5E9] text-white shadow-[0_8px_22px_rgba(37,99,235,0.3)] mb-2.5">
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#0A5363] to-[#10B981] text-white shadow-[0_8px_22px_rgba(16,185,129,0.3)] mb-2.5">
                     <ShieldCheck className="w-6 h-6" />
                   </div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-white">Enter OTP &amp; New Password</h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Enter the 6-digit code sent to <span className="text-blue-600 dark:text-sky-400 font-semibold">{identifier}</span>
+                    Enter the 6-digit code sent to <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{identifier}</span>
                   </p>
                 </div>
 
                 <form noValidate onSubmit={handleVerify} className="space-y-4">
                   {/* Premier OTP Inputs Box */}
-                  <div className="p-3 sm:p-3.5 rounded-2xl bg-gradient-to-b from-slate-50/90 to-blue-50/40 dark:from-[#09132B] dark:to-[#0C1938] border border-slate-200/90 dark:border-blue-400/20 shadow-inner space-y-2">
+                  <div className="p-3 sm:p-3.5 rounded-2xl bg-gradient-to-b from-slate-50/90 to-emerald-50/40 dark:from-[#051419] dark:to-[#081F26] border border-slate-200/90 dark:border-emerald-400/20 shadow-inner space-y-2">
                     <div className="flex items-center justify-between px-0.5 text-[11px]">
                       <span className="font-bold text-slate-700 dark:text-slate-300">
                         6-Digit OTP Code <span className="text-rose-500">*</span>
@@ -455,7 +451,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                         className={`font-mono font-bold tabular-nums ${
                           otpDigits.every((d) => d.length === 1)
                             ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-blue-600 dark:text-sky-400'
+                            : 'text-teal-700 dark:text-emerald-300'
                         }`}
                       >
                         {otpDigits.filter((d) => d.length === 1).length}/6
@@ -481,9 +477,9 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                           aria-label={`Reset OTP Digit ${idx + 1}`}
                           className={`w-full h-12 sm:h-13 min-w-0 text-center text-lg sm:text-xl font-mono font-black rounded-xl border-2 outline-none transition-all ${
                             digit
-                              ? 'border-blue-600 dark:border-sky-400 bg-white dark:bg-[#102450] text-blue-700 dark:text-sky-300 shadow-[0_6px_16px_-4px_rgba(37,99,235,0.28)] scale-[1.02]'
-                              : 'bg-white/95 dark:bg-[#081128] text-slate-800 dark:text-white border-slate-200 dark:border-blue-400/25 hover:border-blue-300'
-                          } focus:border-blue-600 dark:focus:border-sky-400 focus:ring-4 focus:ring-blue-500/15`}
+                              ? 'border-emerald-600 dark:border-emerald-400 bg-white dark:bg-[#0D2A33] text-emerald-700 dark:text-emerald-300 shadow-[0_6px_16px_-4px_rgba(16,185,129,0.28)] scale-[1.02]'
+                              : 'bg-white/95 dark:bg-[#051419] text-slate-800 dark:text-white border-slate-200 dark:border-emerald-400/25 hover:border-emerald-300'
+                          } focus:border-emerald-600 dark:focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/15`}
                         />
                       ))}
                     </div>
@@ -493,7 +489,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                           key={idx}
                           className={`h-1 rounded-full transition-all duration-200 ${
                             digit
-                              ? 'bg-gradient-to-r from-blue-600 to-cyan-500 shadow-[0_0_8px_rgba(14,165,233,0.45)]'
+                              ? 'bg-gradient-to-r from-[#0A5363] to-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.45)]'
                               : 'bg-slate-200/80 dark:bg-slate-700/60'
                           }`}
                         />
@@ -509,21 +505,21 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                         New Password <span className="text-slate-400 font-normal">(8+ strong)</span> <span className="text-rose-500">*</span>
                       </label>
                       <div className="relative group">
-                        <Lock className="w-4 h-4 text-blue-600/75 dark:text-sky-400/80 group-focus-within:text-blue-600 transition-colors absolute left-3.5 top-3.5 pointer-events-none" />
+                        <Lock className="w-4 h-4 text-emerald-600/80 dark:text-emerald-400/80 group-focus-within:text-emerald-600 transition-colors absolute left-3.5 top-3.5 pointer-events-none" />
                         <input
                           type={showPassword ? 'text' : 'password'}
                           disabled={isLoading}
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
                           placeholder="Min 8 chars (Aa1@...)"
-                          className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#081128]/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-blue-400/20 focus:bg-white dark:focus:bg-[#0D1A3B] group-focus-within:border-blue-600 dark:group-focus-within:border-sky-400 group-focus-within:ring-4 group-focus-within:ring-blue-500/12 outline-none transition-all"
+                          className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#051419]/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-emerald-400/20 focus:bg-white dark:focus:bg-[#0A2229] group-focus-within:border-emerald-600 dark:group-focus-within:border-emerald-400 group-focus-within:ring-4 group-focus-within:ring-emerald-500/12 outline-none transition-all"
                           required
                           minLength={8}
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-3 text-slate-400 hover:text-blue-600 dark:hover:text-sky-300 cursor-pointer transition-colors"
+                          className="absolute right-3 top-3 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
                         >
                           {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
@@ -541,7 +537,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                         { ok: pwChecks.hasSpecial, label: 'Symbol' },
                       ];
                       return (
-                        <div className="grid grid-cols-5 gap-1.5 px-2.5 py-2 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/70 border border-slate-200/80 dark:border-blue-400/15">
+                        <div className="grid grid-cols-5 gap-1.5 px-2.5 py-2 rounded-2xl bg-[#F8FAFC] dark:bg-[#051419]/70 border border-slate-200/80 dark:border-emerald-400/15">
                           {items.map((item) => (
                             <div
                               key={item.label}
@@ -569,21 +565,21 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                         Confirm New Password <span className="text-rose-500">*</span>
                       </label>
                       <div className="relative group">
-                        <KeyRound className="w-4 h-4 text-blue-600/75 dark:text-sky-400/80 group-focus-within:text-blue-600 transition-colors absolute left-3.5 top-3.5 pointer-events-none" />
+                        <KeyRound className="w-4 h-4 text-emerald-600/80 dark:text-emerald-400/80 group-focus-within:text-emerald-600 transition-colors absolute left-3.5 top-3.5 pointer-events-none" />
                         <input
                           type={showConfirmPassword ? 'text' : 'password'}
                           disabled={isLoading}
                           value={confirmNewPassword}
                           onChange={(e) => setConfirmNewPassword(e.target.value)}
                           placeholder="Re-enter your new password"
-                          className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#081128]/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-blue-400/20 focus:bg-white dark:focus:bg-[#0D1A3B] group-focus-within:border-blue-600 dark:group-focus-within:border-sky-400 group-focus-within:ring-4 group-focus-within:ring-blue-500/12 outline-none transition-all"
+                          className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#051419]/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-emerald-400/20 focus:bg-white dark:focus:bg-[#0A2229] group-focus-within:border-emerald-600 dark:group-focus-within:border-emerald-400 group-focus-within:ring-4 group-focus-within:ring-emerald-500/12 outline-none transition-all"
                           required
                           minLength={8}
                         />
                         <button
                           type="button"
                           onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                          className="absolute right-3 top-3 text-slate-400 hover:text-blue-600 dark:hover:text-sky-300 cursor-pointer transition-colors"
+                          className="absolute right-3 top-3 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
                         >
                           {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
@@ -594,7 +590,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                   <button
                     type="submit"
                     disabled={isLoading || otpDigits.join('').length !== 6}
-                    className="relative w-full overflow-hidden group flex items-center justify-center gap-2 font-bold py-3.5 px-4 text-sm rounded-2xl text-white bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#0284C7] hover:from-[#1E40AF] hover:via-[#1D4ED8] hover:to-[#0369A1] shadow-[0_12px_28px_-6px_rgba(37,99,235,0.45)] hover:shadow-[0_16px_34px_-6px_rgba(37,99,235,0.58)] active:scale-[0.985] disabled:opacity-60 disabled:pointer-events-none transition-all duration-200 cursor-pointer"
+                    className="relative w-full overflow-hidden group flex items-center justify-center gap-2 font-bold py-3.5 px-4 text-sm rounded-2xl text-white bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#10B981] hover:brightness-105 shadow-[0_12px_28px_-6px_rgba(5,150,105,0.45)] hover:shadow-[0_16px_34px_-6px_rgba(16,185,129,0.55)] active:scale-[0.985] disabled:opacity-60 disabled:pointer-events-none transition-all duration-200 cursor-pointer"
                   >
                     {isLoading ? (
                       <div className="flex items-center gap-2">
@@ -614,7 +610,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                       type="button"
                       disabled={countdown > 0 || isLoading}
                       onClick={(e) => handleRequestOtp(e as any)}
-                      className="text-blue-600 dark:text-sky-400 hover:text-blue-700 font-semibold disabled:text-slate-400 cursor-pointer flex items-center gap-1 transition-colors"
+                      className="text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 font-semibold disabled:text-slate-400 cursor-pointer flex items-center gap-1 transition-colors"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>{countdown > 0 ? `Resend in ${countdown}s` : 'Resend OTP'}</span>
@@ -639,7 +635,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
             {/* STEP 3: SUCCESS */}
             {step === 'success' && (
               <div className="text-center py-2 animate-fadeIn">
-                <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-500/20 text-blue-600 dark:text-sky-400 border border-blue-200 dark:border-sky-400/40 mb-3 shadow-[0_8px_22px_rgba(37,99,235,0.18)]">
+                <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-400/40 mb-3 shadow-[0_8px_22px_rgba(16,185,129,0.18)]">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
 
@@ -659,7 +655,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                       message: 'Your password has been updated successfully! Please sign in with your new password.',
                     })
                   }
-                  className="relative w-full overflow-hidden group flex items-center justify-center gap-2 font-bold py-3.5 px-4 text-sm rounded-2xl text-white bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#0284C7] hover:from-[#1E40AF] hover:via-[#1D4ED8] hover:to-[#0369A1] shadow-[0_12px_28px_-6px_rgba(37,99,235,0.45)] hover:shadow-[0_16px_34px_-6px_rgba(37,99,235,0.58)] active:scale-[0.985] transition-all duration-200 cursor-pointer"
+                  className="relative w-full overflow-hidden group flex items-center justify-center gap-2 font-bold py-3.5 px-4 text-sm rounded-2xl text-white bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#10B981] hover:brightness-105 shadow-[0_12px_28px_-6px_rgba(5,150,105,0.45)] hover:shadow-[0_16px_34px_-6px_rgba(16,185,129,0.55)] active:scale-[0.985] transition-all duration-200 cursor-pointer"
                 >
                   <span>Go to Sign In</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

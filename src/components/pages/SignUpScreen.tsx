@@ -40,6 +40,7 @@ import { GlassyOtpCard } from '../auth/GlassyOtpCard';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
 import { PremierCalendarModal, formatIsoToDisplay } from '../common/PremierCalendarModal';
 import { getDefaultAvatarForUser } from '../../constants/defaultAvatars';
+import { HasibLearnLogo } from '../common/HasibLearnLogo';
 
 // Feature toggle: Mandatory OTP verification is active for Sign Up.
 export const SIGNUP_OTP_ENABLED = true;
@@ -435,27 +436,19 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
         />
 
         <div
-          className={`relative w-full rounded-3xl bg-white/96 dark:bg-[#0B1530]/92 backdrop-blur-2xl border border-blue-100/90 dark:border-blue-400/25 shadow-[0_24px_64px_-16px_rgba(30,64,175,0.16),0_8px_24px_-8px_rgba(15,23,42,0.06)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_45px_rgba(37,99,235,0.22)] overflow-hidden transition-all duration-300 font-english ${
+          className={`relative w-full rounded-3xl bg-white/96 dark:bg-[#07181E]/92 backdrop-blur-2xl border border-emerald-100/90 dark:border-emerald-400/25 shadow-[0_24px_64px_-16px_rgba(5,150,105,0.16),0_8px_24px_-8px_rgba(15,23,42,0.06)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_45px_rgba(16,185,129,0.22)] overflow-hidden transition-all duration-300 font-english ${
             hasShaked ? 'animate-shake' : ''
           }`}
         >
           {/* Top Brand Header */}
-          <div className="flex items-center justify-between gap-2 border-b border-blue-100/80 dark:border-blue-400/15 px-4 sm:px-7 py-3.5 sm:py-4 bg-gradient-to-r from-[#F5F9FF] via-white to-[#F2F7FF] dark:from-[#0F1E42]/80 dark:via-[#0B1530]/80 dark:to-[#0F1E42]/80">
+          <div className="flex items-center justify-between gap-2 border-b border-emerald-100/80 dark:border-emerald-400/15 px-4 sm:px-7 py-3.5 sm:py-4 bg-gradient-to-r from-[#F2FBF8] via-white to-[#ECFDF5] dark:from-[#0A252B]/80 dark:via-[#07181E]/80 dark:to-[#0A252B]/80">
             <button
               type="button"
               onClick={() => onNavigate('splash')}
               className="flex items-center gap-2 sm:gap-2.5 min-w-0 group cursor-pointer text-left"
               title="Back to Home"
             >
-              <div className="w-8 h-8 rounded-xl overflow-hidden shadow-[0_4px_14px_rgba(37,99,235,0.28)] flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:shadow-[0_6px_18px_rgba(14,165,233,0.45)] transition-all duration-300">
-                <img
-                  src="/assets/branding/hasiblearn-logo-icon.png"
-                  alt="HasibLearn"
-                  width="32"
-                  height="32"
-                  className="w-full h-full object-contain rounded-xl"
-                />
-              </div>
+              <HasibLearnLogo variant="icon" size="sm" animated />
               <h1 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-1 font-english truncate">
                 Hasib<span className="hl-color-flow-text">Learn</span>
               </h1>
@@ -470,12 +463,12 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
           {/* Step Indicator */}
           {step !== 'success' && (
-            <div className="px-3.5 sm:px-8 pt-3.5 pb-2.5 bg-[#F8FAFF] dark:bg-[#081128]/70 border-b border-blue-100/70 dark:border-blue-400/15">
+            <div className="px-3.5 sm:px-8 pt-3.5 pb-2.5 bg-[#F4FBF8] dark:bg-[#05141A]/70 border-b border-emerald-100/70 dark:border-emerald-400/15">
               <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-medium">
                 <div
                   className={`flex items-center gap-1 sm:gap-1.5 transition-colors duration-300 shrink-0 ${
                     step === 'personal'
-                      ? 'text-blue-700 dark:text-sky-300 font-bold'
+                      ? 'text-emerald-700 dark:text-emerald-300 font-bold'
                       : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
@@ -483,7 +476,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] shrink-0 transition-all duration-300 ${
                       step === 'personal'
                         ? 'hl-color-flow hl-step-pulse text-white font-black'
-                        : 'bg-blue-100 dark:bg-blue-500/25 text-blue-700 dark:text-sky-300'
+                        : 'bg-emerald-100 dark:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300'
                     }`}
                   >
                     1
@@ -491,7 +484,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   <span className="whitespace-nowrap">Personal</span>
                 </div>
 
-                <div className="h-1 flex-1 mx-1.5 sm:mx-3 min-w-[10px] rounded-full bg-slate-200 dark:bg-blue-500/20 overflow-hidden relative">
+                <div className="h-1 flex-1 mx-1.5 sm:mx-3 min-w-[10px] rounded-full bg-slate-200 dark:bg-emerald-500/20 overflow-hidden relative">
                   <div
                     className="h-full hl-color-flow rounded-full transition-all duration-500 ease-out"
                     style={{
@@ -508,9 +501,9 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                 <div
                   className={`flex items-center gap-1 sm:gap-1.5 transition-colors duration-300 shrink-0 ${
                     step === 'academic'
-                      ? 'text-blue-700 dark:text-sky-300 font-bold'
+                      ? 'text-emerald-700 dark:text-emerald-300 font-bold'
                       : step === 'otp'
-                      ? 'text-blue-600 dark:text-sky-400'
+                      ? 'text-emerald-600 dark:text-emerald-400'
                       : 'text-slate-400 dark:text-slate-500'
                   }`}
                 >
@@ -519,7 +512,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                       step === 'academic'
                         ? 'hl-color-flow hl-step-pulse text-white font-black'
                         : step === 'otp'
-                        ? 'bg-blue-100 dark:bg-blue-500/25 text-blue-700 dark:text-sky-300'
+                        ? 'bg-emerald-100 dark:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300'
                         : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -530,7 +523,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
                 {SIGNUP_OTP_ENABLED && (
                   <>
-                    <div className="h-1 flex-1 mx-1.5 sm:mx-3 min-w-[10px] rounded-full bg-slate-200 dark:bg-blue-500/20 overflow-hidden relative">
+                    <div className="h-1 flex-1 mx-1.5 sm:mx-3 min-w-[10px] rounded-full bg-slate-200 dark:bg-emerald-500/20 overflow-hidden relative">
                       <div
                         className="h-full hl-color-flow rounded-full transition-all duration-500 ease-out"
                         style={{
@@ -542,7 +535,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     <div
                       className={`flex items-center gap-1 sm:gap-1.5 transition-colors duration-300 shrink-0 ${
                         step === 'otp'
-                          ? 'text-blue-700 dark:text-sky-300 font-bold'
+                          ? 'text-emerald-700 dark:text-emerald-300 font-bold'
                           : 'text-slate-400 dark:text-slate-500'
                       }`}
                     >
@@ -588,10 +581,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   {/* Full Name */}
                   <div className="hl-stagger-enter" style={{ animationDelay: '75ms' }}>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Full Name <span className="text-blue-600 dark:text-sky-400">*</span>
+                      Full Name <span className="text-emerald-600 dark:text-emerald-400">*</span>
                     </label>
                     <div className="relative group">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80 group-focus-within:text-cyan-500 group-focus-within:scale-110 transition-all duration-200">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
                         <User className="w-4 h-4" />
                       </div>
                       <input
@@ -602,7 +595,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         placeholder="e.g. Hasibul Hasan"
                         autoComplete="name"
                         required
-                        className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-400/70 dark:hover:border-sky-400/50 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/15 transition-all duration-300"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-300"
                       />
                     </div>
                   </div>
@@ -615,7 +608,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                           Email Address
                         </label>
                         <div className="relative group">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80 group-focus-within:text-cyan-500 group-focus-within:scale-110 transition-all duration-200">
+                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
                             <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                           </div>
                           <input
@@ -625,7 +618,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                             onChange={(e) => setEmail(e.target.value)}
                             placeholder="student@example.com"
                             autoComplete="email"
-                            className="w-full pl-8 sm:pl-9 pr-2.5 sm:pr-3 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-400/70 dark:hover:border-sky-400/50 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/15 transition-all duration-300"
+                            className="w-full pl-8 sm:pl-9 pr-2.5 sm:pr-3 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-300"
                           />
                         </div>
                       </div>
@@ -635,7 +628,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                           Mobile Number
                         </label>
                         <div className="relative group">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80 group-focus-within:text-cyan-500 group-focus-within:scale-110 transition-all duration-200">
+                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
                             <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                           </div>
                           <input
@@ -645,7 +638,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                             onChange={(e) => setPhone(e.target.value)}
                             placeholder="01XXXXXXXXX"
                             autoComplete="tel"
-                            className="w-full pl-8 sm:pl-9 pr-2.5 sm:pr-3 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-400/70 dark:hover:border-sky-400/50 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/15 transition-all duration-300"
+                            className="w-full pl-8 sm:pl-9 pr-2.5 sm:pr-3 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-300"
                           />
                         </div>
                       </div>
@@ -663,17 +656,17 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     {/* Gender: Single Unified Animated Sliding Switch */}
                     <div className="min-w-0">
                       <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
-                        Gender <span className="text-blue-600 dark:text-sky-400">*</span>
+                        Gender <span className="text-emerald-600 dark:text-emerald-400">*</span>
                       </label>
                       <div
                         role="radiogroup"
                         aria-label="Gender"
                         className={`relative h-[44px] p-1 rounded-2xl border grid grid-cols-2 items-center overflow-hidden transition-all duration-300 ${
                           gender === 'পুরুষ'
-                            ? 'bg-blue-50/80 dark:bg-[#091636] border-blue-400/70 dark:border-sky-400/50 shadow-[0_4px_16px_-4px_rgba(14,165,233,0.28)]'
+                            ? 'bg-emerald-50/80 dark:bg-[#062226] border-emerald-400/70 dark:border-emerald-400/50 shadow-[0_4px_16px_-4px_rgba(16,185,129,0.28)]'
                             : gender === 'মহিলা'
                             ? 'bg-indigo-50/80 dark:bg-[#141236] border-indigo-400/70 dark:border-violet-400/50 shadow-[0_4px_16px_-4px_rgba(139,92,246,0.3)]'
-                            : 'bg-[#F8FAFC] dark:bg-[#081128]/90 border-slate-200 dark:border-blue-400/20 hover:border-blue-400/60'
+                            : 'bg-[#F8FAFC] dark:bg-[#05141A]/90 border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/60'
                         }`}
                       >
                         {/* Gliding Animated Color Pill */}
@@ -681,7 +674,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                           aria-hidden="true"
                           className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-xl transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                             gender === 'পুরুষ'
-                              ? 'translate-x-0 opacity-100 hl-color-flow-male shadow-[0_4px_14px_rgba(14,165,233,0.42)]'
+                              ? 'translate-x-0 opacity-100 hl-color-flow-male shadow-[0_4px_14px_rgba(16,185,129,0.42)]'
                               : gender === 'মহিলা'
                               ? 'translate-x-full opacity-100 hl-color-flow-female shadow-[0_4px_14px_rgba(139,92,246,0.42)]'
                               : 'translate-x-0 opacity-0 scale-90'
@@ -696,12 +689,12 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                           className={`relative z-10 h-full rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-all duration-300 cursor-pointer ${
                             gender === 'পুরুষ'
                               ? 'text-white scale-[1.02]'
-                              : 'text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-300'
+                              : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-300'
                           }`}
                         >
                           <span
                             className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
-                              gender === 'পুরুষ' ? 'bg-cyan-200 scale-125' : 'bg-blue-400/60'
+                              gender === 'পুরুষ' ? 'bg-emerald-200 scale-125' : 'bg-emerald-400/60'
                             }`}
                           />
                           <span>Male</span>
@@ -731,7 +724,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     {/* Date of Birth: Premier Calendar Trigger */}
                     <div className="min-w-0">
                       <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
-                        Date of Birth <span className="text-blue-600 dark:text-sky-400">*</span>
+                        Date of Birth <span className="text-emerald-600 dark:text-emerald-400">*</span>
                       </label>
                       <button
                         ref={dobButtonRef}
@@ -740,16 +733,16 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         aria-label="Date of Birth"
                         className={`w-full h-[44px] px-2.5 sm:px-3 rounded-2xl border flex items-center justify-between gap-1.5 text-left transition-all duration-300 cursor-pointer group ${
                           dateOfBirth
-                            ? 'bg-gradient-to-r from-blue-50/90 via-sky-50/70 to-indigo-50/80 dark:from-[#0E1E44] dark:via-[#0B193B] dark:to-[#131C48] border-blue-400/80 dark:border-sky-400/55 shadow-[0_4px_16px_-4px_rgba(37,99,235,0.22)]'
-                            : 'bg-[#F8FAFC] dark:bg-[#081128]/90 border-slate-200 dark:border-blue-400/20 hover:border-blue-400/70 dark:hover:border-sky-400/50 hover:bg-white dark:hover:bg-[#0D1A3B]'
-                        } focus:outline-none focus:ring-4 focus:ring-cyan-500/15`}
+                            ? 'bg-gradient-to-r from-emerald-50/90 via-teal-50/70 to-emerald-50/80 dark:from-[#08242A] dark:via-[#071D23] dark:to-[#0A292E] border-emerald-400/80 dark:border-emerald-400/55 shadow-[0_4px_16px_-4px_rgba(16,185,129,0.22)]'
+                            : 'bg-[#F8FAFC] dark:bg-[#05141A]/90 border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 hover:bg-white dark:hover:bg-[#092026]'
+                        } focus:outline-none focus:ring-4 focus:ring-emerald-500/15`}
                       >
                         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                           <span
                             className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-all duration-300 ${
                               dateOfBirth
                                 ? 'hl-color-flow text-white shadow-xs'
-                                : 'bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-sky-400 group-hover:scale-110'
+                                : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 group-hover:scale-110'
                             }`}
                           >
                             <Calendar className="w-3.5 h-3.5" />
@@ -764,21 +757,21 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                             {dateOfBirth ? formatIsoToDisplay(dateOfBirth) : 'Select Date'}
                           </span>
                         </div>
-                        <ChevronDown className="w-3.5 h-3.5 text-blue-500/70 dark:text-sky-400/75 shrink-0 group-hover:translate-y-0.5 transition-transform" />
+                        <ChevronDown className="w-3.5 h-3.5 text-emerald-500/70 dark:text-emerald-400/75 shrink-0 group-hover:translate-y-0.5 transition-transform" />
                       </button>
                     </div>
                   </div>
 
                   {/* Immediate Default Profile Avatar Preview matched to Selected Gender */}
                   {gender && (
-                    <div className="hl-stagger-enter flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gradient-to-r from-blue-50/90 via-indigo-50/70 to-cyan-50/80 dark:from-[#0C1938]/90 dark:via-[#101C42]/90 dark:to-[#0A1836]/90 border border-blue-200/80 dark:border-sky-400/25 shadow-2xs">
+                    <div className="hl-stagger-enter flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-50/90 via-teal-50/70 to-emerald-50/80 dark:from-[#082228]/90 dark:via-[#0B2A30]/90 dark:to-[#071D23]/90 border border-emerald-200/80 dark:border-emerald-400/25 shadow-2xs">
                       <img
                         src={getDefaultAvatarForUser(gender, name || email || phone || gender)}
                         alt={gender === 'মহিলা' ? 'ছাত্রীর ডিফল্ট প্রোফাইল ছবি' : 'ছাত্রের ডিফল্ট প্রোফাইল ছবি'}
-                        className="w-11 h-11 rounded-full object-cover border-2 border-blue-500 dark:border-cyan-400 shadow-xs shrink-0 bg-white"
+                        className="w-11 h-11 rounded-full object-cover border-2 border-emerald-500 dark:border-emerald-400 shadow-xs shrink-0 bg-white"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="text-[11.5px] font-bold text-slate-800 dark:text-sky-100 leading-snug">
+                        <p className="text-[11.5px] font-bold text-slate-800 dark:text-emerald-100 leading-snug">
                           {gender === 'মহিলা'
                             ? 'মেয়ের ডিফল্ট প্রোফাইল ছবি যুক্ত হয়েছে'
                             : 'ছেলের ডিফল্ট প্রোফাইল ছবি যুক্ত হয়েছে'}
@@ -796,10 +789,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                       <div className="min-w-0">
                         <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
                           Password <span className="text-slate-400 font-normal">(8+ strong)</span>{' '}
-                          <span className="text-blue-600 dark:text-sky-400">*</span>
+                          <span className="text-emerald-600 dark:text-emerald-400">*</span>
                         </label>
                         <div className="relative group">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80 group-focus-within:text-cyan-500 group-focus-within:scale-110 transition-all duration-200">
+                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
                             <Lock className="w-3.5 h-3.5" />
                           </div>
                           <input
@@ -811,13 +804,13 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                             autoComplete="new-password"
                             required
                             minLength={8}
-                            className="w-full pl-8 sm:pl-9 pr-8 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-400/70 dark:hover:border-sky-400/50 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/15 transition-all duration-300"
+                            className="w-full pl-8 sm:pl-9 pr-8 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-300"
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
                             aria-label={showPassword ? 'Hide password' : 'Show password'}
-                            className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-blue-600 dark:hover:text-sky-300 cursor-pointer transition-colors"
+                            className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
                           >
                             {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                           </button>
@@ -826,10 +819,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
                       <div className="min-w-0">
                         <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
-                          Confirm Password <span className="text-blue-600 dark:text-sky-400">*</span>
+                          Confirm Password <span className="text-emerald-600 dark:text-emerald-400">*</span>
                         </label>
                         <div className="relative group">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80 group-focus-within:text-cyan-500 group-focus-within:scale-110 transition-all duration-200">
+                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
                             <Lock className="w-3.5 h-3.5" />
                           </div>
                           <input
@@ -841,13 +834,13 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                             autoComplete="new-password"
                             required
                             minLength={8}
-                            className="w-full pl-8 sm:pl-9 pr-8 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-400/70 dark:hover:border-sky-400/50 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/15 transition-all duration-300"
+                            className="w-full pl-8 sm:pl-9 pr-8 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-300"
                           />
                           <button
                             type="button"
                             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                             aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                            className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-blue-600 dark:hover:text-sky-300 cursor-pointer transition-colors"
+                            className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
                           >
                             {showConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                           </button>
@@ -866,7 +859,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         { ok: pwChecks.hasSpecial, label: 'Symbol' },
                       ];
                       return (
-                        <div className="grid grid-cols-5 gap-1.5 px-2.5 py-2 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/70 border border-slate-200/80 dark:border-blue-400/15">
+                        <div className="grid grid-cols-5 gap-1.5 px-2.5 py-2 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/70 border border-slate-200/80 dark:border-emerald-400/15">
                           {items.map((item) => (
                             <div
                               key={item.label}
@@ -901,7 +894,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   <button
                     type="submit"
                     style={{ animationDelay: '290ms' }}
-                    className="hl-stagger-enter relative overflow-hidden w-full min-h-[48px] py-3.5 px-6 rounded-2xl hl-color-flow text-white font-bold text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(37,99,235,0.48)] hover:shadow-[0_16px_36px_-6px_rgba(14,165,233,0.62)] hover:scale-[1.01] active:scale-[0.985] transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer mt-2 group"
+                    className="hl-stagger-enter relative overflow-hidden w-full min-h-[48px] py-3.5 px-6 rounded-2xl hl-color-flow text-white font-bold text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(5,150,105,0.48)] hover:shadow-[0_16px_36px_-6px_rgba(16,185,129,0.62)] hover:scale-[1.01] active:scale-[0.985] transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer mt-2 group"
                   >
                     <span
                       aria-hidden="true"
@@ -920,7 +913,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   <div className="absolute inset-0 flex items-center">
                     <div className="w-full border-t border-slate-200 dark:border-slate-800" />
                   </div>
-                  <span className="relative px-3 bg-white dark:bg-[#0B1530] text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-medium">
+                  <span className="relative px-3 bg-white dark:bg-[#07181E] text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-medium">
                     Or continue with
                   </span>
                 </div>
@@ -969,25 +962,25 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                 {/* Target Exam / Class (Required) */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center justify-between">
-                    <span>Target Exam or Class <span className="text-blue-600 dark:text-sky-400">*</span></span>
+                    <span>Target Exam or Class <span className="text-emerald-600 dark:text-emerald-400">*</span></span>
                     <span className="text-[11px] text-slate-400 font-normal">Select one</span>
                   </label>
                   <AutoPositionSelect
                     value={targetExam}
                     onChange={(val) => setTargetExam(val)}
                     options={TARGET_EXAM_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
-                    leftIcon={<GraduationCap className="w-4 h-4 text-blue-600/80 dark:text-sky-400" />}
+                    leftIcon={<GraduationCap className="w-4 h-4 text-emerald-600/80 dark:text-emerald-400" />}
                     dropdownTheme="auto"
-                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 focus:border-blue-600 dark:focus:border-sky-400 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-cyan-500/15 transition-all"
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all"
                     ariaLabel="Target Exam or Class"
                   />
                 </div>
 
                 {/* If 'Other (Specify)' selected -> Show custom text input */}
                 {targetExam === 'Other (Specify)' && (
-                  <div className="p-3 rounded-2xl bg-blue-50/70 dark:bg-[#081128]/70 border border-blue-200 dark:border-blue-400/30 animate-in fade-in duration-200">
-                    <label className="block text-[11px] font-semibold text-blue-700 dark:text-sky-300 mb-1">
-                      Enter Your Class or Exam Name <span className="text-blue-600 dark:text-sky-400">*</span>
+                  <div className="p-3 rounded-2xl bg-emerald-50/70 dark:bg-[#05141A]/70 border border-emerald-200 dark:border-emerald-400/30 animate-in fade-in duration-200">
+                    <label className="block text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 mb-1">
+                      Enter Your Class or Exam Name <span className="text-emerald-600 dark:text-emerald-400">*</span>
                     </label>
                     <input
                       type="text"
@@ -995,7 +988,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                       onChange={(e) => setCustomTargetExam(e.target.value)}
                       placeholder="e.g. Honours 1st Year / Bank Recruitment"
                       required
-                      className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-[#0D1A3B] border border-blue-200 dark:border-blue-400/30 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-blue-600"
+                      className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-[#092026] border border-emerald-200 dark:border-emerald-400/30 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600"
                     />
                   </div>
                 )}
@@ -1007,7 +1000,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                       Institution
                     </label>
                     <div className="relative group">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80 group-focus-within:text-cyan-500 transition-colors">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 transition-colors">
                         <School className="w-4 h-4" />
                       </div>
                       <input
@@ -1015,7 +1008,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         value={institution}
                         onChange={(e) => setInstitution(e.target.value)}
                         placeholder="School / College / University (Optional)"
-                        className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-400/70 dark:hover:border-sky-400/50 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/15 transition-all"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all"
                       />
                     </div>
                   </div>
@@ -1029,7 +1022,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                       onChange={(val) => setDepartment(val)}
                       options={DISCIPLINE_OPTIONS}
                       dropdownTheme="auto"
-                      className="w-full px-4 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 focus:border-blue-600 dark:focus:border-sky-400 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-cyan-500/15 transition-all"
+                      className="w-full px-4 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all"
                       ariaLabel="Discipline / Group"
                     />
                   </div>
@@ -1045,7 +1038,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                       {preferredSubjects.length} selected
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-1.5 p-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/70 border border-slate-200 dark:border-blue-400/20 max-h-36 overflow-y-auto">
+                  <div className="flex flex-wrap gap-1.5 p-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/70 border border-slate-200 dark:border-emerald-400/20 max-h-36 overflow-y-auto">
                     {PREFERRED_SUBJECTS_LIST.map((subj) => {
                       const isSelected = preferredSubjects.includes(subj);
                       return (
@@ -1055,8 +1048,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                           onClick={() => toggleSubject(subj)}
                           className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer flex items-center gap-1.5 ${
                             isSelected
-                              ? 'hl-color-flow text-white shadow-[0_4px_12px_rgba(37,99,235,0.3)] scale-[1.02]'
-                              : 'bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-400 hover:border-blue-400'
+                              ? 'hl-color-flow text-white shadow-[0_4px_12px_rgba(5,150,105,0.3)] scale-[1.02]'
+                              : 'bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-400 hover:border-emerald-400'
                           }`}
                         >
                           <span>{subj}</span>
@@ -1071,10 +1064,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-                      <Languages className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
+                      <Languages className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>Preferred Language</span>
                     </label>
-                    <div className="relative h-[40px] p-1 rounded-xl bg-[#F8FAFC] dark:bg-[#081128] border border-slate-200 dark:border-blue-400/20 grid grid-cols-2 items-center overflow-hidden">
+                    <div className="relative h-[40px] p-1 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A] border border-slate-200 dark:border-emerald-400/20 grid grid-cols-2 items-center overflow-hidden">
                       <div
                         aria-hidden="true"
                         className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg hl-color-flow shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -1104,7 +1097,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-                      <Target className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
+                      <Target className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>Learning Goal (Optional)</span>
                     </label>
                     <input
@@ -1112,7 +1105,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                       value={learningGoal}
                       onChange={(e) => setLearningGoal(e.target.value)}
                       placeholder="e.g. Top GPA / Merit List"
-                      className="w-full h-[40px] px-3.5 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#081128] border border-slate-200 dark:border-blue-400/20 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-blue-600 dark:focus:border-sky-400 focus:bg-white dark:focus:bg-[#0D1A3B] focus:ring-4 focus:ring-cyan-500/15 transition-all"
+                      className="w-full h-[40px] px-3.5 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A] border border-slate-200 dark:border-emerald-400/20 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-400 focus:bg-white dark:focus:bg-[#092026] focus:ring-4 focus:ring-emerald-500/15 transition-all"
                     />
                   </div>
                 </div>
@@ -1125,7 +1118,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                       setStep('personal');
                       setErrorMsg('');
                     }}
-                    className="min-h-[44px] py-3 px-4 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128] border border-slate-200 dark:border-slate-700 hover:border-blue-400 dark:hover:border-sky-400/50 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                    className="min-h-[44px] py-3 px-4 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A] border border-slate-200 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-400/50 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     <span>Previous Step</span>
@@ -1134,7 +1127,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="relative overflow-hidden flex-1 min-h-[48px] py-3.5 px-4 sm:px-6 rounded-2xl hl-color-flow text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(37,99,235,0.48)] hover:shadow-[0_16px_34px_-6px_rgba(14,165,233,0.6)] hover:scale-[1.01] active:scale-[0.985] transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer group"
+                    className="relative overflow-hidden flex-1 min-h-[48px] py-3.5 px-4 sm:px-6 rounded-2xl hl-color-flow text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(5,150,105,0.48)] hover:shadow-[0_16px_34px_-6px_rgba(16,185,129,0.6)] hover:scale-[1.01] active:scale-[0.985] transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer group"
                   >
                     <span
                       aria-hidden="true"
@@ -1186,7 +1179,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
           {/* STEP 4: Success with Permanent Roll Number */}
           {step === 'success' && (
             <div className="w-full max-w-md mx-auto text-center py-4 animate-in zoom-in-95 duration-300">
-              <div className="w-16 h-16 rounded-3xl bg-blue-50 dark:bg-blue-500/20 border border-blue-200 dark:border-sky-400/40 text-blue-600 dark:text-sky-400 flex items-center justify-center mx-auto mb-4 shadow-[0_10px_25px_rgba(37,99,235,0.2)]">
+              <div className="w-16 h-16 rounded-3xl bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-400/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4 shadow-[0_10px_25px_rgba(16,185,129,0.2)]">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
@@ -1197,10 +1190,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
               </p>
 
               {/* Permanent Student Roll Number Card */}
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-[#F4F8FF] to-[#EBF3FF] dark:from-[#0E1E44] dark:to-[#091533] border border-blue-200 dark:border-blue-400/30 mb-5 text-left shadow-xs">
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-[#F2FBF8] to-[#E6F7F1] dark:from-[#08242A] dark:to-[#05181E] border border-emerald-200 dark:border-emerald-400/30 mb-5 text-left shadow-xs">
                 <div className="flex items-center justify-between mb-1.5">
                   <div className="flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                       Permanent Student Roll Number
                     </span>
@@ -1208,14 +1201,14 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   <button
                     type="button"
                     onClick={handleCopyRoll}
-                    className="text-xs text-blue-600 dark:text-sky-400 hover:text-blue-700 flex items-center gap-1 cursor-pointer font-semibold"
+                    className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 flex items-center gap-1 cursor-pointer font-semibold"
                   >
                     {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{isCopied ? 'Copied!' : 'Copy'}</span>
                   </button>
                 </div>
 
-                <div className="font-mono text-2xl sm:text-3xl font-extrabold text-blue-700 dark:text-sky-300 tracking-wider tabular-nums">
+                <div className="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-700 dark:text-emerald-300 tracking-wider tabular-nums">
                   {assignedRoll || createdUser?.rollNumber || 'HL-100001'}
                 </div>
 
@@ -1225,10 +1218,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
               </div>
 
               {/* Summary of Chosen Academic Preferences */}
-              <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128] border border-slate-200 dark:border-blue-400/20 mb-6 text-left text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
+              <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A] border border-slate-200 dark:border-emerald-400/20 mb-6 text-left text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
                 <div className="flex justify-between">
                   <span className="text-slate-500 dark:text-slate-400">Target Exam:</span>
-                  <span className="font-semibold text-blue-700 dark:text-sky-300">
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-300">
                     {targetExam === 'Other (Specify)' ? customTargetExam : targetExam}
                   </span>
                 </div>
@@ -1259,7 +1252,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     onNavigate('login');
                   }
                 }}
-                className="relative overflow-hidden w-full min-h-[48px] py-3.5 px-6 rounded-2xl hl-color-flow text-white font-bold text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(37,99,235,0.45)] hover:shadow-[0_16px_34px_-6px_rgba(14,165,233,0.58)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer group"
+                className="relative overflow-hidden w-full min-h-[48px] py-3.5 px-6 rounded-2xl hl-color-flow text-white font-bold text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(5,150,105,0.45)] hover:shadow-[0_16px_34px_-6px_rgba(16,185,129,0.58)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer group"
               >
                 <span
                   aria-hidden="true"

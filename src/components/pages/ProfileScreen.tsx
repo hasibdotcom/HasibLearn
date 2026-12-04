@@ -519,14 +519,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   return (
     <div className="flex-1 bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC] pb-20 space-y-4">
-      {/* Luxury Profile Identity Header Card (Crisp White + Royal Blue + Purple Accents) */}
+      {/* Luxury Profile Identity Header Card (Crisp White + Deep Teal + Emerald Accents) */}
       <EditableElement
         elementKey="profile_header_card"
         titleBn="প্রোফাইল হেডার ও স্ট্যাটাস কার্ড"
         type="header"
         initialData={{ titleBn: displayName, subtitleBn: user.teacherTitleBn || user.classLevel || 'শিক্ষার্থী' }}
       >
-        <div className="bg-gradient-to-br from-[#1E40AF] via-[#2563EB] to-[#6D28D9] text-white px-4 pt-5 pb-6 rounded-b-3xl shadow-md">
+        <div className="bg-gradient-to-br from-[#0A5363] via-[#059669] to-[#0D9488] text-white px-4 pt-5 pb-6 rounded-b-3xl shadow-md">
           <div className="max-w-3xl mx-auto">
             {/* Top Bar Actions (Settings shortcut) */}
             <div className="flex items-center justify-between mb-3">
@@ -574,7 +574,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   type="button"
                   onClick={handleStartEditing}
                   title="প্রোফাইল ছবি বা তথ্য পরিবর্তন করুন"
-                  className="absolute bottom-0 right-0 p-1.5 bg-white text-[#1E40AF] hover:bg-blue-50 rounded-full ring-2 ring-[#2563EB] shadow-md cursor-pointer transition-transform active:scale-95"
+                  className="absolute bottom-0 right-0 p-1.5 bg-white text-[#0A5363] hover:bg-emerald-50 rounded-full ring-2 ring-[#10B981] shadow-md cursor-pointer transition-transform active:scale-95"
                 >
                   <Camera className="w-3.5 h-3.5" />
                 </button>
@@ -589,7 +589,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 )}
               </div>
 
-              <p className="text-xs text-blue-100 mt-1">
+              <p className="text-xs text-emerald-100 mt-1">
                 {user.teacherTitleBn ? `${user.teacherTitleBn} · ` : ''}
                 {user.classLevel || 'শ্রেণি নির্ধারিত নেই'}
                 {user.institution ? ` · ${user.institution}` : ''}
@@ -606,7 +606,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       setCopyRollSuccess(true);
                       setTimeout(() => setCopyRollSuccess(false), 2000);
                     }}
-                    className="text-blue-100 hover:text-white p-1 transition-colors cursor-pointer"
+                    className="text-emerald-100 hover:text-white p-1 transition-colors cursor-pointer"
                     title="স্থায়ী রোল নম্বর কপি করুন"
                     aria-label="স্থায়ী রোল নম্বর কপি করুন"
                   >
@@ -622,26 +622,26 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <span className="text-sm font-black font-english tabular-nums text-amber-300 block">
                   {totalPoints} XP
                 </span>
-                <p className="text-[10px] text-blue-100 mt-0.5">মোট পয়েন্ট</p>
+                <p className="text-[10px] text-emerald-100 mt-0.5">মোট পয়েন্ট</p>
               </div>
               <div className="p-2.5 rounded-2xl bg-white/12 border border-white/15">
                 <span className="text-sm font-black font-english tabular-nums text-white block">
                   {currentRank}
                 </span>
-                <p className="text-[10px] text-blue-100 mt-0.5">র‍্যাংক</p>
+                <p className="text-[10px] text-emerald-100 mt-0.5">র‍্যাংক</p>
               </div>
               <div className="p-2.5 rounded-2xl bg-white/12 border border-white/15">
                 <span className="text-sm font-black font-english tabular-nums text-amber-300 flex items-center justify-center gap-0.5">
                   <Flame className="w-3.5 h-3.5 fill-amber-300 shrink-0" />
                   {currentStreak} দিন
                 </span>
-                <p className="text-[10px] text-blue-100 mt-0.5">স্ট্রিক</p>
+                <p className="text-[10px] text-emerald-100 mt-0.5">স্ট্রিক</p>
               </div>
               <div className="p-2.5 rounded-2xl bg-white/12 border border-white/15">
-                <span className="text-sm font-black font-english tabular-nums text-emerald-300 block">
+                <span className="text-sm font-black font-english tabular-nums text-emerald-200 block">
                   {accuracy}%
                 </span>
-                <p className="text-[10px] text-blue-100 mt-0.5">নির্ভুলতা</p>
+                <p className="text-[10px] text-emerald-100 mt-0.5">নির্ভুলতা</p>
               </div>
             </div>
           </div>
@@ -661,7 +661,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               onClick={() => setActiveTab('profile')}
               className={`min-h-[40px] py-2 rounded-xl transition-all cursor-pointer ${
                 activeTab === 'profile'
-                  ? 'bg-[#2563EB] text-white shadow-xs'
+                  ? 'bg-[#059669] text-white shadow-xs'
                   : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B]'
               }`}
             >
@@ -672,7 +672,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               onClick={() => setActiveTab('achievements')}
               className={`min-h-[40px] py-2 rounded-xl transition-all flex items-center justify-center gap-1 cursor-pointer ${
                 activeTab === 'achievements'
-                  ? 'bg-[#2563EB] text-white shadow-xs'
+                  ? 'bg-[#059669] text-white shadow-xs'
                   : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B]'
               }`}
             >
@@ -685,11 +685,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               onClick={() => setActiveTab('activity')}
               className={`min-h-[40px] py-2 rounded-xl transition-all flex items-center justify-center gap-1 cursor-pointer ${
                 activeTab === 'activity'
-                  ? 'bg-[#2563EB] text-white shadow-xs'
+                  ? 'bg-[#059669] text-white shadow-xs'
                   : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B]'
               }`}
             >
-              <History className={`w-3 h-3 shrink-0 ${activeTab === 'activity' ? 'text-blue-100' : 'text-[#6D28D9] dark:text-[#A78BFA]'}`} />
+              <History className={`w-3 h-3 shrink-0 ${activeTab === 'activity' ? 'text-emerald-100' : 'text-[#0D9488] dark:text-[#2DD4BF]'}`} />
               <span>অ্যাক্টিভিটি</span>
             </button>
             <button
@@ -697,7 +697,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               onClick={() => setActiveTab('certificates')}
               className={`min-h-[40px] py-2 rounded-xl transition-all flex items-center justify-center gap-1 cursor-pointer ${
                 activeTab === 'certificates'
-                  ? 'bg-[#2563EB] text-white shadow-xs'
+                  ? 'bg-[#059669] text-white shadow-xs'
                   : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B]'
               }`}
             >
@@ -709,7 +709,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               onClick={() => setActiveTab('purchases')}
               className={`min-h-[40px] py-2 rounded-xl transition-all flex items-center justify-center gap-1 cursor-pointer ${
                 activeTab === 'purchases'
-                  ? 'bg-[#2563EB] text-white shadow-xs'
+                  ? 'bg-[#059669] text-white shadow-xs'
                   : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B]'
               }`}
             >
@@ -740,7 +740,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                       {isPremiumUser ? 'Hasib Learn PRO সক্রিয়' : 'Hasib Learn মেম্বারশিপ ও র‍্যাংক'}
                     </h3>
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#60A5FA] tabular-nums">
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-[#ECFDF5] dark:bg-[#1E293B] text-[#059669] dark:text-[#34D399] tabular-nums">
                       র‍্যাংক {currentRank} · {totalPoints} XP
                     </span>
                   </div>
@@ -754,7 +754,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('premium')}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#6D28D9] hover:brightness-105 text-white text-xs font-bold shrink-0 cursor-pointer shadow-xs transition-all"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#0A5363] to-[#059669] hover:brightness-105 text-white text-xs font-bold shrink-0 cursor-pointer shadow-xs transition-all"
               >
                 {isPremiumUser ? 'প্ল্যান দেখুন' : 'PRO আপগ্রেড'}
               </button>
@@ -779,7 +779,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('progress')}
-                  className="min-h-[44px] px-3 py-2 rounded-xl bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#60A5FA] text-xs font-bold inline-flex items-center gap-1 hover:bg-blue-100 dark:hover:bg-[#273652] transition-colors cursor-pointer shrink-0"
+                  className="min-h-[44px] px-3 py-2 rounded-xl bg-[#ECFDF5] dark:bg-[#1E293B] text-[#059669] dark:text-[#34D399] text-xs font-bold inline-flex items-center gap-1 hover:bg-emerald-100 dark:hover:bg-[#273652] transition-colors cursor-pointer shrink-0"
                 >
                   <span>বিস্তারিত</span>
                   <ChevronRight className="w-3.5 h-3.5" />

@@ -547,7 +547,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             disableDirectClick={!isEditModeActive}
           >
             <div className="flex items-center gap-2.5">
-              <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
+              <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
                 <SettingsIcon className="w-4 h-4" />
               </div>
               <div>
@@ -574,12 +574,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             ADMIN-ONLY SETTINGS CONTROL STUDIO (Strictly hidden from students & preview mode)
            ======================================================== */}
         {isAdmin && (
-          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-blue-50/90 via-indigo-50/70 to-sky-50/90 dark:from-[#0E1A36] dark:via-[#111F42] dark:to-[#0C1833] border border-blue-200/90 dark:border-blue-500/35 shadow-2xs space-y-2.5">
+          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-teal-50/70 to-emerald-50/90 dark:from-[#071E24] dark:via-[#09242B] dark:to-[#061A20] border border-emerald-200/90 dark:border-emerald-500/35 shadow-2xs space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0" />
-                  <h3 className="text-xs font-extrabold text-blue-950 dark:text-white">
+                  <Shield className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <h3 className="text-xs font-extrabold text-emerald-950 dark:text-white">
                     অ্যাডমিন সেটিংস কন্ট্রোল (সবকিছু এডিট করুন)
                   </h3>
                 </div>
@@ -594,8 +594,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   onClick={toggleEditMode}
                   className={`text-[10.5px] font-bold px-2.5 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1 ${
                     isEditModeActive
-                      ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                      : 'bg-white dark:bg-[#131C31] text-blue-700 dark:text-sky-300 border-blue-200 dark:border-blue-700 hover:bg-blue-50'
+                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                      : 'bg-white dark:bg-[#131C31] text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700 hover:bg-emerald-50'
                   }`}
                 >
                   <Edit3 className="w-3 h-3" />
@@ -609,7 +609,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     setAdminConfigError(null);
                     setShowAdminConfigStudio((v) => !v);
                   }}
-                  className="text-[10.5px] font-bold px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
+                  className="text-[10.5px] font-bold px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
                 >
                   <SettingsIcon className="w-3 h-3" />
                   <span>{showAdminConfigStudio ? 'প্যানেল বন্ধ করুন' : 'গ্লোবাল তথ্য ও ডিফল্ট'}</span>
@@ -620,7 +620,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             {showAdminConfigStudio && (
               <form
                 onSubmit={handleSaveAdminGlobalConfig}
-                className="pt-2.5 border-t border-blue-200/70 dark:border-blue-500/25 space-y-3 text-xs"
+                className="pt-2.5 border-t border-emerald-200/70 dark:border-emerald-500/25 space-y-3 text-xs"
               >
                 {adminConfigError && (
                   <div className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700 text-rose-700 dark:text-rose-200 text-[11px] flex items-center gap-1.5">
@@ -630,8 +630,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 )}
 
                 {/* App Identity & Version */}
-                <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[#131C31]/90 border border-blue-100 dark:border-[#27354F] space-y-2">
-                  <div className="text-[11px] font-extrabold text-blue-700 dark:text-sky-300">
+                <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[#131C31]/90 border border-emerald-100 dark:border-[#27354F] space-y-2">
+                  <div className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">
                     ১. অ্যাপ পরিচিতি ও ভার্সন
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

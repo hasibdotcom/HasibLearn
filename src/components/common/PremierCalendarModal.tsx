@@ -253,21 +253,21 @@ export const PremierCalendarModal: React.FC<PremierCalendarModalProps> = ({
       baseZIndex={95}
       backdropClassName="bg-slate-950/70 backdrop-blur-md"
     >
-      <div className="w-full max-w-[360px] sm:max-w-[385px] rounded-3xl bg-white dark:bg-[#0B1530] border border-blue-200/80 dark:border-blue-400/25 shadow-[0_28px_70px_-14px_rgba(30,64,175,0.38)] dark:shadow-[0_28px_80px_-14px_rgba(0,0,0,0.9),0_0_50px_rgba(56,189,248,0.18)] overflow-hidden hl-calendar-pop font-english">
+      <div className="w-full max-w-[360px] sm:max-w-[385px] rounded-3xl bg-white dark:bg-[#07181E] border border-emerald-200/80 dark:border-emerald-400/25 shadow-[0_28px_70px_-14px_rgba(10,83,99,0.34)] dark:shadow-[0_28px_80px_-14px_rgba(0,0,0,0.9),0_0_50px_rgba(16,185,129,0.18)] overflow-hidden hl-calendar-pop font-english">
         {/* Premier Animated Aurora Header */}
         <div className="relative px-5 pt-4 pb-4 text-white hl-color-flow-calendar overflow-hidden">
           <div
             aria-hidden="true"
-            className="absolute -right-8 -top-10 w-36 h-36 rounded-full bg-cyan-300/25 blur-2xl pointer-events-none"
+            className="absolute -right-8 -top-10 w-36 h-36 rounded-full bg-emerald-300/25 blur-2xl pointer-events-none"
           />
           <div
             aria-hidden="true"
-            className="absolute -left-10 -bottom-10 w-32 h-32 rounded-full bg-indigo-400/25 blur-2xl pointer-events-none"
+            className="absolute -left-10 -bottom-10 w-32 h-32 rounded-full bg-teal-400/25 blur-2xl pointer-events-none"
           />
 
           <div className="relative z-10 flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-sky-100/90">
-              <Sparkles className="w-3.5 h-3.5 text-cyan-300 animate-pulse" />
+            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-100/90">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-300 animate-pulse" />
               <span>{title}</span>
             </div>
             <button
@@ -282,7 +282,7 @@ export const PremierCalendarModal: React.FC<PremierCalendarModalProps> = ({
 
           <div className="relative z-10 mt-2.5 flex items-end justify-between gap-2">
             <div>
-              <div className="text-[11px] font-semibold text-sky-200/90 flex items-center gap-1.5">
+              <div className="text-[11px] font-semibold text-emerald-200/90 flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setViewMode(viewMode === 'years' ? 'days' : 'years')}
@@ -304,13 +304,13 @@ export const PremierCalendarModal: React.FC<PremierCalendarModalProps> = ({
               </h3>
             </div>
             <div className="w-10 h-10 rounded-2xl bg-white/14 border border-white/20 backdrop-blur-md flex items-center justify-center shrink-0 shadow-inner">
-              <CalendarIcon className="w-5 h-5 text-cyan-200" />
+              <CalendarIcon className="w-5 h-5 text-emerald-200" />
             </div>
           </div>
         </div>
 
         {/* Navigation Toolbar */}
-        <div className="px-4 py-3 bg-[#F6F9FF] dark:bg-[#081128]/90 border-b border-blue-100/80 dark:border-blue-400/15 flex items-center justify-between gap-2">
+        <div className="px-4 py-3 bg-[#F2FBF8] dark:bg-[#051419]/90 border-b border-emerald-100/80 dark:border-emerald-400/15 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -318,7 +318,7 @@ export const PremierCalendarModal: React.FC<PremierCalendarModalProps> = ({
               className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
                 viewMode === 'months'
                   ? 'hl-color-flow text-white shadow-sm'
-                  : 'bg-white dark:bg-[#102046] text-slate-800 dark:text-sky-100 border border-blue-100 dark:border-blue-400/20 hover:border-blue-400'
+                  : 'bg-white dark:bg-[#0C262E] text-slate-800 dark:text-emerald-100 border border-emerald-100 dark:border-emerald-400/20 hover:border-emerald-400'
               }`}
             >
               <span>{MONTH_NAMES[viewMonth]}</span>
@@ -335,7 +335,7 @@ export const PremierCalendarModal: React.FC<PremierCalendarModalProps> = ({
               className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-all cursor-pointer tabular-nums ${
                 viewMode === 'years'
                   ? 'hl-color-flow text-white shadow-sm'
-                  : 'bg-white dark:bg-[#102046] text-slate-800 dark:text-sky-100 border border-blue-100 dark:border-blue-400/20 hover:border-blue-400'
+                  : 'bg-white dark:bg-[#0C262E] text-slate-800 dark:text-emerald-100 border border-emerald-100 dark:border-emerald-400/20 hover:border-emerald-400'
               }`}
             >
               <span>{viewYear}</span>
@@ -354,7 +354,7 @@ export const PremierCalendarModal: React.FC<PremierCalendarModalProps> = ({
                 onClick={handlePrevMonth}
                 disabled={!canGoPrevMonth}
                 aria-label="Previous month"
-                className="w-8 h-8 rounded-xl bg-white dark:bg-[#102046] border border-blue-100 dark:border-blue-400/20 hover:border-blue-400 dark:hover:border-sky-400 text-slate-700 dark:text-sky-200 flex items-center justify-center transition-all disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                className="w-8 h-8 rounded-xl bg-white dark:bg-[#0C262E] border border-emerald-100 dark:border-emerald-400/20 hover:border-emerald-400 dark:hover:border-emerald-400 text-slate-700 dark:text-emerald-200 flex items-center justify-center transition-all disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -363,7 +363,7 @@ export const PremierCalendarModal: React.FC<PremierCalendarModalProps> = ({
                 onClick={handleNextMonth}
                 disabled={!canGoNextMonth}
                 aria-label="Next month"
-                className="w-8 h-8 rounded-xl bg-white dark:bg-[#102046] border border-blue-100 dark:border-blue-400/20 hover:border-blue-400 dark:hover:border-sky-400 text-slate-700 dark:text-sky-200 flex items-center justify-center transition-all disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                className="w-8 h-8 rounded-xl bg-white dark:bg-[#0C262E] border border-emerald-100 dark:border-emerald-400/20 hover:border-emerald-400 dark:hover:border-emerald-400 text-slate-700 dark:text-emerald-200 flex items-center justify-center transition-all disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -372,7 +372,7 @@ export const PremierCalendarModal: React.FC<PremierCalendarModalProps> = ({
         </div>
 
         {/* Body Views */}
-        <div className="p-4 bg-white dark:bg-[#0B1530]">
+        <div className="p-4 bg-white dark:bg-[#07181E]">
           {viewMode === 'days' && (
             <div className="animate-in fade-in duration-200">
               <div className="grid grid-cols-7 gap-1 mb-2">
@@ -400,11 +400,11 @@ export const PremierCalendarModal: React.FC<PremierCalendarModalProps> = ({
                         cell.disabled
                           ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed'
                           : isSelected
-                          ? 'hl-color-flow text-white font-extrabold shadow-[0_6px_16px_rgba(37,99,235,0.42)] hl-day-pop cursor-pointer'
+                          ? 'hl-color-flow text-white font-extrabold shadow-[0_6px_16px_rgba(16,185,129,0.42)] hl-day-pop cursor-pointer'
                           : cell.inCurrentMonth
                           ? isToday
-                            ? 'bg-blue-50 dark:bg-sky-500/15 text-blue-700 dark:text-sky-300 border border-blue-400/60 dark:border-sky-400/50 font-bold cursor-pointer hover:bg-blue-100 dark:hover:bg-sky-500/25'
-                            : 'text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-500/20 hover:text-blue-700 dark:hover:text-sky-300 cursor-pointer'
+                            ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/60 dark:border-emerald-400/50 font-bold cursor-pointer hover:bg-emerald-100 dark:hover:bg-emerald-500/25'
+                            : 'text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-500/20 hover:text-emerald-700 dark:hover:text-emerald-300 cursor-pointer'
                           : 'text-slate-400/75 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800/70 cursor-pointer'
                       }`}
                     >
@@ -434,8 +434,8 @@ export const PremierCalendarModal: React.FC<PremierCalendarModalProps> = ({
                       isFutureMonth
                         ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed'
                         : isActive
-                        ? 'hl-color-flow text-white shadow-[0_6px_18px_rgba(37,99,235,0.35)]'
-                        : 'bg-[#F6F9FF] dark:bg-[#081128] text-slate-700 dark:text-slate-200 border border-blue-100 dark:border-blue-400/20 hover:border-blue-400 dark:hover:border-sky-400'
+                        ? 'hl-color-flow text-white shadow-[0_6px_18px_rgba(16,185,129,0.35)]'
+                        : 'bg-[#F2FBF8] dark:bg-[#051419] text-slate-700 dark:text-slate-200 border border-emerald-100 dark:border-emerald-400/20 hover:border-emerald-400 dark:hover:border-emerald-400'
                     }`}
                   >
                     {mName}
@@ -463,8 +463,8 @@ export const PremierCalendarModal: React.FC<PremierCalendarModalProps> = ({
                     }}
                     className={`py-2.5 rounded-xl text-xs font-bold tabular-nums transition-all cursor-pointer ${
                       isActive
-                        ? 'hl-color-flow text-white shadow-[0_6px_16px_rgba(37,99,235,0.38)]'
-                        : 'bg-[#F6F9FF] dark:bg-[#081128] text-slate-700 dark:text-slate-200 border border-blue-100 dark:border-blue-400/20 hover:border-blue-400 dark:hover:border-sky-400'
+                        ? 'hl-color-flow text-white shadow-[0_6px_16px_rgba(16,185,129,0.38)]'
+                        : 'bg-[#F2FBF8] dark:bg-[#051419] text-slate-700 dark:text-slate-200 border border-emerald-100 dark:border-emerald-400/20 hover:border-emerald-400 dark:hover:border-emerald-400'
                     }`}
                   >
                     {yr}
@@ -476,7 +476,7 @@ export const PremierCalendarModal: React.FC<PremierCalendarModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-3 bg-[#F6F9FF] dark:bg-[#081128]/90 border-t border-blue-100/80 dark:border-blue-400/15 flex items-center justify-between gap-2">
+        <div className="px-4 py-3 bg-[#F2FBF8] dark:bg-[#051419]/90 border-t border-emerald-100/80 dark:border-emerald-400/15 flex items-center justify-between gap-2">
           <div>
             {(draftIso || value) && (
               <button
@@ -493,7 +493,7 @@ export const PremierCalendarModal: React.FC<PremierCalendarModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-[#102046] border border-slate-200 dark:border-blue-400/20 hover:bg-slate-50 dark:hover:bg-[#152957] transition-all cursor-pointer"
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-[#0C262E] border border-slate-200 dark:border-emerald-400/20 hover:bg-slate-50 dark:hover:bg-[#11333D] transition-all cursor-pointer"
             >
               Cancel
             </button>
@@ -501,7 +501,7 @@ export const PremierCalendarModal: React.FC<PremierCalendarModalProps> = ({
               type="button"
               disabled={!draftIso}
               onClick={handleConfirm}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-white hl-color-flow shadow-[0_8px_20px_-4px_rgba(37,99,235,0.45)] hover:shadow-[0_10px_24px_-4px_rgba(14,165,233,0.55)] active:scale-[0.98] transition-all flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-bold text-white hl-color-flow shadow-[0_8px_20px_-4px_rgba(5,150,105,0.45)] hover:shadow-[0_10px_24px_-4px_rgba(16,185,129,0.55)] active:scale-[0.98] transition-all flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" />
               <span>Confirm Date</span>

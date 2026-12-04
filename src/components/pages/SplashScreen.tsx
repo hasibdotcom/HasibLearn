@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { ScreenType } from '../../types';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { HasibLearnLogo } from '../common/HasibLearnLogo';
 
 interface SplashScreenProps {
   onNavigate: (screen: ScreenType) => void;
@@ -23,49 +24,40 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onNavigate }) => {
 
   return (
     <div className="min-h-[100dvh] w-full flex flex-col justify-between bg-[#030711] text-white relative overflow-x-clip">
-      {/* Ambient Deep Obsidian & Electric Cyan Radial Backdrop */}
+      {/* Ambient Deep Obsidian & Emerald-Teal Silk Backdrop */}
       <div
         aria-hidden="true"
         className="hl-landing-aurora pointer-events-none fixed inset-0 z-0"
         style={{
           background:
-            'radial-gradient(ellipse 68% 54% at 50% 42%, rgba(6, 182, 212, 0.16) 0%, rgba(14, 116, 144, 0.06) 46%, transparent 74%)',
+            'radial-gradient(ellipse 76% 58% at 50% 38%, rgba(16, 185, 129, 0.20) 0%, rgba(10, 83, 99, 0.13) 46%, transparent 76%)',
         }}
       />
 
-      {/* Subtle Ambient Horizon Grid */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 opacity-[0.14]"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(34, 211, 238, 0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(34, 211, 238, 0.12) 1px, transparent 1px)',
-          backgroundSize: '56px 56px',
-          maskImage: 'radial-gradient(ellipse 75% 58% at 50% 44%, #000 12%, transparent 78%)',
-          WebkitMaskImage:
-            'radial-gradient(ellipse 75% 58% at 50% 44%, #000 12%, transparent 78%)',
-        }}
-      />
+      {/* Subtle Secondary Diagonal Silk Glow for Laptop & Desktop Depth */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div
+          className="hl-intro-silk-1 absolute -top-20 right-[12%] w-[520px] h-[360px] rounded-full blur-[110px]"
+          style={{
+            background: 'radial-gradient(circle, rgba(20, 184, 166, 0.16) 0%, transparent 72%)',
+          }}
+        />
+        <div
+          className="hl-intro-silk-2 absolute -bottom-24 left-[12%] w-[520px] h-[360px] rounded-full blur-[110px]"
+          style={{
+            background: 'radial-gradient(circle, rgba(16, 185, 129, 0.14) 0%, transparent 72%)',
+          }}
+        />
+      </div>
 
       {/* Top Navigation Bar (Brand Left — সাইন ইন & সাইন আপ Right) */}
       <header className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-10 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+1rem)] pb-4 flex items-center justify-between gap-4">
         <button
           type="button"
           onClick={() => onNavigate('splash')}
-          className="flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-xl"
+          className="flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded-xl"
         >
-          <div className="w-9 h-9 rounded-xl overflow-hidden shadow-[0_6px_20px_rgba(6,182,212,0.32)] border border-white/15 flex items-center justify-center shrink-0 bg-[#071526] group-hover:scale-105 transition-transform duration-200">
-            <img
-              src="/assets/branding/hasiblearn-logo-icon.png"
-              alt="HasibLearn"
-              width={36}
-              height={36}
-              className="w-full h-full object-contain rounded-xl"
-            />
-          </div>
-          <span className="text-lg sm:text-xl font-bold tracking-tight text-white font-english">
-            Hasib<span className="text-[#22D3EE]">Learn</span>
-          </span>
+          <HasibLearnLogo variant="horizontal" size="sm" textColor="light" animated />
         </button>
 
         {/* Sign In & Sign Up Actions */}
@@ -81,22 +73,31 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={() => onNavigate('signup')}
-            className="px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#06B6D4] to-[#22D3EE] hover:brightness-110 active:scale-[0.98] text-[#03131F] text-sm font-bold shadow-[0_0_24px_rgba(34,211,238,0.38)] transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer"
+            className="relative overflow-hidden px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#10B981] to-[#22C58B] hover:brightness-110 active:scale-[0.98] text-[#031A14] text-sm font-bold shadow-[0_0_24px_rgba(16,185,129,0.38)] transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            সাইন আপ
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/35 to-transparent skew-x-[-20deg] animate-shimmer"
+            />
+            <span className="relative z-10">সাইন আপ</span>
           </button>
         </nav>
       </header>
 
       {/* Center Hero Focal Stage */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 sm:px-8 py-10 sm:py-14 text-center max-w-4xl mx-auto w-full font-hind">
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 sm:px-8 py-8 sm:py-12 text-center max-w-4xl mx-auto w-full font-hind">
+        {/* Clean Focal Brain-Leaf Emblem with Calm Aura */}
+        <div className="hl-hero-stagger-1 relative flex items-center justify-center mb-6">
+          <HasibLearnLogo variant="icon" size="lg" animated glow />
+        </div>
+
         <EditableElement
           elementKey="splash_header_badge"
           titleBn="হিরো কিকার"
           type="text"
           initialData={{ titleBn: 'বাংলাদেশের শিক্ষার্থীদের পূর্ণাঙ্গ ডিজিটাল একাডেমি' }}
         >
-          <p className="hl-hero-stagger-1 text-xs sm:text-[13px] font-medium text-[#38BDF8] tracking-wide mb-6 px-4 py-1.5 rounded-full border border-cyan-400/25 bg-[#071628]/80">
+          <p className="hl-hero-stagger-1 text-xs sm:text-[13px] font-medium text-[#34D399] tracking-wide mb-5 px-4 py-1.5 rounded-full border border-emerald-400/25 bg-[#062026]/80">
             বাংলাদেশের শিক্ষার্থীদের পূর্ণাঙ্গ ডিজিটাল একাডেমি
           </p>
         </EditableElement>
@@ -121,7 +122,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onNavigate }) => {
             >
               নিয়মিত অনুশীলনে
               <br />
-              <span className="text-[#22D3EE]">স্বপ্নের সেরা প্রস্তুতি।</span>
+              <span className="text-[#22C58B]">স্বপ্নের সেরা প্রস্তুতি।</span>
             </h1>
 
             <p className="hl-hero-stagger-3 mt-6 text-sm sm:text-base text-slate-300/90 max-w-2xl leading-relaxed">
@@ -142,10 +143,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => onNavigate('signup')}
-              className="min-h-[48px] px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#06B6D4] to-[#22D3EE] hover:brightness-110 active:scale-[0.98] text-[#03131F] font-bold text-sm sm:text-[15px] shadow-[0_0_28px_rgba(34,211,238,0.4)] transition-all duration-200 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+              className="relative overflow-hidden min-h-[48px] px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#10B981] to-[#22C58B] hover:brightness-110 active:scale-[0.98] text-[#031A14] font-bold text-sm sm:text-[15px] shadow-[0_0_28px_rgba(16,185,129,0.45)] transition-all duration-200 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
             >
-              <span>বিনামূল্যে একাউন্ট খুলুন</span>
-              <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/35 to-transparent skew-x-[-20deg] animate-shimmer"
+              />
+              <span className="relative z-10">বিনামূল্যে একাউন্ট খুলুন</span>
+              <ChevronRight className="relative z-10 w-4 h-4 stroke-[2.5]" />
             </button>
           </EditableElement>
 
@@ -158,7 +163,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => onNavigate('login')}
-              className="min-h-[48px] px-7 py-3.5 rounded-xl bg-[#0A1324]/90 hover:bg-[#111D35] border border-white/15 hover:border-cyan-400/40 text-white font-semibold text-sm sm:text-[15px] transition-all duration-200 inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
+              className="min-h-[48px] px-7 py-3.5 rounded-xl bg-[#07191E]/90 hover:bg-[#0D2830] border border-white/15 hover:border-emerald-400/40 text-white font-semibold text-sm sm:text-[15px] transition-all duration-200 inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
             >
               সাইন ইন
             </button>
@@ -180,7 +185,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={() => onNavigate('signup')}
-            className="text-cyan-300 hover:text-cyan-200 font-semibold transition-colors cursor-pointer"
+            className="text-emerald-300 hover:text-emerald-200 font-semibold transition-colors cursor-pointer"
           >
             সাইন আপ
           </button>

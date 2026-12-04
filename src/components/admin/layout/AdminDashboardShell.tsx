@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { AdminEnterpriseModuleId, ScreenType, UserProfile } from '../../../types';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
+import { HasibLearnLogo } from '../../common/HasibLearnLogo';
 
 export interface AdminNavBadgeMap {
   students?: number;
@@ -211,15 +212,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
       {/* Brand Block */}
       <div className={`px-4 border-b border-slate-800/90 flex items-center justify-between gap-2 shrink-0 ${isMobile ? 'pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+1rem)] pb-4' : 'py-4'}`}>
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
-            <img
-              src="/assets/branding/hasiblearn-logo-icon.png"
-              alt="Hasib Learn"
-              width="36"
-              height="36"
-              className="w-full h-full object-contain rounded-lg"
-            />
-          </div>
+          <HasibLearnLogo variant="icon" size="md" animated />
           {(!sidebarCollapsed || isMobile) && (
             <div className="min-w-0">
               <div className="flex items-center gap-2">

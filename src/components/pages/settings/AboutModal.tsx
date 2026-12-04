@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Info, Sparkles, X, Code2, Globe } from 'lucide-react';
 import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
+import { HasibLearnLogo } from '../../common/HasibLearnLogo';
 import { settingsService, AppGlobalConfig } from '../../../services/settingsService';
 
 interface AboutModalProps {
@@ -34,7 +35,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, appVers
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-[#27354F] shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
+            <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
               <Info className="w-5 h-5" />
             </div>
             <div>
@@ -56,15 +57,13 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, appVers
         <div className="p-5 space-y-4 text-xs text-slate-600 dark:text-slate-300 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
           {/* Logo & Tagline */}
           <div className="text-center py-2 space-y-1.5">
-            <img
-              src="/assets/branding/hasiblearn-logo-icon-192.png"
-              alt={globalConfig.appName}
-              className="w-14 h-14 mx-auto object-contain rounded-2xl shadow-md"
-            />
+            <div className="flex justify-center pb-1">
+              <HasibLearnLogo variant="icon" size="lg" animated glow />
+            </div>
             <h4 className="text-base font-extrabold text-slate-900 dark:text-white font-english">
               {globalConfig.appName === 'HasibLearn' ? (
                 <>
-                  Hasib<span className="text-blue-600 dark:text-blue-400">Learn</span>
+                  Hasib<span className="text-emerald-600 dark:text-emerald-400">Learn</span>
                 </>
               ) : (
                 globalConfig.appName
@@ -98,7 +97,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, appVers
 
             <div className="space-y-1 text-slate-500 dark:text-slate-400 text-[11px] mt-3">
               <p className="flex items-center gap-1.5">
-                <Code2 className="w-3.5 h-3.5 text-blue-500" />
+                <Code2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 ইন্টারফেস: আধুনিক রিঅ্যাক্ট, টাইপস্ক্রিপ্ট ও টেইলউইন্ড সিএসএস
               </p>
               <p className="flex items-center gap-1.5">
@@ -117,7 +116,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, appVers
         <div className="px-5 py-3 border-t border-slate-100 dark:border-[#27354F] bg-slate-50/50 dark:bg-[#182238]/50 flex items-center justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
+            className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#0A5363] to-[#059669] hover:brightness-105 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
           >
             বন্ধ করুন
           </button>

@@ -558,7 +558,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           className="w-7 h-7 rounded-full object-cover border border-[#E1E7EE] shrink-0"
                         />
                       ) : (
-                        <div className="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-[11px] shrink-0">
+                        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#0A5363] to-[#059669] text-white flex items-center justify-center font-bold text-[11px] shrink-0">
                           {initial}
                         </div>
                       )}
@@ -567,7 +567,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         <span className="text-[10px] text-[#64748B] truncate block">{item.classLevel}</span>
                       </div>
                     </div>
-                    <span className="font-extrabold text-[#3478E5] font-english tabular-nums shrink-0">
+                    <span className="font-extrabold text-[#059669] font-english tabular-nums shrink-0">
                       {item.points} XP
                     </span>
                   </div>

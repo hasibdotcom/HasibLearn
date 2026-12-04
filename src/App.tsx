@@ -26,6 +26,7 @@ import { MobileContainer } from './components/common/MobileContainer';
 import { Header } from './components/common/Header';
 import { BottomNav } from './components/common/BottomNav';
 import { LogoIntroAnimation } from './components/common/LogoIntroAnimation';
+import { HasibLearnLogo } from './components/common/HasibLearnLogo';
 import { LiveNoticeBanner } from './components/common/LiveNoticeBanner';
 import { AppUpdateModal } from './components/common/AppUpdateModal';
 import { liveUpdateService } from './services/liveUpdateService';
@@ -554,8 +555,8 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       ? '#030711'
       : isActiveAuthSurface || (authLoading && !showIntro)
       ? isDarkDoc
-        ? '#050B1D'
-        : '#F2F6FF'
+        ? '#041418'
+        : '#F2FBF8'
       : isDarkCinemaScreen
       ? '#0F172A'
       : isMintHubScreen
@@ -571,8 +572,8 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       ? '#030711'
       : isActiveAuthSurface || (authLoading && !showIntro)
       ? isDarkDoc
-        ? '#050B1D'
-        : '#F2F6FF'
+        ? '#041418'
+        : '#F2FBF8'
       : isDarkCinemaScreen
       ? '#0F172A'
       : isMintHubScreen
@@ -589,8 +590,8 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       ? '#030711'
       : isActiveAuthSurface || (authLoading && !showIntro)
       ? isDarkDoc
-        ? '#050B1D'
-        : '#F2F6FF'
+        ? '#041418'
+        : '#F2FBF8'
       : isDarkCinemaScreen
       ? '#0F172A'
       : isMintHubScreen
@@ -605,8 +606,8 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       ? '#030711'
       : isActiveAuthSurface || (authLoading && !showIntro)
       ? isDarkDoc
-        ? '#050B1D'
-        : '#E6F0FF'
+        ? '#041418'
+        : '#E6F7F1'
       : isDarkCinemaScreen
       ? '#0F172A'
       : isDarkDoc
@@ -707,7 +708,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
   if (showIntro) {
     return (
       <div className="min-h-screen min-h-[100dvh] w-full bg-[#030711] overflow-hidden">
-        <LogoIntroAnimation minDurationMs={7000} onComplete={() => setShowIntro(false)} />
+        <LogoIntroAnimation minDurationMs={4800} onComplete={() => setShowIntro(false)} />
       </div>
     );
   }
@@ -715,17 +716,9 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
   if (authLoading) {
     return (
       <div className="min-h-screen min-h-[100dvh] w-full flex flex-col items-center justify-center bg-[#030711] p-6 text-center space-y-4">
-        <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-lg shadow-cyan-500/25 flex items-center justify-center animate-pulse">
-          <img
-            src="/assets/branding/hasiblearn-logo-icon.png"
-            alt="HasibLearn"
-            width="64"
-            height="64"
-            className="w-full h-full object-contain rounded-2xl"
-          />
-        </div>
+        <HasibLearnLogo variant="icon" size="lg" animated glow />
         <div className="space-y-1">
-          <h1 className="text-xl font-black text-white tracking-tight font-english">Hasib<span className="text-[#22D3EE]">Learn</span></h1>
+          <h1 className="text-xl font-black text-white tracking-tight font-english">Hasib<span className="text-[#22C58B]">Learn</span></h1>
           <p className="text-xs text-slate-400 font-medium font-english">Verifying secure session...</p>
         </div>
       </div>
@@ -742,7 +735,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     return (
       <div className="h-screen h-[100dvh] w-full overflow-hidden">
         {showIntro && (
-          <LogoIntroAnimation minDurationMs={7000} onComplete={() => setShowIntro(false)} />
+          <LogoIntroAnimation minDurationMs={4800} onComplete={() => setShowIntro(false)} />
         )}
         <AdminPanelScreen
           user={currentUser}
@@ -780,7 +773,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     return (
       <div className="min-h-screen w-full overflow-x-clip">
         {showIntro && (
-          <LogoIntroAnimation minDurationMs={7000} onComplete={() => setShowIntro(false)} />
+          <LogoIntroAnimation minDurationMs={4800} onComplete={() => setShowIntro(false)} />
         )}
         <VisualCmsEditorScreen
           pageKey={visualCmsPageKey}
@@ -797,10 +790,10 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     return (
       <div className="min-h-screen min-h-[100dvh] w-full flex flex-col overflow-x-clip">
         {showIntro && (
-          <LogoIntroAnimation minDurationMs={7000} onComplete={() => setShowIntro(false)} />
+          <LogoIntroAnimation minDurationMs={4800} onComplete={() => setShowIntro(false)} />
         )}
 
-        <main key={activeScreen} className="flex-1 flex flex-col w-full overflow-x-clip">
+        <main key={activeScreen} className="flex-1 flex flex-col w-full overflow-x-clip animate-fade-in">
           {activeScreen === 'splash' && (
             <SplashScreen onNavigate={(screen) => navigateTo(screen)} />
           )}

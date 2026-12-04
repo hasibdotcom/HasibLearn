@@ -20,7 +20,7 @@ export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({ className = '' }
   };
 
   const buttonClass =
-    'h-12 sm:h-13 rounded-2xl bg-[#F8FAFC] dark:bg-[#0D1A3B]/80 hover:bg-blue-50/90 dark:hover:bg-blue-900/35 active:scale-95 border border-slate-200/90 dark:border-blue-400/20 hover:border-blue-400/70 dark:hover:border-sky-400/50 shadow-[0_2px_10px_rgba(15,23,42,0.04)] hover:shadow-[0_6px_18px_rgba(37,99,235,0.14)] transition-all duration-200 flex items-center justify-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 cursor-pointer';
+    'h-12 sm:h-13 rounded-2xl bg-[#F8FAFC] dark:bg-[#092026]/80 hover:bg-emerald-50/90 dark:hover:bg-emerald-900/35 active:scale-95 border border-slate-200/90 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 shadow-[0_2px_10px_rgba(15,23,42,0.04)] hover:shadow-[0_6px_18px_rgba(16,185,129,0.14)] transition-all duration-200 flex items-center justify-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 cursor-pointer';
 
   return (
     <div className={`w-full flex flex-col items-center ${className}`}>
@@ -128,9 +128,9 @@ export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({ className = '' }
       {toastMessage && (
         <div
           role="status"
-          className="mt-3.5 px-4 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/90 border border-blue-200 dark:border-blue-400/40 shadow-sm flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-sky-200 animate-in fade-in slide-in-from-top-1 duration-200"
+          className="mt-3.5 px-4 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/90 border border-emerald-200 dark:border-emerald-400/40 shadow-sm flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-200 animate-in fade-in slide-in-from-top-1 duration-200"
         >
-          <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0" />
+          <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}

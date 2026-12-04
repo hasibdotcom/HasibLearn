@@ -7,6 +7,7 @@ export interface HasibLearnLogoProps {
   showTagline?: boolean;
   taglineText?: string;
   glow?: boolean;
+  animated?: boolean;
   textColor?: 'light' | 'dark' | 'auto';
   onClick?: () => void;
 }
@@ -18,16 +19,17 @@ export const HasibLearnLogo: React.FC<HasibLearnLogoProps> = ({
   showTagline = false,
   taglineText = 'Learn • Grow • Succeed',
   glow = false,
+  animated = true,
   textColor = 'auto',
   onClick,
 }) => {
   // Dimension mappings
-  const iconDimensions: Record<string, { w: string; h: string; rounded: string }> = {
-    xs: { w: 'w-6 h-6', h: '24', rounded: 'rounded-lg' },
-    sm: { w: 'w-8 h-8', h: '32', rounded: 'rounded-xl' },
-    md: { w: 'w-10 h-10', h: '40', rounded: 'rounded-2xl' },
-    lg: { w: 'w-16 h-16', h: '64', rounded: 'rounded-2xl' },
-    xl: { w: 'w-24 h-24 sm:w-28 sm:h-28', h: '112', rounded: 'rounded-3xl' },
+  const iconDimensions: Record<string, { w: string; h: string; rounded: string; orbitPad: string }> = {
+    xs: { w: 'w-6 h-6', h: '24', rounded: 'rounded-lg', orbitPad: '-inset-[3px] rounded-[10px]' },
+    sm: { w: 'w-8 h-8', h: '32', rounded: 'rounded-xl', orbitPad: '-inset-[3.5px] rounded-[14px]' },
+    md: { w: 'w-10 h-10', h: '40', rounded: 'rounded-2xl', orbitPad: '-inset-1 rounded-[18px]' },
+    lg: { w: 'w-16 h-16', h: '64', rounded: 'rounded-2xl', orbitPad: '-inset-1.5 rounded-[20px]' },
+    xl: { w: 'w-24 h-24 sm:w-28 sm:h-28', h: '112', rounded: 'rounded-3xl', orbitPad: '-inset-2 rounded-[28px]' },
   };
 
   const textSizes: Record<string, { title: string; tagline: string }> = {
@@ -41,29 +43,47 @@ export const HasibLearnLogo: React.FC<HasibLearnLogoProps> = ({
   const currentIconDim = iconDimensions[size] || iconDimensions.md;
   const currentTextSize = textSizes[size] || textSizes.md;
 
-  // New Login/Signup-themed Emerald Reference logo asset
+  // Official Brain-Leaf Emerald-Teal Reference Logo asset
   const logoImageSrc = '/assets/branding/hasiblearn-logo-icon.png';
 
   const iconElement = (
     <div
-      className={`relative inline-flex items-center justify-center shrink-0 ${currentIconDim.w} select-none transition-transform duration-200 group-hover:scale-105`}
+      className={`relative inline-flex items-center justify-center shrink-0 ${currentIconDim.w} select-none transition-transform duration-300 group-hover:scale-[1.04]`}
     >
-      {/* Subtle outer emerald glow matching Login/Signup */}
+      {/* Subtle Ambient Emerald-Teal Aura (only when glow is enabled) */}
       {glow && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 rounded-3xl bg-emerald-500/40 blur-xl pointer-events-none scale-110"
+          className={`absolute -inset-1 rounded-full bg-gradient-to-tr from-[#0A5363]/30 via-emerald-400/30 to-teal-300/25 blur-md pointer-events-none ${
+            animated ? 'hl-logo-halo-pulse' : ''
+          }`}
         />
       )}
-      <img
-        src={logoImageSrc}
-        alt="HasibLearn Logo"
-        width={currentIconDim.h}
-        height={currentIconDim.h}
-        className={`w-full h-full object-contain ${currentIconDim.rounded} drop-shadow-md`}
-        loading="eager"
-        decoding="async"
-      />
+
+      {/* Clean White Emblem Surface with Crisp Specular Sheen */}
+      <div
+        className={`relative w-full h-full ${currentIconDim.rounded} overflow-hidden bg-white shadow-[0_6px_18px_-4px_rgba(10,83,99,0.22)] ring-1 ring-emerald-500/20 flex items-center justify-center`}
+      >
+        <img
+          src={logoImageSrc}
+          alt="HasibLearn Logo"
+          width={currentIconDim.h}
+          height={currentIconDim.h}
+          className={`w-full h-full object-contain ${currentIconDim.rounded} p-[1px]`}
+          loading="eager"
+          decoding="async"
+        />
+        {animated && (
+          <div
+            aria-hidden="true"
+            className="hl-logo-sheen pointer-events-none absolute inset-y-0 w-1/2"
+            style={{
+              background:
+                'linear-gradient(108deg, transparent 20%, rgba(255,255,255,0.52) 50%, transparent 80%)',
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 

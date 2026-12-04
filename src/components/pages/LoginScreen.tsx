@@ -21,6 +21,7 @@ import { GlassyOtpCard } from '../auth/GlassyOtpCard';
 import { WaterDropletsBackground } from '../auth/WaterDropletsBackground';
 import { SocialLoginRow } from '../auth/SocialLoginRow';
 import { ApiServerSettingsModal } from '../common/ApiServerSettingsModal';
+import { HasibLearnLogo } from '../common/HasibLearnLogo';
 
 interface LoginScreenProps {
   onNavigate: (screen: ScreenType) => void;
@@ -201,33 +202,30 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
   return (
     <WaterDropletsBackground>
-      <div
-        className={`w-full max-w-lg mx-auto rounded-3xl bg-white/95 dark:bg-[#0B1530]/92 backdrop-blur-2xl border border-blue-100 dark:border-blue-400/20 shadow-[0_24px_64px_-16px_rgba(30,64,175,0.14),0_8px_24px_-8px_rgba(15,23,42,0.06)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_45px_rgba(37,99,235,0.22)] overflow-hidden transition-all duration-300 font-english ${
-          hasShaked ? 'animate-shake' : ''
-        }`}
-      >
+      <div className="relative w-full max-w-lg mx-auto animate-auth-card">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-[2px] rounded-[26px] hl-color-flow opacity-30 dark:opacity-45 blur-[10px] hl-card-aura-ring"
+        />
+        <div
+          className={`relative w-full rounded-3xl bg-white/95 dark:bg-[#07181E]/92 backdrop-blur-2xl border border-emerald-100 dark:border-emerald-400/20 shadow-[0_24px_64px_-16px_rgba(10,83,99,0.14),0_8px_24px_-8px_rgba(15,23,42,0.06)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_45px_rgba(16,185,129,0.2)] overflow-hidden transition-all duration-300 font-english ${
+            hasShaked ? 'animate-shake' : ''
+          }`}
+        >
         {/* Top Brand Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-blue-100/80 dark:border-blue-400/15 px-4 sm:px-8 py-4 sm:py-5 bg-gradient-to-r from-[#F5F9FF] via-white to-[#F2F7FF] dark:from-[#0F1E42]/80 dark:via-[#0B1530]/80 dark:to-[#0F1E42]/80">
+        <div className="flex items-center justify-between gap-2 border-b border-emerald-100/80 dark:border-emerald-400/15 px-4 sm:px-8 py-4 sm:py-5 bg-gradient-to-r from-[#F2FBF8] via-white to-[#ECFDF5] dark:from-[#09242B]/85 dark:via-[#07181E]/85 dark:to-[#09242B]/85">
           <button
             type="button"
             onClick={() => onNavigate('splash')}
             className="flex items-center gap-2.5 min-w-0 group cursor-pointer text-left"
             title="Back to Home"
           >
-            <div className="w-8 h-8 rounded-xl overflow-hidden shadow-[0_4px_14px_rgba(37,99,235,0.28)] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <img
-                src="/assets/branding/hasiblearn-logo-icon.png"
-                alt="HasibLearn"
-                width="32"
-                height="32"
-                className="w-full h-full object-contain rounded-xl"
-              />
-            </div>
+            <HasibLearnLogo variant="icon" size="sm" animated />
             <h1 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-1 font-english truncate">
-              Hasib<span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-sky-500 dark:from-sky-400 dark:to-blue-400">Learn</span>
+              Hasib<span className="hl-color-flow-text">Learn</span>
             </h1>
           </button>
-          <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-blue-600/85 dark:text-sky-300/85 font-english tracking-wide">
+          <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-teal-700/85 dark:text-emerald-300/85 font-english tracking-wide">
             Student Portal
           </span>
         </div>
@@ -257,7 +255,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 {/* Header */}
                 <div className="mb-6">
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                    Welcome Back<span className="text-blue-600 dark:text-sky-400">.</span>
+                    Welcome Back<span className="text-emerald-600 dark:text-emerald-400">.</span>
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5">
                     Sign in with your email address or mobile number and password.
@@ -275,7 +273,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowServerSettings(true)}
-                        className="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-600 dark:text-sky-300 hover:underline underline-offset-2 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-[11px] font-bold text-teal-700 dark:text-emerald-300 hover:underline underline-offset-2 cursor-pointer"
                       >
                         <Settings className="w-3.5 h-3.5" />
                         <span>Check Server Connection Settings (API URL)</span>
@@ -298,7 +296,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       Email Address or Mobile Number
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-600/80 dark:text-emerald-400/80">
                         {identifier.includes('@') ? (
                           <Mail className="w-4 h-4" />
                         ) : (
@@ -313,7 +311,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         placeholder="e.g. student@example.com or 01XXXXXXXXX"
                         autoComplete="username"
                         required
-                        className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-300 dark:hover:border-blue-400/40 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-blue-500/12 transition-all duration-200"
+                        className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#F8FAFC] dark:bg-[#051419]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-300 dark:hover:border-emerald-400/40 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/12 transition-all duration-200"
                       />
                     </div>
                   </div>
@@ -326,13 +324,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => onNavigate('forgot_password')}
-                        className="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:text-blue-700 dark:hover:text-sky-300 hover:underline transition-colors cursor-pointer shrink-0"
+                        className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:underline transition-colors cursor-pointer shrink-0"
                       >
                         Forgot Password?
                       </button>
                     </div>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600/75 dark:text-sky-400/80">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-600/80 dark:text-emerald-400/80">
                         <Lock className="w-4 h-4" />
                       </div>
                       <input
@@ -343,12 +341,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         placeholder="Enter your password"
                         autoComplete="current-password"
                         required
-                        className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#F8FAFC] dark:bg-[#081128]/90 border border-slate-200 dark:border-blue-400/20 hover:border-blue-300 dark:hover:border-blue-400/40 focus:bg-white dark:focus:bg-[#0D1A3B] focus:border-blue-600 dark:focus:border-sky-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-blue-500/12 transition-all duration-200"
+                        className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#F8FAFC] dark:bg-[#051419]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-300 dark:hover:border-emerald-400/40 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/12 transition-all duration-200"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-blue-600 dark:hover:text-sky-300 transition-colors cursor-pointer"
+                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors cursor-pointer"
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -359,17 +357,21 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full min-h-[48px] py-3.5 px-4 sm:px-6 rounded-2xl bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#0284C7] hover:from-[#1E40AF] hover:via-[#1D4ED8] hover:to-[#0369A1] text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(37,99,235,0.45)] hover:shadow-[0_16px_34px_-6px_rgba(37,99,235,0.58)] active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer mt-2"
+                    className="relative overflow-hidden group w-full min-h-[48px] py-3.5 px-4 sm:px-6 rounded-2xl bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#10B981] hover:brightness-105 text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(5,150,105,0.45)] hover:shadow-[0_16px_34px_-6px_rgba(16,185,129,0.55)] active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer mt-2"
                   >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent skew-x-[-20deg] animate-shimmer"
+                    />
                     {isLoading ? (
                       <>
-                        <RotateCcw className="w-4 h-4 shrink-0 animate-spin text-white" />
-                        <span>Sending OTP...</span>
+                        <RotateCcw className="relative z-10 w-4 h-4 shrink-0 animate-spin text-white" />
+                        <span className="relative z-10">Sending OTP...</span>
                       </>
                     ) : (
                       <>
-                        <span>Continue & Send OTP</span>
-                        <ArrowRight className="w-4 h-4 shrink-0" />
+                        <span className="relative z-10">Continue & Send OTP</span>
+                        <ArrowRight className="relative z-10 w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform" />
                       </>
                     )}
                   </button>
@@ -380,7 +382,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   <div className="absolute inset-0 flex items-center">
                     <div className="w-full border-t border-slate-200 dark:border-slate-800" />
                   </div>
-                  <span className="relative px-3 bg-white dark:bg-[#0B1530] text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-medium">
+                  <span className="relative px-3 bg-white dark:bg-[#07181E] text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-medium">
                     Or continue with
                   </span>
                 </div>
@@ -395,7 +397,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     <button
                       type="button"
                       onClick={() => onNavigate('signup')}
-                      className="font-bold text-blue-600 dark:text-sky-400 hover:text-blue-700 dark:hover:text-sky-300 hover:underline transition-colors cursor-pointer"
+                      className="font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:underline transition-colors cursor-pointer"
                     >
                       Create Account
                     </button>
@@ -405,6 +407,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             )}
           </div>
         </div>
+      </div>
       </div>
 
       {/* Optional Native/Error API Server Settings Modal */}

@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { HasibLearnLogo } from '../common/HasibLearnLogo';
 
 interface GlassyOtpCardProps {
   identifier: string;
@@ -193,45 +194,39 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
       className={
         embedded
           ? `relative w-full transition-all duration-300 ${hasShaked ? 'animate-shake' : ''}`
-          : `relative w-full max-w-md mx-auto rounded-3xl bg-white/95 dark:bg-[#0B1530]/95 backdrop-blur-2xl border border-blue-100 dark:border-blue-400/20 shadow-[0_24px_64px_-16px_rgba(30,64,175,0.16),0_8px_24px_-8px_rgba(15,23,42,0.06)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_45px_rgba(37,99,235,0.22)] overflow-hidden transition-all duration-300 ${
+          : `relative w-full max-w-md mx-auto rounded-3xl bg-white/95 dark:bg-[#07181E]/95 backdrop-blur-2xl border border-emerald-100 dark:border-emerald-400/20 shadow-[0_24px_64px_-16px_rgba(10,83,99,0.16),0_8px_24px_-8px_rgba(15,23,42,0.06)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_45px_rgba(16,185,129,0.22)] overflow-hidden transition-all duration-300 ${
               hasShaked ? 'animate-shake' : ''
             }`
       }
     >
       {/* Top Premier Accent Line (Standalone) */}
       {!embedded && (
-        <div className="h-1 w-full bg-gradient-to-r from-[#1D4ED8] via-[#0EA5E9] to-[#3B82F6]" />
+        <div className="h-1 w-full bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#10B981]" />
       )}
 
       {/* Header with Brand Identity & Back (Standalone only) */}
       {!embedded && (
-        <div className="flex items-center justify-between gap-1.5 border-b border-blue-100/80 dark:border-blue-400/15 px-3.5 sm:px-6 py-3 bg-gradient-to-r from-[#F5F9FF] via-white to-[#F2F7FF] dark:from-[#0F1E42]/85 dark:via-[#0B1530]/85 dark:to-[#0F1E42]/85">
+        <div className="flex items-center justify-between gap-1.5 border-b border-emerald-100/80 dark:border-emerald-400/15 px-3.5 sm:px-6 py-3 bg-gradient-to-r from-[#F2FBF8] via-white to-[#ECFDF5] dark:from-[#09242B]/85 dark:via-[#07181E]/85 dark:to-[#09242B]/85">
           <button
             type="button"
             onClick={onBack}
-            className="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer group"
+            className="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer group"
             title="আগের ধাপে ফিরুন"
           >
-            <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center shrink-0 group-hover:border-blue-400 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-all">
+            <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center shrink-0 group-hover:border-emerald-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-all">
               <ArrowLeft className="w-3.5 h-3.5" />
             </div>
             <span className="whitespace-nowrap">ফিরে যান</span>
           </button>
 
           <div className="flex items-center gap-2 min-w-0">
-            <img
-              src="/assets/branding/hasiblearn-logo-icon-64.png"
-              alt="HasibLearn"
-              width="26"
-              height="26"
-              className="w-6.5 h-6.5 object-contain rounded-lg shrink-0"
-            />
+            <HasibLearnLogo variant="icon" size="xs" animated />
             <span className="text-sm font-extrabold text-slate-900 dark:text-white font-english tracking-tight truncate">
-              Hasib<span className="text-blue-600 dark:text-sky-400">Learn</span>
+              Hasib<span className="hl-color-flow-text">Learn</span>
             </span>
           </div>
 
-          <span className="shrink-0 whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/50 border border-blue-200/70 dark:border-blue-500/30 text-blue-700 dark:text-sky-300 tracking-wide">
+          <span className="shrink-0 whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/50 border border-emerald-200/70 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 tracking-wide">
             নিরাপদ OTP
           </span>
         </div>
@@ -246,20 +241,20 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
             transition={{ type: 'spring', stiffness: 360, damping: 24 }}
             className="relative mb-2.5"
           >
-            <div className="absolute -inset-2 bg-gradient-to-r from-blue-500/20 via-cyan-400/20 to-indigo-500/20 rounded-2xl blur-md pointer-events-none" />
-            <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#1D4ED8] via-[#2563EB] to-[#0EA5E9] text-white flex items-center justify-center shadow-[0_10px_24px_-6px_rgba(37,99,235,0.45)] border border-white/25">
+            <div className="absolute -inset-2 bg-gradient-to-r from-emerald-500/20 via-teal-400/20 to-cyan-500/20 rounded-2xl blur-md pointer-events-none" />
+            <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#0A5363] via-[#059669] to-[#10B981] text-white flex items-center justify-center shadow-[0_10px_24px_-6px_rgba(5,150,105,0.45)] border border-white/25">
               {isEmail ? (
                 <Mail className="w-6 h-6 sm:w-7 sm:h-7" />
               ) : (
                 <Phone className="w-6 h-6 sm:w-7 sm:h-7" />
               )}
-              <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#0B1530] flex items-center justify-center shadow-xs">
+              <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#07181E] flex items-center justify-center shadow-xs">
                 <Lock className="w-2.5 h-2.5 text-white" />
               </div>
             </div>
           </motion.div>
 
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-500/30 text-[10px] font-bold text-blue-700 dark:text-sky-300 mb-1.5">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-500/30 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 mb-1.5">
             <ShieldCheck className="w-3 h-3" />
             <span>টু-স্টেপ ভেরিফিকেশন</span>
           </div>
@@ -270,9 +265,9 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
           <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 max-w-xs leading-relaxed">
             {subtitle}
           </p>
-          <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-gradient-to-r from-blue-50 to-sky-50 dark:from-[#0F1E42] dark:to-[#0A1633] border border-blue-200/90 dark:border-blue-400/30 shadow-2xs">
+          <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-[#09242B] dark:to-[#07181E] border border-emerald-200/90 dark:border-emerald-400/30 shadow-2xs">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span className="font-mono font-bold text-blue-700 dark:text-sky-300 tracking-wide text-xs break-all">
+            <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300 tracking-wide text-xs break-all">
               {maskIdentifier(identifier)}
             </span>
           </div>
@@ -309,15 +304,15 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
 
         {/* Premier 6-Digit Input Card */}
         <form onSubmit={handleSubmit} className="relative z-10 space-y-4">
-          <div className="p-3 sm:p-3.5 rounded-2xl bg-gradient-to-b from-slate-50/90 to-blue-50/40 dark:from-[#09132B] dark:to-[#0C1938] border border-slate-200/90 dark:border-blue-400/20 shadow-inner space-y-2.5">
+          <div className="p-3 sm:p-3.5 rounded-2xl bg-gradient-to-b from-slate-50/90 to-emerald-50/40 dark:from-[#051419] dark:to-[#081F26] border border-slate-200/90 dark:border-emerald-400/20 shadow-inner space-y-2.5">
             <div className="flex items-center justify-between px-0.5 text-[10.5px]">
               <span className="font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-blue-500" />
+                <Sparkles className="w-3 h-3 text-emerald-500" />
                 <span>৬ সংখ্যার কোড লিখুন বা পেস্ট করুন</span>
               </span>
               <span
                 className={`font-mono font-bold tabular-nums ${
-                  isFull ? 'text-emerald-600 dark:text-emerald-400' : 'text-blue-600 dark:text-sky-400'
+                  isFull ? 'text-emerald-600 dark:text-emerald-400' : 'text-teal-700 dark:text-emerald-300'
                 }`}
               >
                 {justPasted ? 'পেস্ট হয়েছে ✓' : `${filledCount}/6`}
@@ -353,9 +348,9 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                       aria-label={`Digit ${idx + 1}`}
                       className={`w-full h-12 sm:h-13 min-w-0 text-center text-lg sm:text-xl font-mono font-black rounded-xl border-2 transition-all duration-150 text-slate-900 dark:text-white focus:outline-none ${
                         digit
-                          ? 'border-blue-600 dark:border-sky-400 bg-white dark:bg-[#102450] shadow-[0_6px_16px_-4px_rgba(37,99,235,0.28)] text-blue-700 dark:text-sky-300'
-                          : 'border-slate-200 dark:border-blue-400/20 bg-white/95 dark:bg-[#081128] hover:border-blue-300 dark:hover:border-blue-400/45'
-                      } focus:border-blue-600 dark:focus:border-sky-400 focus:ring-4 focus:ring-blue-500/15`}
+                          ? 'border-emerald-600 dark:border-emerald-400 bg-white dark:bg-[#0D2A33] shadow-[0_6px_16px_-4px_rgba(16,185,129,0.28)] text-emerald-700 dark:text-emerald-300'
+                          : 'border-slate-200 dark:border-emerald-400/20 bg-white/95 dark:bg-[#051419] hover:border-emerald-300 dark:hover:border-emerald-400/45'
+                      } focus:border-emerald-600 dark:focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/15`}
                     />
                   </motion.div>
                 );
@@ -369,7 +364,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                   key={idx}
                   className={`h-1 rounded-full transition-all duration-200 ${
                     digit
-                      ? 'bg-gradient-to-r from-blue-600 to-cyan-500 shadow-[0_0_8px_rgba(14,165,233,0.45)]'
+                      ? 'bg-gradient-to-r from-[#0A5363] to-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.45)]'
                       : 'bg-slate-200/80 dark:bg-slate-700/60'
                   }`}
                 />
@@ -383,13 +378,13 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
               <div className="inline-flex flex-col items-center gap-1.5 w-full">
                 <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1.5">
                   <span>কোড পাননি? পুনরায় পাঠাতে পারবেন</span>
-                  <span className="font-mono text-blue-700 dark:text-sky-300 font-bold bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-md border border-blue-200 dark:border-blue-500/30 tabular-nums">
+                  <span className="font-mono text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/30 tabular-nums">
                     {formattedCountdown}
                   </span>
                 </p>
                 <div className="w-40 h-1 rounded-full bg-slate-200/70 dark:bg-slate-800 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all duration-1000 ease-linear"
+                    className="h-full bg-gradient-to-r from-[#0A5363] to-[#10B981] transition-all duration-1000 ease-linear"
                     style={{ width: `${countdownProgress}%` }}
                   />
                 </div>
@@ -401,7 +396,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                   type="button"
                   onClick={handleResendClick}
                   disabled={isResending}
-                  className="font-bold text-blue-600 dark:text-sky-400 hover:text-blue-700 dark:hover:text-sky-300 underline underline-offset-4 transition-colors cursor-pointer disabled:opacity-50"
+                  className="font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 underline underline-offset-4 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isResending ? 'নতুন কোড পাঠানো হচ্ছে...' : 'পুনরায় ওটিপি পাঠান'}
                 </button>
@@ -413,7 +408,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
           <button
             type="submit"
             disabled={isLoading || !isFull}
-            className="relative overflow-hidden group w-full min-h-[48px] py-3 px-4 sm:px-6 rounded-2xl bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#0284C7] hover:from-[#1E40AF] hover:via-[#1D4ED8] hover:to-[#0369A1] text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(37,99,235,0.48)] hover:shadow-[0_16px_34px_-6px_rgba(37,99,235,0.6)] active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="relative overflow-hidden group w-full min-h-[48px] py-3 px-4 sm:px-6 rounded-2xl bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#10B981] hover:brightness-105 text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(5,150,105,0.48)] hover:shadow-[0_16px_34px_-6px_rgba(16,185,129,0.58)] active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             <span
               aria-hidden="true"
@@ -442,7 +437,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
             <button
               type="button"
               onClick={onBack}
-              className="text-xs text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-sky-300 transition-colors cursor-pointer inline-flex items-center justify-center gap-1"
+              className="text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors cursor-pointer inline-flex items-center justify-center gap-1"
             >
               <ArrowLeft className="w-3 h-3 shrink-0" />
               <span>ইমেইল বা ফোন নম্বর পরিবর্তন করুন</span>

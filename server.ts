@@ -3021,19 +3021,19 @@ async function sendOtpEmail(
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${subject}</title>
   </head>
-  <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #eef4fb; color: #0f172a;">
-    <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #eef4fb; padding: 14px 10px;">
+  <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #ecf7f3; color: #0f172a;">
+    <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ecf7f3; padding: 14px 10px;">
       <tr>
         <td align="center">
-          <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width: 416px; background-color: #ffffff; border: 1px solid #dbeafe; border-radius: 20px; overflow: hidden; box-shadow: 0 12px 32px -8px rgba(29, 78, 216, 0.16);">
+          <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width: 416px; background-color: #ffffff; border: 1px solid #d1fae5; border-radius: 20px; overflow: hidden; box-shadow: 0 12px 32px -8px rgba(5, 150, 105, 0.16);">
             <!-- Top Premier Gradient Bar -->
             <tr>
-              <td style="height: 4px; background: linear-gradient(90deg, #1d4ed8 0%, #0ea5e9 55%, #3b82f6 100%); font-size: 0; line-height: 0;">&nbsp;</td>
+              <td style="height: 4px; background: linear-gradient(90deg, #0A5363 0%, #059669 55%, #10B981 100%); font-size: 0; line-height: 0;">&nbsp;</td>
             </tr>
 
             <!-- Sleek Brand Header -->
             <tr>
-              <td style="padding: 12px 16px; background: linear-gradient(135deg, #f8fbff 0%, #eff6ff 100%); border-bottom: 1px solid #e2e8f0;">
+              <td style="padding: 12px 16px; background: linear-gradient(135deg, #f2fbf8 0%, #ecfdf5 100%); border-bottom: 1px solid #e2e8f0;">
                 <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
                   <tr>
                     <td align="left" valign="middle">
@@ -3044,7 +3044,7 @@ async function sendOtpEmail(
                           </td>
                           <td valign="middle">
                             <div style="font-size: 16px; font-weight: 800; color: #0f172a; letter-spacing: -0.3px; line-height: 1.1;">
-                              Hasib<span style="color: #2563eb;">Learn</span>
+                              Hasib<span style="color: #059669;">Learn</span>
                             </div>
                             <div style="font-size: 10px; color: #64748b; font-weight: 600; margin-top: 1px;">
                               নিরাপদ ভেরিফিকেশন পোর্টাল
@@ -3054,7 +3054,7 @@ async function sendOtpEmail(
                       </table>
                     </td>
                     <td align="right" valign="middle">
-                      <span style="display: inline-block; padding: 3px 9px; border-radius: 999px; background-color: #dbeafe; border: 1px solid #bfdbfe; color: #1d4ed8; font-size: 10px; font-weight: 800; letter-spacing: 0.2px;">
+                      <span style="display: inline-block; padding: 3px 9px; border-radius: 999px; background-color: #d1fae5; border: 1px solid #a7f3d0; color: #065f46; font-size: 10px; font-weight: 800; letter-spacing: 0.2px;">
                         OTP কোড
                       </span>
                     </td>
@@ -3074,14 +3074,14 @@ async function sendOtpEmail(
                 </p>
 
                 <!-- Premier 6-Box Digit Card -->
-                <div style="background: linear-gradient(145deg, #f8fbff 0%, #eff6ff 100%); border: 1px solid #bfdbfe; border-radius: 16px; padding: 12px 8px 10px 8px; margin: 0 0 10px 0;">
+                <div style="background: linear-gradient(145deg, #f2fbf8 0%, #ecfdf5 100%); border: 1px solid #a7f3d0; border-radius: 16px; padding: 12px 8px 10px 8px; margin: 0 0 10px 0;">
                   <table cellpadding="0" cellspacing="0" role="presentation" align="center" style="margin: 0 auto;">
                     <tr>
                       ${otpDigits
                         .map(
                           (d, idx) => `
                       <td style="padding: 0 ${idx === 2 ? '5px 0 2.5px' : '2.5px'};">
-                        <div style="width: 38px; height: 44px; line-height: 44px; text-align: center; background-color: #ffffff; border: 1.5px solid #93c5fd; border-radius: 10px; font-size: 22px; font-weight: 900; color: #1d4ed8; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.1);">
+                        <div style="width: 38px; height: 44px; line-height: 44px; text-align: center; background-color: #ffffff; border: 1.5px solid #6ee7b7; border-radius: 10px; font-size: 22px; font-weight: 900; color: #0A5363; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; box-shadow: 0 2px 6px rgba(5, 150, 105, 0.1);">
                           ${d}
                         </div>
                       </td>`
@@ -3093,8 +3093,8 @@ async function sendOtpEmail(
                   <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top: 9px;">
                     <tr>
                       <td align="center">
-                        <span style="display: inline-block; padding: 3px 10px; border-radius: 8px; background-color: #ffffff; border: 1px solid #dbeafe; font-size: 11px; color: #334155; font-weight: 600;">
-                          কপি কোড: <strong style="color: #1d4ed8; font-family: 'SFMono-Regular', Consolas, monospace; letter-spacing: 1px;">${code}</strong> &nbsp;&bull;&nbsp; মেয়াদ: <strong style="color: #0f172a;">৫ মিনিট</strong>
+                        <span style="display: inline-block; padding: 3px 10px; border-radius: 8px; background-color: #ffffff; border: 1px solid #d1fae5; font-size: 11px; color: #334155; font-weight: 600;">
+                          কপি কোড: <strong style="color: #059669; font-family: 'SFMono-Regular', Consolas, monospace; letter-spacing: 1px;">${code}</strong> &nbsp;&bull;&nbsp; মেয়াদ: <strong style="color: #0f172a;">৫ মিনিট</strong>
                         </span>
                       </td>
                     </tr>
