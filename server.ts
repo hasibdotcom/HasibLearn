@@ -232,9 +232,12 @@ export interface StoredOtpRateLimit {
   updatedAt: string;
 }
 
-const OTP_SERVER_PEPPER = process.env.OTP_SERVER_PEPPER || 'hasiblearn_durable_otp_pepper_2026';
+const OTP_SERVER_PEPPER =
+  process.env.OTP_SERVER_PEPPER || crypto.randomBytes(32).toString('hex');
 if (process.env.NODE_ENV === 'production' && !process.env.OTP_SERVER_PEPPER) {
-  console.warn('[HasibLearn Security Warning] OTP_SERVER_PEPPER is not set in production environment. Please configure a strong secret OTP_SERVER_PEPPER env var.');
+  console.warn(
+    '[HasibLearn Security Notice] OTP_SERVER_PEPPER is not set in Render environment; using an ephemeral per-boot signing key. Set OTP_SERVER_PEPPER in Render Environment Variables to keep user sessions and OTPs valid across restarts.'
+  );
 }
 
 

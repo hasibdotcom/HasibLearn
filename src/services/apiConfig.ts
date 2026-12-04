@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { auth } from './firebase';
 
 // Storage key for user-configured custom backend URL on mobile/desktop
 export const CUSTOM_API_URL_STORAGE_KEY = 'hasiblearn_custom_api_url';
@@ -218,7 +219,6 @@ export async function safeApiFetch(
     } catch {}
     if (!tokenAttached) {
       try {
-        const { auth } = await import('./firebase');
         if (auth?.currentUser) {
           const idToken = await auth.currentUser.getIdToken();
           if (idToken) {

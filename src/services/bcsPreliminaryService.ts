@@ -159,10 +159,14 @@ class BcsPreliminaryService {
       localStorage.setItem(this.getProgressStorageKey(uid), JSON.stringify(optimistic));
     } catch {}
 
-    if (!skipStudySync && list.length > 0) {
-      import('./studyTrackerService')
-        .then((m) => m.studyTrackerService.syncFormatProgressFromBcs(formatId, list.length))
-        .catch(() => {});
+    if (!skipStudySync && list.length > 0 && typeof window !== 'undefined') {
+      try {
+        window.dispatchEvent(
+          new CustomEvent('hasiblearn:bcs-progress-sync', {
+            detail: { formatId, count: list.length },
+          })
+        );
+      } catch {}
     }
 
     try {

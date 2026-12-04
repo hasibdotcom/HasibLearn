@@ -1204,3 +1204,12 @@ class StudyTrackerService {
 }
 
 export const studyTrackerService = new StudyTrackerService();
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('hasiblearn:bcs-progress-sync', (event: Event) => {
+    const detail = (event as CustomEvent<{ formatId?: string; count?: number }>)?.detail;
+    if (detail?.formatId && typeof detail.count === 'number') {
+      void studyTrackerService.syncFormatProgressFromBcs(detail.formatId, detail.count);
+    }
+  });
+}
