@@ -111,7 +111,7 @@ export const BookmarksScreen: React.FC<BookmarksScreenProps> = ({
                 className={`px-4 py-2 rounded-2xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
                   filterType === tab.id
                     ? 'bg-blue-600 text-white shadow-xs'
-                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 {tab.label}
@@ -137,7 +137,7 @@ export const BookmarksScreen: React.FC<BookmarksScreenProps> = ({
                     onClick={() => handleItemClick(bm)}
                     className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
                   >
-                    <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 overflow-hidden">
+                    <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 overflow-hidden">
                       {bm.thumbnailUrl ? (
                         <img src={bm.thumbnailUrl} alt={bm.titleBn} className="w-full h-full object-cover" />
                       ) : bm.itemType === 'course' ? (
@@ -150,14 +150,14 @@ export const BookmarksScreen: React.FC<BookmarksScreenProps> = ({
                     </div>
 
                     <div className="space-y-0.5 flex-1 min-w-0">
-                      <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">
+                      <span className="text-[10px] font-bold text-blue-600 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-md">
                         {bm.itemType === 'course'
                           ? 'কোর্স'
                           : bm.itemType === 'class'
                           ? 'ক্লাস'
                           : 'হ্যান্ডনোট'}
                       </span>
-                      <h3 className="text-xs sm:text-sm font-bold text-slate-800 truncate group-hover:text-blue-600 transition-colors">
+                      <h3 className="text-xs sm:text-sm font-bold text-slate-800 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                         {bm.titleBn}
                       </h3>
                       <p className="text-[11px] text-slate-500 truncate">{bm.subtitleBn}</p>
@@ -166,7 +166,7 @@ export const BookmarksScreen: React.FC<BookmarksScreenProps> = ({
 
                   <button
                     onClick={() => handleRemove(bm)}
-                    className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors shrink-0 cursor-pointer"
+                    className="p-2 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-xl transition-colors shrink-0 cursor-pointer"
                     title="বুকমার্ক মুছুন"
                   >
                     <Trash2 className="w-4 h-4" />

@@ -1858,13 +1858,20 @@ export function registerEnterpriseAdminRoutes(
 
   app.get('/api/admin/backups/:id/download', requireAdmin, async (req: any, res) => {
     const id = String(req.params.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
-    const filePath = path.join(BACKUPS_DIR, `${id}.json`);
-    if (!fs.existsSync(filePath)) {
+    if (!id) {
+      return res.status(400).json({ error: 'অবৈধ ব্যাকআপ আইডি।' });
+    }
+    const resolvedBase = path.resolve(BACKUPS_DIR);
+    const resolvedFile = path.resolve(BACKUPS_DIR, `${id}.json`);
+    if (!resolvedFile.startsWith(resolvedBase + path.sep)) {
+      return res.status(400).json({ error: 'অবৈধ ফাইল পাথ।' });
+    }
+    if (!fs.existsSync(resolvedFile)) {
       return res.status(404).json({ error: 'ব্যাকআপ ফাইল পাওয়া যায়নি।' });
     }
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Content-Disposition', `attachment; filename="hasiblearn-backup-${id}.json"`);
-    return res.sendFile(filePath);
+    return res.sendFile(resolvedFile);
   });
 
   // =========================================================================

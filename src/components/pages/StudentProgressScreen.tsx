@@ -245,13 +245,13 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
 
       <div className="px-4 space-y-4">
         {/* Navigation Tabs */}
-        <div className="grid grid-cols-4 gap-1.5 p-1 bg-slate-200/80 rounded-2xl text-xs font-bold">
+        <div className="grid grid-cols-4 gap-1.5 p-1 bg-slate-200/80 dark:bg-slate-800/90 rounded-2xl text-xs font-bold">
           <button
             onClick={() => setActiveTab('overview')}
             className={`py-2 rounded-xl transition-all ${
               activeTab === 'overview'
-                ? 'bg-white text-blue-800 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-blue-800 dark:text-emerald-300 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
             }`}
           >
             সারসংক্ষেপ
@@ -260,8 +260,8 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
             onClick={() => setActiveTab('subjects')}
             className={`py-2 rounded-xl transition-all ${
               activeTab === 'subjects'
-                ? 'bg-white text-blue-800 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-blue-800 dark:text-emerald-300 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
             }`}
           >
             বিষয়ভিত্তিক
@@ -270,8 +270,8 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
             onClick={() => setActiveTab('charts')}
             className={`py-2 rounded-xl transition-all ${
               activeTab === 'charts'
-                ? 'bg-white text-blue-800 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-blue-800 dark:text-emerald-300 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
             }`}
           >
             গ্রাফ ও ট্রেন্ড
@@ -284,7 +284,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
             className={`py-2 rounded-xl transition-all flex items-center justify-center gap-1 ${
               activeTab === 'ai_analysis'
                 ? 'bg-indigo-600 text-white shadow-xs'
-                : 'text-indigo-700 hover:text-indigo-950'
+                : 'text-indigo-700 hover:text-indigo-950 dark:text-indigo-300 dark:hover:text-indigo-200'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -300,7 +300,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
               <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
+                    <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
                       <Target className="w-5 h-5" />
                     </div>
                     <div>
@@ -308,7 +308,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                         <h3 className="text-sm font-bold text-slate-900">আজকের অধ্যয়ন লক্ষ্য (Daily Goal)</h3>
                         <button
                           onClick={() => setShowGoalModal(true)}
-                          className="text-[11px] text-blue-600 hover:underline flex items-center gap-0.5"
+                          className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-0.5"
                         >
                           <Sliders className="w-3 h-3" />
                           লক্ষ্য পরিবর্তন
@@ -321,14 +321,14 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                     </div>
                   </div>
 
-                  <span className="text-xs font-black font-english px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">
+                  <span className="text-xs font-black font-english px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300">
                     {dailyGoal.completionPercentage}%
                   </span>
                 </div>
 
                 {/* Progress bar */}
                 <div className="space-y-1">
-                  <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                  <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-3 overflow-hidden">
                     <div
                       className={`h-3 rounded-full transition-all duration-500 ${
                         dailyGoal.completionPercentage >= 100
@@ -364,7 +364,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                 )}
 
                 {bonusClaimedMessage && (
-                  <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold text-center animate-fade-in">
+                  <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold text-center animate-fade-in">
                     {bonusClaimedMessage}
                   </div>
                 )}
@@ -376,7 +376,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
               <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="p-1.5 rounded-xl bg-amber-50 text-amber-600">
+                    <div className="p-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
                       <Flame className="w-4 h-4 fill-amber-500" />
                     </div>
                     <div>
@@ -384,7 +384,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                       <p className="text-[11px] text-slate-500">প্রতিদিন পরীক্ষা বা কুইজ দিয়ে স্ট্রিক ধরে রাখুন</p>
                     </div>
                   </div>
-                  <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
+                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md">
                     টানা {streak.currentStreak} দিন সক্রিয় 🔥
                   </span>
                 </div>
@@ -397,18 +397,18 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                         d.isToday
                           ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
                           : d.active
-                          ? 'bg-amber-50/80 border-amber-200 text-slate-800'
-                          : 'bg-slate-50 border-slate-200 text-slate-400'
+                          ? 'bg-amber-50/80 dark:bg-amber-950/45 border-amber-200 dark:border-amber-700/60 text-slate-800 dark:text-amber-100'
+                          : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400'
                       }`}
                     >
                       <span className="text-[10px] font-bold">{d.dayBn}</span>
                       <span
                         className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${
                           d.isToday
-                            ? 'bg-white text-blue-700'
+                            ? 'bg-[#FFFFFF] text-blue-700'
                             : d.active
                             ? 'bg-amber-400 text-amber-950'
-                            : 'bg-slate-200 text-slate-500'
+                            : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         {d.active ? '✓' : '•'}
@@ -481,12 +481,12 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
 
               if (weakSubtopics.length === 0) {
                 return (
-                  <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2">
-                    <div className="flex items-center gap-2 text-blue-900">
-                      <Target className="w-4 h-4 text-blue-600 shrink-0" />
+                  <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 space-y-2">
+                    <div className="flex items-center gap-2 text-blue-900 dark:text-blue-200">
+                      <Target className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                       <h4 className="text-xs font-bold">অনুশীলনের পরামর্শ</h4>
                     </div>
-                    <p className="text-xs text-blue-800">
+                    <p className="text-xs text-blue-800 dark:text-blue-200/90">
                       {progress.totalQuestionsSolved > 0
                         ? 'চমৎকার! আপনার অনুশীলনকৃত বিষয়গুলোতে কোনো দুর্বল অধ্যায় (৭০%-এর নিচে) পাওয়া যায়নি।'
                         : 'আপনার প্রকৃত দুর্বল ও শক্তিশালী বিষয় নির্ণয় করতে প্রশ্নব্যাংক থেকে অনুশীলন শুরু করুন।'}
@@ -505,12 +505,12 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
 
               const topWeak = weakSubtopics.slice(0, 2);
               return (
-                <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 space-y-2">
-                  <div className="flex items-center gap-2 text-amber-900">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/45 dark:to-orange-950/40 border border-amber-200 dark:border-amber-800/60 space-y-2">
+                  <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                     <h4 className="text-xs font-bold">দুর্বল বিষয়ে তাৎক্ষণিক অনুশীলন</h4>
                   </div>
-                  <p className="text-xs text-amber-800">
+                  <p className="text-xs text-amber-800 dark:text-amber-100/90">
                     {topWeak.map((w, idx) => (
                       <React.Fragment key={`${w.subjectId}_${w.subtopicId}`}>
                         {idx > 0 && ' এবং '}
@@ -528,7 +528,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                         className={
                           idx === 0
                             ? 'px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs cursor-pointer'
-                            : 'px-3 py-1.5 rounded-xl bg-white border border-amber-300 text-amber-900 font-bold text-xs hover:bg-amber-100/50 cursor-pointer'
+                            : 'px-3 py-1.5 rounded-xl bg-white border border-amber-300 dark:border-amber-700/70 text-amber-900 dark:text-amber-200 font-bold text-xs hover:bg-amber-100/50 dark:hover:bg-amber-950/60 cursor-pointer'
                         }
                       >
                         {w.subtopicNameBn} প্র্যাকটিস
@@ -544,9 +544,9 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
         {/* TAB 2: SUBJECT HIERARCHY PERFORMANCE */}
         {activeTab === 'subjects' && (
           <div className="space-y-3">
-            <div className="p-3 rounded-2xl bg-blue-50/80 border border-blue-200 text-xs text-blue-900 flex items-center justify-between">
+            <div className="p-3 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-xs text-blue-900 dark:text-blue-200 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-blue-600 shrink-0" />
+                <BookOpen className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                 <span>
                   <strong>Subject ➔ Topic ➔ Subtopic</strong> নির্ভুলতা অনুযায়ী দুর্বল অংশ শনাক্ত করে
                   অনুশীলন করুন।
@@ -655,7 +655,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                                     key={st.subtopicId}
                                     className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-all ${
                                       st.isWeak
-                                        ? 'bg-rose-50/50 border-rose-200'
+                                        ? 'bg-rose-50/50 dark:bg-rose-950/35 border-rose-200 dark:border-rose-800/60'
                                         : 'bg-white border-slate-200'
                                     }`}
                                   >
@@ -665,7 +665,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                                           {st.subtopicNameBn}
                                         </span>
                                         {st.isWeak && (
-                                          <span className="px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] font-bold">
+                                          <span className="px-1.5 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 text-[10px] font-bold">
                                             দুর্বল অধ্যায়
                                           </span>
                                         )}
@@ -846,30 +846,30 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
               <div className="space-y-4">
                 {/* Strengths & Weaknesses Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
-                    <div className="flex items-center gap-2 text-emerald-800 font-bold text-xs">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 space-y-2">
+                    <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       <span>শক্তিশালী বিষয় ও টপিক (Strong Areas)</span>
                     </div>
-                    <ul className="space-y-1 text-xs text-emerald-950 font-medium">
+                    <ul className="space-y-1 text-xs text-emerald-950 dark:text-emerald-100 font-medium">
                       {(aiAnalysis.strongSubjectsBn || []).map((s: string, idx: number) => (
                         <li key={idx} className="flex items-center gap-1.5">
-                          <span className="text-emerald-600">✔</span>
+                          <span className="text-emerald-600 dark:text-emerald-400">✔</span>
                           <span>{s}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 space-y-2">
-                    <div className="flex items-center gap-2 text-rose-800 font-bold text-xs">
-                      <AlertTriangle className="w-4 h-4 text-rose-600" />
+                  <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 space-y-2">
+                    <div className="flex items-center gap-2 text-rose-800 dark:text-rose-300 font-bold text-xs">
+                      <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                       <span>দুর্বল বিষয় ও টপিক (Weak Areas)</span>
                     </div>
-                    <ul className="space-y-1 text-xs text-rose-950 font-medium">
+                    <ul className="space-y-1 text-xs text-rose-950 dark:text-rose-100 font-medium">
                       {(aiAnalysis.weakSubjectsBn || []).map((s: string, idx: number) => (
                         <li key={idx} className="flex items-center gap-1.5">
-                          <span className="text-rose-600">✖</span>
+                          <span className="text-rose-600 dark:text-rose-400">✖</span>
                           <span>{s}</span>
                         </li>
                       ))}
@@ -880,7 +880,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                 {/* Concrete Recommendations List */}
                 <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
                   <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                    <Target className="w-4 h-4 text-blue-600" />
+                    <Target className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                     <span>নির্দিষ্ট দুর্বল অধ্যায়ের অ্যাকশন প্ল্যান (Actionable Suggestions)</span>
                   </h4>
 
@@ -895,7 +895,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                             <span className="text-xs font-bold text-slate-900">
                               {rec.subtopicNameBn}
                             </span>
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-english">
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 font-english">
                               {rec.accuracy}% Accuracy
                             </span>
                           </div>
@@ -914,12 +914,12 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                 </div>
 
                 {/* AI Detailed Advice */}
-                <div className="p-4 rounded-2xl bg-blue-50/80 border border-blue-200 space-y-2">
-                  <div className="flex items-center gap-2 text-blue-900 font-bold text-xs">
-                    <Sparkles className="w-4 h-4 text-blue-600" />
+                <div className="p-4 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 space-y-2">
+                  <div className="flex items-center gap-2 text-blue-900 dark:text-blue-200 font-bold text-xs">
+                    <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                     <span>এআই একাডেমিক কাউন্সিলর মন্তব্য</span>
                   </div>
-                  <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+                  <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
                     {aiAnalysis.actionableAdviceBn}
                   </p>
                 </div>

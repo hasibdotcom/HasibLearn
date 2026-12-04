@@ -354,11 +354,11 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
             </div>
 
             {/* Solution Filter Tabs */}
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl self-start sm:self-auto overflow-x-auto max-w-full">
+            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl self-start sm:self-auto overflow-x-auto max-w-full">
               <button
                 onClick={() => setFilterType('all')}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                  filterType === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  filterType === 'all' ? 'bg-white text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
                 সবগুলো ({result.questions?.length || 0})
@@ -366,7 +366,7 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
               <button
                 onClick={() => setFilterType('correct')}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                  filterType === 'correct' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-emerald-700'
+                  filterType === 'correct' ? 'bg-white text-emerald-700 dark:text-emerald-300 shadow-xs' : 'text-slate-600 hover:text-emerald-700 dark:text-slate-300 dark:hover:text-emerald-300'
                 }`}
               >
                 সঠিক ({result.correctAnswersCount})
@@ -374,7 +374,7 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
               <button
                 onClick={() => setFilterType('incorrect')}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                  filterType === 'incorrect' ? 'bg-white text-rose-700 shadow-xs' : 'text-slate-600 hover:text-rose-700'
+                  filterType === 'incorrect' ? 'bg-white text-rose-700 dark:text-rose-300 shadow-xs' : 'text-slate-600 hover:text-rose-700 dark:text-slate-300 dark:hover:text-rose-300'
                 }`}
               >
                 ভুল ({result.incorrectAnswersCount})
@@ -382,7 +382,7 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
               <button
                 onClick={() => setFilterType('skipped')}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                  filterType === 'skipped' ? 'bg-white text-amber-700 shadow-xs' : 'text-slate-600 hover:text-amber-700'
+                  filterType === 'skipped' ? 'bg-white text-amber-700 dark:text-amber-300 shadow-xs' : 'text-slate-600 hover:text-amber-700 dark:text-slate-300 dark:hover:text-amber-300'
                 }`}
               >
                 বাকি ({result.skippedCount})
@@ -410,10 +410,10 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
                     key={q.id}
                     className={`rounded-2xl border transition-all overflow-hidden ${
                       isCorrect
-                        ? 'border-emerald-200 bg-emerald-50/20'
+                        ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/20 dark:bg-emerald-950/20'
                         : isSkipped
-                        ? 'border-slate-200 bg-slate-50/50'
-                        : 'border-rose-200 bg-rose-50/20'
+                        ? 'border-slate-200 dark:border-slate-700/70 bg-slate-50/50 dark:bg-slate-900/50'
+                        : 'border-rose-200 dark:border-rose-800/60 bg-rose-50/20 dark:bg-rose-950/20'
                     }`}
                   >
                     {/* Question Card Header */}
@@ -425,7 +425,7 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
                               isCorrect
                                 ? 'bg-emerald-600 text-white'
                                 : isSkipped
-                                ? 'bg-slate-400 text-white'
+                                ? 'bg-slate-400 dark:bg-slate-600 text-white'
                                 : 'bg-rose-600 text-white'
                             }`}
                           >
@@ -435,10 +435,10 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
                           <span
                             className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
                               isCorrect
-                                ? 'bg-emerald-100 text-emerald-800'
+                                ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300'
                                 : isSkipped
-                                ? 'bg-slate-200 text-slate-700'
-                                : 'bg-rose-100 text-rose-800'
+                                ? 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                                : 'bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300'
                             }`}
                           >
                             {isCorrect ? '✓ সঠিক' : isSkipped ? '○ উত্তর দেননি' : '✗ ভুল উত্তর'}
@@ -460,7 +460,7 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
                             <img
                               src={q.imageUrl}
                               alt="Diagram"
-                              className="w-full h-auto max-h-48 object-contain bg-white"
+                              className="w-full h-auto max-h-48 object-contain bg-[#FFFFFF]"
                               referrerPolicy="no-referrer"
                             />
                           </div>
@@ -469,7 +469,7 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
 
                       <button
                         onClick={() => toggleQuestionExpand(q.id)}
-                        className="p-1 rounded-lg hover:bg-slate-200/60 text-slate-500 transition-colors"
+                        className="p-1 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800 text-slate-500 transition-colors"
                       >
                         {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                       </button>
@@ -485,9 +485,9 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
                         let optClasses = 'bg-white border-slate-200 text-slate-900';
 
                         if (isOptionCorrect) {
-                          optClasses = 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-2 ring-emerald-400/20';
+                          optClasses = 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-500 dark:border-emerald-600 text-emerald-950 dark:text-emerald-100 ring-2 ring-emerald-400/20';
                         } else if (isUserChoice && !isCorrect) {
-                          optClasses = 'bg-rose-50 border-rose-500 text-rose-950 ring-2 ring-rose-400/20';
+                          optClasses = 'bg-rose-50 dark:bg-rose-950/45 border-rose-500 dark:border-rose-600 text-rose-950 dark:text-rose-100 ring-2 ring-rose-400/20';
                         }
 
                         return (
@@ -502,7 +502,7 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
                                     ? 'bg-emerald-600 text-white shadow-xs'
                                     : isUserChoice && !isCorrect
                                     ? 'bg-rose-600 text-white shadow-xs'
-                                    : 'bg-slate-100 text-slate-800 border border-slate-200'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-800 border border-slate-200'
                                 }`}
                               >
                                 {label}
@@ -514,13 +514,13 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
 
                             <div className="flex items-center gap-1.5 shrink-0 text-xs font-bold">
                               {isOptionCorrect && (
-                                <span className="text-emerald-800 bg-emerald-100/80 px-2.5 py-1 rounded-lg flex items-center gap-1">
-                                  <CheckCircle2 className="w-4 h-4 text-emerald-600" /> সঠিক উত্তর
+                                <span className="text-emerald-800 dark:text-emerald-200 bg-emerald-100/80 dark:bg-emerald-950/70 px-2.5 py-1 rounded-lg flex items-center gap-1">
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> সঠিক উত্তর
                                 </span>
                               )}
                               {isUserChoice && !isCorrect && (
-                                <span className="text-rose-800 bg-rose-100/80 px-2.5 py-1 rounded-lg flex items-center gap-1">
-                                  <XCircle className="w-4 h-4 text-rose-600" /> আপনার উত্তর
+                                <span className="text-rose-800 dark:text-rose-200 bg-rose-100/80 dark:bg-rose-950/70 px-2.5 py-1 rounded-lg flex items-center gap-1">
+                                  <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" /> আপনার উত্তর
                                 </span>
                               )}
                             </div>
@@ -532,12 +532,12 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
                     {/* Detailed Bengali Explanation (Visible if expanded or always highlighted) */}
                     {(q.explanation || q.explanationBn) && (
                       <div className="px-4 pb-4 pt-1">
-                        <div className="p-3 bg-blue-50/80 rounded-xl border border-blue-200/80 text-xs space-y-1">
-                          <span className="font-bold text-blue-900 flex items-center gap-1">
-                            <HelpCircle className="w-3.5 h-3.5 text-blue-600" />
+                        <div className="p-3 bg-blue-50/80 dark:bg-blue-950/40 rounded-xl border border-blue-200/80 dark:border-blue-800/60 text-xs space-y-1">
+                          <span className="font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1">
+                            <HelpCircle className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                             ব্যাখ্যা (Solution Explanation):
                           </span>
-                          <div className="text-blue-950/90 leading-relaxed font-bangla">
+                          <div className="text-blue-950/90 dark:text-slate-200 leading-relaxed font-bangla">
                             <MathMarkdownRenderer content={q.explanation || q.explanationBn} />
                           </div>
                         </div>

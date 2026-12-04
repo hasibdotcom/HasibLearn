@@ -401,7 +401,7 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+              <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60">
                 📚 পাঠ্যক্রম নির্দেশিকা ও সিলেবাস আর্কিটেকচার
               </span>
             </div>
@@ -414,7 +414,7 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
           <button
             onClick={loadEducationLevels}
             disabled={isLoading}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-all text-xs font-bold flex items-center gap-1 shrink-0"
+            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-600 hover:text-blue-600 dark:hover:text-blue-300 transition-all text-xs font-bold flex items-center gap-1 shrink-0"
             title="রিফ্রেশ করুন"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-blue-600' : ''}`} />
@@ -469,16 +469,16 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
                   <div
                     key={idx}
                     onClick={() => handleSelectSearchResult(res)}
-                    className="p-2.5 rounded-xl hover:bg-blue-50 border border-transparent hover:border-blue-100 transition-all cursor-pointer flex items-center justify-between gap-3"
+                    className="p-2.5 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/40 border border-transparent hover:border-blue-100 dark:hover:border-blue-800/60 transition-all cursor-pointer flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 border border-slate-200 shrink-0">
                         {res.type === 'level' ? 'লেভেল' : res.type === 'program' ? 'ক্লাস/পরীক্ষা' : res.type === 'subject' ? 'বিষয়' : res.type === 'chapter' ? 'অধ্যায়' : 'টপিক'}
                       </span>
                       <div className="min-w-0">
                         <h4 className="text-xs font-bold text-slate-900 truncate">{res.titleBn}</h4>
                         {res.hierarchyPathBn && res.hierarchyPathBn.length > 0 && (
-                          <p className="text-[10px] text-blue-600 font-medium truncate">
+                          <p className="text-[10px] text-blue-600 dark:text-blue-400 font-medium truncate">
                             {res.hierarchyPathBn.join(' › ')}
                           </p>
                         )}
@@ -513,13 +513,13 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
                       className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-2 ${
                         isActive
                           ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/20'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 hover:bg-slate-200/80 dark:hover:bg-slate-700'
                       }`}
                     >
                       {lvl.type === 'academic' ? <GraduationCap className="w-3.5 h-3.5" /> : lvl.type === 'admission' ? <Trophy className="w-3.5 h-3.5" /> : <Briefcase className="w-3.5 h-3.5" />}
                       <span>{lvl.nameBn}</span>
                       {lvl.badgeBn && (
-                        <span className={`text-[10px] px-1.5 py-0.2 rounded-md ${isActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'}`}>
+                        <span className={`text-[10px] px-1.5 py-0.2 rounded-md ${isActive ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600'}`}>
                           {lvl.badgeBn}
                         </span>
                       )}
@@ -540,9 +540,9 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
 
       {/* Error state */}
       {errorMessage && (
-        <div className="mx-4 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between gap-3">
+        <div className="mx-4 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+            <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
             <p className="text-xs font-semibold">{errorMessage}</p>
           </div>
           <button

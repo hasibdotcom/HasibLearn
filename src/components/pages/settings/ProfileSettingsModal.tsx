@@ -268,10 +268,10 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
                   <img
                     src={avatarUrl}
                     alt="Profile Preview"
-                    className="w-12 h-12 rounded-full object-cover border-2 border-purple-500 shadow-xs bg-white"
+                    className="w-12 h-12 rounded-xl object-cover border-2 border-purple-500 shadow-xs bg-white"
                   />
                 ) : (
-                  <div className="w-12 h-12 rounded-full bg-purple-600 text-white flex items-center justify-center font-black text-base border-2 border-purple-400">
+                  <div className="w-12 h-12 rounded-xl bg-purple-600 text-white flex items-center justify-center font-black text-base border-2 border-purple-400">
                     {(name || currentUser?.name || 'শ').trim().charAt(0)}
                   </div>
                 )}
@@ -325,7 +325,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
                           : 'border-slate-200/70 dark:border-slate-700/60 bg-white/80 dark:bg-slate-900/50 hover:border-blue-300'
                       }`}
                     >
-                      <img src={avatar.url} alt={avatar.altBn} className="w-12 h-12 rounded-full object-cover shadow-xs" />
+                      <img src={avatar.url} alt={avatar.altBn} className="w-12 h-12 rounded-xl object-cover shadow-xs" />
                       {selected && (
                         <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-xs">
                           <CheckCircle className="w-3 h-3" />
@@ -355,7 +355,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
                           : 'border-slate-200/70 dark:border-slate-700/60 bg-white/80 dark:bg-slate-900/50 hover:border-indigo-300'
                       }`}
                     >
-                      <img src={avatar.url} alt={avatar.altBn} className="w-12 h-12 rounded-full object-cover shadow-xs" />
+                      <img src={avatar.url} alt={avatar.altBn} className="w-12 h-12 rounded-xl object-cover shadow-xs" />
                       {selected && (
                         <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-xs">
                           <CheckCircle className="w-3 h-3" />

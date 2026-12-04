@@ -270,7 +270,7 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
                 selectedDivision === 'জ্যামিতি'
                   ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-100'
+                  : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               <Compass className="w-3.5 h-3.5" />
@@ -282,7 +282,7 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
                 selectedDivision === 'practice'
                   ? 'bg-rose-600 text-white shadow-xs'
-                  : 'text-rose-700 bg-rose-50 hover:bg-rose-100'
+                  : 'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-950/80'
               }`}
             >
               <Zap className="w-3.5 h-3.5 fill-current" />
@@ -336,12 +336,12 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
 
             const divisionBadgeColor =
               topic.division === 'পাটি গণিত'
-                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                ? 'bg-amber-50 dark:bg-amber-950/55 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
                 : topic.division === 'বীজগণিত'
-                ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                ? 'bg-indigo-50 dark:bg-indigo-950/55 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/60'
                 : topic.division === 'জ্যামিতি'
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                : 'bg-blue-50 text-blue-800 border-blue-200';
+                ? 'bg-emerald-50 dark:bg-emerald-950/55 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+                : 'bg-blue-50 dark:bg-blue-950/55 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800/60';
 
             return (
               <EditableElement
@@ -374,7 +374,7 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${
-                        isExpanded ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
+                        isExpanded ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700'
                       }`}
                     >
                       {index + 1}
@@ -400,7 +400,7 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
 
                   <div className="flex items-center gap-2 shrink-0">
                     <FormatAdminManageButton formatId={topic.id} formatTitle={topic.nameBn} variant="icon" />
-                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
+                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">
                       {subtopics.length} সাবটপিক
                     </span>
                     {isExpanded ? (
@@ -413,7 +413,7 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
 
                 {/* Subtopics List (Hierarchy Child Node) */}
                 {isExpanded && (
-                  <div className="px-4 pb-4 pt-2 border-t border-slate-100 bg-slate-50/70 space-y-2.5">
+                  <div className="px-4 pb-4 pt-2 border-t border-slate-100 bg-slate-50/70 dark:bg-slate-900/60 space-y-2.5">
                     <div className="flex items-center justify-between text-xs text-slate-600 font-bold px-1">
                       <span className="flex items-center gap-1.5">
                         <ListTree className="w-3.5 h-3.5 text-indigo-600" />

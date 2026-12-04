@@ -309,7 +309,7 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                   className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all border cursor-pointer shrink-0 ${
                     isActive
                       ? 'bg-[#14532D] text-white border-[#14532D] shadow-xs'
-                      : 'bg-white text-slate-700 border-emerald-100 hover:border-emerald-300 hover:text-emerald-900'
+                      : 'bg-white text-slate-700 border-emerald-100 dark:border-emerald-800/60 hover:border-emerald-300 dark:hover:border-emerald-600 hover:text-emerald-900 dark:hover:text-emerald-300'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -323,10 +323,10 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('admin_panel')}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-emerald-900 hover:bg-emerald-50 text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-emerald-200 dark:border-emerald-700/70 text-emerald-900 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
               title="পরীক্ষা পরিচালনা"
             >
-              <PlusCircle className="w-3.5 h-3.5 text-emerald-700" />
+              <PlusCircle className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
               <span className="hidden sm:inline">Admin</span>
             </button>
           )}
