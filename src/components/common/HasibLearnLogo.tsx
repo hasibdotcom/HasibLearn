@@ -24,12 +24,45 @@ export const HasibLearnLogo: React.FC<HasibLearnLogoProps> = ({
   onClick,
 }) => {
   // Dimension mappings
-  const iconDimensions: Record<string, { w: string; h: string; rounded: string; orbitPad: string }> = {
-    xs: { w: 'w-6 h-6', h: '24', rounded: 'rounded-lg', orbitPad: '-inset-[3px] rounded-[10px]' },
-    sm: { w: 'w-8 h-8', h: '32', rounded: 'rounded-xl', orbitPad: '-inset-[3.5px] rounded-[14px]' },
-    md: { w: 'w-10 h-10', h: '40', rounded: 'rounded-2xl', orbitPad: '-inset-1 rounded-[18px]' },
-    lg: { w: 'w-16 h-16', h: '64', rounded: 'rounded-2xl', orbitPad: '-inset-1.5 rounded-[20px]' },
-    xl: { w: 'w-24 h-24 sm:w-28 sm:h-28', h: '112', rounded: 'rounded-3xl', orbitPad: '-inset-2 rounded-[28px]' },
+  const iconDimensions: Record<
+    string,
+    { w: string; h: string; outerRounded: string; innerRounded: string; rimPad: string }
+  > = {
+    xs: {
+      w: 'w-6 h-6',
+      h: '24',
+      outerRounded: 'rounded-[8px]',
+      innerRounded: 'rounded-[6.5px]',
+      rimPad: 'p-[1.5px]',
+    },
+    sm: {
+      w: 'w-8 h-8',
+      h: '32',
+      outerRounded: 'rounded-[11px]',
+      innerRounded: 'rounded-[9px]',
+      rimPad: 'p-[1.5px]',
+    },
+    md: {
+      w: 'w-10 h-10',
+      h: '40',
+      outerRounded: 'rounded-[14px]',
+      innerRounded: 'rounded-[12px]',
+      rimPad: 'p-[2px]',
+    },
+    lg: {
+      w: 'w-16 h-16',
+      h: '64',
+      outerRounded: 'rounded-[20px]',
+      innerRounded: 'rounded-[17.5px]',
+      rimPad: 'p-[2.5px]',
+    },
+    xl: {
+      w: 'w-24 h-24 sm:w-28 sm:h-28',
+      h: '112',
+      outerRounded: 'rounded-[26px]',
+      innerRounded: 'rounded-[23px]',
+      rimPad: 'p-[3px]',
+    },
   };
 
   const textSizes: Record<string, { title: string; tagline: string }> = {
@@ -48,41 +81,62 @@ export const HasibLearnLogo: React.FC<HasibLearnLogoProps> = ({
 
   const iconElement = (
     <div
-      className={`relative inline-flex items-center justify-center shrink-0 ${currentIconDim.w} select-none transition-transform duration-300 group-hover:scale-[1.04]`}
+      className={`relative inline-flex items-center justify-center shrink-0 ${currentIconDim.w} select-none transition-transform duration-300 group-hover:scale-[1.05] ${
+        animated && (glow || size === 'lg' || size === 'xl') ? 'hl-logo-gentle-breath' : ''
+      }`}
     >
-      {/* Subtle Ambient Emerald-Teal Aura (only when glow is enabled) */}
-      {glow && (
+      {/* Breathing Ambient Emerald-Teal Aura */}
+      {(glow || animated) && (
         <div
           aria-hidden="true"
-          className={`absolute -inset-1 rounded-full bg-gradient-to-tr from-[#0A5363]/30 via-emerald-400/30 to-teal-300/25 blur-md pointer-events-none ${
+          className={`absolute ${
+            glow ? '-inset-1.5 opacity-80 blur-md' : '-inset-0.5 opacity-45 blur-[5px]'
+          } rounded-2xl bg-gradient-to-tr from-[#0A5363]/45 via-emerald-400/40 to-teal-300/35 pointer-events-none ${
             animated ? 'hl-logo-halo-pulse' : ''
           }`}
         />
       )}
 
-      {/* Clean White Emblem Surface with Crisp Specular Sheen */}
+      {/* Clipped Prismatic Conic Rim + Crisp White Brain-Leaf Emblem Surface */}
       <div
-        className={`relative w-full h-full ${currentIconDim.rounded} overflow-hidden bg-white shadow-[0_6px_18px_-4px_rgba(10,83,99,0.22)] ring-1 ring-emerald-500/20 flex items-center justify-center`}
+        className={`relative w-full h-full ${currentIconDim.outerRounded} ${currentIconDim.rimPad} overflow-hidden shadow-[0_6px_18px_-4px_rgba(10,83,99,0.28)] flex items-center justify-center`}
       >
-        <img
-          src={logoImageSrc}
-          alt="HasibLearn Logo"
-          width={currentIconDim.h}
-          height={currentIconDim.h}
-          className={`w-full h-full object-contain ${currentIconDim.rounded} p-[1px]`}
-          loading="eager"
-          decoding="async"
+        {/* GPU-Only Rotating Conic Emerald-Teal Light Sweep Rim */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute -inset-[45%] ${
+            animated ? 'hl-logo-rim-spin' : ''
+          }`}
+          style={{
+            background:
+              'conic-gradient(from 0deg, #0A5363 0deg, #10B981 95deg, #6EE7B7 165deg, #2DD4BF 235deg, #059669 310deg, #0A5363 360deg)',
+          }}
         />
-        {animated && (
-          <div
-            aria-hidden="true"
-            className="hl-logo-sheen pointer-events-none absolute inset-y-0 w-1/2"
-            style={{
-              background:
-                'linear-gradient(108deg, transparent 20%, rgba(255,255,255,0.52) 50%, transparent 80%)',
-            }}
+
+        {/* Crisp White Inner Emblem Card (immune to .dark .bg-white override) */}
+        <div
+          className={`relative z-10 w-full h-full ${currentIconDim.innerRounded} overflow-hidden !bg-white flex items-center justify-center`}
+        >
+          <img
+            src={logoImageSrc}
+            alt="HasibLearn Logo"
+            width={currentIconDim.h}
+            height={currentIconDim.h}
+            className={`w-full h-full object-contain ${currentIconDim.innerRounded} p-[1.5px]`}
+            loading="eager"
+            decoding="async"
           />
-        )}
+          {animated && (
+            <div
+              aria-hidden="true"
+              className="hl-logo-sheen pointer-events-none absolute inset-y-0 w-1/2"
+              style={{
+                background:
+                  'linear-gradient(108deg, transparent 18%, rgba(255,255,255,0.68) 50%, transparent 82%)',
+              }}
+            />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -117,13 +171,19 @@ export const HasibLearnLogo: React.FC<HasibLearnLogoProps> = ({
         <div className="mt-2.5 space-y-0.5">
           <div className={`${currentTextSize.title} font-english leading-tight ${baseTextColor}`}>
             <span>Hasib</span>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400">
+            <span
+              className={
+                animated
+                  ? 'hl-color-flow-text'
+                  : 'text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400'
+              }
+            >
               Learn
             </span>
           </div>
           {(showTagline || variant === 'full') && (
             <p
-              className={`${currentTextSize.tagline} font-medium tracking-wider text-emerald-400/90 font-english uppercase`}
+              className={`${currentTextSize.tagline} font-medium tracking-wider text-emerald-500 dark:text-emerald-400/90 font-english uppercase`}
             >
               {taglineText}
             </p>
@@ -143,7 +203,13 @@ export const HasibLearnLogo: React.FC<HasibLearnLogoProps> = ({
       <div className="leading-tight text-left">
         <div className={`${currentTextSize.title} font-english ${baseTextColor}`}>
           <span>Hasib</span>
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-400">
+          <span
+            className={
+              animated
+                ? 'hl-color-flow-text'
+                : 'text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-400'
+            }
+          >
             Learn
           </span>
         </div>

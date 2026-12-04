@@ -563,10 +563,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     src={avatarSrc}
                     alt={displayName}
                     referrerPolicy="no-referrer"
-                    className="w-20 h-20 rounded-full border-4 border-white/90 object-cover shadow-lg mx-auto bg-white"
+                    className="w-20 h-20 rounded-2xl border-2 border-white/85 object-cover shadow-lg mx-auto bg-[#04241B]"
                   />
                 ) : (
-                  <div className="w-20 h-20 rounded-full border-4 border-white/90 bg-white/20 backdrop-blur-sm text-white flex items-center justify-center font-black text-2xl shadow-lg mx-auto">
+                  <div className="w-20 h-20 rounded-2xl border-2 border-white/85 bg-white/20 backdrop-blur-sm text-white flex items-center justify-center font-black text-2xl shadow-lg mx-auto">
                     {initialLetter}
                   </div>
                 )}
@@ -574,7 +574,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   type="button"
                   onClick={handleStartEditing}
                   title="প্রোফাইল ছবি বা তথ্য পরিবর্তন করুন"
-                  className="absolute bottom-0 right-0 p-1.5 bg-white text-[#0A5363] hover:bg-emerald-50 rounded-full ring-2 ring-[#10B981] shadow-md cursor-pointer transition-transform active:scale-95"
+                  className="absolute -bottom-1 -right-1 p-1.5 bg-white text-[#0A5363] hover:bg-emerald-50 rounded-xl ring-2 ring-[#10B981] shadow-md cursor-pointer transition-transform active:scale-95"
                 >
                   <Camera className="w-3.5 h-3.5" />
                 </button>
@@ -1211,10 +1211,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                             <img
                               src={sanitizeAvatarSrc(avatarUrl)}
                               alt="Selected Avatar"
-                              className="w-12 h-12 rounded-full object-cover border-2 border-[#2563EB] bg-white shrink-0"
+                              className="w-12 h-12 rounded-xl object-cover border-2 border-emerald-500 bg-[#04241B] shrink-0"
                             />
                           ) : (
-                            <div className="w-12 h-12 rounded-full bg-[#2563EB] text-white flex items-center justify-center font-black text-base shrink-0">
+                            <div className="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-base shrink-0">
                               {(name || displayName).charAt(0)}
                             </div>
                           )}
@@ -1242,15 +1242,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                                   onClick={() => setAvatarUrl(av.url)}
                                   aria-label={av.altBn}
                                   aria-pressed={selected}
-                                  className={`relative flex items-center justify-center p-1.5 rounded-2xl border-2 transition-all cursor-pointer ${
+                                  className={`relative flex items-center justify-center p-1 rounded-2xl border-2 transition-all cursor-pointer ${
                                     selected
-                                      ? 'border-[#2563EB] bg-blue-50/90 dark:bg-blue-950/50 scale-105 shadow-xs'
-                                      : 'border-slate-200/70 dark:border-slate-700/60 bg-white dark:bg-[#131D33] hover:border-blue-300'
+                                      ? 'border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/50 scale-105 shadow-xs'
+                                      : 'border-slate-200/70 dark:border-slate-700/60 bg-white dark:bg-[#131D33] hover:border-emerald-400'
                                   }`}
                                 >
-                                  <img src={av.url} alt={av.altBn} className="w-12 h-12 rounded-full object-cover shadow-xs" />
+                                  <img src={av.url} alt={av.altBn} className="w-12 h-12 rounded-xl object-cover shadow-xs" />
                                   {selected && (
-                                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#2563EB] text-white flex items-center justify-center shadow-xs">
+                                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-md bg-emerald-600 text-white flex items-center justify-center shadow-xs">
                                       <Check className="w-2.5 h-2.5 stroke-[3]" />
                                     </span>
                                   )}
@@ -1274,15 +1274,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                                   onClick={() => setAvatarUrl(av.url)}
                                   aria-label={av.altBn}
                                   aria-pressed={selected}
-                                  className={`relative flex items-center justify-center p-1.5 rounded-2xl border-2 transition-all cursor-pointer ${
+                                  className={`relative flex items-center justify-center p-1 rounded-2xl border-2 transition-all cursor-pointer ${
                                     selected
-                                      ? 'border-indigo-600 bg-indigo-50/90 dark:bg-indigo-950/50 scale-105 shadow-xs'
-                                      : 'border-slate-200/70 dark:border-slate-700/60 bg-white dark:bg-[#131D33] hover:border-indigo-300'
+                                      ? 'border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/50 scale-105 shadow-xs'
+                                      : 'border-slate-200/70 dark:border-slate-700/60 bg-white dark:bg-[#131D33] hover:border-emerald-400'
                                   }`}
                                 >
-                                  <img src={av.url} alt={av.altBn} className="w-12 h-12 rounded-full object-cover shadow-xs" />
+                                  <img src={av.url} alt={av.altBn} className="w-12 h-12 rounded-xl object-cover shadow-xs" />
                                   {selected && (
-                                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-md bg-emerald-600 text-white flex items-center justify-center shadow-xs">
                                       <Check className="w-2.5 h-2.5 stroke-[3]" />
                                     </span>
                                   )}

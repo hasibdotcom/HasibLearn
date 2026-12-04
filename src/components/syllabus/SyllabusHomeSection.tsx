@@ -76,19 +76,19 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
         <div className="flex items-center justify-between px-0.5">
         <div className="flex items-center gap-2">
           {/* Minimal Education Icon (Open Book) — soft, clean, non-competing with top Header logo */}
-          <div className="w-7 h-7 rounded-lg bg-[#E6F7F1] border border-[#A7F3D0] text-[#059669] flex items-center justify-center shadow-xs">
+          <div className="w-7 h-7 rounded-lg bg-[#E6F7F1] dark:bg-emerald-950/60 border border-[#A7F3D0] dark:border-emerald-700/60 text-[#059669] dark:text-emerald-400 flex items-center justify-center shadow-xs">
             <BookOpen className="w-3.5 h-3.5 stroke-[2.2]" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <h2 className="text-[15px] font-extrabold text-[#1F2937] tracking-tight">
+              <h2 className="text-[15px] font-extrabold text-[#1F2937] dark:text-slate-100 tracking-tight">
                 সিলেবাস
               </h2>
-              <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] rounded-md">
+              <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#ECFDF5] dark:bg-emerald-950/60 text-[#059669] dark:text-emerald-300 border border-[#A7F3D0] dark:border-emerald-700/60 rounded-md">
                 সম্পূর্ণ গাইড
               </span>
             </div>
-            <p className="text-[11px] text-[#64748B] font-medium leading-none mt-0.5">
+            <p className="text-[11px] text-[#64748B] dark:text-slate-400 font-medium leading-none mt-0.5">
               ক্লাস, বিষয় ও প্রতিযোগিতামূলক সম্পূর্ণ প্রস্তুতি
             </p>
           </div>
@@ -97,13 +97,13 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
         {/* Replaced 'সব দেখুন' with the essential Target / Progress Action Shortcut from the removed Welcome card */}
         <button
           onClick={() => (onNavigate ? onNavigate('progress') : onOpenSyllabus())}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-[#F2FBF8] border border-[#E1E7EE] text-[#059669] text-[11px] font-bold transition-all shadow-xs hover:border-[#A7F3D0] active:scale-95 cursor-pointer shrink-0"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-[#F2FBF8] dark:bg-slate-800/90 dark:hover:bg-slate-800 border border-[#E1E7EE] dark:border-slate-700 text-[#059669] dark:text-emerald-400 text-[11px] font-bold transition-all shadow-xs hover:border-[#A7F3D0] dark:hover:border-emerald-500/60 active:scale-95 cursor-pointer shrink-0"
           title="আপনার লক্ষ্য ও সার্বিক অগ্রগতি দেখুন"
           aria-label="টার্গেট অগ্রগতি"
         >
-          <Target className="w-3 h-3 text-[#059669] shrink-0" />
+          <Target className="w-3 h-3 text-[#059669] dark:text-emerald-400 shrink-0" />
           <span className="font-bold">টার্গেট ও অগ্রগতি</span>
-          <ChevronRight className="w-3 h-3 text-[#059669] shrink-0" />
+          <ChevronRight className="w-3 h-3 text-[#059669] dark:text-emerald-400 shrink-0" />
         </button>
       </div>
 
@@ -120,7 +120,7 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
             }}
             onFocus={() => setIsSearching(true)}
             placeholder="সিলেবাস, বিষয় বা অধ্যায় খুঁজুন..."
-            className="w-full pl-9 pr-8 py-2 bg-white border border-[#E1E7EE] rounded-xl text-xs font-medium text-[#475569] placeholder-[#A0AAB8] focus:outline-none focus:border-[#10B981] focus:ring-2 focus:ring-emerald-500/15 shadow-[0_1px_2px_rgba(30,41,59,0.04)] transition-all"
+            className="w-full pl-9 pr-8 py-2 bg-white dark:bg-slate-900/90 border border-[#E1E7EE] dark:border-slate-700 rounded-xl text-xs font-medium text-[#475569] dark:text-slate-100 placeholder-[#A0AAB8] dark:placeholder-slate-400 focus:outline-none focus:border-[#10B981] focus:ring-2 focus:ring-emerald-500/15 shadow-[0_1px_2px_rgba(30,41,59,0.04)] transition-all"
           />
           {searchQuery && (
             <button
@@ -129,7 +129,7 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
                 setSearchQuery('');
                 setIsSearching(false);
               }}
-              className="absolute right-3 text-[#64748B] hover:text-[#1F2937] text-xs font-bold w-4 h-4 rounded-full bg-[#FAFBFD] border border-[#E1E7EE] flex items-center justify-center"
+              className="absolute right-3 text-[#64748B] dark:text-slate-300 hover:text-[#1F2937] dark:hover:text-white text-xs font-bold w-4 h-4 rounded-full bg-[#FAFBFD] dark:bg-slate-800 border border-[#E1E7EE] dark:border-slate-700 flex items-center justify-center"
             >
               ✕
             </button>
@@ -144,7 +144,7 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
           preferredPlacement="bottom"
           matchAnchorWidth
           maxHeight={288}
-          className="bg-white border border-[#E1E7EE] rounded-2xl shadow-[0_8px_24px_rgba(30,41,59,0.14)]"
+          className="bg-white dark:bg-[#131C31] border border-[#E1E7EE] dark:border-slate-700 rounded-2xl shadow-[0_8px_24px_rgba(30,41,59,0.14)]"
           role="listbox"
           ariaLabel="সিলেবাস অনুসন্ধান ফলাফল"
         >
@@ -154,22 +154,22 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
                 <div
                   key={idx}
                   onClick={() => handleResultClick(res)}
-                  className="p-2.5 rounded-xl hover:bg-[#FAFBFD] border border-transparent hover:border-[#E1E7EE] transition-all cursor-pointer flex items-center justify-between gap-3"
+                  className="p-2.5 rounded-xl hover:bg-[#FAFBFD] dark:hover:bg-slate-800/80 border border-transparent hover:border-[#E1E7EE] dark:hover:border-slate-700 transition-all cursor-pointer flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#FAFBFD] text-[#334155] border border-[#E1E7EE] shrink-0">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#FAFBFD] dark:bg-slate-800 text-[#334155] dark:text-slate-200 border border-[#E1E7EE] dark:border-slate-700 shrink-0">
                       {res.type === 'class' ? 'ক্লাস/পরীক্ষা' : res.type === 'subject' ? 'বিষয়' : res.type === 'chapter' ? 'অধ্যায়' : 'টপিক'}
                     </span>
                     <div className="min-w-0">
-                      <h4 className="text-xs font-bold text-[#1F2937] truncate">{res.titleBn}</h4>
-                      <p className="text-[10px] text-[#64748B] truncate">{res.subtitleBn}</p>
+                      <h4 className="text-xs font-bold text-[#1F2937] dark:text-slate-100 truncate">{res.titleBn}</h4>
+                      <p className="text-[10px] text-[#64748B] dark:text-slate-400 truncate">{res.subtitleBn}</p>
                     </div>
                   </div>
                   <ChevronRight className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
                 </div>
               ))
             ) : (
-              <div className="py-4 text-center text-xs text-[#64748B]">
+              <div className="py-4 text-center text-xs text-[#64748B] dark:text-slate-400">
                 কোনো সিলেবাস বা অধ্যায় খুঁজে পাওয়া যায়নি
               </div>
             )}
@@ -230,7 +230,7 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
           </div>
 
           <div className="pt-0.5 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-white text-[#0A5363] px-3 py-1 rounded-lg shadow-xs hover:bg-emerald-50 transition-colors">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold !bg-white !text-[#0A5363] px-3 py-1 rounded-lg shadow-xs hover:!bg-emerald-50 transition-colors">
               সকল বিষয় দেখুন
               <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
             </span>

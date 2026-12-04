@@ -768,7 +768,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                       <img
                         src={getDefaultAvatarForUser(gender, name || email || phone || gender)}
                         alt={gender === 'মহিলা' ? 'ছাত্রীর ডিফল্ট প্রোফাইল ছবি' : 'ছাত্রের ডিফল্ট প্রোফাইল ছবি'}
-                        className="w-11 h-11 rounded-full object-cover border-2 border-emerald-500 dark:border-emerald-400 shadow-xs shrink-0 bg-white"
+                        className="w-11 h-11 rounded-xl object-cover border-2 border-emerald-500 dark:border-emerald-400 shadow-xs shrink-0 bg-[#04241B]"
                       />
                       <div className="min-w-0 flex-1">
                         <p className="text-[11.5px] font-bold text-slate-800 dark:text-emerald-100 leading-snug">

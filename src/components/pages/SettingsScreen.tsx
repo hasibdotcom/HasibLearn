@@ -953,11 +953,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   <img
                     src={resolvedAvatar}
                     alt={currentUser?.name || 'User'}
-                    className="w-10 h-10 rounded-full object-cover border border-purple-400 dark:border-purple-500/80 shadow-2xs shrink-0 bg-white"
+                    className="w-10 h-10 rounded-xl object-cover border border-emerald-400/70 dark:border-emerald-500/70 shadow-2xs shrink-0 bg-[#04241B]"
                     referrerPolicy="no-referrer"
                   />
                 ) : (
-                  <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-black text-sm border border-purple-400 dark:border-purple-500/80 shadow-2xs shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-sm border border-emerald-400/70 dark:border-emerald-500/70 shadow-2xs shrink-0">
                     {(currentUser?.name || 'শ').trim().charAt(0)}
                   </div>
                 );

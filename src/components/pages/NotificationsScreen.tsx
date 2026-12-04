@@ -5,20 +5,16 @@ import {
   Clock,
   BookOpen,
   Award,
-  AlertCircle,
   Megaphone,
   Trash2,
   Settings,
   ChevronRight,
   Sparkles,
-  Shield,
   Moon,
-  Volume2,
-  Calendar,
-  X,
   PlayCircle,
-  ExternalLink,
   Flame,
+  ArrowRight,
+  CheckCheck,
 } from 'lucide-react';
 import { NotificationItem, NotificationPreferences, ScreenType } from '../../types';
 import { progressGamificationService } from '../../services/progressGamificationService';
@@ -32,7 +28,7 @@ interface NotificationsScreenProps {
 }
 
 export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavigate }) => {
-  const { isEditModeActive } = useEditablePage(
+  useEditablePage(
     {
       pageKey: 'notifications',
       pageTitleBn: 'বিজ্ঞপ্তি ও নোটিফিকেশন',
@@ -47,6 +43,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
   const [activeFilter, setActiveFilter] = useState<string>('all');
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [selectedNotification, setSelectedNotification] = useState<NotificationItem | null>(null);
   const [fcmRequesting, setFcmRequesting] = useState(false);
   const [fcmBannerMessage, setFcmBannerMessage] = useState<string | null>(null);
   const [reminderFeedback, setReminderFeedback] = useState<string | null>(null);
@@ -81,12 +78,23 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
     e.stopPropagation();
     await progressGamificationService.deleteNotification(id);
     setNotifications((prev) => prev.filter((n) => n.id !== id));
+    if (selectedNotification?.id === id) {
+      setSelectedNotification(null);
+    }
   };
 
   const handleNotificationClick = (item: NotificationItem) => {
-    handleMarkAsRead(item.id);
-    if (item.targetScreen || item.actionScreen) {
-      onNavigate((item.targetScreen || item.actionScreen) as ScreenType);
+    void handleMarkAsRead(item.id);
+    setSelectedNotification({ ...item, read: true });
+  };
+
+  const handleSelectedNavigate = () => {
+    if (!selectedNotification) return;
+    const destination = (selectedNotification.targetScreen ||
+      selectedNotification.actionScreen) as ScreenType | undefined;
+    setSelectedNotification(null);
+    if (destination) {
+      onNavigate(destination);
     }
   };
 
@@ -108,7 +116,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
         } else {
           setFcmBannerMessage('⚠️ পুশ নোটিফিকেশনের অনুমতি প্রদান করা হয়নি।');
         }
-      } catch (err) {
+      } catch {
         setFcmBannerMessage('⚠️ পুশ নোটিফিকেশন ইনিশিয়ালাইজেশন সম্পন্ন হয়নি।');
       }
     } else {
@@ -143,22 +151,22 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
     switch (type) {
       case 'exam':
       case 'quiz':
-        return <Clock className="w-4 h-4 text-blue-600" />;
+        return <Clock className="w-4 h-4 text-sky-600 dark:text-sky-400" />;
       case 'class':
-        return <PlayCircle className="w-4 h-4 text-emerald-600" />;
+        return <PlayCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />;
       case 'course':
-        return <BookOpen className="w-4 h-4 text-indigo-600" />;
+        return <BookOpen className="w-4 h-4 text-teal-600 dark:text-teal-400" />;
       case 'result':
-        return <CheckCircle2 className="w-4 h-4 text-cyan-600" />;
+        return <CheckCircle2 className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />;
       case 'award':
       case 'streak':
-        return <Award className="w-4 h-4 text-amber-500" />;
+        return <Award className="w-4 h-4 text-amber-500 dark:text-amber-400" />;
       case 'teacher_announcement':
-        return <Megaphone className="w-4 h-4 text-purple-600" />;
+        return <Megaphone className="w-4 h-4 text-purple-600 dark:text-purple-400" />;
       case 'study_reminder':
-        return <Flame className="w-4 h-4 text-orange-500" />;
+        return <Flame className="w-4 h-4 text-orange-500 dark:text-orange-400" />;
       default:
-        return <Bell className="w-4 h-4 text-slate-500" />;
+        return <Bell className="w-4 h-4 text-slate-600 dark:text-slate-300" />;
     }
   };
 
@@ -166,22 +174,45 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
     switch (type) {
       case 'exam':
       case 'quiz':
-        return 'bg-blue-50';
+        return 'bg-sky-50 dark:bg-sky-950/60 border border-sky-200/70 dark:border-sky-800/50';
       case 'class':
-        return 'bg-emerald-50';
+        return 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/50';
       case 'course':
-        return 'bg-indigo-50';
+        return 'bg-teal-50 dark:bg-teal-950/60 border border-teal-200/70 dark:border-teal-800/50';
       case 'result':
-        return 'bg-cyan-50';
+        return 'bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-200/70 dark:border-cyan-800/50';
       case 'award':
       case 'streak':
-        return 'bg-amber-50';
+        return 'bg-amber-50 dark:bg-amber-950/60 border border-amber-200/70 dark:border-amber-800/50';
       case 'teacher_announcement':
-        return 'bg-purple-50';
+        return 'bg-purple-50 dark:bg-purple-950/60 border border-purple-200/70 dark:border-purple-800/50';
       case 'study_reminder':
-        return 'bg-orange-50';
+        return 'bg-orange-50 dark:bg-orange-950/60 border border-orange-200/70 dark:border-orange-800/50';
       default:
-        return 'bg-slate-50';
+        return 'bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700';
+    }
+  };
+
+  const getTypeLabelBn = (type: NotificationItem['type']) => {
+    switch (type) {
+      case 'exam':
+      case 'quiz':
+        return 'পরীক্ষা ও কুইজ';
+      case 'class':
+        return 'লাইভ ক্লাস';
+      case 'course':
+        return 'কোর্স আপডেট';
+      case 'result':
+        return 'ফলাফল';
+      case 'award':
+      case 'streak':
+        return 'অর্জন ও স্ট্রিক';
+      case 'teacher_announcement':
+        return 'শিক্ষক ও একাডেমি ঘোষণা';
+      case 'study_reminder':
+        return 'স্টাডি রিমাইন্ডার';
+      default:
+        return 'বিজ্ঞপ্তি';
     }
   };
 
@@ -198,52 +229,53 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
-    <div className="flex-1 bg-slate-50 pb-16 space-y-4">
+    <div className="flex-1 bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-slate-100 pb-20 space-y-4">
       {/* Header */}
       <EditableElement elementKey="notif_header" titleBn="বিজ্ঞপ্তি ও নোটিফিকেশন হেডার">
-      <div className="bg-gradient-to-r from-blue-800 via-indigo-900 to-slate-900 text-white p-5 rounded-b-3xl shadow-md">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center border border-white/20 shadow-inner">
-              <Bell className="w-6 h-6 text-amber-300" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-black">বিজ্ঞপ্তি ও নোটিফিকেশন</h2>
-                {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-black">
-                    {unreadCount}টি নতুন
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-blue-200">পরীক্ষা, ক্লাস ও অর্জনের তাৎক্ষণিক তথ্য</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowSettingsModal(true)}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
-              title="নোটিফিকেশন সেটিংস"
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </div>
-      </EditableElement>
-
-      <div className="px-4 space-y-3">
-        {/* Push Notification Banner */}
-        {preferences && !preferences.fcmEnabled && (
-          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 flex items-center justify-between gap-3 shadow-xs">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-blue-600 text-white">
-                <Sparkles className="w-4 h-4" />
+        <div className="bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#0D9488] text-white p-5 rounded-b-3xl shadow-md">
+          <div className="flex items-center justify-between max-w-4xl mx-auto">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/25 shadow-inner">
+                <Bell className="w-6 h-6 text-amber-300" />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-slate-900">পুশ নোটিফিকেশন চালু করুন</h4>
-                <p className="text-[11px] text-slate-600">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-lg font-black text-white">বিজ্ঞপ্তি ও নোটিফিকেশন</h2>
+                  {unreadCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-black shadow-xs">
+                      {unreadCount}টি নতুন
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-emerald-100">পরীক্ষা, ক্লাস ও অর্জনের তাৎক্ষণিক তথ্য</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowSettingsModal(true)}
+                className="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition-colors border border-white/20 cursor-pointer"
+                title="নোটিফিকেশন সেটিংস"
+              >
+                <Settings className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </EditableElement>
+
+      <div className="px-4 max-w-4xl mx-auto space-y-3">
+        {/* Push Notification Banner */}
+        {preferences && !preferences.fcmEnabled && (
+          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/50 dark:to-teal-950/40 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between gap-3 shadow-xs">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="p-2 rounded-xl bg-emerald-600 text-white shrink-0">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white">পুশ নোটিফিকেশন চালু করুন</h4>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300">
                   ক্লাস শুরুর ১০ মিনিট আগে এবং পরীক্ষার সময় পার হওয়ার আগেই অ্যালার্ট পান।
                 </p>
               </div>
@@ -254,7 +286,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
               size="sm"
               onClick={handleRequestPushPermission}
               disabled={fcmRequesting}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shrink-0"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shrink-0"
             >
               {fcmRequesting ? 'অনুমতি চাওয়া হচ্ছে...' : 'অনুমতি দিন'}
             </Button>
@@ -262,7 +294,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
         )}
 
         {fcmBannerMessage && (
-          <div className="p-3 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-bold animate-fade-in">
+          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold animate-fade-in">
             {fcmBannerMessage}
           </div>
         )}
@@ -280,11 +312,12 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
             ].map((f) => (
               <button
                 key={f.id}
+                type="button"
                 onClick={() => setActiveFilter(f.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   activeFilter === f.id
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                 }`}
               >
                 {f.label}
@@ -294,10 +327,12 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
 
           {unreadCount > 0 && (
             <button
+              type="button"
               onClick={handleMarkAllRead}
-              className="text-xs font-bold text-blue-600 hover:underline shrink-0 whitespace-nowrap"
+              className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline shrink-0 whitespace-nowrap inline-flex items-center gap-1 cursor-pointer"
             >
-              সবগুলো পড়া হয়েছে
+              <CheckCheck className="w-3.5 h-3.5" />
+              <span>সবগুলো পড়া হয়েছে</span>
             </button>
           )}
         </div>
@@ -305,75 +340,140 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
         {/* Notification List */}
         <div className="space-y-2.5">
           {filtered.length === 0 ? (
-            <div className="p-10 rounded-2xl bg-white border border-slate-200 text-center space-y-2">
-              <Bell className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-sm font-bold text-slate-700">কোনো নোটিফিকেশন পাওয়া যায়নি</p>
-              <p className="text-xs text-slate-400">নতুন পরীক্ষা বা ক্লাস শুরু হলে এখানে দেখতে পাবেন।</p>
+            <div className="p-10 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-700/80 text-center space-y-2 shadow-xs">
+              <Bell className="w-9 h-9 text-slate-300 dark:text-slate-600 mx-auto" />
+              <p className="text-sm font-bold text-slate-700 dark:text-slate-200">কোনো নোটিফিকেশন পাওয়া যায়নি</p>
+              <p className="text-xs text-slate-400 dark:text-slate-400">
+                নতুন পরীক্ষা বা ক্লাস শুরু হলে এখানে দেখতে পাবেন।
+              </p>
             </div>
           ) : (
             filtered.map((item) => (
               <div
                 key={item.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => handleNotificationClick(item)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleNotificationClick(item);
+                  }
+                }}
                 className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-3 ${
                   item.read
-                    ? 'bg-white border-slate-200/80 hover:bg-slate-50/80'
-                    : 'bg-blue-50/60 border-blue-200 shadow-xs'
+                    ? 'bg-white dark:bg-[#131C31] border-slate-200/80 dark:border-slate-700/70 hover:bg-slate-50/80 dark:hover:bg-[#18233B]'
+                    : 'bg-emerald-50/80 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-700/60 shadow-xs hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
                 }`}
               >
-                <div className="flex items-start gap-3 min-w-0">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
                   <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${getBgColorForType(
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${getBgColorForType(
                       item.type
                     )}`}
                   >
                     {getIconForType(item.type)}
                   </div>
 
-                  <div className="min-w-0 space-y-1">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-2">
                       <h4
-                        className={`text-xs ${
-                          item.read ? 'font-bold text-slate-800' : 'font-black text-slate-900'
+                        className={`text-xs sm:text-sm leading-snug ${
+                          item.read
+                            ? 'font-bold text-slate-800 dark:text-slate-100'
+                            : 'font-black text-slate-900 dark:text-white'
                         }`}
                       >
                         {item.titleBn}
                       </h4>
                       {!item.read && (
-                        <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                       )}
                     </div>
 
-                    <p className="text-xs text-slate-600 leading-relaxed">{item.messageBn}</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
+                      {item.messageBn}
+                    </p>
 
-                    <div className="flex items-center gap-3 pt-1">
-                      <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                    <div className="flex items-center justify-between gap-3 pt-1 flex-wrap">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
                         <Clock className="w-3 h-3" />
                         {item.timeAgoBn}
                       </span>
 
-                      {(item.actionLabelBn || item.targetScreen) && (
-                        <span className="text-[11px] font-bold text-blue-600 flex items-center gap-0.5 hover:underline">
-                          <span>{item.actionLabelBn || 'দেখুন'}</span>
-                          <ChevronRight className="w-3 h-3" />
-                        </span>
-                      )}
+                      <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
+                        <span>{item.actionLabelBn || 'বিস্তারিত দেখুন'}</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </span>
                     </div>
                   </div>
                 </div>
 
                 <button
+                  type="button"
                   onClick={(e) => handleDelete(item.id, e)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition-colors shrink-0"
+                  className="p-2 rounded-xl text-slate-400 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
                   title="মুছে ফেলুন"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             ))
           )}
         </div>
       </div>
+
+      {/* Notification Detail Modal (Opens clearly on any tap) */}
+      {selectedNotification && (
+        <UniversalModal
+          isOpen={!!selectedNotification}
+          onClose={() => setSelectedNotification(null)}
+          title={selectedNotification.titleBn}
+          subtitle={selectedNotification.timeAgoBn}
+          badge={getTypeLabelBn(selectedNotification.type)}
+          themeColor="teal"
+          maxWidth="md"
+          icon={getIconForType(selectedNotification.type)}
+          footer={
+            <div className="flex items-center justify-end gap-2.5 flex-wrap">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setSelectedNotification(null)}
+                className="cursor-pointer"
+              >
+                বন্ধ করুন
+              </Button>
+              {(selectedNotification.targetScreen || selectedNotification.actionScreen) && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleSelectedNavigate}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <span>{selectedNotification.actionLabelBn || 'সংশ্লিষ্ট পাতায় যান'}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+              )}
+            </div>
+          }
+        >
+          <div className="space-y-3">
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/75 border border-slate-200 dark:border-slate-700 select-text">
+              <p className="text-sm text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-line">
+                {selectedNotification.messageBn}
+              </p>
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 px-1">
+              <span className="inline-flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                পঠিত হিসেবে সংরক্ষিত
+              </span>
+              <span>{selectedNotification.timeAgoBn}</span>
+            </div>
+          </div>
+        </UniversalModal>
+      )}
 
       {/* Notification Preferences Universal Modal */}
       {preferences && (
@@ -383,15 +483,15 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
           title="বিজ্ঞপ্তি ও রিমাইন্ডার সেটিংস"
           subtitle="আপনার প্রয়োজন অনুযায়ী অ্যালার্ট ও সময়সূচী কাস্টমাইজ করুন"
           badge="সেটিংস"
-          themeColor="blue"
+          themeColor="teal"
           maxWidth="lg"
-          icon={<Settings className="w-5 h-5 text-blue-600 dark:text-blue-400" />}
+          icon={<Settings className="w-5 h-5 text-teal-600 dark:text-teal-400" />}
           footer={
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={handleTriggerTestReminder}
-                className="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold text-xs hover:bg-indigo-100 cursor-pointer"
+                className="px-3 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 font-bold text-xs hover:bg-teal-100 dark:hover:bg-teal-900/50 cursor-pointer"
               >
                 টেস্ট রিমাইন্ডার পাঠান ⏰
               </button>
@@ -400,7 +500,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
                 variant="primary"
                 size="sm"
                 onClick={() => setShowSettingsModal(false)}
-                className="bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
               >
                 সম্পন্ন
               </Button>
@@ -409,20 +509,21 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
         >
           <div className="space-y-4">
             {reminderFeedback && (
-              <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs font-bold text-indigo-800 dark:text-indigo-200">
+              <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-xs font-bold text-teal-800 dark:text-teal-200">
                 {reminderFeedback}
               </div>
             )}
             {/* Master Toggle */}
-            <div className="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 flex items-center justify-between">
+            <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 flex items-center justify-between">
               <div>
-                <h4 className="text-xs font-bold text-blue-950 dark:text-blue-200">মাস্টার নোটিফিকেশন</h4>
-                <p className="text-[11px] text-blue-700 dark:text-blue-300">সকল ইন-অ্যাপ ও সিস্টেম অ্যালার্টের প্রধান সুইচ</p>
+                <h4 className="text-xs font-bold text-emerald-950 dark:text-emerald-200">মাস্টার নোটিফিকেশন</h4>
+                <p className="text-[11px] text-emerald-700 dark:text-emerald-300">সকল ইন-অ্যাপ ও সিস্টেম অ্যালার্টের প্রধান সুইচ</p>
               </div>
               <button
+                type="button"
                 onClick={() => handleTogglePref('masterEnabled')}
                 className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${
-                  preferences.masterEnabled ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
+                  preferences.masterEnabled ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'
                 }`}
               >
                 <span
@@ -454,6 +555,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">{item.desc}</p>
                   </div>
                   <button
+                    type="button"
                     onClick={() => handleTogglePref(item.key as keyof NotificationPreferences)}
                     className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${
                       (preferences as any)[item.key] ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'
@@ -472,7 +574,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
             {/* Quiet Hours & Reminder Time */}
             <div className="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
-                <Moon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                <Moon className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                 <span>কোয়াইট আওয়ারস (Quiet Hours)</span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">

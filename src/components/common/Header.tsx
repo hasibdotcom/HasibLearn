@@ -187,23 +187,27 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Notifications Button */}
           {navConfig.showNotifications !== false && (
             <button
+              type="button"
               onClick={() => onNavigate('notifications')}
-              className="relative p-1.5 text-[#64748B] hover:text-[#059669] hover:bg-[#F2FBF8] rounded-xl transition-colors cursor-pointer active:scale-95"
+              className="relative p-2 text-[#64748B] dark:text-slate-300 hover:text-[#059669] dark:hover:text-emerald-400 hover:bg-[#F2FBF8] dark:hover:bg-slate-800/80 rounded-xl transition-colors cursor-pointer active:scale-95"
               aria-label="বিজ্ঞপ্তি"
               title="বিজ্ঞপ্তি"
             >
               <Bell className="w-4.5 h-4.5" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute top-1 right-1 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white" />
+                <span className="absolute top-1.5 right-1.5 min-w-[14px] h-[14px] px-0.5 bg-rose-500 text-white text-[9px] font-black rounded-full ring-2 ring-white dark:ring-[#0D1520] flex items-center justify-center leading-none">
+                  {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                </span>
               )}
             </button>
           )}
 
-          {/* Profile Avatar Shortcut */}
+          {/* Profile Avatar Shortcut — Clean Edge-to-Edge Squircle */}
           {navConfig.showProfile !== false && (
             <button
+              type="button"
               onClick={() => onNavigate('profile')}
-              className="relative w-8 h-8 rounded-xl overflow-hidden border border-[#E1E7EE] hover:border-[#10B981] transition-all cursor-pointer active:scale-95 p-0.5 bg-[#FAFBFD] group shrink-0"
+              className="relative w-8 h-8 rounded-xl overflow-hidden border border-emerald-500/40 dark:border-emerald-400/50 hover:border-emerald-500 transition-all cursor-pointer active:scale-95 bg-[#04241B] group shrink-0 shadow-xs"
               aria-label="প্রোফাইল"
               title={user?.name ? `${user.name}-এর প্রোফাইল` : 'প্রোফাইল'}
             >
@@ -218,10 +222,10 @@ export const Header: React.FC<HeaderProps> = ({
                     src={resolvedAvatar}
                     alt={user?.name || 'User'}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover rounded-[9px]"
+                    className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-[#0A5363] to-[#059669] text-white flex items-center justify-center font-bold text-xs rounded-[9px]">
+                  <div className="w-full h-full bg-gradient-to-br from-[#0A5363] to-[#059669] text-white flex items-center justify-center font-bold text-xs">
                     {user?.name ? user.name.charAt(0) : <UserIcon className="w-3.5 h-3.5" />}
                   </div>
                 );

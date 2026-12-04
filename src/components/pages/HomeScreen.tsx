@@ -243,21 +243,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   });
 
   return (
-    <div className="flex-1 bg-[#F1F4F8] text-[#1F2937] pb-8">
+    <div className="flex-1 bg-[#F1F4F8] dark:bg-[#0B1220] text-[#1F2937] dark:text-slate-100 pb-8">
       <div className="px-2.5 sm:px-4 pt-2 sm:pt-3 space-y-2.5 sm:space-y-3 max-w-4xl mx-auto">
         {/* Role Switch Callout Banner if Teacher or Admin */}
         {isAdmin && (
           <div
             onClick={() => onNavigate('admin_panel')}
-            className="bg-white text-[#1F2937] p-2.5 rounded-xl border border-rose-200 flex items-center justify-between cursor-pointer shadow-[0_2px_8px_rgba(30,41,59,0.05)] hover:border-rose-300 transition-all"
+            className="bg-white dark:bg-[#161F33] text-[#1F2937] dark:text-slate-100 p-2.5 rounded-xl border border-rose-200 dark:border-rose-800/60 flex items-center justify-between cursor-pointer shadow-[0_2px_8px_rgba(30,41,59,0.05)] hover:border-rose-300 dark:hover:border-rose-600/80 transition-all"
           >
             <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-rose-50 border border-rose-100 rounded-lg text-rose-600">
+              <div className="p-1.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-100 dark:border-rose-800/60 rounded-lg text-rose-600 dark:text-rose-400">
                 <Shield className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-[#1F2937]">অ্যাডমিন কন্ট্রোল প্যানেল</h4>
-                <p className="text-[10.5px] text-[#64748B]">প্রশ্ন নিরীক্ষণ, নোটিশ সম্প্রচার ও সিস্টেম ড্যাশবোর্ড</p>
+                <h4 className="text-xs font-bold text-[#1F2937] dark:text-slate-100">অ্যাডমিন কন্ট্রোল প্যানেল</h4>
+                <p className="text-[10.5px] text-[#64748B] dark:text-slate-400">প্রশ্ন নিরীক্ষণ, নোটিশ সম্প্রচার ও সিস্টেম ড্যাশবোর্ড</p>
               </div>
             </div>
             <ChevronRight className="w-4 h-4 text-rose-400" />
@@ -267,18 +267,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {user?.role === 'teacher' && (
           <div
             onClick={() => onNavigate('teacher_dashboard')}
-            className="bg-white text-[#1F2937] p-2.5 rounded-xl border border-[#BFEBD8] flex items-center justify-between cursor-pointer shadow-[0_2px_8px_rgba(30,41,59,0.05)] hover:border-[#16A36F] transition-all"
+            className="bg-white dark:bg-[#161F33] text-[#1F2937] dark:text-slate-100 p-2.5 rounded-xl border border-[#BFEBD8] dark:border-emerald-800/60 flex items-center justify-between cursor-pointer shadow-[0_2px_8px_rgba(30,41,59,0.05)] hover:border-[#16A36F] dark:hover:border-emerald-600/80 transition-all"
           >
             <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-[#E2F7EE] border border-[#BFEBD8] rounded-lg text-[#22A476]">
+              <div className="p-1.5 bg-[#E2F7EE] dark:bg-emerald-950/50 border border-[#BFEBD8] dark:border-emerald-800/60 rounded-lg text-[#22A476] dark:text-emerald-400">
                 <GraduationCap className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-[#1F2937]">শিক্ষক ড্যাশবোর্ড ও ক্রিয়েটর</h4>
-                <p className="text-[10.5px] text-[#64748B]">নতুন প্রশ্ন তৈরি, প্রশ্নব্যাংক ও ক্লাস পরিচালনা</p>
+                <h4 className="text-xs font-bold text-[#1F2937] dark:text-slate-100">শিক্ষক ড্যাশবোর্ড ও ক্রিয়েটর</h4>
+                <p className="text-[10.5px] text-[#64748B] dark:text-slate-400">নতুন প্রশ্ন তৈরি, প্রশ্নব্যাংক ও ক্লাস পরিচালনা</p>
               </div>
             </div>
-            <ChevronRight className="w-4 h-4 text-[#22A476]" />
+            <ChevronRight className="w-4 h-4 text-[#22A476] dark:text-emerald-400" />
           </div>
         )}
 
@@ -521,11 +521,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
 
           {topRankers.length === 0 ? (
-            <div className="p-4 rounded-xl bg-[#FAFBFD] border border-[#E7ECF2] text-center space-y-1">
-              <p className="text-xs font-semibold text-[#475569]">
+            <div className="p-4 rounded-xl bg-[#FAFBFD] dark:bg-slate-800/75 border border-[#E7ECF2] dark:border-slate-700/60 text-center space-y-1">
+              <p className="text-xs font-semibold text-[#475569] dark:text-slate-300">
                 এখনো কোনো শিক্ষার্থী র‍্যাংকিংয়ে পয়েন্ট অর্জন করেনি
               </p>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-[11px] text-[#64748B] dark:text-slate-400">
                 প্রশ্ন অনুশীলন বা পরীক্ষা দিয়ে প্রথম শীর্ষস্থানে আসুন!
               </p>
             </div>
@@ -536,16 +536,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 return (
                   <div
                     key={item.userId}
-                    className="flex items-center justify-between p-2 rounded-xl bg-[#FAFBFD] hover:bg-white border border-[#E7ECF2] transition-colors text-xs"
+                    className="flex items-center justify-between p-2 rounded-xl bg-[#FAFBFD] hover:bg-white dark:bg-[#1D1A2B]/80 dark:hover:bg-[#232036] border border-[#E7ECF2] dark:border-amber-700/40 transition-colors text-xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className={`w-5 h-5 rounded-full flex items-center justify-center font-bold text-xs tabular-nums shrink-0 ${
+                        className={`w-5 h-5 rounded-md flex items-center justify-center font-bold text-xs tabular-nums shrink-0 ${
                           item.rank === 1
                             ? 'bg-amber-400 text-amber-950'
                             : item.rank === 2
-                            ? 'bg-slate-200 text-slate-700'
-                            : 'bg-amber-100 text-amber-800'
+                            ? 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+                            : 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200'
                         }`}
                       >
                         {item.rank}
@@ -555,19 +555,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           src={item.avatarUrl}
                           alt={item.name}
                           referrerPolicy="no-referrer"
-                          className="w-7 h-7 rounded-full object-cover border border-[#E1E7EE] shrink-0"
+                          className="w-7 h-7 rounded-xl object-cover border border-[#E1E7EE] dark:border-slate-700 shrink-0"
                         />
                       ) : (
-                        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#0A5363] to-[#059669] text-white flex items-center justify-center font-bold text-[11px] shrink-0">
+                        <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-[#0A5363] to-[#059669] text-white flex items-center justify-center font-bold text-[11px] shrink-0">
                           {initial}
                         </div>
                       )}
                       <div className="min-w-0">
-                        <span className="font-bold text-[#1F2937] block truncate">{item.name}</span>
-                        <span className="text-[10px] text-[#64748B] truncate block">{item.classLevel}</span>
+                        <span className="font-bold text-[#1F2937] dark:text-slate-100 block truncate">{item.name}</span>
+                        <span className="text-[10px] text-[#64748B] dark:text-slate-400 truncate block">{item.classLevel}</span>
                       </div>
                     </div>
-                    <span className="font-extrabold text-[#059669] font-english tabular-nums shrink-0">
+                    <span className="font-extrabold text-[#059669] dark:text-emerald-400 font-english tabular-nums shrink-0">
                       {item.points} XP
                     </span>
                   </div>

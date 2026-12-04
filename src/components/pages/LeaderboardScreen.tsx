@@ -153,10 +153,10 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                     <LeaderboardAvatar
                       name={topThree[1].name}
                       avatarUrl={topThree[1].avatarUrl}
-                      className="w-14 h-14 rounded-full border-2 border-slate-300 shadow-lg text-base"
+                      className="w-14 h-14 rounded-2xl border-2 border-slate-300 shadow-lg text-base"
                       fallbackBgClass="bg-slate-200 text-slate-900"
                     />
-                    <span className="absolute -bottom-2 -right-1 w-6 h-6 rounded-full bg-slate-300 text-slate-900 font-black text-xs flex items-center justify-center border-2 border-slate-900">
+                    <span className="absolute -bottom-2 -right-1 w-6 h-6 rounded-lg bg-slate-300 text-slate-900 font-black text-xs flex items-center justify-center border-2 border-slate-900">
                       ২
                     </span>
                   </div>
@@ -182,10 +182,10 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                     <LeaderboardAvatar
                       name={topThree[0].name}
                       avatarUrl={topThree[0].avatarUrl}
-                      className="w-18 h-18 rounded-full border-4 border-amber-400 shadow-xl ring-4 ring-amber-400/20 text-xl"
+                      className="w-18 h-18 rounded-2xl border-4 border-amber-400 shadow-xl ring-4 ring-amber-400/20 text-xl"
                       fallbackBgClass="bg-amber-400 text-amber-950"
                     />
-                    <span className="absolute -bottom-2 -right-1 w-6 h-6 rounded-full bg-amber-400 text-amber-950 font-black text-xs flex items-center justify-center border-2 border-slate-900">
+                    <span className="absolute -bottom-2 -right-1 w-6 h-6 rounded-lg bg-amber-400 text-amber-950 font-black text-xs flex items-center justify-center border-2 border-slate-900">
                       ১
                     </span>
                   </div>
@@ -208,10 +208,10 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                     <LeaderboardAvatar
                       name={topThree[2].name}
                       avatarUrl={topThree[2].avatarUrl}
-                      className="w-14 h-14 rounded-full border-2 border-amber-600/70 shadow-lg text-base"
+                      className="w-14 h-14 rounded-2xl border-2 border-amber-600/70 shadow-lg text-base"
                       fallbackBgClass="bg-amber-700 text-white"
                     />
-                    <span className="absolute -bottom-2 -right-1 w-6 h-6 rounded-full bg-amber-700 text-white font-black text-xs flex items-center justify-center border-2 border-slate-900">
+                    <span className="absolute -bottom-2 -right-1 w-6 h-6 rounded-lg bg-amber-700 text-white font-black text-xs flex items-center justify-center border-2 border-slate-900">
                       ৩
                     </span>
                   </div>
@@ -313,7 +313,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                 <LeaderboardAvatar
                   name={user.name}
                   avatarUrl={user.avatarUrl}
-                  className="w-10 h-10 rounded-full border border-slate-200 shrink-0 text-sm"
+                  className="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0 text-sm"
                 />
 
                 <div className="min-w-0">

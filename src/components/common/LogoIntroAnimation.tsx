@@ -14,8 +14,17 @@ const STATUS_MESSAGES = [
 const HASIB_LETTERS = ['H', 'a', 's', 'i', 'b'];
 const LEARN_LETTERS = ['L', 'e', 'a', 'r', 'n'];
 
+const INTRO_MOTES = [
+  { left: '14%', top: '76%', delay: '0.2s', duration: '3.2s', drift: '-10px', size: 'w-1.5 h-1.5' },
+  { left: '26%', top: '28%', delay: '0.7s', duration: '3.6s', drift: '12px', size: 'w-2 h-2' },
+  { left: '78%', top: '34%', delay: '0.4s', duration: '3.4s', drift: '-8px', size: 'w-1.5 h-1.5' },
+  { left: '84%', top: '72%', delay: '1.1s', duration: '3.1s', drift: '10px', size: 'w-2 h-2' },
+  { left: '42%', top: '18%', delay: '0.9s', duration: '3.5s', drift: '6px', size: 'w-1 h-1' },
+  { left: '62%', top: '82%', delay: '1.3s', duration: '3.3s', drift: '-12px', size: 'w-1.5 h-1.5' },
+];
+
 /**
- * HasibLearn – Calm Botanical Emerald Ripple & Silk-Light Entrance
+ * HasibLearn – Luminous Botanical Emerald Ripple, Prismatic Rim & Silk-Light Entrance
  * Pure GPU compositor-only choreography (transform & opacity), clean across
  * mobile, laptop, and widescreen desktop viewports.
  */
@@ -69,14 +78,14 @@ export const LogoIntroAnimation: React.FC<LogoIntroAnimationProps> = ({
           className="hl-intro-silk-1 absolute -top-28 left-1/4 w-[min(920px,80vw)] h-[min(460px,52vh)] rounded-full blur-[95px]"
           style={{
             background:
-              'radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, rgba(10, 83, 99, 0.08) 55%, transparent 78%)',
+              'radial-gradient(circle, rgba(16, 185, 129, 0.24) 0%, rgba(10, 83, 99, 0.08) 55%, transparent 78%)',
           }}
         />
         <div
           className="hl-intro-silk-2 absolute -bottom-24 right-1/4 w-[min(860px,76vw)] h-[min(420px,48vh)] rounded-full blur-[95px]"
           style={{
             background:
-              'radial-gradient(circle, rgba(20, 184, 166, 0.18) 0%, rgba(5, 150, 105, 0.07) 55%, transparent 78%)',
+              'radial-gradient(circle, rgba(20, 184, 166, 0.20) 0%, rgba(5, 150, 105, 0.07) 55%, transparent 78%)',
           }}
         />
       </div>
@@ -87,7 +96,7 @@ export const LogoIntroAnimation: React.FC<LogoIntroAnimationProps> = ({
         className="hl-intro-aurora pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[min(1080px,94vw)] h-[min(480px,54vh)] rounded-full"
         style={{
           background:
-            'radial-gradient(ellipse at center, rgba(16, 185, 129, 0.20) 0%, rgba(10, 83, 99, 0.10) 48%, transparent 74%)',
+            'radial-gradient(ellipse at center, rgba(16, 185, 129, 0.22) 0%, rgba(10, 83, 99, 0.10) 48%, transparent 74%)',
         }}
       />
 
@@ -99,26 +108,59 @@ export const LogoIntroAnimation: React.FC<LogoIntroAnimationProps> = ({
         {/* Soft Ambient Halo behind Emblem */}
         <div
           aria-hidden="true"
-          className="hl-intro-halo pointer-events-none absolute -top-10 w-64 h-64 sm:w-72 sm:h-72 md:w-80 md:h-80 rounded-full"
+          className="hl-intro-halo pointer-events-none absolute -top-12 w-68 h-68 sm:w-76 sm:h-76 md:w-84 md:h-84 rounded-full"
           style={{
             background:
-              'radial-gradient(circle, rgba(16, 185, 129, 0.28) 0%, rgba(10, 83, 99, 0.12) 48%, transparent 72%)',
+              'radial-gradient(circle, rgba(16, 185, 129, 0.34) 0%, rgba(10, 83, 99, 0.14) 48%, transparent 72%)',
           }}
         />
 
-        {/* Expanding Botanical Water-Leaf Ripples + Clean Brain-Leaf Emblem */}
+        {/* Expanding Botanical Ripples, Drifting Light Motes & Rotating Prismatic Brain-Leaf Emblem */}
         <div className="relative flex items-center justify-center mb-7">
           <div
             aria-hidden="true"
-            className="hl-intro-ripple-1 pointer-events-none absolute w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 rounded-full border border-emerald-400/35"
+            className="hl-intro-ripple-1 pointer-events-none absolute w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 rounded-full border border-emerald-400/40"
           />
           <div
             aria-hidden="true"
-            className="hl-intro-ripple-2 pointer-events-none absolute w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 rounded-full border border-teal-300/25"
+            className="hl-intro-ripple-2 pointer-events-none absolute w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 rounded-full border border-teal-300/30"
+          />
+          <div
+            aria-hidden="true"
+            className="hl-intro-ripple-3 pointer-events-none absolute w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 rounded-full border border-emerald-200/20"
           />
 
-          <div className="hl-intro-emblem-card relative w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-[28px] p-[3px] bg-gradient-to-br from-emerald-300/75 via-teal-400/40 to-[#0A5363]/65 shadow-[0_22px_54px_-10px_rgba(16,185,129,0.42),0_10px_24px_-8px_rgba(0,0,0,0.8)] overflow-hidden">
-            <div className="relative w-full h-full rounded-[25px] bg-white flex items-center justify-center overflow-hidden">
+          {/* Floating Emerald Light Motes */}
+          <div aria-hidden="true" className="pointer-events-none absolute -inset-12">
+            {INTRO_MOTES.map((mote, i) => (
+              <span
+                key={i}
+                className={`hl-intro-mote absolute rounded-full bg-emerald-300/90 shadow-[0_0_8px_rgba(110,231,183,0.85)] ${mote.size}`}
+                style={
+                  {
+                    left: mote.left,
+                    top: mote.top,
+                    animationDelay: mote.delay,
+                    animationDuration: mote.duration,
+                    '--hl-mote-x': mote.drift,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+
+          <div className="hl-intro-emblem-card relative w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-[28px] p-[3px] shadow-[0_22px_54px_-10px_rgba(16,185,129,0.48),0_10px_24px_-8px_rgba(0,0,0,0.8)] overflow-hidden">
+            {/* GPU-Only Rotating Conic Prismatic Emerald Rim */}
+            <div
+              aria-hidden="true"
+              className="hl-logo-rim-spin pointer-events-none absolute -inset-[45%]"
+              style={{
+                background:
+                  'conic-gradient(from 0deg, #0A5363 0deg, #10B981 90deg, #6EE7B7 160deg, #2DD4BF 230deg, #059669 305deg, #0A5363 360deg)',
+              }}
+            />
+
+            <div className="relative z-10 w-full h-full rounded-[25px] !bg-white flex items-center justify-center overflow-hidden">
               <img
                 src="/assets/branding/hasiblearn-logo-icon.png"
                 alt="HasibLearn Official Logo"
@@ -128,17 +170,17 @@ export const LogoIntroAnimation: React.FC<LogoIntroAnimationProps> = ({
                 loading="eager"
                 decoding="sync"
               />
-            </div>
 
-            {/* Clean Diagonal Specular Light Sweep */}
-            <div
-              aria-hidden="true"
-              className="hl-intro-sheen pointer-events-none absolute inset-y-0 w-20"
-              style={{
-                background:
-                  'linear-gradient(108deg, transparent 15%, rgba(255,255,255,0.68) 50%, transparent 85%)',
-              }}
-            />
+              {/* Clean Diagonal Specular Light Sweep */}
+              <div
+                aria-hidden="true"
+                className="hl-intro-sheen pointer-events-none absolute inset-y-0 w-20"
+                style={{
+                  background:
+                    'linear-gradient(108deg, transparent 15%, rgba(255,255,255,0.72) 50%, transparent 85%)',
+                }}
+              />
+            </div>
           </div>
         </div>
 
@@ -153,7 +195,7 @@ export const LogoIntroAnimation: React.FC<LogoIntroAnimationProps> = ({
                 <span
                   key={`h-${idx}`}
                   className="hl-intro-letter text-white"
-                  style={{ animationDelay: `${0.48 + idx * 0.045}s` }}
+                  style={{ animationDelay: `${0.46 + idx * 0.045}s` }}
                 >
                   {ch}
                 </span>
@@ -164,15 +206,15 @@ export const LogoIntroAnimation: React.FC<LogoIntroAnimationProps> = ({
               {LEARN_LETTERS.map((ch, idx) => (
                 <span
                   key={`l-${idx}`}
-                  className="hl-intro-letter text-transparent bg-clip-text bg-gradient-to-r from-[#34D399] via-[#22C58B] to-[#2DD4BF]"
-                  style={{ animationDelay: `${0.72 + idx * 0.045}s` }}
+                  className="hl-intro-letter text-transparent bg-clip-text bg-gradient-to-r from-[#34D399] via-[#2DD4BF] to-[#6EE7B7]"
+                  style={{ animationDelay: `${0.7 + idx * 0.045}s` }}
                 >
                   {ch}
                 </span>
               ))}
               <span
                 aria-hidden="true"
-                className="hl-intro-underline absolute -bottom-1.5 inset-x-0 h-[3px] rounded-full bg-gradient-to-r from-[#059669] via-[#10B981] to-[#34D399]"
+                className="hl-intro-underline absolute -bottom-1.5 inset-x-0 h-[3px] rounded-full bg-gradient-to-r from-[#059669] via-[#10B981] to-[#6EE7B7]"
               />
             </span>
           </h1>

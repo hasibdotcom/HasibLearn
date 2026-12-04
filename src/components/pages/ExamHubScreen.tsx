@@ -1086,7 +1086,7 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                     <img
                       src={entry.avatarUrl}
                       alt={entry.userName}
-                      className="w-9 h-9 rounded-full object-cover border border-slate-200"
+                      className="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
                     />
 
                     <div>

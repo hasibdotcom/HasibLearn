@@ -549,7 +549,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                     setBoardBookSearch('');
                     setExpandedBookId(null);
                   }}
-                  className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFFFE] to-emerald-50/85 dark:from-[#132928] dark:to-[#0F2021] border border-emerald-200/80 dark:border-emerald-700/45 shadow-[0_2px_8px_rgba(16,185,129,0.08)] hover:border-emerald-400 hover:shadow-[0_6px_14px_rgba(16,185,129,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px]"
+                  className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFFFE] to-emerald-50/85 dark:from-[#142D28] dark:via-[#102521] dark:to-[#0C1D1A] border border-emerald-200/80 dark:border-emerald-700/45 shadow-[0_2px_8px_rgba(16,185,129,0.08)] hover:border-emerald-400 hover:shadow-[0_6px_14px_rgba(16,185,129,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px]"
                 >
                   <div className="absolute top-1 right-1 z-10">
                     <FormatAdminManageButton formatKeyOrId={cls.id} formatTitle={cls.titleBn} />
@@ -644,7 +644,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleJobSolutionClick(item)}
-                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFDFE] to-blue-50/85 dark:from-[#15233D] dark:to-[#101B30] border border-blue-200/80 dark:border-blue-700/45 shadow-[0_2px_8px_rgba(37,99,235,0.08)] hover:border-blue-400 hover:shadow-[0_6px_14px_rgba(37,99,235,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
+                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFDFE] to-blue-50/85 dark:from-[#152542] dark:via-[#121F38] dark:to-[#0E192E] border border-blue-200/80 dark:border-blue-700/45 shadow-[0_2px_8px_rgba(37,99,235,0.08)] hover:border-blue-400 hover:shadow-[0_6px_14px_rgba(37,99,235,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
                   >
                     <div className="absolute top-1 right-1 z-10">
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
@@ -740,7 +740,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleFormat2Click(item)}
-                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FFFDF9] to-amber-50/85 dark:from-[#261D15] dark:to-[#1E1610] border border-amber-200/85 dark:border-amber-700/45 shadow-[0_2px_8px_rgba(217,119,6,0.08)] hover:border-amber-400 hover:shadow-[0_6px_14px_rgba(217,119,6,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
+                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FFFDF9] to-amber-50/85 dark:from-[#291E14] dark:via-[#221911] dark:to-[#1A130D] border border-amber-200/85 dark:border-amber-700/45 shadow-[0_2px_8px_rgba(217,119,6,0.08)] hover:border-amber-400 hover:shadow-[0_6px_14px_rgba(217,119,6,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
                   >
                     <div className="absolute top-1 right-1 z-10">
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
@@ -836,7 +836,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleFormat4Click(item)}
-                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FFFAFB] to-rose-50/85 dark:from-[#291622] dark:to-[#20111B] border border-rose-200/80 dark:border-rose-700/45 shadow-[0_2px_8px_rgba(225,29,72,0.08)] hover:border-rose-400 hover:shadow-[0_6px_14px_rgba(225,29,72,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
+                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FFFAFB] to-rose-50/85 dark:from-[#2B1623] dark:via-[#23121D] dark:to-[#1B0D16] border border-rose-200/80 dark:border-rose-700/45 shadow-[0_2px_8px_rgba(225,29,72,0.08)] hover:border-rose-400 hover:shadow-[0_6px_14px_rgba(225,29,72,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
                   >
                     <div className="absolute top-1 right-1 z-10">
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
@@ -932,7 +932,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleFormat5Click(item)}
-                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFAFF] to-violet-50/85 dark:from-[#20193B] dark:to-[#18122E] border border-violet-200/80 dark:border-violet-700/45 shadow-[0_2px_8px_rgba(124,58,237,0.08)] hover:border-violet-400 hover:shadow-[0_6px_14px_rgba(124,58,237,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
+                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFAFF] to-violet-50/85 dark:from-[#221A40] dark:via-[#1C1535] dark:to-[#151029] border border-violet-200/80 dark:border-violet-700/45 shadow-[0_2px_8px_rgba(124,58,237,0.08)] hover:border-violet-400 hover:shadow-[0_6px_14px_rgba(124,58,237,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
                   >
                     <div className="absolute top-1 right-1 z-10">
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
@@ -1028,7 +1028,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleFormat6Click(item)}
-                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#F9FEFF] to-cyan-50/85 dark:from-[#122634] dark:to-[#0E1E29] border border-cyan-200/80 dark:border-cyan-700/45 shadow-[0_2px_8px_rgba(6,182,212,0.08)] hover:border-cyan-400 hover:shadow-[0_6px_14px_rgba(6,182,212,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
+                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#F9FEFF] to-cyan-50/85 dark:from-[#122838] dark:via-[#0F212E] dark:to-[#0B1924] border border-cyan-200/80 dark:border-cyan-700/45 shadow-[0_2px_8px_rgba(6,182,212,0.08)] hover:border-cyan-400 hover:shadow-[0_6px_14px_rgba(6,182,212,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
                   >
                     <div className="absolute top-1 right-1 z-10">
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
@@ -1125,7 +1125,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleFormatGClick(item)}
-                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FAFBFD] to-indigo-50/75 dark:from-[#19203E] dark:to-[#131831] border border-indigo-200/80 dark:border-indigo-700/45 shadow-[0_2px_8px_rgba(79,70,229,0.08)] hover:border-indigo-400 hover:shadow-[0_6px_14px_rgba(79,70,229,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
+                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FAFBFD] to-indigo-50/75 dark:from-[#1B2242] dark:via-[#161C38] dark:to-[#11162C] border border-indigo-200/80 dark:border-indigo-700/45 shadow-[0_2px_8px_rgba(79,70,229,0.08)] hover:border-indigo-400 hover:shadow-[0_6px_14px_rgba(79,70,229,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
                   >
                     <div className="absolute top-1 right-1 z-10">
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
@@ -1181,7 +1181,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
         maxWidth="xl"
         footer={
           <div className="flex items-center justify-between w-full">
-            <span className="text-[11px] text-slate-500 font-medium">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
               {filteredClassBooks.length}টি বই তালিকাভুক্ত
             </span>
             <button
@@ -1190,7 +1190,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                 setSelectedBoardClass(null);
                 onNavigate('syllabus');
               }}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-bold text-slate-800 transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 transition-colors cursor-pointer"
             >
               পূর্ণাঙ্গ সিলেবাস দেখুন
             </button>
@@ -1207,13 +1207,13 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                 value={boardBookSearch}
                 onChange={(e) => setBoardBookSearch(e.target.value)}
                 placeholder={`${selectedBoardClass.titleBn}-এর যেকোনো বই বা বিষয় খুঁজুন...`}
-                className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
+                className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
               />
               {boardBookSearch && (
                 <button
                   type="button"
                   onClick={() => setBoardBookSearch('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -1228,23 +1228,23 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   return (
                     <div
                       key={book.id}
-                      className="p-3.5 rounded-2xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-emerald-300 transition-all space-y-2.5 shadow-2xs"
+                      className="p-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-800 hover:border-emerald-300 dark:hover:border-emerald-500/60 transition-all space-y-2.5 shadow-2xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                          <div className="w-8.5 h-8.5 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100 mt-0.5">
+                          <div className="w-8.5 h-8.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-100 dark:border-emerald-800/60 mt-0.5">
                             <FileText className="w-4 h-4" />
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <h4 className="text-xs sm:text-sm font-bold text-slate-800">
+                              <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
                                 {book.titleBn}
                               </h4>
-                              <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/60">
+                              <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-200/60 dark:border-emerald-700/60">
                                 {book.subjectBn}
                               </span>
                             </div>
-                            <p className="text-[11px] text-slate-500 font-medium mt-0.5 leading-snug">
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5 leading-snug">
                               {book.descriptionBn}
                             </p>
                             <div className="flex items-center gap-3 text-[10px] text-slate-400 font-medium mt-1">
@@ -1259,11 +1259,11 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                       </div>
 
                       {/* Action Buttons */}
-                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
                         <button
                           type="button"
                           onClick={() => setExpandedBookId(isChaptersOpen ? null : book.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                         >
                           <span>{isChaptersOpen ? 'সূচিপত্র বন্ধ করুন' : 'সূচিপত্র ও পাঠ্যক্রম'}</span>
                           <ChevronDown
@@ -1288,13 +1288,13 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
 
                       {/* Chapters Accordion */}
                       {isChaptersOpen && (
-                        <div className="pt-2 pl-2 sm:pl-4 space-y-1.5 border-t border-dashed border-slate-200 animate-in fade-in duration-150">
-                          <h5 className="text-[11px] font-bold text-slate-700">নির্বাচিত সূচিপত্র:</h5>
+                        <div className="pt-2 pl-2 sm:pl-4 space-y-1.5 border-t border-dashed border-slate-200 dark:border-slate-700 animate-in fade-in duration-150">
+                          <h5 className="text-[11px] font-bold text-slate-700 dark:text-slate-300">নির্বাচিত সূচিপত্র:</h5>
                           <div className="space-y-1 max-h-36 overflow-y-auto">
                             {book.chapters.map((ch) => (
                               <div
                                 key={ch.id}
-                                className="flex items-center justify-between text-[11px] text-slate-700 py-1 px-2 rounded-md bg-white border border-slate-200"
+                                className="flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-200 py-1 px-2 rounded-md bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700"
                               >
                                 <span className="font-medium truncate mr-2">
                                   অধ্যায় {ch.number}: {ch.titleBn}
@@ -1336,7 +1336,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
         maxWidth="md"
         footer={
           <div className="flex items-center justify-between w-full">
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               {flashcardsData.length > 0 ? `${currentFlashcardIdx + 1} / ${flashcardsData.length}` : '০/০'}
             </span>
             <div className="flex items-center gap-2">
@@ -1344,9 +1344,9 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsAdminFlashcardOpen(true)}
-                  className="px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                  className="px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/60 dark:hover:bg-teal-900/60 text-teal-800 dark:text-teal-200 text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
                 >
-                  <Settings className="w-3.5 h-3.5 text-teal-600" />
+                  <Settings className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                   <span>ম্যানেজ</span>
                 </button>
               )}
@@ -1357,7 +1357,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   setCurrentFlashcardIdx((prev) => (prev > 0 ? prev - 1 : flashcardsData.length - 1));
                 }}
                 disabled={flashcardsData.length === 0}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition-colors cursor-pointer border border-slate-200 disabled:opacity-30"
+                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer border border-slate-200 dark:border-slate-700 disabled:opacity-30"
               >
                 পূর্ববর্তী
               </button>
@@ -1388,7 +1388,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   className={`px-3 py-1 rounded-xl font-bold whitespace-nowrap transition-all shrink-0 ${
                     activeSetId === s.id
                       ? 'bg-teal-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
                   {s.titleBn} ({s.totalCards})
@@ -1398,39 +1398,39 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
           )}
 
           {flashcardsData.length === 0 ? (
-            <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-500">
+            <div className="p-8 text-center bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
               এই সেটে বর্তমানে কোনো কার্ড নেই।
             </div>
           ) : (
             <div
               onClick={() => setIsFlipped(!isFlipped)}
-              className="min-h-[170px] sm:min-h-[190px] p-5 rounded-2xl bg-gradient-to-br from-teal-50/40 to-cyan-50/20 border-2 border-dashed border-teal-200 flex flex-col justify-between cursor-pointer hover:border-teal-400 transition-all select-none"
+              className="min-h-[170px] sm:min-h-[190px] p-5 rounded-2xl bg-gradient-to-br from-teal-50/40 to-cyan-50/20 dark:from-teal-950/50 dark:to-cyan-950/30 border-2 border-dashed border-teal-200 dark:border-teal-700/60 flex flex-col justify-between cursor-pointer hover:border-teal-400 transition-all select-none"
             >
               <div>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-700/60">
                   {flashcardsData[currentFlashcardIdx]?.subject}
                 </span>
                 <div className="mt-3">
-                  <p className="text-sm sm:text-base font-bold text-slate-800 leading-snug">
+                  <p className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 leading-snug">
                     {flashcardsData[currentFlashcardIdx]?.question}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-100">
+              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700/70">
                 {isFlipped ? (
                   <div className="space-y-1.5 animate-in fade-in duration-150">
-                    <p className="text-xs sm:text-sm font-bold text-emerald-600">
+                    <p className="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400">
                       উত্তর: {flashcardsData[currentFlashcardIdx]?.answer}
                     </p>
                     {flashcardsData[currentFlashcardIdx]?.tip && (
-                      <p className="text-[11px] text-slate-500 italic">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 italic">
                         টিপ: {flashcardsData[currentFlashcardIdx]?.tip}
                       </p>
                     )}
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1 text-xs font-semibold text-teal-600">
+                  <div className="flex items-center gap-1 text-xs font-semibold text-teal-600 dark:text-teal-400">
                     <RotateCw className="w-3.5 h-3.5 animate-spin-slow" />
                     <span>উত্তর দেখতে ট্যাপ করুন</span>
                   </div>
@@ -1478,28 +1478,28 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       >
         <div className="space-y-3 py-1">
           {confusionQuestions.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2">
-              <p className="text-xs font-bold text-slate-700">এখনো কোনো কনফিউশন প্রশ্নোত্তর যোগ করা হয়নি</p>
-              <p className="text-[11px] text-slate-500">
+            <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center space-y-2">
+              <p className="text-xs font-bold text-slate-700 dark:text-slate-200">এখনো কোনো কনফিউশন প্রশ্নোত্তর যোগ করা হয়নি</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 অ্যাডমিন প্রশ্নব্যাংক থেকে কনফিউশন প্রশ্ন যুক্ত করলে সেগুলো এখানে প্রদর্শিত হবে।
               </p>
             </div>
           ) : (
             confusionQuestions.map((cq) => (
-              <div key={cq.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
+              <div key={cq.id} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
                   {cq.formatTitle || 'কনফিউশন সমাধান'}
                 </span>
-                <p className="text-xs sm:text-sm font-bold text-slate-800 mt-1.5">
+                <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-1.5">
                   প্রশ্ন: {cq.questionBn}
                 </p>
                 {cq.correctAnswerBn && (
-                  <div className="mt-2 text-xs text-emerald-800 font-semibold bg-emerald-50 p-2 rounded-lg border border-emerald-200">
+                  <div className="mt-2 text-xs text-emerald-800 dark:text-emerald-200 font-semibold bg-emerald-50 dark:bg-emerald-950/40 p-2 rounded-lg border border-emerald-200 dark:border-emerald-800/60">
                     সঠিক উত্তর: {cq.correctAnswerBn}
                   </div>
                 )}
                 {cq.explanationBn && (
-                  <p className="text-[11px] text-slate-500 mt-1">ব্যাখ্যা: {cq.explanationBn}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">ব্যাখ্যা: {cq.explanationBn}</p>
                 )}
               </div>
             ))
