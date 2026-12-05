@@ -77,7 +77,7 @@ export const HasibLearnLogo: React.FC<HasibLearnLogoProps> = ({
   const currentTextSize = textSizes[size] || textSizes.md;
 
   // Official Brain-Leaf Emerald-Teal Reference Logo asset
-  const logoImageSrc = '/assets/branding/hasiblearn-logo-icon.png';
+  const logoImageSrc = '/assets/branding/hasiblearn-logo-icon.png?v=20261205';
 
   const iconElement = (
     <div

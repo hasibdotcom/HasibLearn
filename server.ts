@@ -14048,17 +14048,24 @@ async function startServer() {
   } else {
     const distPath = path.join(process.cwd(), 'dist');
     if (fs.existsSync(distPath)) {
+      const hashedAssetPattern = /[/\\]assets[/\\][^/\\]+-[A-Za-z0-9_-]{6,}\.(js|mjs|css|woff2?|ttf|eot|svg|png|jpe?g|webp|gif)$/i;
       app.use(
         express.static(distPath, {
           index: false,
           setHeaders: (res, filePath) => {
-            if (filePath.includes(`${path.sep}assets${path.sep}`) || filePath.includes('/assets/')) {
-              res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-            } else if (filePath.endsWith('.html')) {
+            const normalizedPath = filePath.replace(/\\/g, '/');
+            if (normalizedPath.endsWith('/sw.js') || filePath.endsWith('.html')) {
+              if (normalizedPath.endsWith('/sw.js')) {
+                res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+              }
               res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
               res.setHeader('Pragma', 'no-cache');
               res.setHeader('Expires', '0');
               res.setHeader('Surrogate-Control', 'no-store');
+            } else if (hashedAssetPattern.test(filePath)) {
+              res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+            } else {
+              res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
             }
           },
         })
@@ -14075,10 +14082,10 @@ async function startServer() {
           const hostHeader = String(req.headers['x-forwarded-host'] || req.get('host') || '').split(',')[0].trim();
           const origin = hostHeader ? `${forwardedProto}://${hostHeader}` : '';
           if (origin) {
-            const absOgImage = `${origin}/assets/branding/og-share-card.png`;
+            const absOgImage = `${origin}/assets/branding/og-share-card.png?v=20261205`;
             const patchedHtml = rawHtml
-              .replace(/content="\/assets\/branding\/og-share-card\.png"/g, `content="${absOgImage}"`)
-              .replace(/"\/assets\/branding\/og-share-card\.png"/g, `"${absOgImage}"`);
+              .replace(/content="\/assets\/branding\/og-share-card\.png(?:\?v=[^"]*)?"/g, `content="${absOgImage}"`)
+              .replace(/"\/assets\/branding\/og-share-card\.png(?:\?v=[^"]*)?"/g, `"${absOgImage}"`);
             return res.setHeader('Content-Type', 'text/html; charset=utf-8').send(patchedHtml);
           }
         } catch {

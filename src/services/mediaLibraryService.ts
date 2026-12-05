@@ -27,7 +27,7 @@ const SEED_MEDIA: MediaAsset[] = [
   {
     id: 'media_01',
     name: 'HasibLearn Official Logo',
-    url: '/assets/branding/hasiblearn-logo-icon.png',
+    url: '/assets/branding/hasiblearn-logo-icon.png?v=20261205',
     type: 'image',
     sizeFormatted: '45 KB',
     uploadedAt: '2026-01-10T10:00:00.000Z',

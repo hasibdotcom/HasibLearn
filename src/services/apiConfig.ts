@@ -245,6 +245,7 @@ export async function safeApiFetch(
 
   try {
     const response = await fetch(url, {
+      cache: 'no-store',
       ...options,
       headers,
       signal: controller.signal,

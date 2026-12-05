@@ -53,6 +53,8 @@ class CmsService {
     });
   }
 
+  private revalidatedPagesInSession: Set<string> = new Set();
+
   /**
    * Fetch published page configuration (works for students & admins)
    */
@@ -72,13 +74,17 @@ class CmsService {
         return this.localOverrides.get(pageKey)!;
       }
 
-      // 2. Check localStorage cache
+      // 2. Check localStorage cache (with one-time background revalidation per session)
       try {
         if (typeof localStorage !== 'undefined') {
           const cached = localStorage.getItem(CMS_CACHE_PREFIX + pageKey);
           if (cached) {
             const parsed = JSON.parse(cached) as CmsPageConfig;
             this.localOverrides.set(pageKey, parsed);
+            if (!this.revalidatedPagesInSession.has(pageKey)) {
+              this.revalidatedPagesInSession.add(pageKey);
+              void this.revalidatePageInBackground(pageKey, parsed.updatedAt);
+            }
             return parsed;
           }
         }
@@ -155,6 +161,31 @@ class CmsService {
   }
 
   /**
+   * Quietly revalidate a locally cached page config against the live backend
+   */
+  private async revalidatePageInBackground(pageKey: string, cachedUpdatedAt?: string): Promise<void> {
+    try {
+      const res = await safeApiFetch(`/api/cms/pages/${encodeURIComponent(pageKey)}`, {
+        timeoutMs: 3500,
+      });
+      if (res && res.ok && res.data?.config) {
+        const serverConfig: CmsPageConfig = res.data.config;
+        if (serverConfig.updatedAt !== cachedUpdatedAt) {
+          this.localOverrides.set(pageKey, serverConfig);
+          try {
+            if (typeof localStorage !== 'undefined') {
+              localStorage.setItem(CMS_CACHE_PREFIX + pageKey, JSON.stringify(serverConfig));
+            }
+          } catch {}
+          this.notify(pageKey);
+        }
+      }
+    } catch {
+      // Ignore offline/network errors during background refresh
+    }
+  }
+
+  /**
    * Force reload a page config from the backend and notify all mounted subscribers
    */
   public async refreshPage(pageKey: string): Promise<CmsPageConfig> {
@@ -169,6 +200,7 @@ class CmsService {
   public invalidateAllCaches(): void {
     const keys = Array.from(this.localOverrides.keys());
     this.localOverrides.clear();
+    this.revalidatedPagesInSession.clear();
     try {
       if (typeof localStorage !== 'undefined') {
         Object.keys(localStorage).forEach((k) => {

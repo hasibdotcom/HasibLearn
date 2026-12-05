@@ -162,7 +162,7 @@ export const LogoIntroAnimation: React.FC<LogoIntroAnimationProps> = ({
 
             <div className="relative z-10 w-full h-full rounded-[25px] !bg-white flex items-center justify-center overflow-hidden">
               <img
-                src="/assets/branding/hasiblearn-logo-icon.png"
+                src="/assets/branding/hasiblearn-logo-icon.png?v=20261205"
                 alt="HasibLearn Official Logo"
                 width={128}
                 height={128}

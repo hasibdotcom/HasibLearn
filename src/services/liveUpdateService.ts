@@ -220,6 +220,23 @@ class LiveUpdateService {
       return false;
     }
 
+    const previousStoredBuildId = (() => {
+      try {
+        return typeof localStorage !== 'undefined' ? localStorage.getItem('hasiblearn_last_web_build_id') || '' : '';
+      } catch {
+        return '';
+      }
+    })();
+
+    if (previousStoredBuildId && previousStoredBuildId !== cleanBuildId) {
+      cmsService.invalidateAllCaches();
+    }
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('hasiblearn_last_web_build_id', cleanBuildId);
+      }
+    } catch {}
+
     this.latestServerWebBuildId = cleanBuildId;
     if (cleanEntryAsset) {
       this.latestServerEntryAsset = cleanEntryAsset;
