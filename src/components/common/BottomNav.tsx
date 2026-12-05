@@ -115,8 +115,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 )}
                 <div className="relative z-10">
                   <div
-                    className={`p-1 rounded-xl transition-transform duration-150 ${
-                      isActive ? 'scale-105' : ''
+                    className={`p-1 rounded-xl transition-transform duration-200 ease-out ${
+                      isActive ? 'scale-110 -translate-y-0.5' : ''
                     }`}
                   >
                     <DynamicCmsIcon iconName={tab.iconName} defaultIcon={Icon} className="w-4.5 h-4.5" />

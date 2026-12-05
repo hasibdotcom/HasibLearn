@@ -180,7 +180,8 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
       {/* 3. Main Focal Hero Card — "📖 সকল পাঠ্যবিষয়" (Deep Teal -> Emerald -> Jade Gradient) */}
       <div
         onClick={() => onOpenSyllabus()}
-        className="relative overflow-hidden p-3 sm:p-3.5 rounded-2xl bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#0D9488] text-white shadow-md shadow-emerald-600/20 cursor-pointer group hover:brightness-[1.03] hover:shadow-lg hover:shadow-emerald-600/25 active:scale-[0.99] transition-all duration-200 border border-emerald-400/25"
+        style={{ '--hl-stagger': 0 } as React.CSSProperties}
+        className="hl-premier-stagger hl-premier-card relative overflow-hidden p-3 sm:p-3.5 rounded-2xl bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#0D9488] text-white shadow-md shadow-emerald-600/20 cursor-pointer group hover:brightness-[1.03] hover:shadow-lg hover:shadow-emerald-600/25 active:scale-[0.99] border border-emerald-400/25"
       >
         {/* Subtle emerald-teal specular sheen matching Brain-Leaf logo */}
         <div
@@ -249,7 +250,8 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
             setActiveTab('my');
             onOpenSyllabus('academic');
           }}
-          className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between bg-gradient-to-br from-blue-50/90 via-white to-sky-50/90 dark:from-blue-950/60 dark:via-[#111D33] dark:to-sky-950/50 shadow-[0_2px_8px_rgba(37,99,235,0.07)] active:scale-[0.98] ${
+          style={{ '--hl-stagger': 1 } as React.CSSProperties}
+          className={`hl-premier-stagger hl-premier-card p-2 sm:p-2.5 rounded-xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-blue-50/90 via-white to-sky-50/90 dark:from-blue-950/60 dark:via-[#111D33] dark:to-sky-950/50 shadow-[0_2px_8px_rgba(37,99,235,0.07)] ${
             activeTab === 'my'
               ? 'border-blue-500 ring-1 ring-blue-500/25'
               : 'border-blue-200/85 dark:border-blue-800/50 hover:border-blue-400'
@@ -271,7 +273,8 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
             if (onContinueLearning) onContinueLearning();
             else onOpenSyllabus();
           }}
-          className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between bg-gradient-to-br from-amber-50/90 via-white to-orange-50/90 dark:from-amber-950/55 dark:via-[#211914] dark:to-orange-950/45 shadow-[0_2px_8px_rgba(217,119,6,0.07)] active:scale-[0.98] ${
+          style={{ '--hl-stagger': 2 } as React.CSSProperties}
+          className={`hl-premier-stagger hl-premier-card p-2 sm:p-2.5 rounded-xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-amber-50/90 via-white to-orange-50/90 dark:from-amber-950/55 dark:via-[#211914] dark:to-orange-950/45 shadow-[0_2px_8px_rgba(217,119,6,0.07)] ${
             activeTab === 'ongoing'
               ? 'border-amber-500 ring-1 ring-amber-500/25'
               : 'border-amber-200/85 dark:border-amber-800/50 hover:border-amber-400'
@@ -292,7 +295,8 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
             setActiveTab('progress');
             onNavigate ? onNavigate('progress') : onOpenSyllabus();
           }}
-          className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/90 dark:from-emerald-950/55 dark:via-[#102124] dark:to-teal-950/45 shadow-[0_2px_8px_rgba(16,185,129,0.07)] active:scale-[0.98] ${
+          style={{ '--hl-stagger': 3 } as React.CSSProperties}
+          className={`hl-premier-stagger hl-premier-card p-2 sm:p-2.5 rounded-xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/90 dark:from-emerald-950/55 dark:via-[#102124] dark:to-teal-950/45 shadow-[0_2px_8px_rgba(16,185,129,0.07)] ${
             activeTab === 'progress'
               ? 'border-emerald-500 ring-1 ring-emerald-500/25'
               : 'border-emerald-200/85 dark:border-emerald-800/50 hover:border-emerald-400'

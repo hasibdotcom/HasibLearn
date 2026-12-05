@@ -520,19 +520,22 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
 
+  const toggleTrackCls =
+    'w-11 h-6 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500/40 rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[\'\'] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300/80 after:border after:rounded-full after:h-5 after:w-5 after:shadow-xs after:transition-transform after:duration-200 peer-checked:bg-[#059669]';
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0C1222] pb-24 transition-colors duration-200">
+    <div className="min-h-screen bg-[#F5F7FA] dark:bg-[#090F1D] pb-24 transition-colors duration-200">
       {/* Toast feedback */}
       {toastMessage && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[150] bg-slate-900/90 dark:bg-white/95 text-white dark:text-slate-900 px-4 py-2 rounded-full text-xs font-bold shadow-xl flex items-center gap-2 animate-fade-in">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[150] bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl flex items-center gap-2 animate-fade-in">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Header */}
-      <div className="bg-white dark:bg-[#131C31] border-b border-slate-200 dark:border-[#27354F] px-4 py-3 sticky top-0 z-30 shadow-2xs transition-colors">
-        <div className="max-w-xl mx-auto flex items-center justify-between gap-2">
+      {/* Clean Sticky Page Header */}
+      <div className="bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-3 sticky top-0 z-30 shadow-2xs transition-colors">
+        <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
           <EditableElement
             elementKey="settings_page_header"
             titleBn={getCmsText('settings_page_header', t('settings_title'), t('settings_subtitle')).title}
@@ -546,59 +549,60 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             }
             disableDirectClick={!isEditModeActive}
           >
-            <div className="flex items-center gap-2.5">
-              <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
-                <SettingsIcon className="w-4 h-4" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0A5363] to-[#059669] text-white flex items-center justify-center shadow-xs shrink-0">
+                <SettingsIcon className="w-4.5 h-4.5" />
               </div>
-              <div>
-                <h1 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+              <div className="min-w-0">
+                <h1 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-tight truncate">
                   {getCmsText('settings_page_header', t('settings_title')).title}
                 </h1>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight truncate mt-0.5">
                   {getCmsText('settings_page_header', t('settings_title'), t('settings_subtitle')).subtitle}
                 </p>
               </div>
             </div>
           </EditableElement>
           <button
+            type="button"
             onClick={() => onNavigate('home')}
-            className="text-xs font-semibold px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
+            className="min-h-[38px] text-xs font-bold px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition-all cursor-pointer shrink-0"
           >
             {t('back')}
           </button>
         </div>
       </div>
 
-      <div className="max-w-xl mx-auto px-4 pt-3 pb-8 space-y-3">
+      <div className="max-w-2xl mx-auto px-4 pt-4 pb-10 space-y-5">
         {/* ========================================================
             ADMIN-ONLY SETTINGS CONTROL STUDIO (Strictly hidden from students & preview mode)
            ======================================================== */}
         {isAdmin && (
-          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-teal-50/70 to-emerald-50/90 dark:from-[#071E24] dark:via-[#09242B] dark:to-[#061A20] border border-emerald-200/90 dark:border-emerald-500/35 shadow-2xs space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="hl-premier-stagger p-4 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-teal-50/70 to-white dark:from-[#071E24] dark:via-[#09242B] dark:to-[#0B1524] border border-emerald-200/90 dark:border-emerald-500/35 shadow-xs space-y-3" style={{ '--hl-stagger': 0 } as React.CSSProperties}>
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <Shield className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <h3 className="text-xs font-extrabold text-emerald-950 dark:text-white">
                     অ্যাডমিন সেটিংস কন্ট্রোল (সবকিছু এডিট করুন)
                   </h3>
                 </div>
-                <p className="text-[10px] text-slate-600 dark:text-slate-300 mt-0.5">
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
                   সেটিংসের শিরোনাম, বিবরণ, সাপোর্ট তথ্য, ভার্সন ও ডিফল্ট কনফিগারেশন পরিবর্তন করুন। (স্থায়ী রোল অপরিবর্তনযোগ্য)
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={toggleEditMode}
-                  className={`text-[10.5px] font-bold px-2.5 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`min-h-[36px] text-[11px] font-bold px-3 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
                     isEditModeActive
                       ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                       : 'bg-white dark:bg-[#131C31] text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700 hover:bg-emerald-50'
                   }`}
                 >
-                  <Edit3 className="w-3 h-3" />
+                  <Edit3 className="w-3.5 h-3.5" />
                   <span>{isEditModeActive ? 'সারি/কার্ড এডিট চালু ✓' : 'সব সারি/কার্ড এডিট'}</span>
                 </button>
 
@@ -609,9 +613,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     setAdminConfigError(null);
                     setShowAdminConfigStudio((v) => !v);
                   }}
-                  className="text-[10.5px] font-bold px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
+                  className="min-h-[36px] text-[11px] font-bold px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-95"
                 >
-                  <SettingsIcon className="w-3 h-3" />
+                  <SettingsIcon className="w-3.5 h-3.5" />
                   <span>{showAdminConfigStudio ? 'প্যানেল বন্ধ করুন' : 'গ্লোবাল তথ্য ও ডিফল্ট'}</span>
                 </button>
               </div>
@@ -620,144 +624,144 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             {showAdminConfigStudio && (
               <form
                 onSubmit={handleSaveAdminGlobalConfig}
-                className="pt-2.5 border-t border-emerald-200/70 dark:border-emerald-500/25 space-y-3 text-xs"
+                className="pt-3 border-t border-emerald-200/70 dark:border-emerald-500/25 space-y-3 text-xs"
               >
                 {adminConfigError && (
-                  <div className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700 text-rose-700 dark:text-rose-200 text-[11px] flex items-center gap-1.5">
+                  <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700 text-rose-700 dark:text-rose-200 text-[11px] flex items-center gap-1.5">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                     <span>{adminConfigError}</span>
                   </div>
                 )}
 
                 {/* App Identity & Version */}
-                <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[#131C31]/90 border border-emerald-100 dark:border-[#27354F] space-y-2">
+                <div className="p-3 rounded-xl bg-white/95 dark:bg-[#111A2E] border border-emerald-100 dark:border-slate-800 space-y-2.5">
                   <div className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">
                     ১. অ্যাপ পরিচিতি ও ভার্সন
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">অ্যাপের নাম</label>
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">অ্যাপের নাম</label>
                       <input
                         type="text"
                         value={adminConfigDraft.appName}
                         onChange={(e) => setAdminConfigDraft((d) => ({ ...d, appName: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">অ্যাপ ভার্সন</label>
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">অ্যাপ ভার্সন</label>
                       <input
                         type="text"
                         value={adminConfigDraft.appVersion}
                         onChange={(e) => setAdminConfigDraft((d) => ({ ...d, appVersion: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-emerald-500"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">ট্যাগলাইন</label>
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">ট্যাগলাইন</label>
                     <input
                       type="text"
                       value={adminConfigDraft.appTaglineBn}
                       onChange={(e) => setAdminConfigDraft((d) => ({ ...d, appTaglineBn: e.target.value }))}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">রিলিজ নোট / আপডেট বার্তা</label>
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">রিলিজ নোট / আপডেট বার্তা</label>
                     <textarea
                       rows={2}
                       value={adminConfigDraft.releaseNotesBn}
                       onChange={(e) => setAdminConfigDraft((d) => ({ ...d, releaseNotesBn: e.target.value }))}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
                     />
                   </div>
                 </div>
 
                 {/* Support & Hotline */}
-                <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[#131C31]/90 border border-blue-100 dark:border-[#27354F] space-y-2">
-                  <div className="text-[11px] font-extrabold text-blue-700 dark:text-sky-300">
+                <div className="p-3 rounded-xl bg-white/95 dark:bg-[#111A2E] border border-slate-200 dark:border-slate-800 space-y-2.5">
+                  <div className="text-[11px] font-extrabold text-teal-700 dark:text-teal-300">
                     ২. সাহায্য ও সাপোর্ট তথ্য
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">হটলাইন নম্বর</label>
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">হটলাইন নম্বর</label>
                       <input
                         type="text"
                         value={adminConfigDraft.supportPhone}
                         onChange={(e) => setAdminConfigDraft((d) => ({ ...d, supportPhone: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-emerald-500"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">সাপোর্ট ইমেইল</label>
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">সাপোর্ট ইমেইল</label>
                       <input
                         type="text"
                         value={adminConfigDraft.supportEmail}
                         onChange={(e) => setAdminConfigDraft((d) => ({ ...d, supportEmail: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-emerald-500"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">সাপোর্ট সময়সূচি</label>
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">সাপোর্ট সময়সূচি</label>
                     <input
                       type="text"
                       value={adminConfigDraft.supportHoursBn}
                       onChange={(e) => setAdminConfigDraft((d) => ({ ...d, supportHoursBn: e.target.value }))}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
                     />
                   </div>
                 </div>
 
                 {/* About & Privacy Text */}
-                <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[#131C31]/90 border border-blue-100 dark:border-[#27354F] space-y-2">
-                  <div className="text-[11px] font-extrabold text-blue-700 dark:text-sky-300">
+                <div className="p-3 rounded-xl bg-white/95 dark:bg-[#111A2E] border border-slate-200 dark:border-slate-800 space-y-2.5">
+                  <div className="text-[11px] font-extrabold text-teal-700 dark:text-teal-300">
                     ৩. About ও প্রাইভেসি নীতি টেক্সট
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">ভিশন শিরোনাম</label>
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">ভিশন শিরোনাম</label>
                       <input
                         type="text"
                         value={adminConfigDraft.aboutVisionTitleBn}
                         onChange={(e) => setAdminConfigDraft((d) => ({ ...d, aboutVisionTitleBn: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">ফুটার কপিরাইট</label>
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">ফুটার কপিরাইট</label>
                       <input
                         type="text"
                         value={adminConfigDraft.aboutFooterBn}
                         onChange={(e) => setAdminConfigDraft((d) => ({ ...d, aboutFooterBn: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">আমাদের ভিশন বিবরণ</label>
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">আমাদের ভিশন বিবরণ</label>
                     <textarea
                       rows={2}
                       value={adminConfigDraft.aboutVisionBn}
                       onChange={(e) => setAdminConfigDraft((d) => ({ ...d, aboutVisionBn: e.target.value }))}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">প্রাইভেসি নিরাপত্তা বার্তা</label>
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">প্রাইভেসি নিরাপত্তা বার্তা</label>
                     <textarea
                       rows={2}
                       value={adminConfigDraft.privacyBadgeBn}
                       onChange={(e) => setAdminConfigDraft((d) => ({ ...d, privacyBadgeBn: e.target.value }))}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
                     />
                   </div>
                 </div>
 
                 {/* Global Default App Preferences */}
-                <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[#131C31]/90 border border-blue-100 dark:border-[#27354F] space-y-2">
-                  <div className="text-[11px] font-extrabold text-blue-700 dark:text-sky-300">
+                <div className="p-3 rounded-xl bg-white/95 dark:bg-[#111A2E] border border-slate-200 dark:border-slate-800 space-y-2.5">
+                  <div className="text-[11px] font-extrabold text-teal-700 dark:text-teal-300">
                     ৪. গ্লোবাল ডিফল্ট প্রিফারেন্স (রিসেট ও নতুন সেশনের জন্য)
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
@@ -771,7 +775,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                             defaults: { ...d.defaults, darkMode: e.target.checked },
                           }))
                         }
-                        className="accent-blue-600"
+                        className="accent-emerald-600"
                       />
                       <span className="text-slate-700 dark:text-slate-300">ডিফল্ট ডার্ক মোড</span>
                     </label>
@@ -785,7 +789,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                             defaults: { ...d.defaults, wifiOnlyPdf: e.target.checked },
                           }))
                         }
-                        className="accent-blue-600"
+                        className="accent-emerald-600"
                       />
                       <span className="text-slate-700 dark:text-slate-300">Wi-Fi অনলি PDF</span>
                     </label>
@@ -799,7 +803,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                             defaults: { ...d.defaults, eyeComfortMode: e.target.checked },
                           }))
                         }
-                        className="accent-blue-600"
+                        className="accent-emerald-600"
                       />
                       <span className="text-slate-700 dark:text-slate-300">চোখের সুরক্ষা</span>
                     </label>
@@ -813,7 +817,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                             defaults: { ...d.defaults, focusMode: e.target.checked },
                           }))
                         }
-                        className="accent-blue-600"
+                        className="accent-emerald-600"
                       />
                       <span className="text-slate-700 dark:text-slate-300">ফোকাস মোড</span>
                     </label>
@@ -827,7 +831,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                             defaults: { ...d.defaults, soundEffects: e.target.checked },
                           }))
                         }
-                        className="accent-blue-600"
+                        className="accent-emerald-600"
                       />
                       <span className="text-slate-700 dark:text-slate-300">সাউন্ড ইফেক্ট</span>
                     </label>
@@ -841,15 +845,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                             defaults: { ...d.defaults, autoSaveExam: e.target.checked },
                           }))
                         }
-                        className="accent-blue-600"
+                        className="accent-emerald-600"
                       />
                       <span className="text-slate-700 dark:text-slate-300">উত্তর অটো-সেভ</span>
                     </label>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <div>
-                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">ডিফল্ট ফন্ট সাইজ</label>
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">ডিফল্ট ফন্ট সাইজ</label>
                       <AutoPositionSelect
                         value={adminConfigDraft.defaults.fontSize}
                         onChange={(val) =>
@@ -863,12 +867,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                           { value: 'medium', label: 'স্বাভাবিক (Medium)' },
                           { value: 'large', label: 'বড় (Large)' },
                         ]}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs font-semibold text-slate-800 dark:text-slate-100"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs font-semibold text-slate-800 dark:text-slate-100"
                         ariaLabel="ডিফল্ট ফন্ট সাইজ"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">ডিফল্ট ভাষা কোড</label>
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">ডিফল্ট ভাষা কোড</label>
                       <input
                         type="text"
                         value={adminConfigDraft.defaults.language}
@@ -879,17 +883,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                           }))
                         }
                         placeholder="bn"
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#0C1428] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-emerald-500"
                       />
                     </div>
                   </div>
 
-                  <label className="flex items-center gap-1.5 pt-1 text-[11px] font-semibold text-blue-800 dark:text-sky-300 cursor-pointer">
+                  <label className="flex items-center gap-1.5 pt-1 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={applyDefaultsToCurrent}
                       onChange={(e) => setApplyDefaultsToCurrent(e.target.checked)}
-                      className="accent-blue-600"
+                      className="accent-emerald-600"
                     />
                     <span>সেভ করার সাথে সাথে এই ডিভাইসের বর্তমান প্রিফারেন্সে প্রয়োগ করুন</span>
                   </label>
@@ -899,14 +903,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowAdminConfigStudio(false)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer"
                   >
                     বাতিল
                   </button>
                   <button
                     type="submit"
                     disabled={isSavingAdminConfig}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-[11px] font-bold cursor-pointer shadow-xs"
+                    className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold cursor-pointer shadow-xs"
                   >
                     {isSavingAdminConfig ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                     <span>গ্লোবাল কনফিগারেশন সেভ করুন</span>
@@ -918,11 +922,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         )}
 
         {/* ========================================================
-            CARD 1: ACCOUNT & STUDENT PROFILE (অ্যাকাউন্ট ও শিক্ষার্থী পরিচিতি)
-            Single source of truth for:
-            - Permanent Roll Number (appears ONLY ONCE on page - uneditable)
-            - Registered Email & Phone
-            - Student identity & Academic details
+            SECTION 1: ACCOUNT & STUDENT PROFILE (অ্যাকাউন্ট ও পরিচিতি)
            ======================================================== */}
         <EditableElement
           elementKey="settings_profile_card"
@@ -936,903 +936,930 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           }
           disableDirectClick={!isEditModeActive}
         >
-        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-3 transition-colors">
-          {/* Header & Edit Button */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              {(() => {
-                const resolvedAvatar =
-                  sanitizeAvatarSrc(currentUser?.photoURL || currentUser?.avatarUrl) ||
-                  (currentUser?.gender
-                    ? getDefaultAvatarForUser(
-                        currentUser.gender,
-                        currentUser.uid || currentUser.id || currentUser.rollNumber || currentUser.name
-                      )
-                    : '');
-                return resolvedAvatar ? (
-                  <img
-                    src={resolvedAvatar}
-                    alt={currentUser?.name || 'User'}
-                    className="w-10 h-10 rounded-xl object-cover border border-emerald-400/70 dark:border-emerald-500/70 shadow-2xs shrink-0 bg-[#04241B]"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-sm border border-emerald-400/70 dark:border-emerald-500/70 shadow-2xs shrink-0">
-                    {(currentUser?.name || 'শ').trim().charAt(0)}
-                  </div>
-                );
-              })()}
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <h3 className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                    {currentUser?.name || 'শিক্ষার্থী'}
-                  </h3>
-                  <span className="text-[9px] font-bold bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 px-1.5 py-0.2 rounded">
-                    {currentUser?.classLevel || 'HSC'}
-                  </span>
-                </div>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                  {currentUser?.institution || 'শিক্ষা প্রতিষ্ঠান সেট নেই'} • <span className="text-slate-700 dark:text-slate-300 font-semibold">{currentUser?.targetExam || 'HSC 2026'}</span>
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowProfileModal(true)}
-              className="text-[10px] font-bold px-2 py-1 rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 hover:bg-purple-100 transition-colors flex items-center gap-1 cursor-pointer shrink-0"
-            >
-              <Edit3 className="w-3 h-3" />
-              <span>সম্পাদনা</span>
-            </button>
-          </div>
-
-          {/* Permanent Roll Number Badge (Single Global Instance) */}
-          <div className="p-2 bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-blue-50/90 dark:from-blue-950/40 dark:via-indigo-950/20 dark:to-blue-950/40 rounded-xl border border-blue-200/80 dark:border-blue-900/40 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Shield className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-bold text-blue-950 dark:text-blue-200">স্থায়ী রোল নম্বর</span>
-                  <span className="text-[8.5px] bg-blue-100 dark:bg-blue-900/70 text-blue-800 dark:text-blue-300 font-semibold px-1 py-0.2 rounded-full">
-                    অপরিবর্তনযোগ্য
-                  </span>
-                </div>
-                <div className="font-mono text-xs font-black text-slate-900 dark:text-white tracking-wider truncate">
-                  {rollNumber || '—'}
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleCopyRoll}
-              className="flex items-center gap-1 text-[10px] font-bold px-2 py-1 bg-white dark:bg-[#131C31] text-blue-600 dark:text-blue-400 rounded-lg border border-blue-200 dark:border-blue-800/80 hover:bg-blue-50 transition-colors cursor-pointer shadow-2xs shrink-0"
-              title="রোল নম্বর কপি করুন"
-            >
-              {rollCopied ? (
-                <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-              ) : (
-                <Copy className="w-3 h-3" />
-              )}
-              <span>{rollCopied ? 'কপি হয়েছে' : 'কপি'}</span>
-            </button>
-          </div>
-
-          {/* Compact Contact & Verification Details */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-100 dark:border-[#27354F]/70 text-xs">
-            {/* Primary Email */}
-            <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50/80 dark:bg-[#182238]/80 border border-slate-100 dark:border-[#27354F]/50">
-              <div className="min-w-0 pr-1">
-                <span className="text-[9.5px] text-slate-400 dark:text-slate-500 block">নিবন্ধিত ইমেইল</span>
-                <span className="font-mono font-bold text-slate-800 dark:text-slate-200 text-[11px] truncate block max-w-[170px]">
-                  {registeredEmail}
-                </span>
-              </div>
-              <span className="text-[8.5px] bg-slate-200/80 dark:bg-slate-700/80 text-slate-600 dark:text-slate-300 font-semibold px-1 py-0.2 rounded shrink-0">
-                স্থায়ী
+          <section className="hl-premier-stagger space-y-2" style={{ '--hl-stagger': 1 } as React.CSSProperties}>
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <UserIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>অ্যাকাউন্ট ও পরিচিতি</span>
+              </h2>
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 className="w-3.5 h-3.5" /> সক্রিয়
               </span>
             </div>
 
-            {/* Registered Phone */}
-            <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50/80 dark:bg-[#182238]/80 border border-slate-100 dark:border-[#27354F]/50">
-              <div className="min-w-0 pr-1">
-                <span className="text-[9.5px] text-slate-400 dark:text-slate-500 block">নিবন্ধিত ফোন নম্বর</span>
-                <span className="font-mono font-bold text-slate-800 dark:text-slate-200 text-[11px] truncate block">
-                  {registeredPhone}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPhoneChangeModal(true)}
-                className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 hover:bg-blue-100 transition-colors cursor-pointer shrink-0"
-              >
-                পরিবর্তন
-              </button>
-            </div>
-          </div>
+            <div className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200/85 dark:border-slate-800 shadow-[0_2px_12px_rgba(15,23,42,0.03)] overflow-hidden">
+              {/* Top Profile Summary Row */}
+              <div className="p-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {(() => {
+                    const resolvedAvatar =
+                      sanitizeAvatarSrc(currentUser?.photoURL || currentUser?.avatarUrl) ||
+                      (currentUser?.gender
+                        ? getDefaultAvatarForUser(
+                            currentUser.gender,
+                            currentUser.uid || currentUser.id || currentUser.rollNumber || currentUser.name
+                          )
+                        : '');
+                    return resolvedAvatar ? (
+                      <img
+                        src={resolvedAvatar}
+                        alt={currentUser?.name || 'User'}
+                        className="w-12 h-12 rounded-2xl object-cover border border-emerald-400/60 dark:border-emerald-500/50 shadow-xs shrink-0 bg-[#04241B]"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0A5363] to-[#059669] text-white flex items-center justify-center font-black text-base shadow-xs shrink-0">
+                        {(currentUser?.name || 'শ').trim().charAt(0)}
+                      </div>
+                    );
+                  })()}
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
+                      {currentUser?.name || 'শিক্ষার্থী'}
+                    </h3>
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      {currentUser?.classLevel || 'HSC'} · {currentUser?.targetExam || 'HSC 2026'}
+                      {currentUser?.institution ? ` · ${currentUser.institution}` : ''}
+                    </p>
+                  </div>
+                </div>
 
-          <div className="flex items-center justify-between text-[10px] text-slate-400 dark:text-slate-500 px-0.5">
-            <span>যোগদানের তারিখ: <span className="text-slate-600 dark:text-slate-400 font-medium">{formattedCreationDate}</span></span>
-            <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-              <CheckCircle2 className="w-3 h-3" /> একাউন্ট সক্রিয়
-            </span>
-          </div>
-        </div>
+                <button
+                  type="button"
+                  onClick={() => setShowProfileModal(true)}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 active:scale-95 transition-all flex items-center gap-1.5 text-xs font-bold cursor-pointer shrink-0"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>সম্পাদনা</span>
+                </button>
+              </div>
+
+              {/* Permanent Roll Number & Contact Hairline Grid */}
+              <div className="border-t border-slate-100 dark:border-slate-800/90 divide-y divide-slate-100 dark:divide-slate-800/90">
+                {/* Roll Number Row */}
+                <div className="px-4 py-3 bg-emerald-50/45 dark:bg-emerald-950/20 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-xl bg-emerald-100/90 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                      <Shield className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                        স্থায়ী রোল নম্বর · অপরিবর্তনযোগ্য
+                      </span>
+                      <span className="font-mono text-sm font-black text-slate-900 dark:text-white tracking-wider truncate block tabular-nums">
+                        {rollNumber || '—'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleCopyRoll}
+                    className="min-h-[36px] flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 bg-white dark:bg-[#182238] text-emerald-700 dark:text-emerald-300 rounded-xl border border-emerald-200 dark:border-emerald-800/70 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 active:scale-95 transition-all cursor-pointer shadow-2xs shrink-0"
+                    title="রোল নম্বর কপি করুন"
+                  >
+                    {rollCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{rollCopied ? 'কপি হয়েছে' : 'কপি'}</span>
+                  </button>
+                </div>
+
+                {/* Email & Phone Compact 2-Col Split */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800/90">
+                  <div className="px-4 py-3 flex items-center justify-between gap-2 min-w-0">
+                    <div className="min-w-0">
+                      <span className="text-[10.5px] font-medium text-slate-400 dark:text-slate-500 block">
+                        নিবন্ধিত ইমেইল
+                      </span>
+                      <span className="font-mono font-bold text-slate-800 dark:text-slate-200 text-xs truncate block">
+                        {registeredEmail}
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
+                      স্থায়ী
+                    </span>
+                  </div>
+
+                  <div className="px-4 py-3 flex items-center justify-between gap-2 min-w-0">
+                    <div className="min-w-0">
+                      <span className="text-[10.5px] font-medium text-slate-400 dark:text-slate-500 block">
+                        নিবন্ধিত ফোন নম্বর
+                      </span>
+                      <span className="font-mono font-bold text-slate-800 dark:text-slate-200 text-xs truncate block">
+                        {registeredPhone}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowPhoneChangeModal(true)}
+                      className="min-h-[32px] text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-colors cursor-pointer shrink-0"
+                    >
+                      পরিবর্তন
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-4 py-2 bg-slate-50/70 dark:bg-[#0D1526] border-t border-slate-100 dark:border-slate-800/90 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                <span>যোগদান: <strong className="text-slate-700 dark:text-slate-300">{formattedCreationDate}</strong></span>
+                <span className="font-mono text-[10.5px]">v{globalConfig.appVersion || settings.appVersion}</span>
+              </div>
+            </div>
+          </section>
         </EditableElement>
 
         {/* ========================================================
-            CARD 2: SECURITY & LOGIN (নিরাপত্তা ও লগইন)
-            Pure security actions - zero profile redundancy
+            SECTION 2: DISPLAY, THEME & READING COMFORT (ডিসপ্লে ও পড়ার অভিজ্ঞতা)
+           ======================================================== */}
+        <EditableElement
+          elementKey="settings_preferences_card"
+          titleBn={getCmsText('settings_preferences_card', 'ডিসপ্লে ও পড়ার অভিজ্ঞতা').title}
+          type="section"
+          initialData={
+            getCmsText('settings_preferences_card', 'ডিসপ্লে ও পড়ার অভিজ্ঞতা').elem || {
+              elementKey: 'settings_preferences_card',
+              titleBn: 'ডিসপ্লে ও পড়ার অভিজ্ঞতা',
+            }
+          }
+          disableDirectClick={!isEditModeActive}
+        >
+          <section className="hl-premier-stagger space-y-2" style={{ '--hl-stagger': 2 } as React.CSSProperties}>
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>{getCmsText('settings_preferences_card', 'ডিসপ্লে ও পড়ার অভিজ্ঞতা').title}</span>
+              </h2>
+            </div>
+
+            <div className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200/85 dark:border-slate-800 shadow-[0_2px_12px_rgba(15,23,42,0.03)] divide-y divide-slate-100 dark:divide-slate-800/90 overflow-hidden">
+              {/* Dark Mode */}
+              <div className="flex items-center justify-between px-4 py-3 min-h-[56px] gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                    {settings.darkMode ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-amber-500" />}
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      {t('dark_mode')}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                      {settings.darkMode ? 'ডার্ক থিম সক্রিয় রয়েছে' : 'লাইট থিম সক্রিয় রয়েছে'}
+                    </span>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.darkMode}
+                    onChange={(e) => handleToggleDarkMode(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className={toggleTrackCls} />
+                </label>
+              </div>
+
+              {/* Eye-Comfort Warm Reading Mode */}
+              <div className="flex items-center justify-between px-4 py-3 min-h-[56px] gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <Glasses className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      চোখের সুরক্ষা (Eye-Comfort Mode)
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      দীর্ঘ সময় পড়ার জন্য স্ক্রিনের উষ্ণ আলো সক্রিয় করে
+                    </span>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.eyeComfortMode}
+                    onChange={(e) => {
+                      settingsService.setEyeComfortMode(e.target.checked);
+                      showToast(e.target.checked ? 'চোখের সুরক্ষা মোড চালু হয়েছে' : 'চোখের সুরক্ষা মোড বন্ধ হয়েছে');
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className={toggleTrackCls} />
+                </label>
+              </div>
+
+              {/* Focus Study Mode */}
+              <div className="flex items-center justify-between px-4 py-3 min-h-[56px] gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
+                    <Focus className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      মনোযোগ মোড (Focus Study Mode)
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      পড়াশোনার সময় বাড়তি ডিস্ট্র্যাকশন কমিয়ে রাখে
+                    </span>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.focusMode}
+                    onChange={(e) => {
+                      settingsService.setFocusMode(e.target.checked);
+                      showToast(e.target.checked ? 'ফোকাস স্টাডি মোড চালু হয়েছে' : 'ফোকাস স্টাডি মোড বন্ধ হয়েছে');
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className={toggleTrackCls} />
+                </label>
+              </div>
+
+              {/* Reduce Motion */}
+              <div className="flex items-center justify-between px-4 py-3 min-h-[56px] gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                    <Activity className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      কম অ্যানিমেশন (Reduce Motion)
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      দ্রুত নেভিগেশন ও ব্যাটারি সাশ্রয়ের জন্য অ্যানিমেশন কমায়
+                    </span>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.reduceMotion}
+                    onChange={(e) => {
+                      settingsService.setReduceMotion(e.target.checked);
+                      showToast(e.target.checked ? 'কম অ্যানিমেশন মোড চালু হয়েছে' : 'স্বাভাবিক অ্যানিমেশন চালু হয়েছে');
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className={toggleTrackCls} />
+                </label>
+              </div>
+
+              {/* Font Size Selector */}
+              <div className="flex flex-wrap items-center justify-between px-4 py-3 min-h-[56px] gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <Type className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      {t('font_size')}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      {t('font_size_sub')}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl text-[11px] font-bold gap-0.5 border border-slate-200/70 dark:border-slate-700/70">
+                  {(['small', 'medium', 'large'] as AppFontSize[]).map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      onClick={() => handleSelectFontSize(size)}
+                      className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                        settings.fontSize === size
+                          ? 'bg-[#059669] text-white shadow-xs font-extrabold'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {size === 'small' ? 'ছোট' : size === 'medium' ? 'স্বাভাবিক' : 'বড়'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Language Selector */}
+              <button
+                type="button"
+                onClick={() => setShowLanguageModal(true)}
+                className="w-full flex items-center justify-between px-4 py-3 min-h-[56px] text-left hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <Globe className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      {t('language')}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                      {t('language_sub')}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200/70 dark:border-slate-700 shrink-0">
+                  <span>{currentLangObj.flag}</span>
+                  <span>{currentLangObj.nativeName}</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                </div>
+              </button>
+            </div>
+          </section>
+        </EditableElement>
+
+        {/* ========================================================
+            SECTION 3: STUDY, AUDIO & NOTIFICATIONS (পড়াশোনা ও নোটিফিকেশন)
+           ======================================================== */}
+        <EditableElement
+          elementKey="settings_alerts_offline_card"
+          titleBn={getCmsText('settings_alerts_offline_card', 'পড়াশোনা, নোটিফিকেশন ও অফলাইন').title}
+          type="section"
+          initialData={
+            getCmsText('settings_alerts_offline_card', 'পড়াশোনা, নোটিফিকেশন ও অফলাইন').elem || {
+              elementKey: 'settings_alerts_offline_card',
+              titleBn: 'পড়াশোনা, নোটিফিকেশন ও অফলাইন',
+            }
+          }
+          disableDirectClick={!isEditModeActive}
+        >
+          <section className="hl-premier-stagger space-y-2" style={{ '--hl-stagger': 3 } as React.CSSProperties}>
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <Bell className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>{getCmsText('settings_alerts_offline_card', 'পড়াশোনা, নোটিফিকেশন ও অফলাইন').title}</span>
+              </h2>
+            </div>
+
+            <div className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200/85 dark:border-slate-800 shadow-[0_2px_12px_rgba(15,23,42,0.03)] divide-y divide-slate-100 dark:divide-slate-800/90 overflow-hidden">
+              {/* Study Preferences */}
+              <button
+                type="button"
+                onClick={() => setShowStudyModal(true)}
+                className="w-full flex items-center justify-between px-4 py-3 min-h-[56px] text-left hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <Target className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      {t('sec_study_preferences')}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                      টার্গেট: {settings.study?.targetExam || 'ভর্তি'} · দৈনিক {settings.study?.dailyTargetMinutes || 60} মি.
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </button>
+
+              {/* Auto-Save Exam Answers */}
+              <div className="flex items-center justify-between px-4 py-3 min-h-[56px] gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <Save className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      পরীক্ষার উত্তর অটো-সেভ
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      ইন্টারনেট বিচ্ছিন্ন হলেও পরীক্ষার উত্তর সংরক্ষিত রাখে
+                    </span>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.autoSaveExam}
+                    onChange={(e) => {
+                      settingsService.setAutoSaveExam(e.target.checked);
+                      showToast(e.target.checked ? 'অটো-সেভ সক্রিয় হয়েছে' : 'অটো-সেভ বন্ধ হয়েছে');
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className={toggleTrackCls} />
+                </label>
+              </div>
+
+              {/* Quiz & Exam Sound Effects */}
+              <div className="flex items-center justify-between px-4 py-3 min-h-[56px] gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <Volume2 className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      কুইজ ও পরীক্ষার সাউন্ড ইফেক্ট
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      সঠিক বা ভুল উত্তরের অডিও ফিডব্যাক
+                    </span>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.soundEffects}
+                    onChange={(e) => {
+                      settingsService.setSoundEffects(e.target.checked);
+                      showToast(e.target.checked ? 'সাউন্ড ইফেক্ট চালু হয়েছে' : 'সাউন্ড ইফেক্ট বন্ধ হয়েছে');
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className={toggleTrackCls} />
+                </label>
+              </div>
+
+              {/* Haptic Feedback */}
+              <div className="flex items-center justify-between px-4 py-3 min-h-[56px] gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
+                    <Vibrate className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      হ্যাপটিক ভাইব্রেশন
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      কুইজ অপশন সিলেক্ট করার সময় হালকা ভাইব্রেশন
+                    </span>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.hapticFeedback}
+                    onChange={(e) => {
+                      settingsService.setHapticFeedback(e.target.checked);
+                      showToast(e.target.checked ? 'হ্যাপটিক ভাইব্রেশন চালু হয়েছে' : 'হ্যাপটিক ভাইব্রেশন বন্ধ হয়েছে');
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className={toggleTrackCls} />
+                </label>
+              </div>
+
+              {/* Daily Quiz Reminder */}
+              <div className="flex items-center justify-between px-4 py-3 min-h-[56px] gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <CalendarCheck className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      {t('daily_quiz_reminder')}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      {t('daily_quiz_sub')}
+                    </span>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.notifications.dailyQuizReminder}
+                    onChange={(e) => settingsService.setNotificationPref('dailyQuizReminder', e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className={toggleTrackCls} />
+                </label>
+              </div>
+
+              {/* Live Class Alert */}
+              <div className="flex items-center justify-between px-4 py-3 min-h-[56px] gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <Bell className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      লাইভ ক্লাসের রিমাইন্ডার
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      ক্লাস শুরুর ১৫ মিনিট আগে অ্যালার্ট
+                    </span>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.notifications.liveReminders}
+                    onChange={(e) => settingsService.setNotificationPref('liveReminders', e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className={toggleTrackCls} />
+                </label>
+              </div>
+
+              {/* Wi-Fi only toggle */}
+              <div className="flex items-center justify-between px-4 py-3 min-h-[56px] gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <Wifi className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      {t('wifi_only_pdf')}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      {t('wifi_only_sub')}
+                    </span>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.wifiOnlyPdf}
+                    onChange={(e) => {
+                      settingsService.setWifiOnlyPdf(e.target.checked);
+                      showToast(e.target.checked ? 'Wi-Fi অনলি ডাউনলোড চালু' : 'সব নেটওয়ার্কে ডাউনলোড অনুমোদিত');
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className={toggleTrackCls} />
+                </label>
+              </div>
+
+              {/* Notification Details & Offline Files */}
+              <div className="p-3 bg-slate-50/70 dark:bg-[#0D1526] grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowNotificationModal(true)}
+                  className="min-h-[48px] px-3 py-2 rounded-xl bg-white dark:bg-[#131D33] border border-slate-200/80 dark:border-slate-700/80 text-left hover:border-emerald-400 transition-all cursor-pointer flex items-center justify-between gap-2 group"
+                >
+                  <div className="min-w-0">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block truncate">
+                      নোটিফিকেশন তালিকা
+                    </span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate block">
+                      কাস্টমাইজ করুন
+                    </span>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowDownloadsModal(true)}
+                  className="min-h-[48px] px-3 py-2 rounded-xl bg-white dark:bg-[#131D33] border border-slate-200/80 dark:border-slate-700/80 text-left hover:border-emerald-400 transition-all cursor-pointer flex items-center justify-between gap-2 group"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                        ডাউনলোড ফাইল
+                      </span>
+                      {downloadsCount > 0 && (
+                        <span className="bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-black px-1.5 rounded-md tabular-nums">
+                          {downloadsCount}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate block">
+                      অফলাইন সংগ্রহ
+                    </span>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                </button>
+              </div>
+            </div>
+          </section>
+        </EditableElement>
+
+        {/* ========================================================
+            SECTION 4: SECURITY & PRIVACY (নিরাপত্তা ও প্রাইভেসি)
            ======================================================== */}
         <EditableElement
           elementKey="settings_security_card"
-          titleBn={getCmsText('settings_security_card', 'নিরাপত্তা ও অ্যাক্সেস (Security & Login)').title}
+          titleBn={getCmsText('settings_security_card', 'নিরাপত্তা ও প্রাইভেসি').title}
           type="section"
           initialData={
-            getCmsText('settings_security_card', 'নিরাপত্তা ও অ্যাক্সেস (Security & Login)').elem || {
+            getCmsText('settings_security_card', 'নিরাপত্তা ও প্রাইভেসি').elem || {
               elementKey: 'settings_security_card',
-              titleBn: 'নিরাপত্তা ও অ্যাক্সেস (Security & Login)',
+              titleBn: 'নিরাপত্তা ও প্রাইভেসি',
               badgeText: 'সুরক্ষিত',
             }
           }
           disableDirectClick={!isEditModeActive}
         >
-        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-1 transition-colors">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-blue-500" />
-              <span>{getCmsText('settings_security_card', 'নিরাপত্তা ও অ্যাক্সেস (Security & Login)').title}</span>
-            </h3>
-            <span className="text-[8.5px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold px-1.5 py-0.2 rounded border border-emerald-200 dark:border-emerald-800">
-              {getCmsText('settings_security_card', '').elem?.badgeText || 'সুরক্ষিত'}
-            </span>
-          </div>
-
-          <div className="divide-y divide-slate-100 dark:divide-[#27354F]/70">
-            {/* Change Password */}
-            <button
-              type="button"
-              onClick={() => setShowPasswordModal(true)}
-              className="w-full flex items-center justify-between py-2 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 px-1 rounded-lg transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
-                  <KeyRound className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    {t('change_password_btn')}
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    লগইন পাসওয়ার্ড পরিবর্তন বা আপডেট করুন
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-
-            {/* Active Device & Security Sessions */}
-            <button
-              type="button"
-              onClick={() => setShowActivityModal(true)}
-              className="w-full flex items-center justify-between py-2 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 px-1 rounded-lg transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
-                  <Laptop className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    সক্রিয় ডিভাইস ও সেশন
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    অন্যান্য ডিভাইস থেকে লগআউট ও সুরক্ষা ট্র্যাকিং
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-
-            {/* Password Reset option -> Navigate to forgot_password */}
-            <button
-              type="button"
-              onClick={handleTriggerResetFlow}
-              className="w-full flex items-center justify-between py-2.5 px-1 hover:bg-slate-50 dark:hover:bg-[#182238] rounded-xl transition-colors text-left cursor-pointer min-h-[44px]"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
-                  <Mail className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    পাসওয়ার্ড রিসেট বা রিকভারি
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    রোল বা পাসওয়ার্ড ভুলে গেলে ওটিপির মাধ্যমে পুনরুদ্ধার করুন
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-          </div>
-        </div>
-        </EditableElement>
-
-        {/* ========================================================
-            CARD 3: APP PREFERENCES & EXPERIENCE (অ্যাপ পছন্দ ও অভিজ্ঞতা)
-            Dark mode, Language, Font size, Study target
-           ======================================================== */}
-        <EditableElement
-          elementKey="settings_preferences_card"
-          titleBn={getCmsText('settings_preferences_card', 'অ্যাপ পছন্দ ও অভিজ্ঞতা (Preferences)').title}
-          type="section"
-          initialData={
-            getCmsText('settings_preferences_card', 'অ্যাপ পছন্দ ও অভিজ্ঞতা (Preferences)').elem || {
-              elementKey: 'settings_preferences_card',
-              titleBn: 'অ্যাপ পছন্দ ও অভিজ্ঞতা (Preferences)',
-            }
-          }
-          disableDirectClick={!isEditModeActive}
-        >
-        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-1 transition-colors">
-          <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-            <span>{getCmsText('settings_preferences_card', 'অ্যাপ পছন্দ ও অভিজ্ঞতা (Preferences)').title}</span>
-          </h3>
-
-          <div className="divide-y divide-slate-100 dark:divide-[#27354F]/70">
-            {/* Dark Mode Toggle */}
-            <div className="flex items-center justify-between py-2 px-1">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
-                  {settings.darkMode ? (
-                    <Moon className="w-3.5 h-3.5 text-indigo-400" />
-                  ) : (
-                    <Sun className="w-3.5 h-3.5 text-amber-500" />
-                  )}
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    {t('dark_mode')}
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    {settings.darkMode ? 'ডার্ক থিম সক্রিয়' : 'লাইট থিম সক্রিয়'}
-                  </span>
-                </div>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.darkMode}
-                  onChange={(e) => handleToggleDarkMode(e.target.checked)}
-                  className="sr-only peer"
-                />
-                <div className="w-8 h-4.5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
+          <section className="hl-premier-stagger space-y-2" style={{ '--hl-stagger': 4 } as React.CSSProperties}>
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>{getCmsText('settings_security_card', 'নিরাপত্তা ও অ্যাক্সেস').title}</span>
+              </h2>
+              <span className="text-[10px] bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-bold px-2 py-0.5 rounded-md border border-emerald-200/80 dark:border-emerald-800/70">
+                {getCmsText('settings_security_card', '').elem?.badgeText || 'সুরক্ষিত'}
+              </span>
             </div>
 
-            {/* Language Selector */}
-            <button
-              type="button"
-              onClick={() => setShowLanguageModal(true)}
-              className="w-full flex items-center justify-between py-2 px-1 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 rounded-lg transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
-                  <Globe className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    {t('language')}
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    {t('language_sub')}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-[#27354F]">
-                <span>{currentLangObj.flag}</span>
-                <span>{currentLangObj.nativeName}</span>
-                <ChevronRight className="w-3 h-3 text-slate-400" />
-              </div>
-            </button>
-
-            {/* Font Size Selector */}
-            <div className="flex items-center justify-between py-2 px-1">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400">
-                  <Type className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    {t('font_size')}
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    {t('font_size_sub')}
-                  </span>
-                </div>
-              </div>
-              <div className="flex bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[10px] font-bold gap-0.5 border border-slate-200/60 dark:border-[#27354F]">
-                {(['small', 'medium', 'large'] as AppFontSize[]).map((size) => (
-                  <button
-                    key={size}
-                    type="button"
-                    onClick={() => handleSelectFontSize(size)}
-                    className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
-                      settings.fontSize === size
-                        ? 'bg-white dark:bg-[#131C31] text-blue-600 dark:text-blue-400 shadow-2xs font-extrabold'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'
-                    }`}
-                  >
-                    {size === 'small' ? 'ছোট' : size === 'medium' ? 'স্বাভাবিক' : 'বড়'}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Study Preferences Trigger */}
-            <button
-              type="button"
-              onClick={() => setShowStudyModal(true)}
-              className="w-full flex items-center justify-between py-2 px-1 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 rounded-lg transition-colors cursor-pointer min-h-[44px]"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
-                  <Target className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    {t('sec_study_preferences')}
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    টার্গেট: {settings.study?.targetExam || 'ভর্তি'} • দৈনিক {settings.study?.dailyTargetMinutes || 60} মি.
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-
-            {/* Eye-Comfort Warm Reading Mode */}
-            <div className="flex items-center justify-between py-2 px-1 min-h-[44px]">
-              <div className="flex items-center gap-2.5 pr-2">
-                <div className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
-                  <Glasses className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    চোখের সুরক্ষা (Eye-Comfort Mode)
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    দীর্ঘ সময় পড়ার জন্য স্ক্রিনের উষ্ণ আলো সক্রিয় করে
-                  </span>
-                </div>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer shrink-0 p-1">
-                <input
-                  type="checkbox"
-                  checked={settings.eyeComfortMode}
-                  onChange={(e) => {
-                    settingsService.setEyeComfortMode(e.target.checked);
-                    showToast(e.target.checked ? 'চোখের সুরক্ষা মোড চালু হয়েছে' : 'চোখের সুরক্ষা মোড বন্ধ হয়েছে');
-                  }}
-                  className="sr-only peer"
-                />
-                <div className="w-8 h-4.5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[6px] after:left-[6px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-amber-500"></div>
-              </label>
-            </div>
-
-            {/* Focus Study Mode */}
-            <div className="flex items-center justify-between py-2 px-1 min-h-[44px]">
-              <div className="flex items-center gap-2.5 pr-2">
-                <div className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
-                  <Focus className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    মনোযোগ মোড (Focus Study Mode)
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    পড়াশোনার সময় বাড়তি ডিস্ট্র্যাকশন কমিয়ে রাখে
-                  </span>
-                </div>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer shrink-0 p-1">
-                <input
-                  type="checkbox"
-                  checked={settings.focusMode}
-                  onChange={(e) => {
-                    settingsService.setFocusMode(e.target.checked);
-                    showToast(e.target.checked ? 'ফোকাস স্টাডি মোড চালু হয়েছে' : 'ফোকাস স্টাডি মোড বন্ধ হয়েছে');
-                  }}
-                  className="sr-only peer"
-                />
-                <div className="w-8 h-4.5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[6px] after:left-[6px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-indigo-600"></div>
-              </label>
-            </div>
-
-            {/* Auto-Save Exam Answers */}
-            <div className="flex items-center justify-between py-2 px-1 min-h-[44px]">
-              <div className="flex items-center gap-2.5 pr-2">
-                <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
-                  <Save className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    পরীক্ষার উত্তর অটো-সেভ
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    ইন্টারনেট বিচ্ছিন্ন হলেও পরীক্ষার উত্তর সংরক্ষিত রাখে
-                  </span>
-                </div>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer shrink-0 p-1">
-                <input
-                  type="checkbox"
-                  checked={settings.autoSaveExam}
-                  onChange={(e) => {
-                    settingsService.setAutoSaveExam(e.target.checked);
-                    showToast(e.target.checked ? 'অটো-সেভ সক্রিয় হয়েছে' : 'অটো-সেভ বন্ধ হয়েছে');
-                  }}
-                  className="sr-only peer"
-                />
-                <div className="w-8 h-4.5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[6px] after:left-[6px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-emerald-600"></div>
-              </label>
-            </div>
-
-            {/* Quiz & Exam Sound Effects */}
-            <div className="flex items-center justify-between py-2 px-1 min-h-[44px]">
-              <div className="flex items-center gap-2.5 pr-2">
-                <div className="p-1.5 rounded-lg bg-sky-50 dark:bg-sky-900/30 text-sky-600 dark:text-sky-400">
-                  <Volume2 className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    কুইজ ও পরীক্ষার সাউন্ড ইফেক্ট
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    সঠিক বা ভুল উত্তরের অডিও ফিডব্যাক
-                  </span>
-                </div>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer shrink-0 p-1">
-                <input
-                  type="checkbox"
-                  checked={settings.soundEffects}
-                  onChange={(e) => {
-                    settingsService.setSoundEffects(e.target.checked);
-                    showToast(e.target.checked ? 'সাউন্ড ইফেক্ট চালু হয়েছে' : 'সাউন্ড ইফেক্ট বন্ধ হয়েছে');
-                  }}
-                  className="sr-only peer"
-                />
-                <div className="w-8 h-4.5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[6px] after:left-[6px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-            </div>
-
-            {/* Haptic Feedback */}
-            <div className="flex items-center justify-between py-2 px-1 min-h-[44px]">
-              <div className="flex items-center gap-2.5 pr-2">
-                <div className="p-1.5 rounded-lg bg-violet-50 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400">
-                  <Vibrate className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    হ্যাপটিক ভাইব্রেশন
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    কুইজ অপশন সিলেক্ট করার সময় হালকা ভাইব্রেশন
-                  </span>
-                </div>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer shrink-0 p-1">
-                <input
-                  type="checkbox"
-                  checked={settings.hapticFeedback}
-                  onChange={(e) => {
-                    settingsService.setHapticFeedback(e.target.checked);
-                    showToast(e.target.checked ? 'হ্যাপটিক ভাইব্রেশন চালু হয়েছে' : 'হ্যাপটিক ভাইব্রেশন বন্ধ হয়েছে');
-                  }}
-                  className="sr-only peer"
-                />
-                <div className="w-8 h-4.5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[6px] after:left-[6px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-violet-600"></div>
-              </label>
-            </div>
-
-            {/* Reduce Motion */}
-            <div className="flex items-center justify-between py-2 px-1 min-h-[44px]">
-              <div className="flex items-center gap-2.5 pr-2">
-                <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                  <Activity className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    কম অ্যানিমেশন (Reduce Motion)
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    দ্রুত নেভিগেশন ও ব্যাটারি সাশ্রয়ের জন্য অ্যানিমেশন কমায়
-                  </span>
-                </div>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer shrink-0 p-1">
-                <input
-                  type="checkbox"
-                  checked={settings.reduceMotion}
-                  onChange={(e) => {
-                    settingsService.setReduceMotion(e.target.checked);
-                    showToast(e.target.checked ? 'কম অ্যানিমেশন মোড চালু হয়েছে' : 'স্বাভাবিক অ্যানিমেশন চালু হয়েছে');
-                  }}
-                  className="sr-only peer"
-                />
-                <div className="w-8 h-4.5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[6px] after:left-[6px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-            </div>
-          </div>
-        </div>
-        </EditableElement>
-
-        {/* ========================================================
-            CARD 4: NOTIFICATIONS & OFFLINE (নোটিফিকেশন ও অফলাইন)
-           ======================================================== */}
-        <EditableElement
-          elementKey="settings_alerts_offline_card"
-          titleBn={getCmsText('settings_alerts_offline_card', 'নোটিফিকেশন ও অফলাইন (Alerts & Offline)').title}
-          type="section"
-          initialData={
-            getCmsText('settings_alerts_offline_card', 'নোটিফিকেশন ও অফলাইন (Alerts & Offline)').elem || {
-              elementKey: 'settings_alerts_offline_card',
-              titleBn: 'নোটিফিকেশন ও অফলাইন (Alerts & Offline)',
-            }
-          }
-          disableDirectClick={!isEditModeActive}
-        >
-        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-1 transition-colors">
-          <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 flex items-center gap-1.5">
-            <Bell className="w-3.5 h-3.5 text-blue-500" />
-            <span>{getCmsText('settings_alerts_offline_card', 'নোটিফিকেশন ও অফলাইন (Alerts & Offline)').title}</span>
-          </h3>
-
-          <div className="divide-y divide-slate-100 dark:divide-[#27354F]/70">
-            {/* Daily Quiz Reminder Toggle */}
-            <div className="flex items-center justify-between py-2 px-1">
-              <div>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                  {t('daily_quiz_reminder')}
-                </span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                  {t('daily_quiz_sub')}
-                </span>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.notifications.dailyQuizReminder}
-                  onChange={(e) => settingsService.setNotificationPref('dailyQuizReminder', e.target.checked)}
-                  className="sr-only peer"
-                />
-                <div className="w-8 h-4.5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-            </div>
-
-            {/* Live Class Alert Toggle */}
-            <div className="flex items-center justify-between py-2 px-1">
-              <div>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                  লাইভ ক্লাসের রিমাইন্ডার
-                </span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                  ক্লাস শুরুর ১৫ মিনিট আগে অ্যালার্ট
-                </span>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.notifications.liveReminders}
-                  onChange={(e) => settingsService.setNotificationPref('liveReminders', e.target.checked)}
-                  className="sr-only peer"
-                />
-                <div className="w-8 h-4.5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-            </div>
-
-            {/* Wi-Fi only toggle */}
-            <div className="flex items-center justify-between py-2 px-1">
-              <div>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                  {t('wifi_only_pdf')}
-                </span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                  {t('wifi_only_sub')}
-                </span>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.wifiOnlyPdf}
-                  onChange={(e) => {
-                    settingsService.setWifiOnlyPdf(e.target.checked);
-                    showToast(e.target.checked ? 'Wi-Fi অনলি ডাউনলোড চালু' : 'সব নেটওয়ার্কে ডাউনলোড অনুমোদিত');
-                  }}
-                  className="sr-only peer"
-                />
-                <div className="w-8 h-4.5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-            </div>
-
-            {/* More Notification & Offline Modals Triggers */}
-            <div className="grid grid-cols-2 gap-2 pt-2">
+            <div className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200/85 dark:border-slate-800 shadow-[0_2px_12px_rgba(15,23,42,0.03)] divide-y divide-slate-100 dark:divide-slate-800/90 overflow-hidden">
+              {/* Change Password */}
               <button
                 type="button"
-                onClick={() => setShowNotificationModal(true)}
-                className="p-2 rounded-xl bg-slate-50 dark:bg-[#182238] border border-slate-200/80 dark:border-[#27354F] text-left hover:border-blue-300 transition-colors cursor-pointer flex items-center justify-between"
+                onClick={() => setShowPasswordModal(true)}
+                className="w-full flex items-center justify-between px-4 py-3 min-h-[56px] text-left hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
               >
-                <div className="min-w-0">
-                  <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 block truncate">
-                    নোটিফিকেশন তালিকা
-                  </span>
-                  <span className="text-[9.5px] text-slate-400 dark:text-slate-500 truncate block">
-                    কাস্টমাইজ করুন
-                  </span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowDownloadsModal(true)}
-                className="p-2 rounded-xl bg-slate-50 dark:bg-[#182238] border border-slate-200/80 dark:border-[#27354F] text-left hover:border-emerald-300 transition-colors cursor-pointer flex items-center justify-between"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate">
-                      ডাউনলোড ফাইল
-                    </span>
-                    {downloadsCount > 0 && (
-                      <span className="bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-[9px] font-black px-1.5 py-0.2 rounded-full">
-                        {downloadsCount}
-                      </span>
-                    )}
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <KeyRound className="w-4 h-4" />
                   </div>
-                  <span className="text-[9.5px] text-slate-400 dark:text-slate-500 truncate block">
-                    অফলাইন সংগ্রহ
-                  </span>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      {t('change_password_btn')}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                      লগইন পাসওয়ার্ড পরিবর্তন বা আপডেট করুন
+                    </span>
+                  </div>
                 </div>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </button>
+
+              {/* Active Device & Security Sessions */}
+              <button
+                type="button"
+                onClick={() => setShowActivityModal(true)}
+                className="w-full flex items-center justify-between px-4 py-3 min-h-[56px] text-left hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <Laptop className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      সক্রিয় ডিভাইস ও সেশন
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                      অন্যান্য ডিভাইস থেকে লগআউট ও সুরক্ষা ট্র্যাকিং
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </button>
+
+              {/* Password Reset option */}
+              <button
+                type="button"
+                onClick={handleTriggerResetFlow}
+                className="w-full flex items-center justify-between px-4 py-3 min-h-[56px] text-left hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <Mail className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      পাসওয়ার্ড রিসেট বা রিকভারি
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                      রোল বা পাসওয়ার্ড ভুলে গেলে ওটিপির মাধ্যমে পুনরুদ্ধার করুন
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </button>
+
+              {/* Privacy Settings */}
+              <button
+                type="button"
+                onClick={() => setShowPrivacySettingsModal(true)}
+                className="w-full flex items-center justify-between px-4 py-3 min-h-[56px] text-left hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
+                    <Eye className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      প্রাইভেসি ও দৃশ্যমানতা
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      দৃশ্যমানতা: {settings.privacy?.profileVisibility === 'private' ? 'প্রাইভেট' : settings.privacy?.profileVisibility === 'friends' ? 'সহপাঠী' : 'পাবলিক'}
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
               </button>
             </div>
-          </div>
-        </div>
+          </section>
         </EditableElement>
 
         {/* ========================================================
-            CARD 5: STORAGE, PRIVACY, SUPPORT & ABOUT (স্টোরেজ, প্রাইভেসি ও সহায়তা)
+            SECTION 5: DATA, STORAGE & SUPPORT (ডাটা, সহায়তা ও অ্যাপ তথ্য)
            ======================================================== */}
         <EditableElement
           elementKey="settings_support_storage_card"
-          titleBn={getCmsText('settings_support_storage_card', 'সিস্টেম ও সহায়তা (Storage & Support)').title}
+          titleBn={getCmsText('settings_support_storage_card', 'ডাটা, সহায়তা ও অ্যাপ তথ্য').title}
           type="section"
           initialData={
-            getCmsText('settings_support_storage_card', 'সিস্টেম ও সহায়তা (Storage & Support)').elem || {
+            getCmsText('settings_support_storage_card', 'ডাটা, সহায়তা ও অ্যাপ তথ্য').elem || {
               elementKey: 'settings_support_storage_card',
-              titleBn: 'সিস্টেম ও সহায়তা (Storage & Support)',
+              titleBn: 'ডাটা, সহায়তা ও অ্যাপ তথ্য',
             }
           }
           disableDirectClick={!isEditModeActive}
         >
-        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-1 transition-colors">
-          <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 flex items-center gap-1.5">
-            <HardDrive className="w-3.5 h-3.5 text-emerald-500" />
-            <span>{getCmsText('settings_support_storage_card', 'সিস্টেম ও সহায়তা (Storage & Support)').title}</span>
-          </h3>
+          <section className="hl-premier-stagger space-y-2" style={{ '--hl-stagger': 5 } as React.CSSProperties}>
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <HardDrive className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>{getCmsText('settings_support_storage_card', 'সিস্টেম ও সহায়তা').title}</span>
+              </h2>
+            </div>
 
-          <div className="divide-y divide-slate-100 dark:divide-[#27354F]/70">
-            {/* Cache Storage Row */}
-            <div className="flex items-center justify-between py-2 px-1">
-              <div>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                  ক্যাশ স্টোরেজ ({cacheSize})
-                </span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                  অস্থায়ী মেমোরি পরিষ্কার করুন (ডাটা অক্ষত থাকবে)
-                </span>
-              </div>
-              {showClearCacheConfirm ? (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isClearingCache}
-                    onClick={() => setShowClearCacheConfirm(false)}
-                    className="text-[10px] font-semibold px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
-                  >
-                    না
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isClearingCache}
-                    onClick={handleClearCache}
-                    className="text-[10px] font-bold px-2 py-1 rounded bg-amber-600 text-white hover:bg-amber-700 cursor-pointer"
-                  >
-                    {isClearingCache ? 'সাফ হচ্ছে...' : 'সাফ করুন'}
-                  </button>
+            <div className="rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200/85 dark:border-slate-800 shadow-[0_2px_12px_rgba(15,23,42,0.03)] divide-y divide-slate-100 dark:divide-slate-800/90 overflow-hidden">
+              {/* Cache Storage Row */}
+              <div className="flex items-center justify-between px-4 py-3 min-h-[56px] gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                    <HardDrive className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      ক্যাশ স্টোরেজ ({cacheSize})
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                      অস্থায়ী মেমোরি পরিষ্কার করুন (ডাটা অক্ষত থাকবে)
+                    </span>
+                  </div>
                 </div>
-              ) : (
+                {showClearCacheConfirm ? (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={isClearingCache}
+                      onClick={() => setShowClearCacheConfirm(false)}
+                      className="min-h-[34px] text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
+                    >
+                      না
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isClearingCache}
+                      onClick={handleClearCache}
+                      className="min-h-[34px] text-xs font-bold px-3 py-1 rounded-lg bg-amber-600 text-white hover:bg-amber-700 cursor-pointer"
+                    >
+                      {isClearingCache ? 'সাফ হচ্ছে...' : 'সাফ করুন'}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowClearCacheConfirm(true)}
+                    className="min-h-[34px] text-xs font-bold px-3 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors shrink-0"
+                  >
+                    ক্যাশ সাফ
+                  </button>
+                )}
+              </div>
+
+              {/* Export Account & Study Backup */}
+              <button
+                type="button"
+                onClick={handleExportDataBackup}
+                className="w-full flex items-center justify-between px-4 py-3 min-h-[56px] text-left hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
+                    <FileDown className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      অ্যাকাউন্ট ও পড়াশোনার ডাটা ব্যাকআপ
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                      প্রোফাইল ও সেটিংসের নিরাপদ JSON ব্যাকআপ ডাউনলোড করুন
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </button>
+
+              {/* Privacy Policy */}
+              <button
+                type="button"
+                onClick={() => setShowPrivacyModal(true)}
+                className="w-full flex items-center justify-between px-4 py-3 min-h-[56px] text-left hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                    <Shield className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      {t('privacy_policy')}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      ব্যবহারকারীর তথ্যের নিরাপত্তা নীতি
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </button>
+
+              {/* Help & FAQ */}
+              <button
+                type="button"
+                onClick={() => setShowHelpModal(true)}
+                className="w-full flex items-center justify-between px-4 py-3 min-h-[56px] text-left hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <HelpCircle className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      {t('help_support')}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      সচরাচর জিজ্ঞাসা ও সাহায্য কেন্দ্র
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </button>
+
+              {/* Feedback */}
+              <button
+                type="button"
+                onClick={() => setShowFeedbackModal(true)}
+                className="w-full flex items-center justify-between px-4 py-3 min-h-[56px] text-left hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <MessageSquare className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block">
+                      মতামত ও পরামর্শ
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      অ্যাপের মানোন্নয়নে আপনার মতামত লিখুন
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </button>
+
+              {/* About & App Version */}
+              <div className="flex items-center justify-between px-4 py-3 min-h-[56px] gap-3">
                 <button
                   type="button"
-                  onClick={() => setShowClearCacheConfirm(true)}
-                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#182238] text-slate-700 dark:text-slate-300 hover:bg-slate-100 cursor-pointer transition-colors"
+                  onClick={() => setShowAboutModal(true)}
+                  className="flex items-center gap-3 text-left cursor-pointer min-w-0"
                 >
-                  ক্যাশ সাফ
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <Info className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-100 block truncate">
+                      {getCmsText('settings_about_row', t('about_hasiblearn')).title}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                      ভার্সন {globalConfig.appVersion || settings.appVersion}
+                    </span>
+                  </div>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={handleCheckUpdate}
+                  disabled={isCheckingUpdate}
+                  className="min-h-[34px] flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors cursor-pointer shrink-0"
+                  title="আপডেট চেক করুন"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isCheckingUpdate ? 'animate-spin' : ''}`} />
+                  <span>{isCheckingUpdate ? 'চেক হচ্ছে...' : 'আপডেট'}</span>
+                </button>
+              </div>
+
+              {updateMessage && (
+                <div className="px-4 py-2.5 bg-emerald-50/70 dark:bg-emerald-950/35 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>{updateMessage}</span>
+                </div>
               )}
-            </div>
 
-            {/* Privacy Settings Trigger */}
-            <button
-              type="button"
-              onClick={() => setShowPrivacySettingsModal(true)}
-              className="w-full flex items-center justify-between py-2 px-1 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 rounded-lg transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
-                  <Eye className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    প্রাইভেসি ও দৃশ্যমানতা
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    দৃশ্যমানতা: {settings.privacy?.profileVisibility === 'private' ? 'প্রাইভেট' : settings.privacy?.profileVisibility === 'friends' ? 'সহপাঠী' : 'পাবলিক'}
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-
-            {/* Privacy Policy */}
-            <button
-              type="button"
-              onClick={() => setShowPrivacyModal(true)}
-              className="w-full flex items-center justify-between py-2 px-1 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 rounded-lg transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                  <Shield className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    {t('privacy_policy')}
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    ব্যবহারকারীর তথ্যের নিরাপত্তা নীতি
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-
-            {/* Help & FAQ */}
-            <button
-              type="button"
-              onClick={() => setShowHelpModal(true)}
-              className="w-full flex items-center justify-between py-2 px-1 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 rounded-lg transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
-                  <HelpCircle className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    {t('help_support')}
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    সচরাচর জিজ্ঞাসা ও সাহায্য কেন্দ্র
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-
-            {/* Feedback */}
-            <button
-              type="button"
-              onClick={() => setShowFeedbackModal(true)}
-              className="w-full flex items-center justify-between py-2 px-1 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 rounded-lg transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
-                  <MessageSquare className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    মতামত ও পরামর্শ
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    অ্যাপের মানোন্নয়নে আপনার মতামত লিখুন
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-
-            {/* About & App Version */}
-            <div className="flex items-center justify-between py-2 px-1">
+              {/* Reset Settings to Default */}
               <button
                 type="button"
-                onClick={() => setShowAboutModal(true)}
-                className="flex items-center gap-2.5 text-left cursor-pointer"
+                onClick={() => setShowResetModal(true)}
+                className="w-full flex items-center justify-between px-4 py-3 min-h-[52px] text-left hover:bg-amber-50/50 dark:hover:bg-amber-950/20 transition-colors cursor-pointer group"
               >
-                <div className="p-1.5 rounded-lg bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400">
-                  <Info className="w-3.5 h-3.5" />
+                <div className="flex items-center gap-3 text-amber-700 dark:text-amber-400 text-[13px] font-bold">
+                  <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 flex items-center justify-center shrink-0">
+                    <RotateCcw className="w-4 h-4" />
+                  </div>
+                  <span>পছন্দসমূহ ডিফল্ট মানে রিসেট</span>
                 </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    {getCmsText('settings_about_row', t('about_hasiblearn')).title}
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    ভার্সন {globalConfig.appVersion || settings.appVersion}
-                  </span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCheckUpdate}
-                disabled={isCheckingUpdate}
-                className="flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 transition-colors cursor-pointer"
-                title="আপডেট চেক করুন"
-              >
-                <RefreshCw className={`w-3 h-3 ${isCheckingUpdate ? 'animate-spin' : ''}`} />
-                <span>{isCheckingUpdate ? 'চেক হচ্ছে...' : 'আপডেট'}</span>
+                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
               </button>
             </div>
-
-            {updateMessage && (
-              <div className="p-2 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 rounded-lg text-blue-800 dark:text-blue-200 text-[10.5px] flex items-center gap-1.5">
-                <CheckCircle2 className="w-3 h-3 text-blue-500 shrink-0" />
-                <span>{updateMessage}</span>
-              </div>
-            )}
-
-            {/* Export Account & Study Backup */}
-            <button
-              type="button"
-              onClick={handleExportDataBackup}
-              className="w-full flex items-center justify-between py-2 px-1 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 rounded-lg transition-colors cursor-pointer min-h-[44px]"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-cyan-50 dark:bg-cyan-900/30 text-cyan-600 dark:text-cyan-400">
-                  <FileDown className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                    অ্যাকাউন্ট ও পড়াশোনার ডাটা ব্যাকআপ
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    প্রোফাইল ও সেটিংসের নিরাপদ JSON ব্যাকআপ ডাউনলোড করুন
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-
-            {/* Reset Settings to Default */}
-            <button
-              type="button"
-              onClick={() => setShowResetModal(true)}
-              className="w-full flex items-center justify-between py-2 px-1 text-left hover:bg-slate-50/50 dark:hover:bg-slate-800/30 rounded-lg transition-colors cursor-pointer min-h-[44px]"
-            >
-              <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 text-xs font-semibold">
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>পছন্দসমূহ ডিফল্ট মানে রিসেট</span>
-              </div>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-          </div>
-        </div>
+          </section>
         </EditableElement>
 
         {/* ========================================================
-            CARD 5B: SOCIAL MEDIA LINKS (সামাজিক যোগাযোগ মাধ্যম)
-            Visible to all users; Admin-only CRUD management (hidden in Student Preview)
+            SECTION 6: SOCIAL MEDIA LINKS (সামাজিক যোগাযোগ মাধ্যম)
            ======================================================== */}
         <EditableElement
           elementKey="settings_social_media_card"
@@ -1846,12 +1873,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           }
           disableDirectClick={!isEditModeActive}
         >
-          <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-2.5 transition-colors">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <Share2 className="w-3.5 h-3.5 text-blue-500" />
+          <section className="hl-premier-stagger space-y-2" style={{ '--hl-stagger': 6 } as React.CSSProperties}>
+            <div className="flex items-center justify-between px-1 gap-2">
+              <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <Share2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>{getCmsText('settings_social_media_card', 'সামাজিক যোগাযোগ মাধ্যম').title}</span>
-              </h3>
+              </h2>
               {isAdmin && (
                 <button
                   type="button"
@@ -1859,265 +1886,267 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     setIsManagingSocial((v) => !v);
                     resetSocialForm();
                   }}
-                  className="text-[10.5px] font-bold px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800 hover:bg-blue-100 transition-colors cursor-pointer"
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer"
                 >
                   {isManagingSocial ? 'বন্ধ করুন' : 'লিংক ম্যানেজ করুন'}
                 </button>
               )}
             </div>
 
-            {/* Public Active Links List */}
-            {socialLinks.filter((l) => l.enabled && l.url).length === 0 ? (
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 py-1.5">
-                এখনো কোনো সামাজিক যোগাযোগ মাধ্যম যুক্ত করা হয়নি।
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {socialLinks
-                  .filter((l) => l.enabled && l.url)
-                  .map((link) => {
-                    const meta = SOCIAL_PLATFORM_OPTIONS.find((p) => p.value === link.platform);
-                    return (
-                      <a
-                        key={link.id}
-                        href={normalizeSocialUrl(link.url)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-[#182238] border border-slate-200/80 dark:border-[#27354F] hover:border-blue-400 dark:hover:border-blue-500 transition-all group"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                              meta?.colorClass || 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400'
-                            }`}
-                          >
-                            {renderSocialPlatformIcon(link.platform)}
-                          </span>
-                          <div className="min-w-0">
-                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block truncate group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                              {link.labelBn}
-                            </span>
-                            {link.handleOrDescBn && (
-                              <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate">
-                                {link.handleOrDescBn}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 shrink-0" />
-                      </a>
-                    );
-                  })}
-              </div>
-            )}
-
-            {/* Admin-Only Management Panel */}
-            {isAdmin && isManagingSocial && (
-              <div className="pt-2.5 border-t border-slate-100 dark:border-[#27354F] space-y-3">
-                {socialError && (
-                  <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[11px] font-semibold flex items-center gap-1.5">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{socialError}</span>
-                  </div>
-                )}
-
-                <form onSubmit={handleSaveSocialLinkForm} className="space-y-2 p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E162B] border border-slate-200/80 dark:border-[#27354F]">
-                  <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
-                    {editingSocialId ? 'লিংক সম্পাদনা করুন' : 'নতুন সামাজিক লিংক যোগ করুন'}
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <AutoPositionSelect
-                      value={socialForm.platform}
-                      onChange={(val) => setSocialForm((f) => ({ ...f, platform: val as SocialPlatform }))}
-                      options={SOCIAL_PLATFORM_OPTIONS.map((p) => ({ value: p.value, label: p.label }))}
-                      className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-[#27354F] bg-white dark:bg-[#131C31] text-xs font-semibold text-slate-800 dark:text-slate-100"
-                      ariaLabel="প্ল্যাটফর্ম নির্বাচন"
-                    />
-                    <input
-                      type="text"
-                      value={socialForm.labelBn}
-                      onChange={(e) => setSocialForm((f) => ({ ...f, labelBn: e.target.value }))}
-                      placeholder="শিরোনাম (যেমন: অফিসিয়াল পেজ)"
-                      className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-[#27354F] bg-white dark:bg-[#131C31] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      value={socialForm.handleOrDescBn}
-                      onChange={(e) => setSocialForm((f) => ({ ...f, handleOrDescBn: e.target.value }))}
-                      placeholder="হ্যান্ডেল বা বিবরণ (ঐচ্ছিক)"
-                      className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-[#27354F] bg-white dark:bg-[#131C31] text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500"
-                    />
-                    <input
-                      type="text"
-                      value={socialForm.url}
-                      onChange={(e) => setSocialForm((f) => ({ ...f, url: e.target.value }))}
-                      placeholder="https://facebook.com/..."
-                      className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-[#27354F] bg-white dark:bg-[#131C31] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-blue-500"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 pt-1">
-                    <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={socialForm.enabled}
-                        onChange={(e) => setSocialForm((f) => ({ ...f, enabled: e.target.checked }))}
-                        className="accent-blue-600"
-                      />
-                      <span>সকল শিক্ষার্থীর জন্য দৃশ্যমান</span>
-                    </label>
-
-                    <div className="flex items-center gap-1.5">
-                      {editingSocialId && (
-                        <button
-                          type="button"
-                          onClick={resetSocialForm}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold cursor-pointer"
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200/85 dark:border-slate-800 shadow-[0_2px_12px_rgba(15,23,42,0.03)] space-y-3">
+              {/* Public Active Links List */}
+              {socialLinks.filter((l) => l.enabled && l.url).length === 0 ? (
+                <p className="text-xs text-slate-400 dark:text-slate-500 py-1">
+                  এখনো কোনো সামাজিক যোগাযোগ মাধ্যম যুক্ত করা হয়নি।
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {socialLinks
+                    .filter((l) => l.enabled && l.url)
+                    .map((link) => {
+                      const meta = SOCIAL_PLATFORM_OPTIONS.find((p) => p.value === link.platform);
+                      return (
+                        <a
+                          key={link.id}
+                          href={normalizeSocialUrl(link.url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hl-premier-card flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-50/90 dark:bg-[#162038] border border-slate-200/80 dark:border-slate-700/80 hover:border-emerald-400 dark:hover:border-emerald-500 transition-all group"
                         >
-                          বাতিল
-                        </button>
-                      )}
-                      <button
-                        type="submit"
-                        disabled={socialBusy}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-[11px] font-bold cursor-pointer"
-                      >
-                        {socialBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
-                        <span>{editingSocialId ? 'আপডেট করুন' : 'যুক্ত করুন'}</span>
-                      </button>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                                meta?.colorClass || 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400'
+                              }`}
+                            >
+                              {renderSocialPlatformIcon(link.platform)}
+                            </span>
+                            <div className="min-w-0">
+                              <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                                {link.labelBn}
+                              </span>
+                              {link.handleOrDescBn && (
+                                <span className="text-[10.5px] text-slate-500 dark:text-slate-400 block truncate">
+                                  {link.handleOrDescBn}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-500 shrink-0" />
+                        </a>
+                      );
+                    })}
+                </div>
+              )}
+
+              {/* Admin-Only Management Panel */}
+              {isAdmin && isManagingSocial && (
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                  {socialError && (
+                    <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-1.5">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{socialError}</span>
                     </div>
-                  </div>
-                </form>
+                  )}
 
-                {socialLinks.length > 0 && (
-                  <div className="space-y-1.5">
-                    {socialLinks.map((item, idx) => (
-                      <div
-                        key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-slate-50/90 dark:bg-[#182238] border border-slate-200/70 dark:border-[#27354F]"
-                      >
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <span className="text-slate-500 dark:text-slate-400 shrink-0">
-                            {renderSocialPlatformIcon(item.platform)}
-                          </span>
-                          <div className="min-w-0">
-                            <span className={`text-xs font-bold block truncate ${item.enabled ? 'text-slate-800 dark:text-white' : 'text-slate-400 line-through'}`}>
-                              {item.labelBn}
-                            </span>
-                            <span className="text-[10px] font-mono text-slate-400 block truncate">
-                              {item.url}
-                            </span>
-                          </div>
-                        </div>
+                  <form onSubmit={handleSaveSocialLinkForm} className="space-y-2.5 p-3 rounded-xl bg-slate-50 dark:bg-[#0B1221] border border-slate-200/80 dark:border-slate-800">
+                    <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                      {editingSocialId ? 'লিংক সম্পাদনা করুন' : 'নতুন সামাজিক লিংক যোগ করুন'}
+                    </div>
 
-                        {pendingDeleteSocialId === item.id ? (
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              disabled={socialBusy}
-                              onClick={() => handleDeleteSocialLink(item.id)}
-                              className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold cursor-pointer"
-                            >
-                              নিশ্চিত
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPendingDeleteSocialId(null)}
-                              className="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-semibold cursor-pointer"
-                            >
-                              না
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              disabled={socialBusy}
-                              onClick={() => handleToggleSocialEnabled(item.id)}
-                              className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
-                              title={item.enabled ? 'লুকান' : 'প্রকাশ করুন'}
-                            >
-                              {item.enabled ? <Eye className="w-3 h-3 text-emerald-600" /> : <EyeOff className="w-3 h-3 text-amber-500" />}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={socialBusy || idx === 0}
-                              onClick={() => handleMoveSocialLink(item.id, 'up')}
-                              className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
-                              title="উপরে নিন"
-                            >
-                              <ChevronUp className="w-3 h-3" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={socialBusy || idx === socialLinks.length - 1}
-                              onClick={() => handleMoveSocialLink(item.id, 'down')}
-                              className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
-                              title="নিচে নিন"
-                            >
-                              <ChevronDown className="w-3 h-3" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingSocialId(item.id);
-                                setSocialForm({
-                                  platform: item.platform,
-                                  labelBn: item.labelBn,
-                                  handleOrDescBn: item.handleOrDescBn || '',
-                                  url: item.url,
-                                  enabled: item.enabled,
-                                });
-                              }}
-                              className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 cursor-pointer"
-                              title="সম্পাদনা"
-                            >
-                              <Edit3 className="w-3 h-3" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPendingDeleteSocialId(item.id)}
-                              className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 cursor-pointer"
-                              title="মুছে ফেলুন"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </button>
-                          </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <AutoPositionSelect
+                        value={socialForm.platform}
+                        onChange={(val) => setSocialForm((f) => ({ ...f, platform: val as SocialPlatform }))}
+                        options={SOCIAL_PLATFORM_OPTIONS.map((p) => ({ value: p.value, label: p.label }))}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111A2E] text-xs font-semibold text-slate-800 dark:text-slate-100"
+                        ariaLabel="প্ল্যাটফর্ম নির্বাচন"
+                      />
+                      <input
+                        type="text"
+                        value={socialForm.labelBn}
+                        onChange={(e) => setSocialForm((f) => ({ ...f, labelBn: e.target.value }))}
+                        placeholder="শিরোনাম (যেমন: অফিসিয়াল পেজ)"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111A2E] text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={socialForm.handleOrDescBn}
+                        onChange={(e) => setSocialForm((f) => ({ ...f, handleOrDescBn: e.target.value }))}
+                        placeholder="হ্যান্ডেল বা বিবরণ (ঐচ্ছিক)"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111A2E] text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
+                      />
+                      <input
+                        type="text"
+                        value={socialForm.url}
+                        onChange={(e) => setSocialForm((f) => ({ ...f, url: e.target.value }))}
+                        placeholder="https://facebook.com/..."
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111A2E] text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-emerald-500"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={socialForm.enabled}
+                          onChange={(e) => setSocialForm((f) => ({ ...f, enabled: e.target.checked }))}
+                          className="accent-emerald-600"
+                        />
+                        <span>সকল শিক্ষার্থীর জন্য দৃশ্যমান</span>
+                      </label>
+
+                      <div className="flex items-center gap-1.5">
+                        {editingSocialId && (
+                          <button
+                            type="button"
+                            onClick={resetSocialForm}
+                            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer"
+                          >
+                            বাতিল
+                          </button>
                         )}
+                        <button
+                          type="submit"
+                          disabled={socialBusy}
+                          className="min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+                        >
+                          {socialBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                          <span>{editingSocialId ? 'আপডেট করুন' : 'যুক্ত করুন'}</span>
+                        </button>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+                    </div>
+                  </form>
+
+                  {socialLinks.length > 0 && (
+                    <div className="space-y-1.5">
+                      {socialLinks.map((item, idx) => (
+                        <div
+                          key={item.id}
+                          className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50/90 dark:bg-[#162038] border border-slate-200/70 dark:border-slate-700/70"
+                        >
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <span className="text-slate-500 dark:text-slate-400 shrink-0">
+                              {renderSocialPlatformIcon(item.platform)}
+                            </span>
+                            <div className="min-w-0">
+                              <span className={`text-xs font-bold block truncate ${item.enabled ? 'text-slate-800 dark:text-white' : 'text-slate-400 line-through'}`}>
+                                {item.labelBn}
+                              </span>
+                              <span className="text-[10px] font-mono text-slate-400 block truncate">
+                                {item.url}
+                              </span>
+                            </div>
+                          </div>
+
+                          {pendingDeleteSocialId === item.id ? (
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={socialBusy}
+                                onClick={() => handleDeleteSocialLink(item.id)}
+                                className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
+                              >
+                                নিশ্চিত
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPendingDeleteSocialId(null)}
+                                className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer"
+                              >
+                                না
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                disabled={socialBusy}
+                                onClick={() => handleToggleSocialEnabled(item.id)}
+                                className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
+                                title={item.enabled ? 'লুকান' : 'প্রকাশ করুন'}
+                              >
+                                {item.enabled ? <Eye className="w-3.5 h-3.5 text-emerald-600" /> : <EyeOff className="w-3.5 h-3.5 text-amber-500" />}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={socialBusy || idx === 0}
+                                onClick={() => handleMoveSocialLink(item.id, 'up')}
+                                className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
+                                title="উপরে নিন"
+                              >
+                                <ChevronUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={socialBusy || idx === socialLinks.length - 1}
+                                onClick={() => handleMoveSocialLink(item.id, 'down')}
+                                className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
+                                title="নিচে নিন"
+                              >
+                                <ChevronDown className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingSocialId(item.id);
+                                  setSocialForm({
+                                    platform: item.platform,
+                                    labelBn: item.labelBn,
+                                    handleOrDescBn: item.handleOrDescBn || '',
+                                    url: item.url,
+                                    enabled: item.enabled,
+                                  });
+                                }}
+                                className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 cursor-pointer"
+                                title="সম্পাদনা"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPendingDeleteSocialId(item.id)}
+                                className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 cursor-pointer"
+                                title="মুছে ফেলুন"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </section>
         </EditableElement>
 
         {/* ========================================================
-            CARD 6: LOGOUT (লগআউট)
+            SECTION 7: LOGOUT (লগআউট)
            ======================================================== */}
         <div className="pt-1">
           {showLogoutConfirm ? (
-            <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 shadow-2xs space-y-2 transition-colors">
+            <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 shadow-xs space-y-3 transition-colors">
               <div className="flex items-center gap-2 text-rose-800 dark:text-rose-300">
                 <LogOut className="w-4 h-4" />
                 <span className="text-xs font-bold">{t('logout_confirm_title')}</span>
               </div>
-              <p className="text-[11px] text-rose-700 dark:text-rose-300">
+              <p className="text-xs text-rose-700 dark:text-rose-300 leading-relaxed">
                 {t('logout_confirm_msg')}
               </p>
-              <div className="flex items-center gap-2 pt-0.5">
+              <div className="flex items-center gap-2.5 pt-0.5">
                 <Button
                   variant="outline"
                   size="sm"
                   fullWidth
                   disabled={isLoggingOut}
                   onClick={() => setShowLogoutConfirm(false)}
-                  className="text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-100 text-xs py-1"
+                  className="min-h-[42px] text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-100 text-xs"
                 >
                   {t('cancel')}
                 </Button>
@@ -2127,7 +2156,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   fullWidth
                   isLoading={isLoggingOut}
                   onClick={handleLogout}
-                  className="bg-rose-600 hover:bg-rose-700 text-white text-xs py-1 font-bold"
+                  className="min-h-[42px] bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
                 >
                   {t('logout_confirm_yes')}
                 </Button>
@@ -2137,9 +2166,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <button
               type="button"
               onClick={() => setShowLogoutConfirm(true)}
-              className="w-full py-2.5 px-4 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-[#131C31] text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-bold text-xs transition-colors flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
+              className="w-full min-h-[48px] py-3 px-4 rounded-2xl border border-rose-200/90 dark:border-rose-900/60 bg-white dark:bg-[#111A2E] text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 active:scale-[0.99] font-bold text-xs transition-all flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-4 h-4" />
               <span>{t('logout_btn')}</span>
             </button>
           )}

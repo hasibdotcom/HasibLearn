@@ -249,7 +249,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {isAdmin && (
           <div
             onClick={() => onNavigate('admin_panel')}
-            className="bg-white dark:bg-[#161F33] text-[#1F2937] dark:text-slate-100 p-2.5 rounded-xl border border-rose-200 dark:border-rose-800/60 flex items-center justify-between cursor-pointer shadow-[0_2px_8px_rgba(30,41,59,0.05)] hover:border-rose-300 dark:hover:border-rose-600/80 transition-all"
+            className="hl-premier-stagger hl-premier-card bg-white dark:bg-[#161F33] text-[#1F2937] dark:text-slate-100 p-2.5 rounded-xl border border-rose-200 dark:border-rose-800/60 flex items-center justify-between cursor-pointer shadow-[0_2px_8px_rgba(30,41,59,0.05)] hover:border-rose-300 dark:hover:border-rose-600/80"
           >
             <div className="flex items-center gap-2">
               <div className="p-1.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-100 dark:border-rose-800/60 rounded-lg text-rose-600 dark:text-rose-400">
@@ -315,7 +315,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               >
                 <div
                   onClick={sc.action}
-                  className={`p-2.5 rounded-xl border ${cardBg} shadow-[0_2px_10px_rgba(30,41,59,0.05)] transition-all cursor-pointer flex items-center gap-2.5 active:scale-[0.98] h-full`}
+                  style={{ '--hl-stagger': Math.min(idx + 1, 6) } as React.CSSProperties}
+                  className={`hl-premier-stagger hl-premier-card p-2.5 rounded-xl border ${cardBg} shadow-[0_2px_10px_rgba(30,41,59,0.05)] cursor-pointer flex items-center gap-2.5 h-full`}
                 >
                   <div className={`p-2 rounded-xl ${iconBox} shrink-0`}>
                     <DynamicCmsIcon iconName={(sc as any).iconName} defaultIcon={Icon} className="w-4 h-4" />
@@ -343,7 +344,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         {/* ================= আপনার অগ্রগতি ও অ্যানালিটিক্স (PREMIUM 9-CARD DASHBOARD) ================= */}
         <EditableElement elementKey="home_analytics_section" titleBn="আপনার অগ্রগতি ও অ্যানালিটিক্স" type="section">
-        <div className="p-2.5 sm:p-3.5 rounded-2xl bg-gradient-to-br from-slate-50 via-white to-indigo-50/70 dark:from-[#121B31] dark:via-[#11192D] dark:to-[#161F3B] border border-indigo-200/80 dark:border-indigo-700/50 shadow-[0_4px_16px_rgba(79,70,229,0.08)] space-y-2.5">
+        <div
+          style={{ '--hl-stagger': 4 } as React.CSSProperties}
+          className="hl-premier-stagger p-2.5 sm:p-3.5 rounded-2xl bg-gradient-to-br from-slate-50 via-white to-indigo-50/70 dark:from-[#121B31] dark:via-[#11192D] dark:to-[#161F3B] border border-indigo-200/80 dark:border-indigo-700/50 shadow-[0_4px_16px_rgba(79,70,229,0.08)] space-y-2.5"
+        >
           {/* Main Container Header */}
           <div className="flex items-center justify-between px-2 py-1.5 rounded-xl bg-gradient-to-r from-indigo-100/75 via-blue-50/80 to-indigo-100/75 dark:from-indigo-900/40 dark:via-slate-900/60 dark:to-blue-900/40 border border-indigo-200/70 dark:border-indigo-700/40">
             <div className="flex items-center gap-2">
@@ -368,7 +372,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 1 - CARD 1: পড়াশোনা সম্পন্ন */}
             <div
               onClick={() => onNavigate('progress')}
-              className="group p-2 rounded-xl bg-gradient-to-br from-blue-50/90 to-sky-50/90 dark:from-blue-950/55 dark:to-sky-950/45 border border-blue-200/80 dark:border-blue-700/50 hover:border-blue-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="hl-premier-card group p-2 rounded-xl bg-gradient-to-br from-blue-50/90 to-sky-50/90 dark:from-blue-950/55 dark:to-sky-950/45 border border-blue-200/80 dark:border-blue-700/50 hover:border-blue-400 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px]"
             >
               <span className="text-sm sm:text-base font-black text-blue-700 dark:text-blue-300 font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
                 {user ? (studySummary.overallPercentage || progress?.courseCompletionPercentage || 0) : 0}%
@@ -387,7 +391,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   onNavigate('subjects');
                 }
               }}
-              className="group p-2 rounded-xl bg-gradient-to-br from-violet-50/90 to-purple-50/90 dark:from-violet-950/55 dark:to-purple-950/45 border border-violet-200/80 dark:border-violet-700/50 hover:border-violet-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="hl-premier-card group p-2 rounded-xl bg-gradient-to-br from-violet-50/90 to-purple-50/90 dark:from-violet-950/55 dark:to-purple-950/45 border border-violet-200/80 dark:border-violet-700/50 hover:border-violet-400 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px]"
             >
               <span className="text-[11px] sm:text-xs font-bold text-violet-900 dark:text-violet-100 group-hover:text-violet-700 line-clamp-2 leading-tight block">
                 {user && studySummary.continueItem
@@ -402,7 +406,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 1 - CARD 3: অধ্যায়ভিত্তিক বিষয়/টপিক অনুশীলন */}
             <div
               onClick={() => onNavigate('progress')}
-              className="group p-2 rounded-xl bg-gradient-to-br from-fuchsia-50/90 to-pink-50/90 dark:from-fuchsia-950/50 dark:to-pink-950/40 border border-fuchsia-200/80 dark:border-fuchsia-700/50 hover:border-fuchsia-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="hl-premier-card group p-2 rounded-xl bg-gradient-to-br from-fuchsia-50/90 to-pink-50/90 dark:from-fuchsia-950/50 dark:to-pink-950/40 border border-fuchsia-200/80 dark:border-fuchsia-700/50 hover:border-fuchsia-400 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px]"
             >
               <span className="text-xs sm:text-sm font-black text-fuchsia-700 dark:text-fuchsia-300 tabular-nums block leading-tight group-hover:scale-105 transition-transform">
                 {user ? (progress?.subjectPerformance?.length || studySummary.totalItems || 0) : 0}টি
@@ -415,7 +419,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 2 - CARD 4: হ্যান্ডনোট */}
             <div
               onClick={() => onNavigate('notes')}
-              className="group p-2 rounded-xl bg-gradient-to-br from-teal-50/90 to-emerald-50/90 dark:from-teal-950/55 dark:to-emerald-950/45 border border-teal-200/80 dark:border-teal-700/50 hover:border-teal-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="hl-premier-card group p-2 rounded-xl bg-gradient-to-br from-teal-50/90 to-emerald-50/90 dark:from-teal-950/55 dark:to-emerald-950/45 border border-teal-200/80 dark:border-teal-700/50 hover:border-teal-400 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px]"
             >
               <span className="text-xs sm:text-sm font-black text-teal-700 dark:text-teal-300 tabular-nums block leading-tight group-hover:scale-105 transition-transform">
                 {notesCount}টি হ্যান্ডনোট
@@ -428,7 +432,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 2 - CARD 5: সাম্প্রতিক মডেল টেস্ট */}
             <div
               onClick={() => (recentExam ? onStartExam(recentExam) : onNavigate('exam_hub'))}
-              className="group p-2 rounded-xl bg-gradient-to-br from-indigo-50/90 to-blue-50/90 dark:from-indigo-950/55 dark:to-blue-950/45 border border-indigo-200/80 dark:border-indigo-700/50 hover:border-indigo-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="hl-premier-card group p-2 rounded-xl bg-gradient-to-br from-indigo-50/90 to-blue-50/90 dark:from-indigo-950/55 dark:to-blue-950/45 border border-indigo-200/80 dark:border-indigo-700/50 hover:border-indigo-400 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px]"
             >
               <span className="text-[11px] sm:text-xs font-bold text-indigo-900 dark:text-indigo-100 group-hover:text-indigo-700 line-clamp-2 leading-tight tabular-nums block">
                 {user && progress && progress.completedExams > 0
@@ -443,7 +447,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 2 - CARD 6: আজকের পড়ার লক্ষ্য */}
             <div
               onClick={() => onNavigate('question_bank')}
-              className="group p-2 rounded-xl bg-gradient-to-br from-cyan-50/90 to-sky-50/90 dark:from-cyan-950/55 dark:to-sky-950/45 border border-cyan-200/80 dark:border-cyan-700/50 hover:border-cyan-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="hl-premier-card group p-2 rounded-xl bg-gradient-to-br from-cyan-50/90 to-sky-50/90 dark:from-cyan-950/55 dark:to-sky-950/45 border border-cyan-200/80 dark:border-cyan-700/50 hover:border-cyan-400 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px]"
             >
               <span className="text-sm sm:text-base font-black text-cyan-700 dark:text-cyan-300 font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
                 {user ? (dailyGoal?.completedQuestions ?? 0) : 0} / {user ? (dailyGoal?.targetQuestions ?? 20) : 20}
@@ -456,7 +460,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 3 - CARD 7: চলতি স্ট্রিক */}
             <div
               onClick={() => (todayQuiz ? onStartExam(todayQuiz) : onNavigate('progress'))}
-              className="group p-2 rounded-xl bg-gradient-to-br from-amber-50/95 to-orange-50/90 dark:from-amber-950/55 dark:to-orange-950/45 border border-amber-200/85 dark:border-amber-700/50 hover:border-amber-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="hl-premier-card group p-2 rounded-xl bg-gradient-to-br from-amber-50/95 to-orange-50/90 dark:from-amber-950/55 dark:to-orange-950/45 border border-amber-200/85 dark:border-amber-700/50 hover:border-amber-400 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px]"
             >
               <span className="text-sm sm:text-base font-black text-amber-600 dark:text-amber-300 font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
                 {user ? (streak?.currentStreak ?? progress?.currentStreak ?? user.streakDays ?? 0) : 0} দিন
@@ -469,7 +473,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 3 - CARD 8: গড় নির্ভুলতা / মডেল টেস্ট স্কোর */}
             <div
               onClick={() => onNavigate('progress')}
-              className="group p-2 rounded-xl bg-gradient-to-br from-emerald-50/95 to-green-50/90 dark:from-emerald-950/55 dark:to-green-950/45 border border-emerald-200/85 dark:border-emerald-700/50 hover:border-emerald-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="hl-premier-card group p-2 rounded-xl bg-gradient-to-br from-emerald-50/95 to-green-50/90 dark:from-emerald-950/55 dark:to-green-950/45 border border-emerald-200/85 dark:border-emerald-700/50 hover:border-emerald-400 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px]"
             >
               <span className="text-sm sm:text-base font-black text-emerald-700 dark:text-emerald-300 font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
                 {user ? (progress?.accuracy ?? user.avgAccuracy ?? 0) : 0}%
@@ -482,7 +486,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {/* ROW 3 - CARD 9: কুইজ সম্পন্ন */}
             <div
               onClick={() => onNavigate('exam_hub')}
-              className="group p-2 rounded-xl bg-gradient-to-br from-rose-50/90 to-pink-50/90 dark:from-rose-950/55 dark:to-pink-950/45 border border-rose-200/80 dark:border-rose-700/50 hover:border-rose-400 transition-all duration-150 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px] active:scale-[0.98]"
+              className="hl-premier-card group p-2 rounded-xl bg-gradient-to-br from-rose-50/90 to-pink-50/90 dark:from-rose-950/55 dark:to-pink-950/45 border border-rose-200/80 dark:border-rose-700/50 hover:border-rose-400 flex flex-col items-center justify-center text-center cursor-pointer min-h-[64px] sm:min-h-[70px]"
             >
               <span className="text-sm sm:text-base font-black text-rose-600 dark:text-rose-300 font-english tabular-nums block leading-tight group-hover:scale-105 transition-transform">
                 {user ? (progress?.completedExams ?? user.examsTaken ?? 0) : 0}
@@ -531,12 +535,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
           ) : (
             <div className="space-y-2">
-              {topRankers.slice(0, 3).map((item) => {
+              {topRankers.slice(0, 3).map((item, idx) => {
                 const initial = (item.name || 'শ').trim().charAt(0);
                 return (
                   <div
                     key={item.userId}
-                    className="flex items-center justify-between p-2 rounded-xl bg-[#FAFBFD] hover:bg-white dark:bg-[#1D1A2B]/80 dark:hover:bg-[#232036] border border-[#E7ECF2] dark:border-amber-700/40 transition-colors text-xs"
+                    style={{ '--hl-stagger': idx } as React.CSSProperties}
+                    className="hl-premier-stagger hl-premier-card flex items-center justify-between p-2 rounded-xl bg-[#FAFBFD] hover:bg-white dark:bg-[#1D1A2B]/80 dark:hover:bg-[#232036] border border-[#E7ECF2] dark:border-amber-700/40 text-xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span

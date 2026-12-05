@@ -116,12 +116,15 @@ export const Header: React.FC<HeaderProps> = ({
                 <HasibLearnLogo variant="icon" size="sm" animated />
               )}
               <div className="leading-tight">
-                <span className="font-extrabold text-base tracking-tight text-[#1F2937] dark:text-white font-english">
+                <span className="font-extrabold text-base tracking-tight text-[#1F2937] dark:text-white font-english inline-flex items-baseline">
                   {navConfig.appTitleEn ? (
                     navConfig.appTitleEn
                   ) : (
                     <>
-                      Hasib<span className="text-emerald-500">Learn</span>
+                      <span className="transition-colors duration-200 group-hover:text-[#0A5363] dark:group-hover:text-emerald-300">
+                        Hasib
+                      </span>
+                      <span className="hl-color-flow-text">Learn</span>
                     </>
                   )}
                 </span>
@@ -189,13 +192,13 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('notifications')}
-              className="relative p-2 text-[#64748B] dark:text-slate-300 hover:text-[#059669] dark:hover:text-emerald-400 hover:bg-[#F2FBF8] dark:hover:bg-slate-800/80 rounded-xl transition-colors cursor-pointer active:scale-95"
+              className="relative p-2 text-[#64748B] dark:text-slate-300 hover:text-[#059669] dark:hover:text-emerald-400 hover:bg-[#F2FBF8] dark:hover:bg-slate-800/80 rounded-xl transition-all duration-200 cursor-pointer active:scale-95 group/bell"
               aria-label="বিজ্ঞপ্তি"
               title="বিজ্ঞপ্তি"
             >
-              <Bell className="w-4.5 h-4.5" />
+              <Bell className={`w-4.5 h-4.5 transition-transform duration-200 group-hover/bell:scale-110 ${unreadNotificationsCount > 0 ? 'hl-bell-ring text-[#059669] dark:text-emerald-400' : ''}`} />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 min-w-[14px] h-[14px] px-0.5 bg-rose-500 text-white text-[9px] font-black rounded-full ring-2 ring-white dark:ring-[#0D1520] flex items-center justify-center leading-none">
+                <span className="absolute top-1.5 right-1.5 min-w-[14px] h-[14px] px-0.5 bg-rose-500 text-white text-[9px] font-black rounded-full ring-2 ring-white dark:ring-[#0D1520] flex items-center justify-center leading-none tabular-nums shadow-xs">
                   {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                 </span>
               )}

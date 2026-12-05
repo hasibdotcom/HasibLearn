@@ -236,7 +236,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
           <div className="flex items-center justify-between max-w-4xl mx-auto">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/25 shadow-inner">
-                <Bell className="w-6 h-6 text-amber-300" />
+                <Bell className={`w-6 h-6 text-amber-300 ${unreadCount > 0 ? 'hl-bell-ring' : ''}`} />
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -348,7 +348,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
               </p>
             </div>
           ) : (
-            filtered.map((item) => (
+            filtered.map((item, idx) => (
               <div
                 key={item.id}
                 role="button"
@@ -360,7 +360,8 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
                     handleNotificationClick(item);
                   }
                 }}
-                className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-3 ${
+                style={{ '--hl-stagger': Math.min(idx, 10) } as React.CSSProperties}
+                className={`hl-premier-stagger hl-premier-card p-4 rounded-2xl border cursor-pointer flex items-start justify-between gap-3 ${
                   item.read
                     ? 'bg-white dark:bg-[#131C31] border-slate-200/80 dark:border-slate-700/70 hover:bg-slate-50/80 dark:hover:bg-[#18233B]'
                     : 'bg-emerald-50/80 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-700/60 shadow-xs hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
@@ -387,7 +388,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
                         {item.titleBn}
                       </h4>
                       {!item.read && (
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                       )}
                     </div>
 

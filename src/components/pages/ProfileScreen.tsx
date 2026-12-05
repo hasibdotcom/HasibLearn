@@ -32,6 +32,12 @@ import {
   Trash2,
   Camera,
   Loader2,
+  User as UserIcon,
+  Phone,
+  Mail,
+  Sparkles,
+  Upload,
+  Building,
 } from 'lucide-react';
 import {
   UserProfile,
@@ -121,6 +127,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [address, setAddress] = useState(user?.address || '');
   const [bio, setBio] = useState(user?.bio || '');
   const [avatarUrl, setAvatarUrl] = useState(sanitizeAvatarSrc(user?.avatarUrl || user?.photoURL));
+  const [profileAvatarTab, setProfileAvatarTab] = useState<'boy' | 'girl' | 'custom'>('boy');
   const [editIsPremium, setEditIsPremium] = useState<boolean>(Boolean(user?.isPremium));
   const [editPoints, setEditPoints] = useState<string>(String(user?.points ?? 0));
   const [editRank, setEditRank] = useState<string>(String(user?.rank ?? 0));
@@ -187,7 +194,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     setCountry(sourceUser?.country || '');
     setAddress(sourceUser?.address || '');
     setBio(sourceUser?.bio || '');
-    setAvatarUrl(sanitizeAvatarSrc(sourceUser?.avatarUrl || sourceUser?.photoURL));
+    const sanitized = sanitizeAvatarSrc(sourceUser?.avatarUrl || sourceUser?.photoURL);
+    setAvatarUrl(sanitized);
+    if (GIRL_CHARACTER_AVATARS.some((a) => a.url === sanitized)) {
+      setProfileAvatarTab('girl');
+    } else if (BOY_CHARACTER_AVATARS.some((a) => a.url === sanitized) || !sanitized) {
+      setProfileAvatarTab('boy');
+    } else {
+      setProfileAvatarTab('custom');
+    }
     setEditIsPremium(Boolean(sourceUser?.isPremium));
     setEditPoints(String(sourceUser?.points ?? 0));
     setEditRank(String(sourceUser?.rank ?? 0));
@@ -618,26 +633,38 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
             {/* 4 Core Real-Data Stat Badges */}
             <div className="grid grid-cols-4 gap-2 mt-5 pt-4 border-t border-white/15 text-center">
-              <div className="p-2.5 rounded-2xl bg-white/12 border border-white/15">
+              <div
+                style={{ '--hl-stagger': 0 } as React.CSSProperties}
+                className="hl-premier-stagger hl-premier-card p-2.5 rounded-2xl bg-white/12 border border-white/15"
+              >
                 <span className="text-sm font-black font-english tabular-nums text-amber-300 block">
                   {totalPoints} XP
                 </span>
                 <p className="text-[10px] text-emerald-100 mt-0.5">মোট পয়েন্ট</p>
               </div>
-              <div className="p-2.5 rounded-2xl bg-white/12 border border-white/15">
+              <div
+                style={{ '--hl-stagger': 1 } as React.CSSProperties}
+                className="hl-premier-stagger hl-premier-card p-2.5 rounded-2xl bg-white/12 border border-white/15"
+              >
                 <span className="text-sm font-black font-english tabular-nums text-white block">
                   {currentRank}
                 </span>
                 <p className="text-[10px] text-emerald-100 mt-0.5">র‍্যাংক</p>
               </div>
-              <div className="p-2.5 rounded-2xl bg-white/12 border border-white/15">
+              <div
+                style={{ '--hl-stagger': 2 } as React.CSSProperties}
+                className="hl-premier-stagger hl-premier-card p-2.5 rounded-2xl bg-white/12 border border-white/15"
+              >
                 <span className="text-sm font-black font-english tabular-nums text-amber-300 flex items-center justify-center gap-0.5">
                   <Flame className="w-3.5 h-3.5 fill-amber-300 shrink-0" />
                   {currentStreak} দিন
                 </span>
                 <p className="text-[10px] text-emerald-100 mt-0.5">স্ট্রিক</p>
               </div>
-              <div className="p-2.5 rounded-2xl bg-white/12 border border-white/15">
+              <div
+                style={{ '--hl-stagger': 3 } as React.CSSProperties}
+                className="hl-premier-stagger hl-premier-card p-2.5 rounded-2xl bg-white/12 border border-white/15"
+              >
                 <span className="text-sm font-black font-english tabular-nums text-emerald-200 block">
                   {accuracy}%
                 </span>
@@ -730,7 +757,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         {activeTab === 'profile' && (
           <div className="space-y-4">
             {/* Moved Control 1: Crown PRO Membership & Rank Achievement Card */}
-            <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div
+              style={{ '--hl-stagger': 0 } as React.CSSProperties}
+              className="hl-premier-stagger hl-premier-card p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 flex items-center justify-center shrink-0 shadow-xs">
                   <Crown className="w-5 h-5 fill-slate-950" />
@@ -761,7 +791,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </div>
 
             {/* Moved Control 2: Fire Study Streak & Learning Activity Summary */}
-            <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs space-y-3">
+            <div
+              style={{ '--hl-stagger': 1 } as React.CSSProperties}
+              className="hl-premier-stagger hl-premier-card p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs space-y-3"
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -789,7 +822,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] space-y-1">
                   <div className="flex items-center gap-1.5 text-[#64748B] dark:text-[#94A3B8] text-[11px] font-semibold">
-                    <Clock className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+                    <Clock className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
                     <span>মোট পড়ার সময়</span>
                   </div>
                   <p className="text-sm font-black text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
@@ -799,7 +832,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
                 <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] space-y-1">
                   <div className="flex items-center gap-1.5 text-[#64748B] dark:text-[#94A3B8] text-[11px] font-semibold">
-                    <BookOpen className="w-3.5 h-3.5 text-[#6D28D9] dark:text-[#A78BFA]" />
+                    <BookOpen className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                     <span>ক্লাস ও কোর্স</span>
                   </div>
                   <p className="text-sm font-black text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
@@ -828,11 +861,25 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               titleBn="ব্যক্তিগত ও একাডেমিক তথ্য কার্ড"
               type="card"
             >
-              <div ref={editCardRef} className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                    ব্যক্তিগত ও একাডেমিক তথ্য
-                  </h3>
+              <div
+                ref={editCardRef}
+                style={{ '--hl-stagger': 2 } as React.CSSProperties}
+                className="hl-premier-stagger p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs space-y-3.5"
+              >
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-[#24324E]">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-[#059669] dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <UserIcon className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+                        ব্যক্তিগত ও একাডেমিক তথ্য
+                      </h3>
+                      <p className="text-[10.5px] text-[#64748B] dark:text-[#94A3B8]">
+                        {isEditing ? 'প্রতিটি সেকশন অনুযায়ী তথ্য সাজিয়ে সংরক্ষণ করুন' : 'আপনার পরিচিতি, ঠিকানা ও পড়াশোনার তথ্য'}
+                      </p>
+                    </div>
+                  </div>
                   <button
                     type="button"
                     onClick={() => {
@@ -844,7 +891,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         handleStartEditing();
                       }
                     }}
-                    className="min-h-[44px] px-2.5 text-xs text-[#2563EB] dark:text-[#60A5FA] font-bold flex items-center gap-1 hover:underline cursor-pointer"
+                    className={`min-h-[38px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                      isEditing
+                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        : 'bg-emerald-50 dark:bg-emerald-950/50 text-[#059669] dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                    }`}
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                     <span>{isEditing ? 'বাতিল' : 'সম্পাদনা'}</span>
@@ -852,30 +903,30 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 </div>
 
                 {isEditing ? (
-                  <div className="space-y-3.5 pt-1">
+                  <div className="space-y-4 pt-1">
                     {profileError && (
-                      <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium">
+                      <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium">
                         {profileError}
                       </div>
                     )}
 
-                    {/* Locked Read-Only Identifiers (Only Roll Number for Admin; Roll + Email for regular users) */}
-                    <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] space-y-2 text-xs">
+                    {/* Locked Read-Only Identifiers */}
+                    <div className="p-3 rounded-2xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] space-y-2 text-xs">
                       <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8]">
                         <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                         <span>
                           {isVerifiedAdminUser
-                            ? 'স্থায়ী রোল নম্বর অপরিবর্তনীয় (অ্যাডমিন রোল নম্বর ছাড়া প্রোফাইলের সব তথ্য পরিবর্তন করতে পারবেন)'
+                            ? 'স্থায়ী রোল নম্বর অপরিবর্তনীয় (অ্যাডমিন রোল নম্বর ছাড়া সব তথ্য পরিবর্তনযোগ্য)'
                             : 'রোল নম্বর এবং ইমেইল অপরিবর্তনীয় (পরিবর্তন করা যাবে না)'}
                         </span>
                       </div>
                       <div className={`grid grid-cols-1 ${isVerifiedAdminUser ? '' : 'sm:grid-cols-2'} gap-2`}>
-                        <div className="px-2.5 py-2 rounded-lg bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] flex items-center justify-between gap-2">
-                          <span className="text-[#64748B] dark:text-[#94A3B8]">রোল নম্বর (অপরিবর্তনীয়):</span>
-                          <span className="font-mono font-bold text-[#2563EB] dark:text-[#60A5FA]">{user.rollNumber || '—'}</span>
+                        <div className="px-3 py-2 rounded-xl bg-white dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] flex items-center justify-between gap-2">
+                          <span className="text-[#64748B] dark:text-[#94A3B8]">রোল নম্বর:</span>
+                          <span className="font-mono font-bold text-[#0A5363] dark:text-emerald-300">{user.rollNumber || '—'}</span>
                         </div>
                         {!isVerifiedAdminUser && (
-                          <div className="px-2.5 py-2 rounded-lg bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] flex items-center justify-between gap-2 min-w-0">
+                          <div className="px-3 py-2 rounded-xl bg-white dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] flex items-center justify-between gap-2 min-w-0">
                             <span className="text-[#64748B] dark:text-[#94A3B8] shrink-0">ইমেইল:</span>
                             <span className="font-mono font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate">{user.email || '—'}</span>
                           </div>
@@ -883,455 +934,459 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       </div>
                     </div>
 
-                    {/* Personal Section */}
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA] pt-1">
-                      ব্যক্তিগত তথ্য (সম্পাদনাযোগ্য)
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          সম্পূর্ণ নাম
-                        </label>
-                        <input
-                          type="text"
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder="আপনার পূর্ণ নাম"
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        />
+                    {/* Section 1: Avatar Studio */}
+                    <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] space-y-3">
+                      <div className="flex items-center gap-3">
+                        {sanitizeAvatarSrc(avatarUrl) ? (
+                          <img
+                            src={sanitizeAvatarSrc(avatarUrl)}
+                            alt="Selected Avatar"
+                            className="w-14 h-14 rounded-2xl object-cover ring-2 ring-[#059669]/80 bg-[#04241B] shrink-0 shadow-xs"
+                          />
+                        ) : (
+                          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#0A5363] to-[#059669] text-white flex items-center justify-center font-black text-lg shrink-0">
+                            {(name || displayName).charAt(0)}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <Sparkles className="w-3.5 h-3.5 text-[#059669] dark:text-emerald-400 shrink-0" />
+                            <p className="text-xs font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+                              ১. প্রোফাইল ছবি স্টুডিও
+                            </p>
+                          </div>
+                          <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">
+                            ১০টি বর্গাকার কোমল ক্যারেক্টার থেকে বাছুন বা নিজের ছবি দিন
+                          </p>
+                        </div>
                       </div>
 
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          মোবাইল নম্বর
-                        </label>
-                        <input
-                          type="tel"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          placeholder="01XXXXXXXXX"
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        />
-                      </div>
-                    </div>
-
-                    {isVerifiedAdminUser && (
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          ইমেইল ঠিকানা (অ্যাডমিন সম্পাদনাযোগ্য)
-                        </label>
-                        <input
-                          type="email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="admin@example.com"
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        />
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          জন্ম তারিখ
-                        </label>
-                        <input
-                          type="date"
-                          value={dateOfBirth}
-                          onChange={(e) => setDateOfBirth(e.target.value)}
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          লিঙ্গ (পুরুষ / মহিলা)
-                        </label>
-                        <select
-                          value={gender}
-                          onChange={(e) => setGender(e.target.value)}
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        >
-                          <option value="">নির্বাচন করুন</option>
-                          <option value="পুরুষ">ছেলে / পুরুষ (Male)</option>
-                          <option value="মহিলা">মেয়ে / মহিলা (Female)</option>
-                          <option value="অন্যান্য">অন্যান্য (Other)</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          উপজেলা
-                        </label>
-                        <input
-                          type="text"
-                          value={upazila}
-                          onChange={(e) => setUpazila(e.target.value)}
-                          placeholder="যেমন: সাভার / মিরপুর"
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          জেলা
-                        </label>
-                        <input
-                          type="text"
-                          value={district}
-                          onChange={(e) => setDistrict(e.target.value)}
-                          placeholder="যেমন: ঢাকা"
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          বিভাগ
-                        </label>
-                        <select
-                          value={division}
-                          onChange={(e) => setDivision(e.target.value)}
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        >
-                          <option value="">নির্বাচন করুন</option>
-                          <option value="ঢাকা">ঢাকা</option>
-                          <option value="চট্টগ্রাম">চট্টগ্রাম</option>
-                          <option value="রাজশাহী">রাজশাহী</option>
-                          <option value="খুলনা">খুলনা</option>
-                          <option value="বরিশাল">বরিশাল</option>
-                          <option value="সিলেট">সিলেট</option>
-                          <option value="রংপুর">রংপুর</option>
-                          <option value="ময়মনসিংহ">ময়মনসিংহ</option>
-                          <option value="অন্যান্য">অন্যান্য</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          রাজধানী / শহর
-                        </label>
-                        <input
-                          type="text"
-                          value={capitalCity}
-                          onChange={(e) => setCapitalCity(e.target.value)}
-                          placeholder="যেমন: ঢাকা"
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          দেশ
-                        </label>
-                        <input
-                          type="text"
-                          value={country}
-                          onChange={(e) => setCountry(e.target.value)}
-                          placeholder="যেমন: বাংলাদেশ"
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                        বিস্তারিত ঠিকানা (ঐচ্ছিক)
-                      </label>
-                      <input
-                        type="text"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        placeholder="বাসা/সড়ক/এলাকা"
-                        className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                        সংক্ষিপ্ত পরিচয় / বায়ো (ঐচ্ছিক)
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={bio}
-                        onChange={(e) => setBio(e.target.value)}
-                        placeholder="আপনার সম্পর্কে সংক্ষেপে লিখুন..."
-                        className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                      />
-                    </div>
-
-                    {/* Academic Section */}
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#6D28D9] dark:text-[#A78BFA] pt-2 border-t border-[#E2E8F0] dark:border-[#24324E]">
-                      একাডেমিক তথ্য (সম্পাদনাযোগ্য)
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          শ্রেণি / লেভেল (Class Level)
-                        </label>
-                        <input
-                          type="text"
-                          value={classLevel}
-                          onChange={(e) => setClassLevel(e.target.value)}
-                          placeholder="যেমন: HSC / SSC / Admission / BCS"
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          টার্গেট পরীক্ষা (Target Exam)
-                        </label>
-                        <input
-                          type="text"
-                          value={targetExam}
-                          onChange={(e) => setTargetExam(e.target.value)}
-                          placeholder="যেমন: HSC 2026 / Medical / BCS"
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          শিক্ষা প্রতিষ্ঠান
-                        </label>
-                        <input
-                          type="text"
-                          value={institution}
-                          onChange={(e) => setInstitution(e.target.value)}
-                          placeholder="স্কুল, কলেজ বা বিশ্ববিদ্যালয়ের নাম"
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          বিভাগ / গ্রুপ (Discipline)
-                        </label>
-                        <select
-                          value={department}
-                          onChange={(e) => setDepartment(e.target.value)}
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        >
-                          <option value="">নির্বাচন করুন</option>
-                          <option value="Science">বিজ্ঞান (Science)</option>
-                          <option value="Humanities">মানবিক (Humanities)</option>
-                          <option value="Business Studies">ব্যবসায় শিক্ষা (Business Studies)</option>
-                          <option value="Not Applicable">প্রযোজ্য নয় (Not Applicable)</option>
-                          {department &&
-                            !['Science', 'Humanities', 'Business Studies', 'Not Applicable'].includes(department) && (
-                              <option value={department}>{department}</option>
-                            )}
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          অধ্যয়নের ভাষা
-                        </label>
-                        <select
-                          value={preferredLanguage}
-                          onChange={(e) => setPreferredLanguage(e.target.value)}
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        >
-                          <option value="বাংলা">বাংলা (Bangla)</option>
-                          <option value="Bangla">Bangla</option>
-                          <option value="English">English</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                          শেখার লক্ষ্য (Learning Goal)
-                        </label>
-                        <input
-                          type="text"
-                          value={learningGoal}
-                          onChange={(e) => setLearningGoal(e.target.value)}
-                          placeholder="যেমন: ভালো জিপিএ / মেধা তালিকায় স্থান"
-                          className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1.5">
-                        পছন্দের বিষয়সমূহ
-                      </label>
-                      <div className="flex flex-wrap gap-1.5 p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E]">
+                      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E]">
                         {[
-                          'Bangla',
-                          'English',
-                          'Mathematics',
-                          'Physics',
-                          'Chemistry',
-                          'Biology',
-                          'General Knowledge',
-                          'ICT',
-                          'Accounting',
-                        ].map((subj) => {
-                          const selected = preferredSubjects.includes(subj);
+                          { id: 'boy' as const, label: 'ছেলে (৫টি)' },
+                          { id: 'girl' as const, label: 'মেয়ে (৫টি)' },
+                          { id: 'custom' as const, label: 'আপলোড / লিংক' },
+                        ].map((tab) => {
+                          const active = profileAvatarTab === tab.id;
                           return (
                             <button
-                              key={subj}
+                              key={tab.id}
                               type="button"
-                              onClick={() => togglePreferredSubject(subj)}
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
-                                selected
-                                  ? 'bg-[#2563EB] text-white'
-                                  : 'bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] text-[#475569] dark:text-[#CBD5E1]'
+                              onClick={() => setProfileAvatarTab(tab.id)}
+                              className={`min-h-[34px] px-2 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                                active
+                                  ? 'bg-[#059669] text-white shadow-xs'
+                                  : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-slate-100 dark:hover:bg-[#1E293B]'
                               }`}
                             >
-                              {subj}
+                              {tab.label}
                             </button>
                           );
                         })}
                       </div>
+
+                      {profileAvatarTab === 'custom' ? (
+                        <div className="space-y-2.5">
+                          <label className="w-full min-h-[48px] px-3 py-2.5 rounded-xl border-2 border-dashed border-emerald-300 dark:border-emerald-700/70 bg-emerald-50/60 dark:bg-emerald-950/25 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-xs font-bold text-[#059669] dark:text-emerald-300 cursor-pointer flex items-center justify-center gap-2 transition-colors">
+                            <Upload className="w-4 h-4" />
+                            <span>গ্যালারি থেকে ছবি আপলোড করুন</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                e.currentTarget.value = '';
+                                if (!file) return;
+                                try {
+                                  const compressed = await compressAvatarImageFile(file);
+                                  setAvatarUrl(compressed);
+                                  setProfileError(null);
+                                } catch (imgErr: any) {
+                                  setProfileError(imgErr?.message || 'ছবি প্রসেস করা যায়নি।');
+                                }
+                              }}
+                            />
+                          </label>
+                          <input
+                            type="text"
+                            value={avatarUrl}
+                            onChange={(e) => setAvatarUrl(e.target.value)}
+                            placeholder="অথবা ছবির সরাসরি লিংক (URL) লিখুন"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          />
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-5 gap-2">
+                          {(profileAvatarTab === 'girl' ? GIRL_CHARACTER_AVATARS : BOY_CHARACTER_AVATARS).map((av) => {
+                            const selected = avatarUrl === av.url;
+                            return (
+                              <button
+                                key={av.id}
+                                type="button"
+                                onClick={() => setAvatarUrl(av.url)}
+                                aria-label={av.altBn}
+                                aria-pressed={selected}
+                                className={`relative flex items-center justify-center p-1 rounded-2xl border-2 transition-all cursor-pointer ${
+                                  selected
+                                    ? 'border-[#059669] bg-emerald-50/90 dark:bg-emerald-950/50 scale-[1.03] shadow-xs'
+                                    : 'border-slate-200/70 dark:border-slate-700/60 bg-white dark:bg-[#131D33] hover:border-emerald-400'
+                                }`}
+                              >
+                                <img src={av.url} alt={av.altBn} className="w-12 h-12 rounded-xl object-cover" />
+                                {selected && (
+                                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-md bg-[#059669] text-white flex items-center justify-center shadow-xs">
+                                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
 
-                    <div className="space-y-3 pt-1">
-                      <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block">
-                        প্রোফাইল ছবি বাছাই (১০টি ডিফল্ট ক্যারেক্টার: ৫টি ছেলে ও ৫টি মেয়ে) অথবা নিজের ছবি আপলোড
-                      </label>
+                    {/* Section 2: Personal Identity & Contact */}
+                    <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] space-y-3">
+                      <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#059669] dark:text-emerald-400">
+                        <UserIcon className="w-3.5 h-3.5" />
+                        <span>২. পরিচয় ও যোগাযোগ</span>
+                      </div>
 
-                      {/* 10 Character Avatars Picker (5 Boys + 5 Girls) */}
-                      <div className="p-3 rounded-2xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] space-y-3">
-                        <div className="flex items-center gap-3">
-                          {sanitizeAvatarSrc(avatarUrl) ? (
-                            <img
-                              src={sanitizeAvatarSrc(avatarUrl)}
-                              alt="Selected Avatar"
-                              className="w-12 h-12 rounded-xl object-cover border-2 border-emerald-500 bg-[#04241B] shrink-0"
-                            />
-                          ) : (
-                            <div className="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-base shrink-0">
-                              {(name || displayName).charAt(0)}
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                              বর্তমান প্রোফাইল ছবি
-                            </p>
-                            <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
-                              নিচের ১০টি একাডেমিক ও প্রফেশনাল প্রোফাইল ছবি থেকে পছন্দ করুন
-                            </p>
-                          </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            সম্পূর্ণ নাম *
+                          </label>
+                          <input
+                            type="text"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="আপনার পূর্ণ নাম"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          />
                         </div>
 
-                        <div className="space-y-1.5">
-                          <span className="text-[11px] font-bold text-[#2563EB] dark:text-[#60A5FA] block">
-                            ছেলে প্রোফাইল ছবি (৫টি):
-                          </span>
-                          <div className="grid grid-cols-5 gap-2">
-                            {BOY_CHARACTER_AVATARS.map((av) => {
-                              const selected = avatarUrl === av.url;
-                              return (
-                                <button
-                                  key={av.id}
-                                  type="button"
-                                  onClick={() => setAvatarUrl(av.url)}
-                                  aria-label={av.altBn}
-                                  aria-pressed={selected}
-                                  className={`relative flex items-center justify-center p-1 rounded-2xl border-2 transition-all cursor-pointer ${
-                                    selected
-                                      ? 'border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/50 scale-105 shadow-xs'
-                                      : 'border-slate-200/70 dark:border-slate-700/60 bg-white dark:bg-[#131D33] hover:border-emerald-400'
-                                  }`}
-                                >
-                                  <img src={av.url} alt={av.altBn} className="w-12 h-12 rounded-xl object-cover shadow-xs" />
-                                  {selected && (
-                                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-md bg-emerald-600 text-white flex items-center justify-center shadow-xs">
-                                      <Check className="w-2.5 h-2.5 stroke-[3]" />
-                                    </span>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 block">
-                            মেয়ে প্রোফাইল ছবি (৫টি):
-                          </span>
-                          <div className="grid grid-cols-5 gap-2">
-                            {GIRL_CHARACTER_AVATARS.map((av) => {
-                              const selected = avatarUrl === av.url;
-                              return (
-                                <button
-                                  key={av.id}
-                                  type="button"
-                                  onClick={() => setAvatarUrl(av.url)}
-                                  aria-label={av.altBn}
-                                  aria-pressed={selected}
-                                  className={`relative flex items-center justify-center p-1 rounded-2xl border-2 transition-all cursor-pointer ${
-                                    selected
-                                      ? 'border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/50 scale-105 shadow-xs'
-                                      : 'border-slate-200/70 dark:border-slate-700/60 bg-white dark:bg-[#131D33] hover:border-emerald-400'
-                                  }`}
-                                >
-                                  <img src={av.url} alt={av.altBn} className="w-12 h-12 rounded-xl object-cover shadow-xs" />
-                                  {selected && (
-                                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-md bg-emerald-600 text-white flex items-center justify-center shadow-xs">
-                                      <Check className="w-2.5 h-2.5 stroke-[3]" />
-                                    </span>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] flex items-center gap-1 mb-1">
+                            <Phone className="w-3 h-3 text-[#64748B]" />
+                            <span>মোবাইল নম্বর</span>
+                          </label>
+                          <input
+                            type="tel"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="01XXXXXXXXX"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          />
                         </div>
                       </div>
 
-                      <div className="flex flex-col sm:flex-row gap-2">
+                      {isVerifiedAdminUser && (
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] flex items-center gap-1 mb-1">
+                            <Mail className="w-3 h-3 text-[#64748B]" />
+                            <span>ইমেইল ঠিকানা (অ্যাডমিন সম্পাদনাযোগ্য)</span>
+                          </label>
+                          <input
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="admin@example.com"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          />
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            জন্ম তারিখ
+                          </label>
+                          <input
+                            type="date"
+                            value={dateOfBirth}
+                            onChange={(e) => setDateOfBirth(e.target.value)}
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            লিঙ্গ (পুরুষ / মহিলা)
+                          </label>
+                          <select
+                            value={gender}
+                            onChange={(e) => setGender(e.target.value)}
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          >
+                            <option value="">নির্বাচন করুন</option>
+                            <option value="পুরুষ">ছেলে / পুরুষ (Male)</option>
+                            <option value="মহিলা">মেয়ে / মহিলা (Female)</option>
+                            <option value="অন্যান্য">অন্যান্য (Other)</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Section 3: Location & Bio */}
+                    <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] space-y-3">
+                      <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400">
+                        <MapPin className="w-3.5 h-3.5" />
+                        <span>৩. ঠিকানা ও সংক্ষিপ্ত পরিচয়</span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            উপজেলা
+                          </label>
+                          <input
+                            type="text"
+                            value={upazila}
+                            onChange={(e) => setUpazila(e.target.value)}
+                            placeholder="যেমন: সাভার / মিরপুর"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            জেলা
+                          </label>
+                          <input
+                            type="text"
+                            value={district}
+                            onChange={(e) => setDistrict(e.target.value)}
+                            placeholder="যেমন: ঢাকা"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            বিভাগ
+                          </label>
+                          <select
+                            value={division}
+                            onChange={(e) => setDivision(e.target.value)}
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          >
+                            <option value="">নির্বাচন করুন</option>
+                            <option value="ঢাকা">ঢাকা</option>
+                            <option value="চট্টগ্রাম">চট্টগ্রাম</option>
+                            <option value="রাজশাহী">রাজশাহী</option>
+                            <option value="খুলনা">খুলনা</option>
+                            <option value="বরিশাল">বরিশাল</option>
+                            <option value="সিলেট">সিলেট</option>
+                            <option value="রংপুর">রংপুর</option>
+                            <option value="ময়মনসিংহ">ময়মনসিংহ</option>
+                            <option value="অন্যান্য">অন্যান্য</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            রাজধানী / শহর
+                          </label>
+                          <input
+                            type="text"
+                            value={capitalCity}
+                            onChange={(e) => setCapitalCity(e.target.value)}
+                            placeholder="যেমন: ঢাকা"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            দেশ
+                          </label>
+                          <input
+                            type="text"
+                            value={country}
+                            onChange={(e) => setCountry(e.target.value)}
+                            placeholder="যেমন: বাংলাদেশ"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                          বিস্তারিত ঠিকানা (ঐচ্ছিক)
+                        </label>
                         <input
                           type="text"
-                          value={avatarUrl}
-                          onChange={(e) => setAvatarUrl(e.target.value)}
-                          placeholder="ছবির লিংক (URL) অথবা ওপরের ক্যারেক্টার বাছাই করুন"
-                          className="flex-1 p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                          placeholder="বাসা/সড়ক/এলাকা"
+                          className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
                         />
-                        <label className="px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-[#F8FAFC] dark:bg-[#0B1221] hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-[#2563EB] dark:text-[#60A5FA] cursor-pointer inline-flex items-center justify-center shrink-0">
-                          <span>গ্যালারি থেকে আপলোড</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              e.currentTarget.value = '';
-                              if (!file) return;
-                              try {
-                                const compressed = await compressAvatarImageFile(file);
-                                setAvatarUrl(compressed);
-                                setProfileError(null);
-                              } catch (imgErr: any) {
-                                setProfileError(imgErr?.message || 'ছবি প্রসেস করা যায়নি।');
-                              }
-                            }}
-                          />
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                          সংক্ষিপ্ত পরিচয় / বায়ো (ঐচ্ছিক)
                         </label>
+                        <textarea
+                          rows={2}
+                          value={bio}
+                          onChange={(e) => setBio(e.target.value)}
+                          placeholder="আপনার সম্পর্কে সংক্ষেপে লিখুন..."
+                          className="w-full px-3 py-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC] resize-none"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Section 4: Academic Info & Goals */}
+                    <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] space-y-3">
+                      <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                        <GraduationCap className="w-3.5 h-3.5" />
+                        <span>৪. একাডেমিক তথ্য ও পছন্দ</span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            শ্রেণি / লেভেল (Class Level)
+                          </label>
+                          <input
+                            type="text"
+                            value={classLevel}
+                            onChange={(e) => setClassLevel(e.target.value)}
+                            placeholder="যেমন: HSC / SSC / Admission / BCS"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            টার্গেট পরীক্ষা (Target Exam)
+                          </label>
+                          <input
+                            type="text"
+                            value={targetExam}
+                            onChange={(e) => setTargetExam(e.target.value)}
+                            placeholder="যেমন: HSC 2026 / Medical / BCS"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] flex items-center gap-1 mb-1">
+                            <Building className="w-3 h-3 text-[#64748B]" />
+                            <span>শিক্ষা প্রতিষ্ঠান</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={institution}
+                            onChange={(e) => setInstitution(e.target.value)}
+                            placeholder="স্কুল, কলেজ বা বিশ্ববিদ্যালয়ের নাম"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            বিভাগ / গ্রুপ (Discipline)
+                          </label>
+                          <select
+                            value={department}
+                            onChange={(e) => setDepartment(e.target.value)}
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          >
+                            <option value="">নির্বাচন করুন</option>
+                            <option value="Science">বিজ্ঞান (Science)</option>
+                            <option value="Humanities">মানবিক (Humanities)</option>
+                            <option value="Business Studies">ব্যবসায় শিক্ষা (Business Studies)</option>
+                            <option value="Not Applicable">প্রযোজ্য নয় (Not Applicable)</option>
+                            {department &&
+                              !['Science', 'Humanities', 'Business Studies', 'Not Applicable'].includes(department) && (
+                                <option value={department}>{department}</option>
+                              )}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            অধ্যয়নের ভাষা
+                          </label>
+                          <select
+                            value={preferredLanguage}
+                            onChange={(e) => setPreferredLanguage(e.target.value)}
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          >
+                            <option value="বাংলা">বাংলা (Bangla)</option>
+                            <option value="Bangla">Bangla</option>
+                            <option value="English">English</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            শেখার লক্ষ্য (Learning Goal)
+                          </label>
+                          <input
+                            type="text"
+                            value={learningGoal}
+                            onChange={(e) => setLearningGoal(e.target.value)}
+                            placeholder="যেমন: ভালো জিপিএ / মেধা তালিকায় স্থান"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1.5">
+                          পছন্দের বিষয়সমূহ
+                        </label>
+                        <div className="flex flex-wrap gap-1.5 p-2.5 rounded-xl bg-white dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E]">
+                          {[
+                            'Bangla',
+                            'English',
+                            'Mathematics',
+                            'Physics',
+                            'Chemistry',
+                            'Biology',
+                            'General Knowledge',
+                            'ICT',
+                            'Accounting',
+                          ].map((subj) => {
+                            const selected = preferredSubjects.includes(subj);
+                            return (
+                              <button
+                                key={subj}
+                                type="button"
+                                onClick={() => togglePreferredSubject(subj)}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                                  selected
+                                    ? 'bg-[#059669] text-white shadow-xs'
+                                    : 'bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] text-[#475569] dark:text-[#CBD5E1] hover:border-emerald-400'
+                                }`}
+                              >
+                                {subj}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
 
                     {isVerifiedAdminUser && (
-                      <div className="space-y-3 pt-2 border-t border-[#E2E8F0] dark:border-[#24324E]">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                          অ্যাডমিন প্রোফাইল স্ট্যাটাস ও ডিসপ্লে সেটিংস (রোল নম্বর ছাড়া সব পরিবর্তনযোগ্য)
+                      <div className="p-3.5 rounded-2xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900/50 space-y-3">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                          অ্যাডমিন প্রোফাইল স্ট্যাটাস ও ডিসপ্লে সেটিংস
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
                               পদবি / প্রোফাইল টাইটেল
                             </label>
                             <input
@@ -1339,11 +1394,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                               value={editTeacherTitleBn}
                               onChange={(e) => setEditTeacherTitleBn(e.target.value)}
                               placeholder="যেমন: Founder & Lead Admin"
-                              className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                              className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
                             />
                           </div>
                           <div>
-                            <label className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
+                            <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
                               যুক্ত হওয়ার তারিখ (প্রদর্শিত)
                             </label>
                             <input
@@ -1351,7 +1406,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                               value={editJoinedDate}
                               onChange={(e) => setEditJoinedDate(e.target.value)}
                               placeholder="যেমন: ২০২৫ বা আজ"
-                              className="w-full p-2.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#2563EB] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                              className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
                             />
                           </div>
                         </div>
@@ -1365,7 +1420,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                               min={0}
                               value={editPoints}
                               onChange={(e) => setEditPoints(e.target.value)}
-                              className="w-full p-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                              className="w-full min-h-[38px] px-2.5 py-1.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
                             />
                           </div>
                           <div>
@@ -1377,7 +1432,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                               min={0}
                               value={editRank}
                               onChange={(e) => setEditRank(e.target.value)}
-                              className="w-full p-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                              className="w-full min-h-[38px] px-2.5 py-1.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
                             />
                           </div>
                           <div>
@@ -1389,7 +1444,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                               min={0}
                               value={editStreakDays}
                               onChange={(e) => setEditStreakDays(e.target.value)}
-                              className="w-full p-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                              className="w-full min-h-[38px] px-2.5 py-1.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
                             />
                           </div>
                           <div>
@@ -1402,11 +1457,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                               max={100}
                               value={editAvgAccuracy}
                               onChange={(e) => setEditAvgAccuracy(e.target.value)}
-                              className="w-full p-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-[#F8FAFC] dark:bg-[#0B1221] text-[#0F172A] dark:text-[#F8FAFC]"
+                              className="w-full min-h-[38px] px-2.5 py-1.5 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
                             />
                           </div>
                         </div>
-                        <label className="flex items-center justify-between p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] cursor-pointer">
+                        <label className="flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] cursor-pointer">
                           <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                             PRO মেম্বারশিপ ব্যাজ সক্রিয়
                           </span>
@@ -1414,7 +1469,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                             type="checkbox"
                             checked={editIsPremium}
                             onChange={(e) => setEditIsPremium(e.target.checked)}
-                            className="w-4 h-4 accent-[#2563EB]"
+                            className="w-4 h-4 accent-[#059669]"
                           />
                         </label>
                       </div>
@@ -1426,7 +1481,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       </div>
                     )}
 
-                    <div className="flex items-center gap-2 pt-1">
+                    <div className="sticky bottom-2 z-10 flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/95 dark:bg-[#131D33]/95 backdrop-blur-md border border-slate-200 dark:border-[#24324E] shadow-md">
                       <Button
                         variant="outline"
                         size="md"
@@ -1437,7 +1492,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                           setIsEditing(false);
                           setProfileError(null);
                         }}
-                        className="min-h-[44px] font-bold text-xs w-1/3"
+                        className="min-h-[42px] font-bold text-xs w-1/3"
                       >
                         বাতিল
                       </Button>
@@ -1447,7 +1502,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         type="button"
                         disabled={isSavingProfile}
                         onClick={handleSaveProfile}
-                        className="min-h-[44px] font-bold text-xs bg-[#2563EB] hover:bg-[#1D4ED8] text-white w-2/3 inline-flex items-center justify-center gap-1.5"
+                        className="min-h-[42px] font-extrabold text-xs bg-gradient-to-r from-[#0A5363] to-[#059669] hover:brightness-105 text-white w-2/3 inline-flex items-center justify-center gap-1.5 shadow-xs"
                       >
                         {isSavingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
                         <span>{isSavingProfile ? 'সংরক্ষণ হচ্ছে...' : 'পরিবর্তন সংরক্ষণ করুন'}</span>
@@ -1455,131 +1510,127 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-2 text-xs pt-1">
-                    {/* Permanent Roll Number Row (Locked) */}
-                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#EFF6FF] dark:bg-[#1E293B] border border-[#BFDBFE] dark:border-[#334155]">
-                      <div className="flex items-center gap-1.5 text-[#1E40AF] dark:text-[#93C5FD] font-semibold">
-                        <Hash className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA] shrink-0" />
-                        <span>স্থায়ী রোল নম্বর:</span>
+                  <div className="space-y-3 text-xs pt-1">
+                    {/* Group A: Permanent Roll & Contact */}
+                    <div className="rounded-2xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] divide-y divide-[#E2E8F0]/80 dark:divide-[#24324E] overflow-hidden">
+                      <div className="flex items-center justify-between p-3 bg-emerald-50/70 dark:bg-emerald-950/35">
+                        <div className="flex items-center gap-1.5 text-[#0A5363] dark:text-emerald-300 font-bold">
+                          <Hash className="w-3.5 h-3.5 text-[#059669] dark:text-emerald-400 shrink-0" />
+                          <span>স্থায়ী রোল নম্বর</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono font-black tracking-wider text-[#0A5363] dark:text-emerald-300 bg-white dark:bg-[#0B1221] px-2.5 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800/60 shadow-2xs">
+                            {user.rollNumber || '—'}
+                          </span>
+                          {user.rollNumber && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(user.rollNumber!);
+                                setCopyRollSuccess(true);
+                                setTimeout(() => setCopyRollSuccess(false), 2000);
+                              }}
+                              className="text-[#64748B] hover:text-[#059669] p-1 cursor-pointer transition-colors"
+                              title="রোল নম্বর কপি করুন"
+                            >
+                              {copyRollSuccess ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono font-black tracking-wider text-[#2563EB] dark:text-[#60A5FA] bg-[#FFFFFF] dark:bg-[#0B1221] px-2 py-0.5 rounded border border-[#BFDBFE] dark:border-[#334155] shadow-2xs">
-                          {user.rollNumber || '—'}
+
+                      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                        <span className="text-[#64748B] dark:text-[#94A3B8] font-medium flex items-center gap-1 shrink-0">
+                          {!isVerifiedAdminUser && <Lock className="w-3 h-3 text-amber-500" />}
+                          <span>{isVerifiedAdminUser ? 'ইমেইল' : 'ইমেইল (অপরিবর্তনীয়)'}</span>
                         </span>
-                        <span className="text-[10px] bg-blue-100 dark:bg-blue-900/60 text-[#1E40AF] dark:text-[#93C5FD] px-1.5 py-0.5 rounded font-bold inline-flex items-center gap-1">
-                          <Lock className="w-2.5 h-2.5" /> অপরিবর্তনীয়
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate max-w-[60%]">
+                          {user.email || 'যুক্ত করা নেই'}
                         </span>
-                        {user.rollNumber && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText(user.rollNumber!);
-                              setCopyRollSuccess(true);
-                              setTimeout(() => setCopyRollSuccess(false), 2000);
-                            }}
-                            className="text-[#64748B] hover:text-[#2563EB] p-1 cursor-pointer transition-colors"
-                            title="রোল নম্বর কপি করুন"
-                          >
-                            {copyRollSuccess ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                          </button>
-                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between px-3 py-2.5">
+                        <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">মোবাইল নম্বর</span>
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] font-english">
+                          {user.phone || user.phoneNumber || 'যুক্ত করা নেই'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between px-3 py-2.5">
+                        <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">জন্ম তারিখ ও লিঙ্গ</span>
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                          {[user.dateOfBirth, user.gender].filter(Boolean).join(' · ') || 'যুক্ত করা নেই'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between px-3 py-2.5">
+                        <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">যুক্ত হওয়ার তারিখ</span>
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                          {formattedJoinedDate}
+                        </span>
                       </div>
                     </div>
 
-                    {/* Email Row (Editable for Admin, Locked for Regular Users) */}
-                    <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221]">
-                      <span className="text-[#64748B] dark:text-[#94A3B8] font-medium flex items-center gap-1 shrink-0">
-                        {!isVerifiedAdminUser && <Lock className="w-3 h-3 text-amber-500" />}
-                        <span>{isVerifiedAdminUser ? 'ইমেইল:' : 'ইমেইল (অপরিবর্তনীয়):'}</span>
-                      </span>
-                      <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate max-w-[60%]">
-                        {user.email || 'যুক্ত করা নেই'}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221]">
-                      <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">মোবাইল নম্বর:</span>
-                      <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                        {user.phone || user.phoneNumber || 'যুক্ত করা নেই'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221]">
-                      <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">জন্ম তারিখ:</span>
-                      <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                        {user.dateOfBirth || 'যুক্ত করা নেই'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221]">
-                      <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">লিঙ্গ:</span>
-                      <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                        {user.gender || 'যুক্ত করা নেই'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221]">
-                      <span className="text-[#64748B] dark:text-[#94A3B8] font-medium flex items-center gap-1 shrink-0">
-                        <MapPin className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
-                        <span>ঠিকানা ও স্থান:</span>
-                      </span>
-                      <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] text-right">
-                        {[user.address, user.upazila, user.district, user.division, user.capitalCity, user.country]
-                          .filter(Boolean)
-                          .join(', ') || 'যুক্ত করা নেই'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221]">
-                      <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">শ্রেণি / লেভেল:</span>
-                      <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                        {user.classLevel || 'নির্ধারিত নেই'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221]">
-                      <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">পরীক্ষার টার্গেট:</span>
-                      <span className="font-semibold text-[#2563EB] dark:text-[#60A5FA]">
-                        {user.targetExam || 'নির্ধারিত নেই'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221]">
-                      <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">বিভাগ / গ্রুপ:</span>
-                      <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                        {user.department || 'যুক্ত করা নেই'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221]">
-                      <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">প্রতিষ্ঠান:</span>
-                      <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                        {user.institution || 'যুক্ত করা নেই'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221]">
-                      <span className="text-[#64748B] dark:text-[#94A3B8] font-medium shrink-0">পছন্দের বিষয় ও ভাষা:</span>
-                      <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] text-right">
-                        {Array.isArray(user.preferredSubjects) && user.preferredSubjects.length > 0
-                          ? user.preferredSubjects.join(', ')
-                          : 'নির্ধারিত নেই'}
-                        {user.preferredLanguage ? ` · ${user.preferredLanguage}` : ''}
-                      </span>
-                    </div>
-                    {user.learningGoal && (
-                      <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221]">
-                        <span className="text-[#64748B] dark:text-[#94A3B8] font-medium shrink-0">শেখার লক্ষ্য:</span>
+                    {/* Group B: Location & Bio */}
+                    <div className="rounded-2xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] divide-y divide-[#E2E8F0]/80 dark:divide-[#24324E] overflow-hidden">
+                      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                        <span className="text-[#64748B] dark:text-[#94A3B8] font-medium flex items-center gap-1.5 shrink-0">
+                          <MapPin className="w-3.5 h-3.5 text-[#059669] dark:text-emerald-400" />
+                          <span>ঠিকানা ও স্থান</span>
+                        </span>
                         <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] text-right">
-                          {user.learningGoal}
+                          {[user.address, user.upazila, user.district, user.division, user.capitalCity, user.country]
+                            .filter(Boolean)
+                            .join(', ') || 'যুক্ত করা নেই'}
                         </span>
                       </div>
-                    )}
-                    {user.bio && (
-                      <div className="p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] space-y-1">
-                        <span className="text-[#64748B] dark:text-[#94A3B8] font-medium block">বায়ো:</span>
-                        <p className="text-[#0F172A] dark:text-[#F8FAFC] font-medium leading-relaxed">
-                          {user.bio}
-                        </p>
+                      {user.bio && (
+                        <div className="px-3 py-2.5 space-y-1">
+                          <span className="text-[#64748B] dark:text-[#94A3B8] font-medium block">বায়ো</span>
+                          <p className="text-[#0F172A] dark:text-[#F8FAFC] font-medium leading-relaxed">
+                            {user.bio}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Group C: Academic Summary */}
+                    <div className="rounded-2xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] divide-y divide-[#E2E8F0]/80 dark:divide-[#24324E] overflow-hidden">
+                      <div className="flex items-center justify-between px-3 py-2.5">
+                        <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">শ্রেণি / লেভেল</span>
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                          {user.classLevel || 'নির্ধারিত নেই'}
+                        </span>
                       </div>
-                    )}
-                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221]">
-                      <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">যুক্ত হওয়ার তারিখ:</span>
-                      <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                        {formattedJoinedDate}
-                      </span>
+                      <div className="flex items-center justify-between px-3 py-2.5">
+                        <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">পরীক্ষার টার্গেট</span>
+                        <span className="font-bold text-[#059669] dark:text-emerald-400">
+                          {user.targetExam || 'নির্ধারিত নেই'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between px-3 py-2.5">
+                        <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">প্রতিষ্ঠান ও বিভাগ</span>
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] text-right">
+                          {[user.institution, user.department].filter(Boolean).join(' · ') || 'যুক্ত করা নেই'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                        <span className="text-[#64748B] dark:text-[#94A3B8] font-medium shrink-0">পছন্দের বিষয় ও ভাষা</span>
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] text-right">
+                          {Array.isArray(user.preferredSubjects) && user.preferredSubjects.length > 0
+                            ? user.preferredSubjects.join(', ')
+                            : 'নির্ধারিত নেই'}
+                          {user.preferredLanguage ? ` · ${user.preferredLanguage}` : ''}
+                        </span>
+                      </div>
+                      {user.learningGoal && (
+                        <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                          <span className="text-[#64748B] dark:text-[#94A3B8] font-medium shrink-0">শেখার লক্ষ্য</span>
+                          <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] text-right">
+                            {user.learningGoal}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1587,7 +1638,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </EditableElement>
 
             {/* Moved Control 3: Account Controls, Privacy, Notifications, App Settings & Logout */}
-            <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs space-y-2.5">
+            <div
+              style={{ '--hl-stagger': 3 } as React.CSSProperties}
+              className="hl-premier-stagger p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs space-y-2.5"
+            >
               <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
                 প্রাইভেসি, সেটিংস ও অ্যাকাউন্ট নিয়ন্ত্রণ
               </h3>
@@ -1597,7 +1651,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="p-2 rounded-xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E]">
                     {showOnLeaderboard ? (
-                      <Eye className="w-4 h-4 text-[#6D28D9] dark:text-[#A78BFA]" />
+                      <Eye className="w-4 h-4 text-[#059669] dark:text-emerald-400" />
                     ) : (
                       <EyeOff className="w-4 h-4 text-[#64748B]" />
                     )}
@@ -1617,7 +1671,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   onClick={handleToggleLeaderboardPrivacy}
                   className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
                     showOnLeaderboard
-                      ? 'bg-[#2563EB] text-white shadow-xs'
+                      ? 'bg-[#059669] text-white shadow-xs'
                       : 'bg-slate-200 dark:bg-slate-700 text-[#0F172A] dark:text-[#F8FAFC]'
                   }`}
                 >
@@ -1905,10 +1959,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {achievements.map((badge) => (
+              {achievements.map((badge, idx) => (
                 <div
                   key={badge.id}
-                  className={`p-3.5 rounded-2xl border transition-all flex items-start gap-3 ${
+                  style={{ '--hl-stagger': Math.min(idx, 10) } as React.CSSProperties}
+                  className={`hl-premier-stagger hl-premier-card p-3.5 rounded-2xl border transition-all flex items-start gap-3 ${
                     badge.isUnlocked
                       ? 'bg-[#FFFFFF] dark:bg-[#131D33] border-amber-200 dark:border-amber-700/60 shadow-xs'
                       : 'bg-[#FFFFFF]/80 dark:bg-[#131D33]/70 border-[#E2E8F0] dark:border-[#24324E] opacity-80'
@@ -1954,7 +2009,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       <div className="pt-1 space-y-1">
                         <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
                           <div
-                            className="bg-[#2563EB] h-1.5 rounded-full"
+                            className="bg-gradient-to-r from-[#0A5363] to-[#059669] h-1.5 rounded-full hl-progress-grow"
                             style={{
                               width: `${Math.min(
                                 100,
@@ -1981,9 +2036,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         {/* TAB 3: ACTIVITY HISTORY TIMELINE */}
         {activeTab === 'activity' && (
           <div className="space-y-3">
-            <div className="p-3 rounded-2xl bg-[#EFF6FF] dark:bg-[#1E293B] border border-[#BFDBFE] dark:border-[#334155] flex items-center justify-between text-xs text-[#1E40AF] dark:text-[#93C5FD]">
+            <div className="p-3 rounded-2xl bg-[#ECFDF5] dark:bg-[#1E293B] border border-[#A7F3D0] dark:border-[#334155] flex items-center justify-between text-xs text-[#0A5363] dark:text-emerald-300">
               <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0" />
+                <History className="w-4 h-4 text-[#059669] dark:text-emerald-400 shrink-0" />
                 <span>আপনার সাম্প্রতিক শিক্ষা কার্যক্রমের সময়রেখা ও অর্জিত পয়েন্ট</span>
               </div>
             </div>
@@ -2000,12 +2055,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
             ) : (
               <div className="relative pl-4 space-y-3 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#E2E8F0] dark:before:bg-[#24324E]">
-                {activities.map((act) => (
+                {activities.map((act, idx) => (
                   <div
                     key={act.id}
-                    className="relative p-3.5 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs space-y-1"
+                    style={{ '--hl-stagger': Math.min(idx, 10) } as React.CSSProperties}
+                    className="hl-premier-stagger hl-premier-card relative p-3.5 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs space-y-1"
                   >
-                    <span className="absolute -left-[21px] top-4 w-3.5 h-3.5 rounded-full bg-[#2563EB] border-2 border-[#FFFFFF] dark:border-[#131D33] ring-2 ring-blue-100 dark:ring-blue-900" />
+                    <span className="absolute -left-[21px] top-4 w-3.5 h-3.5 rounded-full bg-[#059669] border-2 border-[#FFFFFF] dark:border-[#131D33] ring-2 ring-emerald-100 dark:ring-emerald-900" />
                     <div className="flex items-center justify-between gap-2">
                       <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">{act.titleBn}</h4>
                       <span className="text-[11px] font-black text-emerald-600 dark:text-emerald-400 font-english tabular-nums bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md shrink-0">

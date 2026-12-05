@@ -149,111 +149,168 @@ export const LogoIntroAnimation: React.FC<LogoIntroAnimationProps> = ({
             ))}
           </div>
 
-          <div className="hl-intro-emblem-card relative w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-[28px] p-[3px] shadow-[0_22px_54px_-10px_rgba(16,185,129,0.48),0_10px_24px_-8px_rgba(0,0,0,0.8)] overflow-hidden">
+          <div className="hl-intro-emblem-card relative w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-[28px] p-[3px] shadow-[0_24px_60px_-10px_rgba(16,185,129,0.55),0_10px_28px_-8px_rgba(0,0,0,0.85)] overflow-hidden hl-logo-gentle-breath">
+            {/* Orbital Precision Halo Ring */}
+            <div
+              aria-hidden="true"
+              className="hl-logo-orbit-ring pointer-events-none absolute -inset-1 rounded-[32px] border border-emerald-300/35"
+            />
             {/* GPU-Only Rotating Conic Prismatic Emerald Rim */}
             <div
               aria-hidden="true"
               className="hl-logo-rim-spin pointer-events-none absolute -inset-[45%]"
               style={{
                 background:
-                  'conic-gradient(from 0deg, #0A5363 0deg, #10B981 90deg, #6EE7B7 160deg, #2DD4BF 230deg, #059669 305deg, #0A5363 360deg)',
+                  'conic-gradient(from 0deg, #0A5363 0deg, #10B981 82deg, #A7F3D0 150deg, #2DD4BF 225deg, #059669 300deg, #0A5363 360deg)',
               }}
             />
 
-            <div className="relative z-10 w-full h-full rounded-[25px] !bg-white flex items-center justify-center overflow-hidden">
-              <div
-                aria-hidden="true"
-                className="hl-brain-cortex-glow pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    'radial-gradient(circle at 36% 42%, rgba(45, 212, 191, 0.28) 0%, rgba(16, 185, 129, 0.16) 38%, transparent 68%)',
-                }}
-              />
-
-              <img
-                src="/assets/branding/hasiblearn-logo-icon.png?v=20261205"
-                alt="HasibLearn Official Logo"
-                width={128}
-                height={128}
-                className="relative z-10 w-full h-full object-contain rounded-[24px] p-1"
-                loading="eager"
-                decoding="sync"
-              />
-
-              {/* Precision Neural Brain Impulse & Leaf Vitality SVG Overlay */}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 100 100"
-                className="pointer-events-none absolute inset-1 z-20 w-[calc(100%-0.5rem)] h-[calc(100%-0.5rem)]"
-              >
-                <defs>
-                  <linearGradient id="hl-intro-syn-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#6EE7B7" stopOpacity="0.95" />
-                    <stop offset="50%" stopColor="#2DD4BF" stopOpacity="1" />
-                    <stop offset="100%" stopColor="#10B981" stopOpacity="0.95" />
-                  </linearGradient>
-                </defs>
-
-                <path
-                  d="M 48 20 C 37 14, 24 20, 21 32 C 15 38, 16 52, 27 57 C 32 66, 44 64, 46 53"
-                  fill="none"
-                  stroke="url(#hl-intro-syn-grad)"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  className="hl-brain-synapse-path"
-                />
-                <path
-                  d="M 31 24 C 31 38, 41 44, 48 42 M 49 21 L 49 58"
-                  fill="none"
-                  stroke="#6EE7B7"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  className="hl-brain-synapse-path-alt"
-                />
-                <path
-                  d="M 51 83 C 51 67, 61 55, 76 41"
-                  fill="none"
-                  stroke="#6EE7B7"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  className="hl-brain-leaf-path"
-                />
-                <path
-                  d="M 52 21 C 63 14, 75 21, 76 32"
-                  fill="none"
-                  stroke="#2DD4BF"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  className="hl-brain-synapse-path-alt"
+            <div className="relative z-10 w-full h-full rounded-[25px] !bg-white isolate flex items-center justify-center overflow-hidden p-1">
+              <div className="relative w-full h-full rounded-[22px] overflow-hidden">
+                <img
+                  src="/assets/branding/hasiblearn-logo-icon.png?v=20261205"
+                  alt="HasibLearn Official Logo"
+                  width={128}
+                  height={128}
+                  className="relative z-10 w-full h-full object-contain"
+                  loading="eager"
+                  decoding="sync"
                 />
 
-                <g className="hl-brain-node">
-                  <circle cx="33" cy="22" r="4" fill="#2DD4BF" opacity="0.36" />
-                  <circle cx="33" cy="22" r="1.8" fill="#A7F3D0" />
-                </g>
-                <g className="hl-brain-node hl-brain-node-2">
-                  <circle cx="21" cy="40" r="3.8" fill="#10B981" opacity="0.34" />
-                  <circle cx="21" cy="40" r="1.7" fill="#6EE7B7" />
-                </g>
-                <g className="hl-brain-node hl-brain-node-3">
-                  <circle cx="39" cy="54" r="4" fill="#2DD4BF" opacity="0.36" />
-                  <circle cx="39" cy="54" r="1.8" fill="#A7F3D0" />
-                </g>
-                <g className="hl-brain-node hl-brain-node-4">
-                  <circle cx="64" cy="22" r="3.6" fill="#34D399" opacity="0.32" />
-                  <circle cx="64" cy="22" r="1.6" fill="#A7F3D0" />
-                </g>
-              </svg>
+                {/* Pixel-Aligned On-Line Neural Brain Impulse & Leaf Vitality SVG Overlay */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 100 100"
+                  style={{ mixBlendMode: 'screen' }}
+                  className="pointer-events-none absolute inset-0 z-20 w-full h-full"
+                >
+                  <defs>
+                    <linearGradient id="hl-intro-syn-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#CCFBF1" stopOpacity="0.98" />
+                      <stop offset="50%" stopColor="#5EEAD4" stopOpacity="1" />
+                      <stop offset="100%" stopColor="#A7F3D0" stopOpacity="0.98" />
+                    </linearGradient>
+                    <filter id="hl-intro-glow" x="-15%" y="-15%" width="130%" height="130%">
+                      <feGaussianBlur stdDeviation="1" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
 
-              {/* Clean Diagonal Specular Light Sweep */}
-              <div
-                aria-hidden="true"
-                className="hl-intro-sheen pointer-events-none absolute inset-y-0 z-30 w-20"
-                style={{
-                  background:
-                    'linear-gradient(108deg, transparent 15%, rgba(255,255,255,0.72) 50%, transparent 85%)',
-                }}
-              />
+                  <g className="hl-brain-base-track" fill="none" stroke="#5EEAD4" strokeLinecap="round" opacity="0.28">
+                    <path
+                      d="M 50 18 L 50 56 C 49.5 61.5, 44.5 64.5, 39.5 64.5 C 33.5 64.5, 30.5 59.5, 30.5 53.5 C 30.5 49, 34 47.5, 38 49.5 C 40.5 50.8, 40.5 54, 39.5 55.5"
+                      strokeWidth="2.3"
+                    />
+                    <path
+                      d="M 49.5 17.5 C 44.5 12.5, 35 14.5, 30.8 19.5 C 24.5 23.5, 20 28.5, 20 35.5 C 16 39, 15.5 47.5, 19.5 52.5 C 23 56.5, 28 57, 31.5 55.5"
+                      strokeWidth="2.3"
+                    />
+                    <path
+                      d="M 48.5 69 C 45 76.5, 45 84, 50 86 C 55 84, 55 75.5, 55.5 70 C 57.5 66, 69 63.5, 75.5 56.5 C 81.5 50, 83.5 41, 82.5 31.5"
+                      strokeWidth="2.2"
+                    />
+                  </g>
+
+                  <g filter="url(#hl-intro-glow)">
+                    <path
+                      d="M 50 18 L 50 56 C 49.5 61.5, 44.5 64.5, 39.5 64.5 C 33.5 64.5, 30.5 59.5, 30.5 53.5 C 30.5 49, 34 47.5, 38 49.5 C 40.5 50.8, 40.5 54, 39.5 55.5"
+                      fill="none"
+                      stroke="url(#hl-intro-syn-grad)"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      className="hl-brain-synapse-path"
+                    />
+                    <path
+                      d="M 49.5 17.5 C 44.5 12.5, 35 14.5, 30.8 19.5 C 24.5 23.5, 20 28.5, 20 35.5 C 16 39, 15.5 47.5, 19.5 52.5 C 23 56.5, 28 57, 31.5 55.5"
+                      fill="none"
+                      stroke="#99F6E4"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      className="hl-brain-synapse-path-alt"
+                    />
+                    <path
+                      d="M 31 21 C 30.5 29.5, 34 35, 39.5 35.5 C 42 35.5, 42 29, 40.5 25.5"
+                      fill="none"
+                      stroke="#CCFBF1"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      className="hl-brain-synapse-bridge"
+                    />
+                    <path
+                      d="M 20 38 C 23 41, 27 43, 30.5 44.5 M 39 36 C 37.5 39, 36.5 41, 35.5 42"
+                      fill="none"
+                      stroke="#A7F3D0"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      className="hl-brain-synapse-bridge"
+                    />
+                    <path
+                      d="M 50.5 17.5 C 55.5 12.5, 64 14, 68 19.5 C 74.5 21, 77.5 25, 78.5 29.5"
+                      fill="none"
+                      stroke="#99F6E4"
+                      strokeWidth="2.3"
+                      strokeLinecap="round"
+                      className="hl-brain-synapse-path-alt"
+                    />
+                    <path
+                      d="M 68 20 C 69 27, 66.5 32.5, 61.5 36.5 C 59 38.5, 57.5 41.5, 57.5 43 M 65.5 21 C 61.5 22.5, 59.5 25.5, 58.6 30.5"
+                      fill="none"
+                      stroke="#5EEAD4"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      className="hl-brain-synapse-bridge"
+                    />
+                    <path
+                      d="M 48.5 69 C 45 76.5, 45 84, 50 86 C 55 84, 55 75.5, 55.5 70 C 57.5 66, 69 63.5, 75.5 56.5 C 81.5 50, 83.5 41, 82.5 31.5"
+                      fill="none"
+                      stroke="#6EE7B7"
+                      strokeWidth="2.3"
+                      strokeLinecap="round"
+                      className="hl-brain-leaf-path"
+                    />
+                    <path
+                      d="M 49 69 C 54 65, 61 59, 68.5 50.5"
+                      fill="none"
+                      stroke="#A7F3D0"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      className="hl-brain-leaf-path"
+                    />
+                  </g>
+
+                  <g className="hl-brain-node">
+                    <circle cx="50" cy="18.2" r="1.5" fill="#ECFDF5" />
+                  </g>
+                  <g className="hl-brain-node hl-brain-node-2">
+                    <circle cx="30.8" cy="19.5" r="1.5" fill="#CCFBF1" />
+                  </g>
+                  <g className="hl-brain-node hl-brain-node-3">
+                    <circle cx="19.9" cy="36.5" r="1.45" fill="#A7F3D0" />
+                  </g>
+                  <g className="hl-brain-node hl-brain-node-4">
+                    <circle cx="35.5" cy="63.8" r="1.5" fill="#ECFDF5" />
+                  </g>
+                  <g className="hl-brain-node hl-brain-node-5">
+                    <circle cx="67.8" cy="20" r="1.45" fill="#CCFBF1" />
+                  </g>
+                  <g className="hl-brain-node hl-brain-node-6">
+                    <circle cx="55.5" cy="62.5" r="1.4" fill="#A7F3D0" />
+                  </g>
+                </svg>
+
+                {/* Clean Diagonal Specular Light Sweep */}
+                <div
+                  aria-hidden="true"
+                  className="hl-intro-sheen pointer-events-none absolute inset-y-0 z-30 w-24"
+                  style={{
+                    background:
+                      'linear-gradient(108deg, transparent 14%, rgba(255,255,255,0.78) 50%, transparent 86%)',
+                  }}
+                />
+              </div>
             </div>
           </div>
         </div>

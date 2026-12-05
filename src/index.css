@@ -1015,7 +1015,7 @@ html.font-large .text-base {
   }
 }
 
-/* Refined Brain-Leaf Emerald Glow, Prismatic Rim & Glass Sheen (GPU Compositor Only) */
+/* Premier Brain-Leaf Emerald Glow, Prismatic Rim, Levitation & Glass Sheen (GPU Compositor Only) */
 @keyframes hlLogoPrismaticSpin {
   0% {
     transform: rotate(0deg);
@@ -1027,155 +1027,301 @@ html.font-large .text-base {
 
 @keyframes hlLogoGentleBreath {
   0%, 100% {
-    transform: scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: scale(1.032);
+    transform: translate3d(0, -2.5px, 0) scale(1.036);
   }
 }
 
 @keyframes hlLogoHaloPulse {
   0%, 100% {
-    opacity: 0.36;
-    transform: scale(0.97);
+    opacity: 0.4;
+    transform: scale(0.95);
   }
   50% {
-    opacity: 0.72;
-    transform: scale(1.08);
+    opacity: 0.85;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes hlLogoOrbitRing {
+  0% {
+    opacity: 0.25;
+    transform: rotate(0deg) scale(0.98);
+  }
+  50% {
+    opacity: 0.65;
+    transform: rotate(180deg) scale(1.03);
+  }
+  100% {
+    opacity: 0.25;
+    transform: rotate(360deg) scale(0.98);
   }
 }
 
 @keyframes hlLogoSpecularSweep {
-  0%, 62% {
+  0%, 58% {
     opacity: 0;
-    transform: translate3d(-175%, 0, 0) skewX(-22deg);
+    transform: translate3d(-185%, 0, 0) skewX(-22deg);
   }
-  78% {
-    opacity: 0.62;
+  74% {
+    opacity: 0.72;
   }
-  94%, 100% {
+  92%, 100% {
     opacity: 0;
-    transform: translate3d(265%, 0, 0) skewX(-22deg);
+    transform: translate3d(275%, 0, 0) skewX(-22deg);
   }
 }
 
 .hl-logo-rim-spin {
-  animation: hlLogoPrismaticSpin 5.5s linear infinite;
+  animation: hlLogoPrismaticSpin 5.2s linear infinite;
   will-change: transform;
 }
 
 .hl-logo-gentle-breath {
-  animation: hlLogoGentleBreath 4.2s ease-in-out infinite;
+  animation: hlLogoGentleBreath 4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   will-change: transform;
 }
 
 .hl-logo-halo-pulse {
-  animation: hlLogoHaloPulse 4s ease-in-out infinite;
+  animation: hlLogoHaloPulse 3.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.hl-logo-orbit-ring {
+  animation: hlLogoOrbitRing 9s linear infinite;
   will-change: transform, opacity;
 }
 
 .hl-logo-sheen {
-  animation: hlLogoSpecularSweep 4.4s ease-in-out infinite;
+  animation: hlLogoSpecularSweep 4s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 /* Premier Neural Brain Cortex & Leaf Vitality Overlay Animations */
 @keyframes hlBrainCortexGlow {
   0%, 100% {
-    opacity: 0.28;
+    opacity: 0.34;
     transform: scale(0.94);
   }
   50% {
-    opacity: 0.78;
-    transform: scale(1.06);
+    opacity: 0.88;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes hlBrainLeafBreath {
+  0%, 100% {
+    opacity: 0.22;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.68;
+    transform: scale(1.05);
   }
 }
 
 @keyframes hlBrainSynapseFlow {
   0% {
-    stroke-dashoffset: 120;
-    opacity: 0.15;
+    stroke-dashoffset: 130;
+    opacity: 0.18;
   }
-  20% {
-    opacity: 0.95;
+  18% {
+    opacity: 1;
   }
-  75% {
-    opacity: 0.85;
+  78% {
+    opacity: 0.94;
   }
   100% {
-    stroke-dashoffset: -120;
-    opacity: 0.15;
+    stroke-dashoffset: -130;
+    opacity: 0.18;
+  }
+}
+
+@keyframes hlBrainSynapseHalo {
+  0%, 100% {
+    opacity: 0.12;
+  }
+  50% {
+    opacity: 0.34;
   }
 }
 
 @keyframes hlBrainLeafWave {
   0% {
-    stroke-dashoffset: 90;
-    opacity: 0.1;
+    stroke-dashoffset: 110;
+    opacity: 0.18;
   }
-  30% {
-    opacity: 0.88;
+  24% {
+    opacity: 0.96;
   }
   80% {
-    opacity: 0.75;
+    opacity: 0.85;
   }
   100% {
-    stroke-dashoffset: -90;
-    opacity: 0.1;
+    stroke-dashoffset: -110;
+    opacity: 0.18;
   }
 }
 
 @keyframes hlBrainNodeFire {
   0%, 100% {
-    opacity: 0.15;
-    transform: scale(0.65);
+    opacity: 0.25;
+    transform: scale(0.75);
   }
-  35% {
+  32% {
     opacity: 1;
-    transform: scale(1.35);
+    transform: scale(1.15);
   }
-  65% {
-    opacity: 0.35;
+  68% {
+    opacity: 0.42;
     transform: scale(0.9);
   }
 }
 
+@keyframes hlBrainNodeShockwave {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.6);
+  }
+  75%, 100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
 .hl-brain-cortex-glow {
-  animation: hlBrainCortexGlow 3.4s ease-in-out infinite;
+  animation: hlBrainCortexGlow 3s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
+.hl-brain-leaf-glow {
+  animation: hlBrainLeafBreath 3.4s ease-in-out 0.6s infinite;
+  will-change: transform, opacity;
+}
+
+.hl-brain-base-track {
+  animation: hlBrainSynapseHalo 3s ease-in-out infinite;
+}
+
 .hl-brain-synapse-path {
-  stroke-dasharray: 28 92;
-  animation: hlBrainSynapseFlow 2.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  stroke-dasharray: 28 102;
+  animation: hlBrainSynapseFlow 2.7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .hl-brain-synapse-path-alt {
-  stroke-dasharray: 22 98;
-  animation: hlBrainSynapseFlow 3.3s cubic-bezier(0.4, 0, 0.2, 1) 0.9s infinite;
+  stroke-dasharray: 22 108;
+  animation: hlBrainSynapseFlow 3s cubic-bezier(0.4, 0, 0.2, 1) 0.72s infinite;
+}
+
+.hl-brain-synapse-bridge {
+  stroke-dasharray: 18 82;
+  animation: hlBrainSynapseFlow 2.5s cubic-bezier(0.4, 0, 0.2, 1) 1.15s infinite;
 }
 
 .hl-brain-leaf-path {
-  stroke-dasharray: 24 66;
-  animation: hlBrainLeafWave 3.2s cubic-bezier(0.4, 0, 0.2, 1) 0.45s infinite;
+  stroke-dasharray: 24 86;
+  animation: hlBrainLeafWave 2.9s cubic-bezier(0.4, 0, 0.2, 1) 0.42s infinite;
 }
 
 .hl-brain-node {
   transform-box: fill-box;
   transform-origin: center;
-  animation: hlBrainNodeFire 2.6s ease-in-out infinite;
+  animation: hlBrainNodeFire 2.4s ease-in-out infinite;
 }
 
 .hl-brain-node-2 {
-  animation-delay: 0.65s;
+  animation-delay: 0.4s;
 }
 
 .hl-brain-node-3 {
-  animation-delay: 1.3s;
+  animation-delay: 0.8s;
 }
 
 .hl-brain-node-4 {
-  animation-delay: 1.95s;
+  animation-delay: 1.2s;
+}
+
+.hl-brain-node-5 {
+  animation-delay: 1.6s;
+}
+
+.hl-brain-node-6 {
+  animation-delay: 2s;
+}
+
+.hl-brain-node-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hlBrainNodeShockwave 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Premier App-Wide Motion Utilities (GPU Compositor Only) */
+@keyframes hlPremierCardEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.988);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes hlBellWiggle {
+  0%, 84%, 100% {
+    transform: rotate(0deg);
+  }
+  87% {
+    transform: rotate(14deg);
+  }
+  90% {
+    transform: rotate(-12deg);
+  }
+  93% {
+    transform: rotate(9deg);
+  }
+  96% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes hlProgressGrow {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.hl-premier-stagger {
+  opacity: 0;
+  animation: hlPremierCardEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--hl-stagger, 0) * 55ms) forwards;
+  will-change: transform, opacity;
+}
+
+.hl-premier-card {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease;
+}
+
+.hl-premier-card:hover {
+  transform: translate3d(0, -1.5px, 0);
+}
+
+.hl-premier-card:active {
+  transform: scale(0.985);
+}
+
+.hl-bell-ring {
+  transform-origin: top center;
+  animation: hlBellWiggle 5.2s ease-in-out infinite;
+}
+
+.hl-progress-grow {
+  transform-origin: left center;
+  animation: hlProgressGrow 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Premier OTP Verification Scan, Paste & Celebration Animations */
@@ -1403,12 +1549,20 @@ html.font-large .text-base {
   .hl-logo-rim-spin,
   .hl-logo-gentle-breath,
   .hl-logo-halo-pulse,
+  .hl-logo-orbit-ring,
   .hl-logo-sheen,
   .hl-brain-cortex-glow,
+  .hl-brain-leaf-glow,
+  .hl-brain-base-track,
   .hl-brain-synapse-path,
   .hl-brain-synapse-path-alt,
+  .hl-brain-synapse-bridge,
   .hl-brain-leaf-path,
   .hl-brain-node,
+  .hl-brain-node-ring,
+  .hl-premier-stagger,
+  .hl-bell-ring,
+  .hl-progress-grow,
   .hl-otp-scan-beam,
   .hl-otp-success-ripple,
   .hl-otp-check-path,
