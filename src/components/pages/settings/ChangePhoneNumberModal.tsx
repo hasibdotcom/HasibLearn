@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { authService } from '../../../services/authService';
+import { extractOtpDigits, normalizeLocalizedDigits } from '../../../utils/otpParser';
 import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
 
@@ -40,11 +41,24 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
   const [resendTimer, setResendTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
   const [justPasted, setJustPasted] = useState(false);
+  const [pasteAnimKey, setPasteAnimKey] = useState(0);
   const [justCopied, setJustCopied] = useState(false);
   const [isOtpVerified, setIsOtpVerified] = useState(false);
+  const pasteTimerRef = React.useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pasteTimerRef.current) {
+        window.clearTimeout(pasteTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isOpen) {
+      if (pasteTimerRef.current) {
+        window.clearTimeout(pasteTimerRef.current);
+      }
       setStep('input_phone');
       setNewPhone('');
       setOtpCode('');
@@ -105,6 +119,29 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
     }
   };
 
+  const triggerPasteSuccess = (cleaned: string) => {
+    setOtpCode(cleaned);
+    setError(null);
+    if (pasteTimerRef.current) {
+      window.clearTimeout(pasteTimerRef.current);
+    }
+    setJustPasted(true);
+    setPasteAnimKey((prev) => prev + 1);
+    pasteTimerRef.current = window.setTimeout(() => setJustPasted(false), 3000);
+  };
+
+  const handleOtpInputPaste = (e: React.ClipboardEvent<HTMLElement>) => {
+    if (isLoading || isOtpVerified) return;
+    const rawText = e.clipboardData.getData('text');
+    if (!rawText) return;
+    const cleaned = extractOtpDigits(rawText, 6);
+    if (cleaned) {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerPasteSuccess(cleaned);
+    }
+  };
+
   const handlePasteOtp = async () => {
     setError(null);
     try {
@@ -113,14 +150,12 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
         return;
       }
       const clipText = await navigator.clipboard.readText();
-      const cleaned = String(clipText || '').replace(/\D/g, '').slice(0, 6);
+      const cleaned = extractOtpDigits(clipText, 6);
       if (!cleaned) {
         setError('ক্লিপবোর্ডে ৬ সংখ্যার কোনো ওটিপি কোড পাওয়া যায়নি।');
         return;
       }
-      setOtpCode(cleaned);
-      setJustPasted(true);
-      setTimeout(() => setJustPasted(false), 1600);
+      triggerPasteSuccess(cleaned);
     } catch {
       setError('ক্লিপবোর্ড অনুমতি প্রয়োজন — ইনপুট বক্সে চেপে ধরে Paste করুন।');
     }
@@ -297,7 +332,12 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
                     নম্বর পরিবর্তন
                   </button>
                 </div>
-                <div className="relative overflow-hidden rounded-xl">
+                <div
+                  onPaste={handleOtpInputPaste}
+                  className={`relative overflow-hidden rounded-xl transition-all duration-300 ${
+                    justPasted ? 'ring-2 ring-emerald-400/40 shadow-[0_0_24px_-4px_rgba(16,185,129,0.4)]' : ''
+                  }`}
+                >
                   {isLoading && !isOtpVerified && (
                     <div
                       aria-hidden="true"
@@ -308,11 +348,22 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
                       }}
                     />
                   )}
+                  {justPasted && !isOtpVerified && (
+                    <div
+                      key={`cp-sweep-${pasteAnimKey}`}
+                      aria-hidden="true"
+                      className="hl-otp-3s-sweep pointer-events-none absolute inset-y-0 left-0 w-2/5 z-20"
+                      style={{
+                        background:
+                          'linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.28) 45%, rgba(45, 212, 191, 0.36) 55%, transparent 100%)',
+                      }}
+                    />
+                  )}
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                     {isOtpVerified ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 animate-pop-check" />
                     ) : (
-                      <KeyRound className="w-4 h-4" />
+                      <KeyRound className={`w-4 h-4 ${justPasted ? 'text-emerald-500' : ''}`} />
                     )}
                   </div>
                   <input
@@ -322,17 +373,34 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
                     maxLength={6}
                     disabled={isLoading || isOtpVerified}
                     value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                    onPaste={handleOtpInputPaste}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      const digits = extractOtpDigits(raw, 6) || normalizeLocalizedDigits(raw).replace(/\D/g, '').slice(0, 6);
+                      if (digits.length >= 4 && digits.length - otpCode.length > 1) {
+                        triggerPasteSuccess(digits);
+                      } else {
+                        setOtpCode(digits);
+                      }
+                    }}
                     placeholder="______"
                     autoComplete="one-time-code"
                     className={`w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-[#182238] border rounded-xl text-center text-base tracking-[0.35em] font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 transition-colors ${
-                      justPasted ? 'hl-otp-paste-pop' : ''
+                      justPasted ? 'hl-otp-paste-pop border-emerald-500' : ''
                     } ${
                       isOtpVerified
                         ? 'border-emerald-500 focus:ring-emerald-500/25 focus:border-emerald-500 text-emerald-600 dark:text-emerald-400'
                         : 'border-slate-200 dark:border-[#27354F] focus:ring-blue-500/20 focus:border-blue-500'
                     }`}
                   />
+                  {justPasted && !isOtpVerified && (
+                    <div
+                      key={`cp-prog-${pasteAnimKey}`}
+                      className="h-1 w-full bg-emerald-100 dark:bg-emerald-950/60 overflow-hidden"
+                    >
+                      <div className="hl-otp-3s-progress h-full w-full bg-gradient-to-r from-[#0A5363] via-[#10B981] to-[#2DD4BF]" />
+                    </div>
+                  )}
                 </div>
 
                 {/* One-Tap Paste & Copy Controls */}

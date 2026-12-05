@@ -15,6 +15,7 @@ import {
   Copy,
   Check,
   X,
+  Sparkles,
 } from 'lucide-react';
 import { ScreenType } from '../../types';
 import { authService } from '../../services/authService';
@@ -24,6 +25,7 @@ import {
   getPasswordStrengthChecks,
   validateStrongPassword,
 } from '../../utils/authValidation';
+import { extractOtpDigits, normalizeLocalizedDigits } from '../../utils/otpParser';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { WaterDropletsBackground } from '../auth/WaterDropletsBackground';
@@ -85,12 +87,22 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
   const [countdown, setCountdown] = useState(0);
   const [hasShaked, setHasShaked] = useState(false);
   const [justPasted, setJustPasted] = useState(false);
+  const [pasteAnimKey, setPasteAnimKey] = useState(0);
   const [justCopied, setJustCopied] = useState(false);
   const [isOtpVerified, setIsOtpVerified] = useState(false);
   const [clipboardHint, setClipboardHint] = useState('');
 
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const pasteTimerRef = useRef<number | null>(null);
   const inFlightRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (pasteTimerRef.current) {
+        window.clearTimeout(pasteTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let timer: any;
@@ -170,20 +182,51 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
   };
 
   const applyPastedOtp = (rawText: string): boolean => {
-    const cleaned = String(rawText || '').replace(/\D/g, '').slice(0, 6);
+    const cleaned = extractOtpDigits(rawText, 6);
     if (!cleaned) return false;
     const next = ['', '', '', '', '', ''];
     for (let i = 0; i < 6; i++) next[i] = cleaned[i] || '';
     setOtpDigits(next);
     setClipboardHint('');
+    if (pasteTimerRef.current) {
+      window.clearTimeout(pasteTimerRef.current);
+    }
     setJustPasted(true);
-    setTimeout(() => setJustPasted(false), 1800);
-    otpInputRefs.current[Math.min(cleaned.length, 5)]?.focus();
+    setPasteAnimKey((prev) => prev + 1);
+    pasteTimerRef.current = window.setTimeout(() => {
+      setJustPasted(false);
+    }, 3000);
+    otpInputRefs.current[Math.min(Math.max(cleaned.length - 1, 0), 5)]?.focus();
     return true;
   };
 
+  useEffect(() => {
+    if (step !== 'otp') return;
+    const handleWindowPaste = (e: ClipboardEvent) => {
+      if (isLoading || isOtpVerified) return;
+      const activeEl = document.activeElement as HTMLElement | null;
+      const isOurOtpInput = otpInputRefs.current.some((el) => el === activeEl);
+      const isOtherEditable =
+        activeEl &&
+        !isOurOtpInput &&
+        (activeEl.tagName === 'INPUT' ||
+          activeEl.tagName === 'TEXTAREA' ||
+          activeEl.isContentEditable);
+      if (isOtherEditable) return;
+
+      const rawText = e.clipboardData?.getData('text') || '';
+      if (!rawText) return;
+      if (extractOtpDigits(rawText, 6)) {
+        e.preventDefault();
+        applyPastedOtp(rawText);
+      }
+    };
+    window.addEventListener('paste', handleWindowPaste);
+    return () => window.removeEventListener('paste', handleWindowPaste);
+  }, [step, isLoading, isOtpVerified]);
+
   const handleOtpDigitChange = (index: number, val: string) => {
-    const cleaned = val.replace(/\D/g, '');
+    const cleaned = normalizeLocalizedDigits(val).replace(/\D/g, '');
     setClipboardHint('');
     if (!cleaned) {
       const newDigits = [...otpDigits];
@@ -216,9 +259,12 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
     }
   };
 
-  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLElement>) => {
+    if (isLoading || isOtpVerified) return;
     const pasted = e.clipboardData.getData('text');
+    if (!pasted) return;
+    e.preventDefault();
+    e.stopPropagation();
     if (!applyPastedOtp(pasted)) {
       setClipboardHint('No 6-digit OTP code found in pasted text.');
     }
@@ -229,7 +275,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
     setClipboardHint('');
     try {
       if (!navigator.clipboard?.readText) {
-        setClipboardHint('Tap & hold the first OTP box to paste your code.');
+        setClipboardHint('Tap & hold the first OTP box or press Ctrl+V to paste your code.');
         otpInputRefs.current[0]?.focus();
         return;
       }
@@ -238,7 +284,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
         setClipboardHint('No 6-digit OTP code found in your clipboard.');
       }
     } catch {
-      setClipboardHint('Clipboard permission blocked — tap & hold the first box to paste.');
+      setClipboardHint('Clipboard permission blocked — tap & hold an OTP box or press Ctrl+V.');
       otpInputRefs.current[0]?.focus();
     }
   };
@@ -258,6 +304,10 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
 
   const handleClearOtp = () => {
     if (isLoading || isOtpVerified) return;
+    if (pasteTimerRef.current) {
+      window.clearTimeout(pasteTimerRef.current);
+    }
+    setJustPasted(false);
     setOtpDigits(['', '', '', '', '', '']);
     setClipboardHint('');
     otpInputRefs.current[0]?.focus();
@@ -488,7 +538,44 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
             {step === 'otp' && (
               <div>
                 <div className="text-center mb-5">
-                  <div className="relative inline-flex items-center justify-center mb-2.5">
+                  <div className="relative inline-flex items-center justify-center mb-2.5 hl-otp-format-float">
+                    <span
+                      aria-hidden="true"
+                      className="hl-otp-vault-orbit pointer-events-none -inset-2 rounded-[20px] border border-dashed border-emerald-400/40 dark:border-emerald-300/35 absolute"
+                    />
+                    {justPasted && !isOtpVerified && (
+                      <div key={`fp-ring-${pasteAnimKey}`} aria-hidden="true" className="pointer-events-none absolute -inset-2.5">
+                        <svg viewBox="0 0 64 64" className="w-full h-full -rotate-90">
+                          <rect
+                            x="3"
+                            y="3"
+                            width="58"
+                            height="58"
+                            rx="18"
+                            fill="none"
+                            stroke="rgba(16, 185, 129, 0.2)"
+                            strokeWidth="2.5"
+                          />
+                          <rect
+                            x="3"
+                            y="3"
+                            width="58"
+                            height="58"
+                            rx="18"
+                            fill="none"
+                            stroke="#10B981"
+                            strokeWidth="2.8"
+                            strokeLinecap="round"
+                            className="hl-otp-3s-ring"
+                          />
+                        </svg>
+                        <span className="hl-otp-3s-spark absolute -top-1.5 -right-1 w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)]" />
+                        <span
+                          className="hl-otp-3s-spark absolute -bottom-1 -left-1.5 w-1.5 h-1.5 rounded-full bg-teal-300 shadow-[0_0_8px_rgba(45,212,191,0.9)]"
+                          style={{ animationDelay: '0.35s' }}
+                        />
+                      </div>
+                    )}
                     {isOtpVerified && (
                       <>
                         <span
@@ -504,7 +591,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                     )}
                     <div
                       className={`relative inline-flex items-center justify-center w-12 h-12 rounded-2xl text-white transition-all duration-300 ${
-                        isOtpVerified
+                        isOtpVerified || justPasted
                           ? 'bg-gradient-to-tr from-emerald-500 to-teal-500 shadow-[0_10px_28px_rgba(16,185,129,0.55)] scale-105'
                           : 'bg-gradient-to-tr from-[#0A5363] to-[#10B981] shadow-[0_8px_22px_rgba(16,185,129,0.3)]'
                       }`}
@@ -521,6 +608,8 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                         >
                           <path d="M5 13l4 4L19 7" className="hl-otp-check-path" />
                         </svg>
+                      ) : justPasted ? (
+                        <Sparkles className="w-6 h-6 animate-pulse" />
                       ) : (
                         <ShieldCheck className={`w-6 h-6 ${isLoading ? 'animate-pulse' : ''}`} />
                       )}
@@ -539,9 +628,12 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                 <form noValidate onSubmit={handleVerify} className="space-y-4">
                   {/* Premier OTP Inputs Box */}
                   <div
+                    onPaste={handleOtpPaste}
                     className={`relative overflow-hidden p-3 sm:p-3.5 rounded-2xl bg-gradient-to-b from-slate-50/90 to-emerald-50/40 dark:from-[#051419] dark:to-[#081F26] border shadow-inner space-y-2.5 transition-all duration-300 ${
                       isOtpVerified
                         ? 'border-emerald-500 dark:border-emerald-400 ring-2 ring-emerald-500/20'
+                        : justPasted
+                        ? 'border-emerald-500 dark:border-emerald-400 ring-2 ring-emerald-400/30 shadow-[0_0_28px_-4px_rgba(16,185,129,0.38)]'
                         : isLoading
                         ? 'border-emerald-400/70 dark:border-emerald-400/50'
                         : 'border-slate-200/90 dark:border-emerald-400/20'
@@ -558,9 +650,21 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                       />
                     )}
 
+                    {justPasted && !isOtpVerified && (
+                      <div
+                        key={`fp-sweep-${pasteAnimKey}`}
+                        aria-hidden="true"
+                        className="hl-otp-3s-sweep pointer-events-none absolute inset-y-0 left-0 w-2/5 z-20"
+                        style={{
+                          background:
+                            'linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.28) 45%, rgba(45, 212, 191, 0.36) 55%, transparent 100%)',
+                        }}
+                      />
+                    )}
+
                     <div className="flex items-center justify-between px-0.5 text-[11px]">
                       <span className="font-bold text-slate-700 dark:text-slate-300">
-                        6-Digit OTP Code <span className="text-rose-500">*</span>
+                        {justPasted ? 'All 6 digits pasted!' : <>6-Digit OTP Code <span className="text-rose-500">*</span></>}
                       </span>
                       <span
                         className={`font-mono font-bold tabular-nums ${
@@ -580,24 +684,24 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                     <div className="grid grid-cols-6 gap-1.5 sm:gap-2 w-full">
                       {otpDigits.map((digit, idx) => (
                         <input
-                          key={idx}
+                          key={`${idx}-${justPasted ? pasteAnimKey : 0}`}
                           ref={(el) => {
                             otpInputRefs.current[idx] = el;
                           }}
                           type="text"
                           inputMode="numeric"
                           pattern="[0-9]*"
-                          maxLength={1}
+                          maxLength={6}
                           disabled={isLoading || isOtpVerified}
                           value={digit}
                           onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
                           onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                           onPaste={handleOtpPaste}
-                          autoComplete="one-time-code"
+                          autoComplete={idx === 0 ? 'one-time-code' : 'off'}
                           aria-label={`Reset OTP Digit ${idx + 1}`}
                           style={
                             justPasted && digit
-                              ? { animationDelay: `${idx * 35}ms` }
+                              ? { animationDelay: `${idx * 85}ms` }
                               : undefined
                           }
                           className={`w-full h-12 sm:h-13 min-w-0 text-center text-lg sm:text-xl font-mono font-black rounded-xl border-2 outline-none transition-all ${
@@ -613,10 +717,24 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                       ))}
                     </div>
 
+                    {justPasted && !isOtpVerified && (
+                      <div
+                        key={`fp-progress-${pasteAnimKey}`}
+                        className="relative h-1.5 w-full rounded-full bg-emerald-100/80 dark:bg-emerald-950/80 overflow-hidden"
+                      >
+                        <div className="hl-otp-3s-progress h-full w-full rounded-full bg-gradient-to-r from-[#0A5363] via-[#10B981] to-[#2DD4BF] shadow-[0_0_12px_rgba(16,185,129,0.75)]" />
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-6 gap-1.5 pt-0.5">
                       {otpDigits.map((digit, idx) => (
                         <div
                           key={idx}
+                          style={
+                            justPasted
+                              ? { transitionDelay: `${idx * 85}ms` }
+                              : undefined
+                          }
                           className={`h-1 rounded-full transition-all duration-200 ${
                             isOtpVerified || digit
                               ? 'bg-gradient-to-r from-[#0A5363] to-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.45)]'
