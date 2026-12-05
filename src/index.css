@@ -371,30 +371,28 @@
   --hl-enter-y: 20px;
 }
 
-/* Reduced motion support */
-@media (prefers-reduced-motion: reduce) {
-  .animate-blob-1,
-  .animate-blob-2,
-  .animate-blob-3,
-  .animate-logo-float,
-  .animate-auth-card,
-  .animate-error-shake,
-  .animate-shake,
-  .animate-pop-check,
-  .animate-shimmer,
-  .animate-ambient-spin,
-  .animate-ambient-spin-reverse,
-  .animate-particle-drift,
-  .animate-card-glow,
-  .animate-fade-in,
-  .animate-fadeIn,
-  .animate-spin-slow,
-  .animate-in {
-    animation: none !important;
-    transition: none !important;
-    transform: none !important;
-    opacity: 1 !important;
-  }
+/* Reduced motion support (controlled by explicit in-app accessibility toggle) */
+html.hl-reduce-motion .animate-blob-1,
+html.hl-reduce-motion .animate-blob-2,
+html.hl-reduce-motion .animate-blob-3,
+html.hl-reduce-motion .animate-logo-float,
+html.hl-reduce-motion .animate-auth-card,
+html.hl-reduce-motion .animate-error-shake,
+html.hl-reduce-motion .animate-shake,
+html.hl-reduce-motion .animate-pop-check,
+html.hl-reduce-motion .animate-shimmer,
+html.hl-reduce-motion .animate-ambient-spin,
+html.hl-reduce-motion .animate-ambient-spin-reverse,
+html.hl-reduce-motion .animate-particle-drift,
+html.hl-reduce-motion .animate-card-glow,
+html.hl-reduce-motion .animate-fade-in,
+html.hl-reduce-motion .animate-fadeIn,
+html.hl-reduce-motion .animate-spin-slow,
+html.hl-reduce-motion .animate-in {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  opacity: 1 !important;
 }
 
 /* ==========================================================================
@@ -1522,56 +1520,54 @@ html.font-large .text-base {
   animation: hlHeroReveal 0.68s cubic-bezier(0.16, 1, 0.3, 1) 0.36s both;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hl-intro-root,
-  .hl-intro-silk-1,
-  .hl-intro-silk-2,
-  .hl-intro-aurora,
-  .hl-intro-ripple-1,
-  .hl-intro-ripple-2,
-  .hl-intro-ripple-3,
-  .hl-intro-mote,
-  .hl-intro-halo,
-  .hl-intro-emblem-card,
-  .hl-intro-sheen,
-  .hl-intro-letter,
-  .hl-intro-underline,
-  .hl-intro-tagline-en,
-  .hl-intro-tagline-bn,
-  .hl-intro-footer,
-  .hl-intro-bar,
-  .hl-landing-aurora,
-  .hl-hero-stagger-1,
-  .hl-hero-stagger-2,
-  .hl-hero-stagger-3,
-  .hl-hero-stagger-4,
-  .hl-hero-stagger-5,
-  .hl-logo-rim-spin,
-  .hl-logo-gentle-breath,
-  .hl-logo-halo-pulse,
-  .hl-logo-orbit-ring,
-  .hl-logo-sheen,
-  .hl-brain-cortex-glow,
-  .hl-brain-leaf-glow,
-  .hl-brain-base-track,
-  .hl-brain-synapse-path,
-  .hl-brain-synapse-path-alt,
-  .hl-brain-synapse-bridge,
-  .hl-brain-leaf-path,
-  .hl-brain-node,
-  .hl-brain-node-ring,
-  .hl-premier-stagger,
-  .hl-bell-ring,
-  .hl-progress-grow,
-  .hl-otp-scan-beam,
-  .hl-otp-success-ripple,
-  .hl-otp-check-path,
-  .hl-otp-paste-pop {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-    stroke-dashoffset: 0 !important;
-  }
+html.hl-reduce-motion .hl-intro-root,
+html.hl-reduce-motion .hl-intro-silk-1,
+html.hl-reduce-motion .hl-intro-silk-2,
+html.hl-reduce-motion .hl-intro-aurora,
+html.hl-reduce-motion .hl-intro-ripple-1,
+html.hl-reduce-motion .hl-intro-ripple-2,
+html.hl-reduce-motion .hl-intro-ripple-3,
+html.hl-reduce-motion .hl-intro-mote,
+html.hl-reduce-motion .hl-intro-halo,
+html.hl-reduce-motion .hl-intro-emblem-card,
+html.hl-reduce-motion .hl-intro-sheen,
+html.hl-reduce-motion .hl-intro-letter,
+html.hl-reduce-motion .hl-intro-underline,
+html.hl-reduce-motion .hl-intro-tagline-en,
+html.hl-reduce-motion .hl-intro-tagline-bn,
+html.hl-reduce-motion .hl-intro-footer,
+html.hl-reduce-motion .hl-intro-bar,
+html.hl-reduce-motion .hl-landing-aurora,
+html.hl-reduce-motion .hl-hero-stagger-1,
+html.hl-reduce-motion .hl-hero-stagger-2,
+html.hl-reduce-motion .hl-hero-stagger-3,
+html.hl-reduce-motion .hl-hero-stagger-4,
+html.hl-reduce-motion .hl-hero-stagger-5,
+html.hl-reduce-motion .hl-logo-rim-spin,
+html.hl-reduce-motion .hl-logo-gentle-breath,
+html.hl-reduce-motion .hl-logo-halo-pulse,
+html.hl-reduce-motion .hl-logo-orbit-ring,
+html.hl-reduce-motion .hl-logo-sheen,
+html.hl-reduce-motion .hl-brain-cortex-glow,
+html.hl-reduce-motion .hl-brain-leaf-glow,
+html.hl-reduce-motion .hl-brain-base-track,
+html.hl-reduce-motion .hl-brain-synapse-path,
+html.hl-reduce-motion .hl-brain-synapse-path-alt,
+html.hl-reduce-motion .hl-brain-synapse-bridge,
+html.hl-reduce-motion .hl-brain-leaf-path,
+html.hl-reduce-motion .hl-brain-node,
+html.hl-reduce-motion .hl-brain-node-ring,
+html.hl-reduce-motion .hl-premier-stagger,
+html.hl-reduce-motion .hl-bell-ring,
+html.hl-reduce-motion .hl-progress-grow,
+html.hl-reduce-motion .hl-otp-scan-beam,
+html.hl-reduce-motion .hl-otp-success-ripple,
+html.hl-reduce-motion .hl-otp-check-path,
+html.hl-reduce-motion .hl-otp-paste-pop {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  stroke-dashoffset: 0 !important;
 }
 
 /* ==========================================================================
@@ -1742,19 +1738,17 @@ html.dark .hl-color-flow-text {
   animation: hlStepPulse 2.2s ease-in-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hl-color-flow,
-  .hl-color-flow-male,
-  .hl-color-flow-female,
-  .hl-color-flow-calendar,
-  .hl-color-flow-text,
-  .hl-card-aura-ring,
-  .hl-stagger-enter,
-  .hl-calendar-pop,
-  .hl-day-pop,
-  .hl-step-pulse {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
+html.hl-reduce-motion .hl-color-flow,
+html.hl-reduce-motion .hl-color-flow-male,
+html.hl-reduce-motion .hl-color-flow-female,
+html.hl-reduce-motion .hl-color-flow-calendar,
+html.hl-reduce-motion .hl-color-flow-text,
+html.hl-reduce-motion .hl-card-aura-ring,
+html.hl-reduce-motion .hl-stagger-enter,
+html.hl-reduce-motion .hl-calendar-pop,
+html.hl-reduce-motion .hl-day-pop,
+html.hl-reduce-motion .hl-step-pulse {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
 }

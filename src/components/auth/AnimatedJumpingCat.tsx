@@ -82,8 +82,8 @@ export const AnimatedJumpingCat: React.FC<{ className?: string }> = ({ className
       images.push(img);
     });
 
-    // Check prefers-reduced-motion
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Check explicit in-app reduced-motion accessibility setting
+    if (document.documentElement.classList.contains('hl-reduce-motion')) {
       reducedMotionRef.current = true;
     }
 

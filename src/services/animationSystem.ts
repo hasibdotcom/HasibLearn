@@ -265,8 +265,8 @@ class AnimationSystemService {
 
   public isReducedMotion(): boolean {
     if (this.reducedMotionManual) return true;
-    if (typeof window !== 'undefined' && window.matchMedia) {
-      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (typeof document !== 'undefined' && document.documentElement.classList.contains('hl-reduce-motion')) {
+      return true;
     }
     return false;
   }

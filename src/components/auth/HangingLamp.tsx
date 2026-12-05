@@ -72,12 +72,10 @@ export const HangingLamp: React.FC<{ className?: string }> = ({ className = '' }
           will-change: opacity, transform;
         }
 
-        @media (prefers-reduced-motion: reduce) {
-          .animate-lamp-pendulum,
-          .animate-beam-sway,
-          .animate-glow-pulse {
-            animation: none !important;
-          }
+        html.hl-reduce-motion .animate-lamp-pendulum,
+        html.hl-reduce-motion .animate-beam-sway,
+        html.hl-reduce-motion .animate-glow-pulse {
+          animation: none !important;
         }
       `}</style>
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect } from 'react';
+import { MotionConfig } from 'motion/react';
 import { BookOpen, Sparkles } from 'lucide-react';
 import {
   ScreenType,
@@ -129,14 +130,27 @@ export default function App() {
     };
   }, []);
 
+  const [reduceMotionEnabled, setReduceMotionEnabled] = useState<boolean>(
+    () => Boolean(settingsService.getSettings().reduceMotion)
+  );
+
+  useEffect(() => {
+    const unsubSettings = settingsService.subscribe((updated) => {
+      setReduceMotionEnabled(Boolean(updated.reduceMotion));
+    });
+    return () => unsubSettings();
+  }, []);
+
   return (
-    <AdminEditProvider currentUser={currentUser}>
-      <AppContent
-        currentUser={currentUser}
-        setCurrentUser={setCurrentUser}
-        authLoading={authLoading}
-      />
-    </AdminEditProvider>
+    <MotionConfig reducedMotion={reduceMotionEnabled ? 'always' : 'never'}>
+      <AdminEditProvider currentUser={currentUser}>
+        <AppContent
+          currentUser={currentUser}
+          setCurrentUser={setCurrentUser}
+          authLoading={authLoading}
+        />
+      </AdminEditProvider>
+    </MotionConfig>
   );
 }
 

@@ -17,10 +17,10 @@ export const Cinematic3DLogoSplash: React.FC<Cinematic3DLogoSplashProps> = ({
   const [showTagline, setShowTagline] = useState(false);
 
   useEffect(() => {
-    // Accessibility: instantly complete if user prefers reduced motion
+    // Accessibility: instantly complete if user explicitly turned on in-app reduced motion
     const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      typeof document !== 'undefined' &&
+      document.documentElement.classList.contains('hl-reduce-motion');
 
     if (prefersReducedMotion) {
       onComplete();
