@@ -17,6 +17,7 @@ import { questionBankService } from '../../services/questionBankService';
 import { PremiumSelect } from '../common/PremiumSelect';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 
 interface CustomExamCreatorScreenProps {
   onStartExam: (exam: Exam) => void;
@@ -33,16 +34,42 @@ export const CustomExamCreatorScreen: React.FC<CustomExamCreatorScreenProps> = (
     pageType: 'custom_exam_creator',
   });
 
-  const [examTitle, setExamTitle] = useState('আমার কাস্টম প্র্যাকটিস পরীক্ষা');
-  const [selectedSubject, setSelectedSubject] = useState<string>('math');
-  const [selectedChapter, setSelectedChapter] = useState<string>('all');
-  const [selectedDifficulty, setSelectedDifficulty] = useState<QuestionDifficulty | 'all'>('all');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [questionCount, setQuestionCount] = useState<number>(10);
-  const [durationMinutes, setDurationMinutes] = useState<number>(15);
-  const [negativeMarking, setNegativeMarking] = useState<number>(0.25);
-  const [randomizeQuestions, setRandomizeQuestions] = useState<boolean>(true);
-  const [randomizeOptions, setRandomizeOptions] = useState<boolean>(false);
+  const [examTitle, setExamTitle] = usePersistentDraft<string>(
+    'custom_exam_title',
+    'আমার কাস্টম প্র্যাকটিস পরীক্ষা'
+  );
+  const [selectedSubject, setSelectedSubject] = usePersistentDraft<string>(
+    'custom_exam_subject',
+    'math'
+  );
+  const [selectedChapter, setSelectedChapter] = usePersistentDraft<string>(
+    'custom_exam_chapter',
+    'all'
+  );
+  const [selectedDifficulty, setSelectedDifficulty] = usePersistentDraft<
+    QuestionDifficulty | 'all'
+  >('custom_exam_difficulty', 'all');
+  const [selectedCategory, setSelectedCategory] = usePersistentDraft<string>(
+    'custom_exam_category',
+    'all'
+  );
+  const [questionCount, setQuestionCount] = usePersistentDraft<number>('custom_exam_count', 10);
+  const [durationMinutes, setDurationMinutes] = usePersistentDraft<number>(
+    'custom_exam_duration',
+    15
+  );
+  const [negativeMarking, setNegativeMarking] = usePersistentDraft<number>(
+    'custom_exam_neg_mark',
+    0.25
+  );
+  const [randomizeQuestions, setRandomizeQuestions] = usePersistentDraft<boolean>(
+    'custom_exam_rand_q',
+    true
+  );
+  const [randomizeOptions, setRandomizeOptions] = usePersistentDraft<boolean>(
+    'custom_exam_rand_opt',
+    false
+  );
 
   // Available chapters for selected subject
   const availableChapters = useMemo(() => {

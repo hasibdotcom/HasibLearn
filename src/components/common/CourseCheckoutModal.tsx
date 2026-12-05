@@ -16,6 +16,8 @@ import {
 import { Course, UserProfile, PaymentProvider } from '../../types';
 import { commerceOrderService } from '../../services/commerceOrderService';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
+import { clearDraftsByPrefix } from '../../utils/draftStorage';
 
 interface CourseCheckoutModalProps {
   course: Course;
@@ -33,16 +35,23 @@ export const CourseCheckoutModal: React.FC<CourseCheckoutModalProps> = ({
   onSuccess,
 }) => {
   const originalPrice = course.priceAmount || (course.isPremium ? 499 : 0);
-  const [couponInput, setCouponInput] = useState('');
+  const checkoutPrefix = `checkout_${course.id}_`;
+  const [couponInput, setCouponInput] = usePersistentDraft<string>(`${checkoutPrefix}coupon`, '');
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   const [finalPrice, setFinalPrice] = useState<number>(originalPrice);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [couponSuccess, setCouponSuccess] = useState<string | null>(null);
 
-  const [selectedProvider, setSelectedProvider] = useState<PaymentProvider>('bkash');
-  const [manualTxnId, setManualTxnId] = useState('');
-  const [manualSenderNumber, setManualSenderNumber] = useState('');
+  const [selectedProvider, setSelectedProvider] = usePersistentDraft<PaymentProvider>(
+    `${checkoutPrefix}provider`,
+    'bkash'
+  );
+  const [manualTxnId, setManualTxnId] = usePersistentDraft<string>(`${checkoutPrefix}txn`, '');
+  const [manualSenderNumber, setManualSenderNumber] = usePersistentDraft<string>(
+    `${checkoutPrefix}sender`,
+    ''
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderCompleteMessage, setOrderCompleteMessage] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
@@ -82,6 +91,7 @@ export const CourseCheckoutModal: React.FC<CourseCheckoutModalProps> = ({
         manualSenderNumber: manualSenderNumber.trim() || undefined,
       });
 
+      clearDraftsByPrefix(checkoutPrefix);
       if (order.paymentStatus === 'successful') {
         setOrderCompleteMessage(
           `অভিনন্দন! আপনার অর্ডার সফল হয়েছে (অর্ডার নম্বর: ${order.orderNumber})। কোর্সে আপনার এনরোলমেন্ট সম্পূর্ণ হয়েছে।`

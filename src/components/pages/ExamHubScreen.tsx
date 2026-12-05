@@ -65,6 +65,7 @@ import {
   ChapterModelTestModal,
 } from '../exam/ExamConfiguratorModals';
 import { CategoryHubContext } from './DynamicCategoryHubScreen';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 
 interface ExamHubScreenProps {
   currentUser?: UserProfile | null;
@@ -107,7 +108,7 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
   // Legacy Exam Hub filters & lists
   const [selectedCategory, setSelectedCategory] = useState<ExamType | 'all'>('all');
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchQuery, setSearchQuery] = usePersistentDraft<string>('examhub_search_query', '');
   const [examsList, setExamsList] = useState<Exam[]>([]);
   const [historyList, setHistoryList] = useState<ExamSubmission[]>([]);
   const [leaderboardList, setLeaderboardList] = useState<ExamLeaderboardEntry[]>([]);

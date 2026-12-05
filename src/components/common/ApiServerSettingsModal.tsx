@@ -8,6 +8,8 @@ import {
   testApiConnection,
 } from '../../services/apiConfig';
 import { AdaptiveModalPortal } from './AdaptiveModalPortal';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
+import { readDraft } from '../../utils/draftStorage';
 
 interface ApiServerSettingsModalProps {
   isOpen: boolean;
@@ -20,7 +22,10 @@ export const ApiServerSettingsModal: React.FC<ApiServerSettingsModalProps> = ({
   onClose,
   onSaved,
 }) => {
-  const [inputUrl, setInputUrl] = useState('');
+  const [inputUrl, setInputUrl, clearInputUrlDraft] = usePersistentDraft<string>(
+    'api_server_url_draft',
+    () => getCustomApiUrl() || getApiBaseUrl()
+  );
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<{
     tested: boolean;
@@ -31,11 +36,14 @@ export const ApiServerSettingsModal: React.FC<ApiServerSettingsModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      const current = getCustomApiUrl() || getApiBaseUrl();
-      setInputUrl(current);
+      const existingDraft = readDraft<string>('api_server_url_draft');
+      if (!existingDraft.found) {
+        const current = getCustomApiUrl() || getApiBaseUrl();
+        setInputUrl(current);
+      }
       setTestResult(null);
     }
-  }, [isOpen]);
+  }, [isOpen, setInputUrl]);
 
   if (!isOpen) return null;
 
@@ -68,6 +76,7 @@ export const ApiServerSettingsModal: React.FC<ApiServerSettingsModalProps> = ({
     } else {
       clearCustomApiUrl();
     }
+    clearInputUrlDraft();
     if (onSaved) {
       onSaved(clean);
     }
@@ -76,7 +85,7 @@ export const ApiServerSettingsModal: React.FC<ApiServerSettingsModalProps> = ({
 
   const handleReset = () => {
     clearCustomApiUrl();
-    setInputUrl('');
+    clearInputUrlDraft('');
     setTestResult(null);
   };
 

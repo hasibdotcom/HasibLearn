@@ -22,6 +22,8 @@ import { WaterDropletsBackground } from '../auth/WaterDropletsBackground';
 import { SocialLoginRow } from '../auth/SocialLoginRow';
 import { ApiServerSettingsModal } from '../common/ApiServerSettingsModal';
 import { HasibLearnLogo } from '../common/HasibLearnLogo';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
+import { clearDraftsByPrefix } from '../../utils/draftStorage';
 
 interface LoginScreenProps {
   onNavigate: (screen: ScreenType) => void;
@@ -50,12 +52,25 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   );
 
   // Two-step mandatory OTP flow: Step 1 (Credentials) -> Step 2 (6-digit OTP)
-  const [step, setStep] = useState<'credentials' | 'otp'>('credentials');
-  const [submittedIdentifier, setSubmittedIdentifier] = useState('');
+  const [step, setStep, clearStepDraft] = usePersistentDraft<'credentials' | 'otp'>(
+    'auth_login_step',
+    'credentials',
+    { storage: 'session' }
+  );
+  const [submittedIdentifier, setSubmittedIdentifier, clearSubmittedIdDraft] =
+    usePersistentDraft<string>('auth_login_submitted_id', '', { storage: 'session' });
 
   // Login inputs: Email Address or Mobile Number + Password
-  const [identifier, setIdentifier] = useState(initialIdentifier);
-  const [password, setPassword] = useState('');
+  const [identifier, setIdentifier] = usePersistentDraft<string>(
+    'auth_login_identifier',
+    initialIdentifier,
+    { storage: 'local' }
+  );
+  const [password, setPassword, clearPasswordDraft] = usePersistentDraft<string>(
+    'auth_login_pw',
+    '',
+    { storage: 'session' }
+  );
   const [showPassword, setShowPassword] = useState(false);
 
   // Input refs for resilient autofill and IME composition
@@ -78,10 +93,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   }, [initialMessage]);
 
   useEffect(() => {
-    if (initialIdentifier) {
+    if (initialIdentifier && !identifier) {
       setIdentifier(normalizeIdentifier(initialIdentifier));
     }
-  }, [initialIdentifier]);
+  }, [initialIdentifier, identifier, setIdentifier]);
 
   useEffect(() => {
     if (step !== 'otp') return;
@@ -173,6 +188,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
     try {
       const user = await authService.verifyLoginOtp(submittedIdentifier, otpCode);
+      clearStepDraft();
+      clearSubmittedIdDraft();
+      clearPasswordDraft();
+      clearDraftsByPrefix('otp_login_', 'session');
       setSuccessMsg('Login successful! Welcome back.');
       setTimeout(() => {
         onLoginSuccess(user);
@@ -236,7 +255,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             {step === 'otp' ? (
               <GlassyOtpCard
                 embedded={true}
-                identifier={submittedIdentifier}
+                draftKey={`otp_login_${(submittedIdentifier || identifier || 'default').toLowerCase()}`}
+                identifier={submittedIdentifier || identifier}
                 title="OTP Verification"
                 subtitle="Enter the 6-digit code sent to:"
                 onVerify={handleVerifyOtp}

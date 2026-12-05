@@ -51,6 +51,7 @@ import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 import { useAdminEdit } from '../../context/AdminEditContext';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 
 interface StudyScreenProps {
   user: UserProfile | null;
@@ -235,7 +236,7 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
   const [version, setVersion] = useState(0);
   const [isInitialSyncing, setIsInitialSyncing] = useState(true);
   const [activeTab, setActiveTab] = useState<StudyStatusFilter | 'history'>('all');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = usePersistentDraft<string>('study_screen_search', '');
   const [sortBy, setSortBy] = useState<StudySortOption>('recent');
 
   // Multi-filter state

@@ -23,6 +23,8 @@ import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 import { questionBankSearchService } from '../../services/questionBankSearchService';
 import { questionBankService } from '../../services/questionBankService';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
+import { readDraft } from '../../utils/draftStorage';
 
 interface QuestionDetailModalProps {
   isOpen: boolean;
@@ -60,22 +62,34 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
   onToast,
 }) => {
   const [selectedIdx, setSelectedIdx] = useState<number | undefined>(initialSelectedOption);
-  const [noteDraft, setNoteDraft] = useState(personalNote || '');
+  const qDraftId = question?.id || '';
+  const noteKey = qDraftId ? `note_q_${qDraftId}` : '';
+  const reportKey = qDraftId ? `report_q_${qDraftId}` : '';
+  const [noteDraft, setNoteDraft, clearNoteDraft] = usePersistentDraft<string>(
+    noteKey,
+    personalNote || '',
+    { enabled: Boolean(noteKey) }
+  );
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportIssue, setReportIssue] = useState<ReportIssueType>('wrong_answer');
-  const [reportComment, setReportComment] = useState('');
+  const [reportComment, setReportComment, clearReportDraft] = usePersistentDraft<string>(
+    reportKey,
+    '',
+    { enabled: Boolean(reportKey) }
+  );
 
   useEffect(() => {
     if (!isOpen || !question) return;
     setSelectedIdx(initialSelectedOption);
-    setNoteDraft(personalNote || '');
+    if (!noteKey || !readDraft(noteKey).found) {
+      setNoteDraft(personalNote || '');
+    }
     setZoomOpen(false);
     setZoomScale(1);
     setReportOpen(false);
-    setReportComment('');
-  }, [isOpen, question?.id, initialSelectedOption, personalNote]);
+  }, [isOpen, question?.id, initialSelectedOption, personalNote, noteKey, setNoteDraft]);
 
   if (!isOpen || !question) return null;
 
@@ -131,7 +145,7 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
       comment: reportComment,
     });
     setReportOpen(false);
-    setReportComment('');
+    clearReportDraft('');
     onToast('রিপোর্ট জমা হয়েছে, ধন্যবাদ!');
   };
 
@@ -395,7 +409,10 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
             />
             <button
               type="button"
-              onClick={() => onSaveNote(question, noteDraft)}
+              onClick={() => {
+                onSaveNote(question, noteDraft);
+                clearNoteDraft();
+              }}
               className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />

@@ -39,6 +39,7 @@ import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { GlobalExamCard } from '../common/GlobalExamCard';
 import { MathSymbolToolbar, MathTargetField } from '../common/MathSymbolToolbar';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 
 interface TeacherDashboardScreenProps {
   user: UserProfile | null;
@@ -62,8 +63,11 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
   );
   const { isPreviewMode } = useAdminEdit();
   const [exams, setExams] = useState<Exam[]>([]);
-  const [activeTab, setActiveTab] = useState<'exams' | 'results' | 'create'>('exams');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = usePersistentDraft<'exams' | 'results' | 'create'>(
+    'teacher_active_tab',
+    'exams'
+  );
+  const [searchQuery, setSearchQuery] = usePersistentDraft<string>('teacher_search_query', '');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
@@ -77,21 +81,48 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
   const [resultsLoading, setResultsLoading] = useState(false);
 
   // New Exam Form
-  const [newExamTitle, setNewExamTitle] = useState('');
-  const [newExamCategory, setNewExamCategory] = useState<ExamType>('model_test');
-  const [newExamSubject, setNewExamSubject] = useState('math');
-  const [newExamTopic, setNewExamTopic] = useState('');
-  const [newExamDuration, setNewExamDuration] = useState(15);
-  const [newExamTotalQ, setNewExamTotalQ] = useState(10);
-  const [newExamPassMarks, setNewExamPassMarks] = useState(5);
-  const [newExamNegativeMark, setNewExamNegativeMark] = useState(0.25);
-  const [newExamDesc, setNewExamDesc] = useState('');
+  const [newExamTitle, setNewExamTitle, clearNewExamTitle] = usePersistentDraft<string>(
+    'teacher_new_exam_title',
+    ''
+  );
+  const [newExamCategory, setNewExamCategory] = usePersistentDraft<ExamType>(
+    'teacher_new_exam_cat',
+    'model_test'
+  );
+  const [newExamSubject, setNewExamSubject] = usePersistentDraft<string>(
+    'teacher_new_exam_sub',
+    'math'
+  );
+  const [newExamTopic, setNewExamTopic] = usePersistentDraft<string>('teacher_new_exam_topic', '');
+  const [newExamDuration, setNewExamDuration] = usePersistentDraft<number>(
+    'teacher_new_exam_dur',
+    15
+  );
+  const [newExamTotalQ, setNewExamTotalQ] = usePersistentDraft<number>('teacher_new_exam_totalq', 10);
+  const [newExamPassMarks, setNewExamPassMarks] = usePersistentDraft<number>(
+    'teacher_new_exam_pass',
+    5
+  );
+  const [newExamNegativeMark, setNewExamNegativeMark] = usePersistentDraft<number>(
+    'teacher_new_exam_neg',
+    0.25
+  );
+  const [newExamDesc, setNewExamDesc, clearNewExamDesc] = usePersistentDraft<string>(
+    'teacher_new_exam_desc',
+    ''
+  );
 
   // Manual Question Addition to Exam
-  const [newQText, setNewQText] = useState('');
-  const [newQOptions, setNewQOptions] = useState(['', '', '', '']);
-  const [newQCorrect, setNewQCorrect] = useState(0);
-  const [newQExplanation, setNewQExplanation] = useState('');
+  const [newQText, setNewQText, clearNewQText] = usePersistentDraft<string>('teacher_new_q_text', '');
+  const [newQOptions, setNewQOptions, clearNewQOptions] = usePersistentDraft<string[]>(
+    'teacher_new_q_opts',
+    ['', '', '', '']
+  );
+  const [newQCorrect, setNewQCorrect] = usePersistentDraft<number>('teacher_new_q_correct', 0);
+  const [newQExplanation, setNewQExplanation, clearNewQExp] = usePersistentDraft<string>(
+    'teacher_new_q_exp',
+    ''
+  );
 
   // MathSymbolToolbar refs
   const [activeMathTarget, setActiveMathTarget] = useState<string>('question');
@@ -237,8 +268,8 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
         : `"${created.titleBn}" পরীক্ষাটি তৈরি হয়েছে এবং অ্যাডমিনের অনুমোদনের জন্য পাঠানো হয়েছে!`
     );
     setActiveTab('exams');
-    setNewExamTitle('');
-    setNewExamDesc('');
+    clearNewExamTitle('');
+    clearNewExamDesc('');
   };
 
   const handleTogglePublish = (exam: Exam) => {
@@ -338,9 +369,9 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
     });
 
     showToast('নতুন প্রশ্ন যুক্ত হয়েছে!');
-    setNewQText('');
-    setNewQOptions(['', '', '', '']);
-    setNewQExplanation('');
+    clearNewQText('');
+    clearNewQOptions(['', '', '', '']);
+    clearNewQExp('');
     loadExams();
   };
 

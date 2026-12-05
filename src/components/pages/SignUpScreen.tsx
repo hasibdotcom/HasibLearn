@@ -41,6 +41,8 @@ import { AutoPositionSelect } from '../common/AutoPositionSelect';
 import { PremierCalendarModal, formatIsoToDisplay } from '../common/PremierCalendarModal';
 import { getDefaultAvatarForUser } from '../../constants/defaultAvatars';
 import { HasibLearnLogo } from '../common/HasibLearnLogo';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
+import { clearDraftsByPrefix } from '../../utils/draftStorage';
 
 // Feature toggle: Mandatory OTP verification is active for Sign Up.
 export const SIGNUP_OTP_ENABLED = true;
@@ -94,29 +96,39 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   );
 
   // Flow steps: 'personal' (1) | 'academic' (2) | 'otp' (3) | 'success' (4)
-  const [step, setStep] = useState<'personal' | 'academic' | 'otp' | 'success'>('personal');
+  const [step, setStep] = usePersistentDraft<'personal' | 'academic' | 'otp' | 'success'>(
+    'auth_signup_step',
+    'personal',
+    { storage: 'session' }
+  );
 
   // STEP 1: Personal Information
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [gender, setGender] = useState<'পুরুষ' | 'মহিলা' | ''>('');
-  const [dateOfBirth, setDateOfBirth] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [name, setName] = usePersistentDraft<string>('auth_signup_name', '');
+  const [email, setEmail] = usePersistentDraft<string>('auth_signup_email', '');
+  const [phone, setPhone] = usePersistentDraft<string>('auth_signup_phone', '');
+  const [gender, setGender] = usePersistentDraft<'পুরুষ' | 'মহিলা' | ''>('auth_signup_gender', '');
+  const [dateOfBirth, setDateOfBirth] = usePersistentDraft<string>('auth_signup_dob', '');
+  const [password, setPassword] = usePersistentDraft<string>('auth_signup_pw', '', { storage: 'session' });
+  const [confirmPassword, setConfirmPassword] = usePersistentDraft<string>('auth_signup_cpw', '', { storage: 'session' });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const otpDeliveryChannel: 'email' | 'phone' = 'email';
 
   // STEP 2: Academic Information & Preferences
-  const [targetExam, setTargetExam] = useState('HSC 2026');
-  const [customTargetExam, setCustomTargetExam] = useState('');
-  const [institution, setInstitution] = useState('');
-  const [department, setDepartment] = useState('');
-  const [preferredSubjects, setPreferredSubjects] = useState<string[]>(['Bangla', 'English']);
-  const [preferredLanguage, setPreferredLanguage] = useState<'Bangla' | 'English'>('English');
-  const [learningGoal, setLearningGoal] = useState('');
+  const [targetExam, setTargetExam] = usePersistentDraft<string>('auth_signup_target_exam', 'HSC 2026');
+  const [customTargetExam, setCustomTargetExam] = usePersistentDraft<string>('auth_signup_custom_exam', '');
+  const [institution, setInstitution] = usePersistentDraft<string>('auth_signup_institution', '');
+  const [department, setDepartment] = usePersistentDraft<string>('auth_signup_department', '');
+  const [preferredSubjects, setPreferredSubjects] = usePersistentDraft<string[]>(
+    'auth_signup_subjects',
+    ['Bangla', 'English']
+  );
+  const [preferredLanguage, setPreferredLanguage] = usePersistentDraft<'Bangla' | 'English'>(
+    'auth_signup_lang',
+    'English'
+  );
+  const [learningGoal, setLearningGoal] = usePersistentDraft<string>('auth_signup_goal', '');
 
   // Refs for reliable input capturing
   const nameRef = useRef<HTMLInputElement>(null);
@@ -129,8 +141,16 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   const inFlightOtpVerifyRef = useRef(false);
 
   // Submission & OTP state
-  const [submittedIdentifier, setSubmittedIdentifier] = useState('');
-  const [submittedMethod, setSubmittedMethod] = useState<'email' | 'phone'>('email');
+  const [submittedIdentifier, setSubmittedIdentifier] = usePersistentDraft<string>(
+    'auth_signup_submitted_id',
+    '',
+    { storage: 'session' }
+  );
+  const [submittedMethod, setSubmittedMethod] = usePersistentDraft<'email' | 'phone'>(
+    'auth_signup_submitted_method',
+    'email',
+    { storage: 'session' }
+  );
 
   // Success states (Roll number allocated strictly by server)
   const [createdUser, setCreatedUser] = useState<UserProfile | null>(null);
@@ -298,6 +318,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
         learningGoal: learningGoal.trim() || undefined,
       });
 
+      clearDraftsByPrefix('auth_signup_');
+      clearDraftsByPrefix('otp_signup_', 'session');
       setCreatedUser(result.user);
       setAssignedRoll(result.rollNumber);
       setStep('success');
@@ -397,6 +419,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
         learningGoal: learningGoal.trim() || undefined,
       });
 
+      clearDraftsByPrefix('auth_signup_');
+      clearDraftsByPrefix('otp_signup_', 'session');
       setCreatedUser(result.user);
       setAssignedRoll(result.rollNumber);
       setStatusMsg('Account created successfully!');
@@ -1160,6 +1184,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
           {step === 'otp' && (
             <GlassyOtpCard
               embedded={true}
+              draftKey={`otp_signup_${(submittedIdentifier || email || phone || 'default').toLowerCase()}`}
               identifier={submittedIdentifier}
               onVerify={handleVerifyOtp}
               onResend={handleResendOtp}

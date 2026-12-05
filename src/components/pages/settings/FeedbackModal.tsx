@@ -4,6 +4,7 @@ import { Button } from '../../common/Button';
 import { settingsService } from '../../../services/settingsService';
 import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
+import { usePersistentDraft } from '../../../hooks/usePersistentDraft';
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -12,10 +13,12 @@ interface FeedbackModalProps {
 }
 
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, userEmail }) => {
-  const [category, setCategory] = useState<'suggestion' | 'bug' | 'content' | 'general'>('suggestion');
-  const [rating, setRating] = useState<number>(5);
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
+  const [category, setCategory, clearCategory] = usePersistentDraft<
+    'suggestion' | 'bug' | 'content' | 'general'
+  >('feedback_category', 'suggestion');
+  const [rating, setRating, clearRating] = usePersistentDraft<number>('feedback_rating', 5);
+  const [subject, setSubject, clearSubject] = usePersistentDraft<string>('feedback_subject', '');
+  const [message, setMessage, clearMessage] = usePersistentDraft<string>('feedback_message', '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -47,8 +50,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, u
       });
 
       setSuccess('আপনার মূল্যবান মতামত সফলভাবে গৃহীত হয়েছে! ধন্যবাদ।');
-      setSubject('');
-      setMessage('');
+      clearCategory('suggestion');
+      clearRating(5);
+      clearSubject('');
+      clearMessage('');
       setTimeout(() => {
         onClose();
       }, 1500);

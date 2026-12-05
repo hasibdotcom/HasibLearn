@@ -33,6 +33,8 @@ import { hierarchyService } from '../../services/hierarchyService';
 import { contentService } from '../../services/contentService';
 import { bcsPreliminaryService } from '../../services/bcsPreliminaryService';
 import { authService } from '../../services/authService';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
+import { readDraft } from '../../utils/draftStorage';
 
 interface StudyReaderModalProps {
   isOpen: boolean;
@@ -51,7 +53,12 @@ export const StudyReaderModal: React.FC<StudyReaderModalProps> = ({
 }) => {
   const isAdmin = authService.isVerifiedAdmin(user);
   const [completedUnits, setCompletedUnits] = useState(0);
-  const [noteDraft, setNoteDraft] = useState('');
+  const noteDraftKey = item?.id ? `note_study_${item.id}` : '';
+  const [noteDraft, setNoteDraft, clearNoteDraft] = usePersistentDraft<string>(
+    noteDraftKey,
+    item?.personalNote || '',
+    { enabled: Boolean(noteDraftKey) }
+  );
   const [noteSavedToast, setNoteSavedToast] = useState(false);
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
@@ -70,7 +77,10 @@ export const StudyReaderModal: React.FC<StudyReaderModalProps> = ({
     if (!isOpen || !item) return;
     activeItemRef.current = item;
     setCompletedUnits(item.completedUnits);
-    setNoteDraft(item.personalNote || '');
+    const savedNote = noteDraftKey ? readDraft<string>(noteDraftKey) : { found: false };
+    if (!savedNote.found) {
+      setNoteDraft(item.personalNote || '');
+    }
     setIsBookmarked(item.isBookmarked);
     setIsFavorite(item.isFavorite);
     setSessionSeconds(0);
@@ -214,6 +224,7 @@ export const StudyReaderModal: React.FC<StudyReaderModalProps> = ({
 
   const handleSaveNote = async () => {
     await studyTrackerService.updateItemProgress(item, { personalNote: noteDraft }, user);
+    clearNoteDraft();
     setNoteSavedToast(true);
     setTimeout(() => setNoteSavedToast(false), 2000);
     onProgressUpdated?.();

@@ -59,6 +59,7 @@ import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 import { useAdminEdit } from '../../context/AdminEditContext';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 
 interface QuestionBankScreenProps {
   user: UserProfile | null;
@@ -125,7 +126,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
 
   const [version, setVersion] = useState(0);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = usePersistentDraft<string>('qbank_search_term', '');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [filters, setFilters] = useState<QBankAdvancedFilters>(DEFAULT_QBANK_FILTERS);
   const [sortBy, setSortBy] = useState<QBankSortOption>('relevance');
@@ -141,7 +142,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
 
   // Save search preset UI
   const [saveModalOpen, setSaveModalOpen] = useState(false);
-  const [presetName, setPresetName] = useState('');
+  const [presetName, setPresetName] = usePersistentDraft<string>('qbank_preset_name', '');
 
   // Custom Exam & Practice Mode
   const [isPracticeModalOpen, setIsPracticeModalOpen] = useState(false);

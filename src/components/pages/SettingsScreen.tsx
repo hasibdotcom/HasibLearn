@@ -92,6 +92,7 @@ import { useEditablePage } from '../../hooks/useEditablePage';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { EditableElement } from '../cms/EditableElement';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 
 const SOCIAL_PLATFORM_OPTIONS: Array<{
   value: SocialPlatform;
@@ -222,13 +223,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [socialLinks, setSocialLinks] = useState<SocialMediaLink[]>(() => settingsService.getSocialLinksSync());
   const [isManagingSocial, setIsManagingSocial] = useState(false);
   const [editingSocialId, setEditingSocialId] = useState<string | null>(null);
-  const [socialForm, setSocialForm] = useState<{
+  const [socialForm, setSocialForm, clearSocialFormDraft] = usePersistentDraft<{
     platform: SocialPlatform;
     labelBn: string;
     handleOrDescBn: string;
     url: string;
     enabled: boolean;
-  }>({
+  }>('settings_social_form', {
     platform: 'facebook',
     labelBn: '',
     handleOrDescBn: '',
@@ -389,7 +390,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   // Social Media Links Admin CRUD handlers
   const resetSocialForm = () => {
     setEditingSocialId(null);
-    setSocialForm({
+    clearSocialFormDraft({
       platform: 'facebook',
       labelBn: '',
       handleOrDescBn: '',

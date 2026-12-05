@@ -5,6 +5,7 @@ import { authService } from '../../../services/authService';
 import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
 import { getPasswordStrengthChecks, validateStrongPassword } from '../../../utils/authValidation';
+import { usePersistentDraft } from '../../../hooks/usePersistentDraft';
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -18,9 +19,21 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   onClose,
   onOpenResetFlow,
 }) => {
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [currentPassword, setCurrentPassword, clearCurrentPw] = usePersistentDraft<string>(
+    'change_pw_current',
+    '',
+    { storage: 'session' }
+  );
+  const [newPassword, setNewPassword, clearNewPw] = usePersistentDraft<string>(
+    'change_pw_new',
+    '',
+    { storage: 'session' }
+  );
+  const [confirmPassword, setConfirmPassword, clearConfirmPw] = usePersistentDraft<string>(
+    'change_pw_confirm',
+    '',
+    { storage: 'session' }
+  );
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -62,9 +75,9 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       setIsLoading(true);
       const res = await authService.changePassword(currentPassword, newPassword);
       setSuccess(res.message);
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
+      clearCurrentPw('');
+      clearNewPw('');
+      clearConfirmPw('');
       setTimeout(() => {
         onClose();
       }, 1500);

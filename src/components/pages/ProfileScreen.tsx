@@ -69,6 +69,8 @@ import {
   getDefaultAvatarForUser,
 } from '../../constants/defaultAvatars';
 import { navigationService } from '../../services/navigationService';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
+import { readDraft, removeDraft, writeDraft } from '../../utils/draftStorage';
 
 interface ProfileScreenProps {
   user: UserProfile | null;
@@ -159,18 +161,23 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   // Teacher Application State
   const [myApplication, setMyApplication] = useState<TeacherApplication | null>(null);
   const [showTeacherAppModal, setShowTeacherAppModal] = useState(false);
-  const [appForm, setAppForm] = useState({
-    applicantName: user?.name || '',
-    applicantEmail: user?.email || '',
-    applicantPhone: user?.phoneNumber || user?.phone || '',
-    institutionBn: user?.institution || '',
-    titleBn: '',
-    subjectsBn: 'পদার্থবিজ্ঞান, উচ্চতর গণিত',
-    reasonBn: '',
-    bioBn: '',
-    extraInfoBn: '',
-    experienceYears: 2,
-  });
+  const teacherAppDraftKey = `teacher_app_draft_${user?.id || 'guest'}`;
+  const inlineProfileDraftKey = user?.id ? `profile_inline_draft_${user.id}` : '';
+  const [appForm, setAppForm, clearTeacherAppDraft] = usePersistentDraft(
+    teacherAppDraftKey,
+    () => ({
+      applicantName: user?.name || '',
+      applicantEmail: user?.email || '',
+      applicantPhone: user?.phoneNumber || user?.phone || '',
+      institutionBn: user?.institution || '',
+      titleBn: '',
+      subjectsBn: 'পদার্থবিজ্ঞান, উচ্চতর গণিত',
+      reasonBn: '',
+      bioBn: '',
+      extraInfoBn: '',
+      experienceYears: 2,
+    })
+  );
   const [appSubmitting, setAppSubmitting] = useState(false);
   const [appMsg, setAppMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -214,11 +221,130 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     setShowOnLeaderboard(sourceUser?.showOnPublicLeaderboard ?? true);
   }, []);
 
+  const inlineHydratedUserRef = useRef<string>('');
+
   useEffect(() => {
-    // CRITICAL: Do NOT overwrite active unsaved form fields if user is currently editing!
-    if (isEditing) return;
+    const uid = user?.id || '';
+    if (!uid) {
+      inlineHydratedUserRef.current = '';
+      syncEditFormFromUser(null);
+      return;
+    }
+
+    if (inlineHydratedUserRef.current !== uid) {
+      inlineHydratedUserRef.current = uid;
+      const saved = inlineProfileDraftKey
+        ? readDraft<Record<string, any>>(inlineProfileDraftKey)
+        : { found: false };
+      if (saved.found && saved.value) {
+        const d = saved.value;
+        if (typeof d.isEditing === 'boolean') setIsEditing(d.isEditing);
+        if (d.name !== undefined) setName(d.name);
+        if (d.email !== undefined) setEmail(d.email);
+        if (d.phone !== undefined) setPhone(d.phone);
+        if (d.classLevel !== undefined) setClassLevel(d.classLevel);
+        if (d.targetExam !== undefined) setTargetExam(d.targetExam);
+        if (d.department !== undefined) setDepartment(d.department);
+        if (d.institution !== undefined) setInstitution(d.institution);
+        if (d.preferredLanguage !== undefined) setPreferredLanguage(d.preferredLanguage);
+        if (d.learningGoal !== undefined) setLearningGoal(d.learningGoal);
+        if (Array.isArray(d.preferredSubjects)) setPreferredSubjects(d.preferredSubjects);
+        if (d.dateOfBirth !== undefined) setDateOfBirth(d.dateOfBirth);
+        if (d.gender !== undefined) setGender(d.gender);
+        if (d.upazila !== undefined) setUpazila(d.upazila);
+        if (d.district !== undefined) setDistrict(d.district);
+        if (d.division !== undefined) setDivision(d.division);
+        if (d.capitalCity !== undefined) setCapitalCity(d.capitalCity);
+        if (d.country !== undefined) setCountry(d.country);
+        if (d.address !== undefined) setAddress(d.address);
+        if (d.bio !== undefined) setBio(d.bio);
+        if (d.avatarUrl !== undefined) setAvatarUrl(d.avatarUrl);
+        if (d.profileAvatarTab !== undefined) setProfileAvatarTab(d.profileAvatarTab);
+        if (typeof d.editIsPremium === 'boolean') setEditIsPremium(d.editIsPremium);
+        if (d.editPoints !== undefined) setEditPoints(d.editPoints);
+        if (d.editRank !== undefined) setEditRank(d.editRank);
+        if (d.editStreakDays !== undefined) setEditStreakDays(d.editStreakDays);
+        if (d.editExamsTaken !== undefined) setEditExamsTaken(d.editExamsTaken);
+        if (d.editAvgAccuracy !== undefined) setEditAvgAccuracy(d.editAvgAccuracy);
+        if (d.editJoinedDate !== undefined) setEditJoinedDate(d.editJoinedDate);
+        if (d.editTeacherTitleBn !== undefined) setEditTeacherTitleBn(d.editTeacherTitleBn);
+        return;
+      }
+    }
+
+    // CRITICAL: Do NOT overwrite active unsaved form fields if user is currently editing or has a draft!
+    if (isEditing || (inlineProfileDraftKey && readDraft(inlineProfileDraftKey).found)) return;
     syncEditFormFromUser(user);
-  }, [isEditing, user, syncEditFormFromUser]);
+  }, [isEditing, user, inlineProfileDraftKey, syncEditFormFromUser]);
+
+  useEffect(() => {
+    if (!user?.id || !inlineProfileDraftKey || !isEditing) return;
+    writeDraft(inlineProfileDraftKey, {
+      isEditing,
+      name,
+      email,
+      phone,
+      classLevel,
+      targetExam,
+      department,
+      institution,
+      preferredLanguage,
+      learningGoal,
+      preferredSubjects,
+      dateOfBirth,
+      gender,
+      upazila,
+      district,
+      division,
+      capitalCity,
+      country,
+      address,
+      bio,
+      avatarUrl,
+      profileAvatarTab,
+      editIsPremium,
+      editPoints,
+      editRank,
+      editStreakDays,
+      editExamsTaken,
+      editAvgAccuracy,
+      editJoinedDate,
+      editTeacherTitleBn,
+    });
+  }, [
+    user?.id,
+    inlineProfileDraftKey,
+    isEditing,
+    name,
+    email,
+    phone,
+    classLevel,
+    targetExam,
+    department,
+    institution,
+    preferredLanguage,
+    learningGoal,
+    preferredSubjects,
+    dateOfBirth,
+    gender,
+    upazila,
+    district,
+    division,
+    capitalCity,
+    country,
+    address,
+    bio,
+    avatarUrl,
+    profileAvatarTab,
+    editIsPremium,
+    editPoints,
+    editRank,
+    editStreakDays,
+    editExamsTaken,
+    editAvgAccuracy,
+    editJoinedDate,
+    editTeacherTitleBn,
+  ]);
 
   const loadData = useCallback(async () => {
     if (!user) {
@@ -281,18 +407,21 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   const openTeacherAppModal = () => {
     setAppMsg(null);
-    setAppForm({
-      applicantName: user?.name || myApplication?.applicantName || '',
-      applicantEmail: user?.email || myApplication?.applicantEmail || '',
-      applicantPhone: user?.phoneNumber || user?.phone || myApplication?.applicantPhone || '',
-      institutionBn: myApplication?.institutionBn || user?.institution || '',
-      titleBn: myApplication?.titleBn || '',
-      subjectsBn: myApplication?.subjectsBn?.join(', ') || 'পদার্থবিজ্ঞান, উচ্চতর গণিত',
-      reasonBn: myApplication?.reasonBn || '',
-      bioBn: myApplication?.bioBn || '',
-      extraInfoBn: myApplication?.extraInfoBn || '',
-      experienceYears: myApplication?.experienceYears ?? 2,
-    });
+    const existingDraft = readDraft<typeof appForm>(teacherAppDraftKey);
+    if (!existingDraft.found) {
+      setAppForm({
+        applicantName: user?.name || myApplication?.applicantName || '',
+        applicantEmail: user?.email || myApplication?.applicantEmail || '',
+        applicantPhone: user?.phoneNumber || user?.phone || myApplication?.applicantPhone || '',
+        institutionBn: myApplication?.institutionBn || user?.institution || '',
+        titleBn: myApplication?.titleBn || '',
+        subjectsBn: myApplication?.subjectsBn?.join(', ') || 'পদার্থবিজ্ঞান, উচ্চতর গণিত',
+        reasonBn: myApplication?.reasonBn || '',
+        bioBn: myApplication?.bioBn || '',
+        extraInfoBn: myApplication?.extraInfoBn || '',
+        experienceYears: myApplication?.experienceYears ?? 2,
+      });
+    }
     setShowTeacherAppModal(true);
   };
 
@@ -325,6 +454,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         experienceYears: Number(appForm.experienceYears) || 1,
       });
 
+      clearTeacherAppDraft();
       setAppMsg({ type: 'success', text: res.message });
       setMyApplication(res.application);
       setTimeout(() => {
@@ -347,7 +477,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const isVerifiedAdminUser = authService.isVerifiedAdmin(user);
 
   const handleStartEditing = () => {
-    syncEditFormFromUser(user);
+    const existingDraft = inlineProfileDraftKey ? readDraft(inlineProfileDraftKey) : { found: false };
+    if (!existingDraft.found) {
+      syncEditFormFromUser(user);
+    }
     setProfileError(null);
     setActiveTab('profile');
     setIsEditing(true);
@@ -417,6 +550,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         photoURL: cleanAvatar,
         showOnPublicLeaderboard: showOnLeaderboard,
       });
+      if (inlineProfileDraftKey) {
+        removeDraft(inlineProfileDraftKey);
+      }
       onUpdateUser(updated);
       setIsEditing(false);
       setSavedSuccess(true);

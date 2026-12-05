@@ -36,6 +36,7 @@ import { UniversalModal } from '../common/UniversalModal';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { EditableElement } from '../cms/EditableElement';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 
 interface PracticeModeModalProps {
   user: UserProfile | null;
@@ -86,7 +87,12 @@ export const PracticeModeModal: React.FC<PracticeModeModalProps> = ({
   // Inline reporting modal
   const [reportingQ, setReportingQ] = useState<MCQQuestion | null>(null);
   const [reportIssueType, setReportIssueType] = useState<ReportIssueType>('wrong_answer');
-  const [reportComment, setReportComment] = useState('');
+  const reportDraftKey = reportingQ?.id ? `report_practice_${reportingQ.id}` : '';
+  const [reportComment, setReportComment, clearReportDraft] = usePersistentDraft<string>(
+    reportDraftKey,
+    '',
+    { enabled: Boolean(reportDraftKey) }
+  );
   const [reportSubmitted, setReportSubmitted] = useState(false);
 
   // Load hierarchy
@@ -243,7 +249,7 @@ export const PracticeModeModal: React.FC<PracticeModeModalProps> = ({
     setReportSubmitted(true);
     setTimeout(() => {
       setReportingQ(null);
-      setReportComment('');
+      clearReportDraft('');
       setReportSubmitted(false);
     }, 1200);
   };

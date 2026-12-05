@@ -34,6 +34,8 @@ import { EditableElement } from '../cms/EditableElement';
 import { authService } from '../../services/authService';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { MathSymbolToolbar, MathTargetField } from '../common/MathSymbolToolbar';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
+import { clearDraftsByPrefix } from '../../utils/draftStorage';
 
 interface QuestionCreatorScreenProps {
   user: UserProfile | null;
@@ -66,37 +68,67 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
   const [topics, setTopics] = useState<Topic[]>([]);
   const [subtopics, setSubtopics] = useState<Subtopic[]>([]);
 
-  const [subjectId, setSubjectId] = useState<string>(editQuestionData?.subjectId || 'math');
-  const [topicId, setTopicId] = useState<string>(editQuestionData?.topicId || '');
-  const [subtopicId, setSubtopicId] = useState<string>(editQuestionData?.subtopicId || '');
+  const isCreateMode = !editQuestionData;
+
+  const [subjectId, setSubjectId] = usePersistentDraft<string>(
+    'q_creator_subject',
+    editQuestionData?.subjectId || 'math',
+    { enabled: isCreateMode }
+  );
+  const [topicId, setTopicId] = usePersistentDraft<string>(
+    'q_creator_topic',
+    editQuestionData?.topicId || '',
+    { enabled: isCreateMode }
+  );
+  const [subtopicId, setSubtopicId] = usePersistentDraft<string>(
+    'q_creator_subtopic',
+    editQuestionData?.subtopicId || '',
+    { enabled: isCreateMode }
+  );
 
   // Question content
-  const [questionText, setQuestionText] = useState(
-    editQuestionData?.questionText || editQuestionData?.questionBn || ''
+  const [questionText, setQuestionText] = usePersistentDraft<string>(
+    'q_creator_text',
+    editQuestionData?.questionText || editQuestionData?.questionBn || '',
+    { enabled: isCreateMode }
   );
-  const [questionImage, setQuestionImage] = useState(
-    editQuestionData?.questionImage || editQuestionData?.imageUrl || ''
-  );
-
-  const [optionA, setOptionA] = useState(
-    editQuestionData?.options?.[0] || editQuestionData?.optionsBn?.[0] || ''
-  );
-  const [optionB, setOptionB] = useState(
-    editQuestionData?.options?.[1] || editQuestionData?.optionsBn?.[1] || ''
-  );
-  const [optionC, setOptionC] = useState(
-    editQuestionData?.options?.[2] || editQuestionData?.optionsBn?.[2] || ''
-  );
-  const [optionD, setOptionD] = useState(
-    editQuestionData?.options?.[3] || editQuestionData?.optionsBn?.[3] || ''
+  const [questionImage, setQuestionImage] = usePersistentDraft<string>(
+    'q_creator_image',
+    editQuestionData?.questionImage || editQuestionData?.imageUrl || '',
+    { enabled: isCreateMode }
   );
 
-  const [correctAnswer, setCorrectAnswer] = useState<number>(
-    editQuestionData?.correctAnswer ?? editQuestionData?.correctOptionIndex ?? 0
+  const [optionA, setOptionA] = usePersistentDraft<string>(
+    'q_creator_opt_a',
+    editQuestionData?.options?.[0] || editQuestionData?.optionsBn?.[0] || '',
+    { enabled: isCreateMode }
+  );
+  const [optionB, setOptionB] = usePersistentDraft<string>(
+    'q_creator_opt_b',
+    editQuestionData?.options?.[1] || editQuestionData?.optionsBn?.[1] || '',
+    { enabled: isCreateMode }
+  );
+  const [optionC, setOptionC] = usePersistentDraft<string>(
+    'q_creator_opt_c',
+    editQuestionData?.options?.[2] || editQuestionData?.optionsBn?.[2] || '',
+    { enabled: isCreateMode }
+  );
+  const [optionD, setOptionD] = usePersistentDraft<string>(
+    'q_creator_opt_d',
+    editQuestionData?.options?.[3] || editQuestionData?.optionsBn?.[3] || '',
+    { enabled: isCreateMode }
   );
 
-  const [explanation, setExplanation] = useState(
-    editQuestionData?.explanation || editQuestionData?.explanationBn || ''
+  const [correctAnswer, setCorrectAnswer] = usePersistentDraft<number>(
+    'q_creator_correct',
+    editQuestionData?.correctAnswer ?? editQuestionData?.correctOptionIndex ?? 0,
+    { enabled: isCreateMode }
+  );
+
+  const [explanation, setExplanation] = usePersistentDraft<string>(
+    'q_creator_explanation',
+    editQuestionData?.explanation || editQuestionData?.explanationBn || '',
+    { enabled: isCreateMode }
   );
 
   // Math Symbol Toolbar target & refs
@@ -109,24 +141,46 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
   const explanationRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Metadata
-  const [difficulty, setDifficulty] = useState<QuestionDifficulty>(
-    editQuestionData?.difficulty || 'মাঝারি'
+  const [difficulty, setDifficulty] = usePersistentDraft<QuestionDifficulty>(
+    'q_creator_difficulty',
+    editQuestionData?.difficulty || 'মাঝারি',
+    { enabled: isCreateMode }
   );
-  const [examName, setExamName] = useState<string>(
-    editQuestionData?.examName || editQuestionData?.examCategory || 'SSC'
+  const [examName, setExamName] = usePersistentDraft<string>(
+    'q_creator_exam_name',
+    editQuestionData?.examName || editQuestionData?.examCategory || 'SSC',
+    { enabled: isCreateMode }
   );
-  const [examYear, setExamYear] = useState<string>(
-    editQuestionData?.examYear || editQuestionData?.year || '২০২৪'
+  const [examYear, setExamYear] = usePersistentDraft<string>(
+    'q_creator_exam_year',
+    editQuestionData?.examYear || editQuestionData?.year || '২০২৪',
+    { enabled: isCreateMode }
   );
-  const [source, setSource] = useState<string>(
-    editQuestionData?.source || editQuestionData?.previousExamTag || 'Hasib Learn Faculty'
+  const [source, setSource] = usePersistentDraft<string>(
+    'q_creator_source',
+    editQuestionData?.source || editQuestionData?.previousExamTag || 'Hasib Learn Faculty',
+    { enabled: isCreateMode }
   );
-  const [tagsInput, setTagsInput] = useState<string>(
-    editQuestionData?.tags?.join(', ') || ''
+  const [tagsInput, setTagsInput] = usePersistentDraft<string>(
+    'q_creator_tags',
+    editQuestionData?.tags?.join(', ') || '',
+    { enabled: isCreateMode }
   );
-  const [reference, setReference] = useState<string>(editQuestionData?.reference || '');
-  const [videoSolution, setVideoSolution] = useState<string>(editQuestionData?.videoSolution || '');
-  const [notePdfRef, setNotePdfRef] = useState<string>(editQuestionData?.notePdfRef || '');
+  const [reference, setReference] = usePersistentDraft<string>(
+    'q_creator_ref',
+    editQuestionData?.reference || '',
+    { enabled: isCreateMode }
+  );
+  const [videoSolution, setVideoSolution] = usePersistentDraft<string>(
+    'q_creator_video',
+    editQuestionData?.videoSolution || '',
+    { enabled: isCreateMode }
+  );
+  const [notePdfRef, setNotePdfRef] = usePersistentDraft<string>(
+    'q_creator_pdf',
+    editQuestionData?.notePdfRef || '',
+    { enabled: isCreateMode }
+  );
 
   // Admin controls
   const [status, setStatus] = useState<QuestionStatus>(
@@ -191,12 +245,11 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
     if (subjectId) {
       const topList = hierarchyService.getTopics(subjectId, true);
       setTopics(topList);
-      if (!topList.some((t) => t.id === topicId)) {
-        setTopicId(topList.length > 0 ? topList[0].id : '');
+      if (topList.length > 0 && !topList.some((t) => t.id === topicId)) {
+        setTopicId(topList[0].id);
       }
     } else {
       setTopics([]);
-      setTopicId('');
     }
   }, [subjectId]);
 
@@ -204,12 +257,11 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
     if (topicId) {
       const subList = hierarchyService.getSubtopics(topicId, true);
       setSubtopics(subList);
-      if (!subList.some((st) => st.id === subtopicId)) {
-        setSubtopicId(subList.length > 0 ? subList[0].id : '');
+      if (subList.length > 0 && !subList.some((st) => st.id === subtopicId)) {
+        setSubtopicId(subList[0].id);
       }
     } else {
       setSubtopics([]);
-      setSubtopicId('');
     }
   }, [topicId]);
 
@@ -278,7 +330,15 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
       setSavedSuccess(true);
 
       setTimeout(() => {
-        // Reset form for next question
+        // Reset form for next question after creation succeeds
+        clearDraftsByPrefix('q_creator_text');
+        clearDraftsByPrefix('q_creator_image');
+        clearDraftsByPrefix('q_creator_opt_');
+        clearDraftsByPrefix('q_creator_explanation');
+        clearDraftsByPrefix('q_creator_tags');
+        clearDraftsByPrefix('q_creator_ref');
+        clearDraftsByPrefix('q_creator_video');
+        clearDraftsByPrefix('q_creator_pdf');
         setQuestionText('');
         setQuestionImage('');
         setOptionA('');

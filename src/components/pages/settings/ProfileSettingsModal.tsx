@@ -22,6 +22,7 @@ import { authService } from '../../../services/authService';
 import { PremiumSelect } from '../../common/PremiumSelect';
 import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
+import { readDraft, removeDraft, writeDraft } from '../../../utils/draftStorage';
 import {
   BOY_CHARACTER_AVATARS,
   GIRL_CHARACTER_AVATARS,
@@ -71,12 +72,53 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const hydratedRef = React.useRef(false);
+  const profileDraftKey = currentUser?.id ? `profile_modal_draft_${currentUser.id}` : '';
 
   useEffect(() => {
-    if (!isOpen || !currentUser) return;
-    const sanitized = sanitizeAvatarSrc(currentUser.photoURL || currentUser.avatarUrl);
+    if (!isOpen || !currentUser) {
+      hydratedRef.current = false;
+      return;
+    }
     setError(null);
     setSuccess(null);
+
+    const saved = profileDraftKey ? readDraft<Record<string, any>>(profileDraftKey) : { found: false };
+    if (saved.found && saved.value) {
+      const d = saved.value;
+      setName(d.name ?? (currentUser.name || ''));
+      setEmail(d.email ?? (currentUser.email || ''));
+      setPhone(d.phone ?? (currentUser.phone || currentUser.phoneNumber || ''));
+      setDateOfBirth(d.dateOfBirth ?? (currentUser.dateOfBirth || ''));
+      setGender(d.gender ?? (currentUser.gender || ''));
+      setUpazila(d.upazila ?? (currentUser.upazila || ''));
+      setDistrict(d.district ?? (currentUser.district || ''));
+      setDivision(d.division ?? (currentUser.division || ''));
+      setCapitalCity(d.capitalCity ?? (currentUser.capitalCity || ''));
+      setCountry(d.country ?? (currentUser.country || ''));
+      setAddress(d.address ?? (currentUser.address || ''));
+      setBio(d.bio ?? (currentUser.bio || ''));
+      const savedAvatar = sanitizeAvatarSrc(d.avatarUrl ?? currentUser.photoURL ?? currentUser.avatarUrl);
+      setAvatarUrl(savedAvatar);
+      setAvatarTab(
+        d.avatarTab ||
+          (GIRL_CHARACTER_AVATARS.some((a) => a.url === savedAvatar)
+            ? 'girl'
+            : BOY_CHARACTER_AVATARS.some((a) => a.url === savedAvatar) || !savedAvatar
+            ? 'boy'
+            : 'custom')
+      );
+      setInstitution(d.institution ?? (currentUser.institution || ''));
+      setClassLevel(d.classLevel ?? (currentUser.classLevel || ''));
+      setTargetExam(d.targetExam ?? (currentUser.targetExam || ''));
+      setDepartment(d.department ?? (currentUser.department || ''));
+      setPreferredLanguage(d.preferredLanguage ?? (currentUser.preferredLanguage || 'বাংলা'));
+      setLearningGoal(d.learningGoal ?? (currentUser.learningGoal || ''));
+      hydratedRef.current = true;
+      return;
+    }
+
+    const sanitized = sanitizeAvatarSrc(currentUser.photoURL || currentUser.avatarUrl);
     setName(currentUser.name || '');
     setEmail(currentUser.email || '');
     setPhone(currentUser.phone || currentUser.phoneNumber || '');
@@ -103,8 +145,83 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
     setDepartment(currentUser.department || '');
     setPreferredLanguage(currentUser.preferredLanguage || 'বাংলা');
     setLearningGoal(currentUser.learningGoal || '');
+    hydratedRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, currentUser?.id]);
+
+  useEffect(() => {
+    if (!isOpen || !currentUser || !profileDraftKey || !hydratedRef.current) return;
+    const baseAvatar = sanitizeAvatarSrc(currentUser.photoURL || currentUser.avatarUrl);
+    const hasUnsavedChanges =
+      name !== (currentUser.name || '') ||
+      email !== (currentUser.email || '') ||
+      phone !== (currentUser.phone || currentUser.phoneNumber || '') ||
+      dateOfBirth !== (currentUser.dateOfBirth || '') ||
+      gender !== (currentUser.gender || '') ||
+      upazila !== (currentUser.upazila || '') ||
+      district !== (currentUser.district || '') ||
+      division !== (currentUser.division || '') ||
+      capitalCity !== (currentUser.capitalCity || '') ||
+      country !== (currentUser.country || '') ||
+      address !== (currentUser.address || '') ||
+      bio !== (currentUser.bio || '') ||
+      avatarUrl !== baseAvatar ||
+      institution !== (currentUser.institution || '') ||
+      classLevel !== (currentUser.classLevel || '') ||
+      targetExam !== (currentUser.targetExam || '') ||
+      department !== (currentUser.department || '') ||
+      preferredLanguage !== (currentUser.preferredLanguage || 'বাংলা') ||
+      learningGoal !== (currentUser.learningGoal || '');
+
+    if (hasUnsavedChanges) {
+      writeDraft(profileDraftKey, {
+        name,
+        email,
+        phone,
+        dateOfBirth,
+        gender,
+        upazila,
+        district,
+        division,
+        capitalCity,
+        country,
+        address,
+        bio,
+        avatarUrl,
+        avatarTab,
+        institution,
+        classLevel,
+        targetExam,
+        department,
+        preferredLanguage,
+        learningGoal,
+      });
+    }
+  }, [
+    isOpen,
+    currentUser,
+    profileDraftKey,
+    name,
+    email,
+    phone,
+    dateOfBirth,
+    gender,
+    upazila,
+    district,
+    division,
+    capitalCity,
+    country,
+    address,
+    bio,
+    avatarUrl,
+    avatarTab,
+    institution,
+    classLevel,
+    targetExam,
+    department,
+    preferredLanguage,
+    learningGoal,
+  ]);
 
   if (!isOpen) return null;
 
@@ -156,6 +273,9 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
         learningGoal: learningGoal.trim(),
       });
 
+      if (profileDraftKey) {
+        removeDraft(profileDraftKey);
+      }
       if (onUpdateUser) {
         onUpdateUser(updated);
       }

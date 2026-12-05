@@ -18,6 +18,7 @@ import { Certificate, ScreenType, UserProfile } from '../../types';
 import { certificateService } from '../../services/certificateService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 
 interface CertificateVerifyScreenProps {
   initialCode?: string;
@@ -43,13 +44,14 @@ export const CertificateVerifyScreen: React.FC<CertificateVerifyScreenProps> = (
       pageType: 'certificate_verify',
     }
   );
-  const [query, setQuery] = useState(initialCode);
+  const [query, setQuery] = usePersistentDraft<string>('cert_verify_query', initialCode);
   const [verifiedCert, setVerifiedCert] = useState<Certificate | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
 
   useEffect(() => {
     if (initialCode) {
+      setQuery(initialCode);
       handleVerify(initialCode);
     }
   }, [initialCode]);

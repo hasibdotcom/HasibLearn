@@ -1322,31 +1322,31 @@ html.font-large .text-base {
   animation: hlProgressGrow 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Premier OTP Verification Format, 3-Second Paste & Celebration Animations */
+/* Premier OTP Verification Vault, Chamber Choreography & Celebration Animations */
 @keyframes hlOtpScanSweep {
   0% {
-    transform: translate3d(-110%, 0, 0);
-    opacity: 0.1;
+    transform: translate3d(-120%, 0, 0) skewX(-16deg);
+    opacity: 0;
   }
-  20% {
+  18% {
     opacity: 0.95;
   }
-  80% {
+  82% {
     opacity: 0.95;
   }
   100% {
-    transform: translate3d(220%, 0, 0);
-    opacity: 0.1;
+    transform: translate3d(260%, 0, 0) skewX(-16deg);
+    opacity: 0;
   }
 }
 
 @keyframes hlOtpSuccessRipple {
   0% {
-    transform: scale(0.7);
-    opacity: 0.78;
+    transform: scale(0.76);
+    opacity: 0.85;
   }
   100% {
-    transform: scale(1.95);
+    transform: scale(2.05);
     opacity: 0;
   }
 }
@@ -1360,25 +1360,7 @@ html.font-large .text-base {
   }
 }
 
-@keyframes hlOtpPasteFlash {
-  0% {
-    transform: translate3d(0, 6px, 0) scale(0.84);
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
-  }
-  42% {
-    transform: translate3d(0, -4px, 0) scale(1.09);
-    box-shadow: 0 10px 24px -4px rgba(16, 185, 129, 0.52);
-  }
-  75% {
-    transform: translate3d(0, 1px, 0) scale(0.985);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    box-shadow: 0 6px 16px -4px rgba(16, 185, 129, 0.28);
-  }
-}
-
-@keyframes hlOtpVaultOrbit {
+@keyframes hlOtpRingSpinCW {
   0% {
     transform: rotate(0deg);
   }
@@ -1387,183 +1369,146 @@ html.font-large .text-base {
   }
 }
 
-@keyframes hlOtpFormatFloat {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(0, -3px, 0) scale(1.03);
-  }
-}
-
-@keyframes hlOtpFocusPulse {
-  0%, 100% {
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16), 0 6px 16px -6px rgba(16, 185, 129, 0.28);
-  }
-  50% {
-    box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.28), 0 10px 22px -6px rgba(20, 184, 166, 0.42);
-  }
-}
-
-@keyframes hlOtp3sSweep {
+@keyframes hlOtpRingSpinCCW {
   0% {
-    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes hlOtpGlassSheen {
+  0%, 55% {
+    transform: translate3d(-150%, -20%, 0) rotate(24deg);
     opacity: 0;
   }
-  12% {
-    opacity: 0.95;
-  }
-  42% {
-    transform: translate3d(260%, 0, 0) skewX(-18deg);
+  70% {
     opacity: 0.85;
   }
-  52% {
-    transform: translate3d(-120%, 0, 0) skewX(-18deg);
-    opacity: 0;
-  }
-  65% {
-    opacity: 0.92;
-  }
-  94% {
-    transform: translate3d(260%, 0, 0) skewX(-18deg);
-    opacity: 0.65;
-  }
   100% {
-    transform: translate3d(260%, 0, 0) skewX(-18deg);
+    transform: translate3d(180%, 20%, 0) rotate(24deg);
     opacity: 0;
   }
 }
 
-@keyframes hlOtp3sProgress {
+@keyframes hlOtpDigitShockwave {
   0% {
-    transform: scaleX(0);
-    opacity: 0.9;
-  }
-  88% {
-    transform: scaleX(1);
-    opacity: 1;
+    transform: scale(0.84);
+    opacity: 0.85;
   }
   100% {
-    transform: scaleX(1);
-    opacity: 0.95;
+    transform: scale(1.36);
+    opacity: 0;
   }
 }
 
-@keyframes hlOtp3sRing {
+@keyframes hlOtpLockSweep {
   0% {
-    stroke-dashoffset: 164;
-    opacity: 0.35;
-  }
-  12% {
-    opacity: 1;
-  }
-  88% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0.4;
-  }
-}
-
-@keyframes hlOtp3sAura {
-  0% {
-    opacity: 0.15;
-    transform: scale(0.95);
+    transform: translate3d(-115%, 0, 0) skewX(-18deg);
+    opacity: 0;
   }
   20% {
-    opacity: 0.95;
-    transform: scale(1.06);
+    opacity: 1;
   }
-  75% {
-    opacity: 0.78;
-    transform: scale(1.02);
+  80% {
+    opacity: 0.85;
   }
   100% {
-    opacity: 0.25;
-    transform: scale(1);
+    transform: translate3d(260%, 0, 0) skewX(-18deg);
+    opacity: 0;
   }
 }
 
-@keyframes hlOtp3sSpark {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0) scale(0.4) rotate(0deg);
-  }
-  25% {
+@keyframes hlOtpCaretBlink {
+  0%, 45% {
     opacity: 1;
-    transform: translate3d(0, -6px, 0) scale(1.1) rotate(35deg);
+    transform: scaleY(1);
   }
-  75% {
-    opacity: 0.9;
-    transform: translate3d(0, -10px, 0) scale(0.95) rotate(80deg);
+  55%, 100% {
+    opacity: 0.18;
+    transform: scaleY(0.68);
   }
-  100% {
-    opacity: 0;
-    transform: translate3d(0, -14px, 0) scale(0.35) rotate(120deg);
+}
+
+@keyframes hlOtpWaveFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes hlOtpVaultAura {
+  0%, 100% {
+    opacity: 0.48;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 0.88;
+    transform: scale(1.06);
   }
 }
 
 .hl-otp-scan-beam {
-  animation: hlOtpScanSweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: hlOtpScanSweep 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   will-change: transform, opacity;
 }
 
 .hl-otp-success-ripple {
-  animation: hlOtpSuccessRipple 1.15s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: hlOtpSuccessRipple 1.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
   will-change: transform, opacity;
 }
 
 .hl-otp-check-path {
   stroke-dasharray: 48;
   stroke-dashoffset: 48;
-  animation: hlOtpCheckDraw 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.08s forwards;
+  animation: hlOtpCheckDraw 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.08s forwards;
 }
 
-.hl-otp-paste-pop {
-  animation: hlOtpPasteFlash 0.68s cubic-bezier(0.16, 1, 0.3, 1) both;
+.hl-otp-ring-cw {
+  animation: hlOtpRingSpinCW 14s linear infinite;
   will-change: transform;
 }
 
-.hl-otp-vault-orbit {
-  animation: hlOtpVaultOrbit 6.5s linear infinite;
+.hl-otp-ring-cw-fast {
+  animation: hlOtpRingSpinCW 3.6s linear infinite;
   will-change: transform;
 }
 
-.hl-otp-format-float {
-  animation: hlOtpFormatFloat 3.6s ease-in-out infinite;
+.hl-otp-ring-ccw {
+  animation: hlOtpRingSpinCCW 10s linear infinite;
   will-change: transform;
 }
 
-.hl-otp-focus-pulse {
-  animation: hlOtpFocusPulse 1.9s ease-in-out infinite;
-}
-
-.hl-otp-3s-sweep {
-  animation: hlOtp3sSweep 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.hl-otp-glass-sheen {
+  animation: hlOtpGlassSheen 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   will-change: transform, opacity;
 }
 
-.hl-otp-3s-progress {
-  transform-origin: left center;
-  animation: hlOtp3sProgress 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.hl-otp-digit-shockwave {
+  animation: hlOtpDigitShockwave 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
 }
 
-.hl-otp-3s-ring {
-  stroke-dasharray: 164;
-  stroke-dashoffset: 164;
-  animation: hlOtp3sRing 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.hl-otp-3s-aura {
-  animation: hlOtp3sAura 3s ease-in-out forwards;
+.hl-otp-lock-sweep {
+  animation: hlOtpLockSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
 }
 
-.hl-otp-3s-spark {
-  animation: hlOtp3sSpark 2.9s ease-out forwards;
+.hl-otp-caret-blink {
+  animation: hlOtpCaretBlink 1.15s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.hl-otp-wave-float {
+  animation: hlOtpWaveFloat 0.9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hl-otp-vault-aura {
+  animation: hlOtpVaultAura 2.8s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
@@ -1735,15 +1680,15 @@ html.hl-reduce-motion .hl-progress-grow,
 html.hl-reduce-motion .hl-otp-scan-beam,
 html.hl-reduce-motion .hl-otp-success-ripple,
 html.hl-reduce-motion .hl-otp-check-path,
-html.hl-reduce-motion .hl-otp-paste-pop,
-html.hl-reduce-motion .hl-otp-vault-orbit,
-html.hl-reduce-motion .hl-otp-format-float,
-html.hl-reduce-motion .hl-otp-focus-pulse,
-html.hl-reduce-motion .hl-otp-3s-sweep,
-html.hl-reduce-motion .hl-otp-3s-progress,
-html.hl-reduce-motion .hl-otp-3s-ring,
-html.hl-reduce-motion .hl-otp-3s-aura,
-html.hl-reduce-motion .hl-otp-3s-spark {
+html.hl-reduce-motion .hl-otp-ring-cw,
+html.hl-reduce-motion .hl-otp-ring-cw-fast,
+html.hl-reduce-motion .hl-otp-ring-ccw,
+html.hl-reduce-motion .hl-otp-glass-sheen,
+html.hl-reduce-motion .hl-otp-digit-shockwave,
+html.hl-reduce-motion .hl-otp-lock-sweep,
+html.hl-reduce-motion .hl-otp-caret-blink,
+html.hl-reduce-motion .hl-otp-wave-float,
+html.hl-reduce-motion .hl-otp-vault-aura {
   animation: none !important;
   opacity: 1 !important;
   transform: none !important;

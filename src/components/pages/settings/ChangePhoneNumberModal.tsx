@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Phone,
   ShieldCheck,
@@ -7,17 +7,19 @@ import {
   RotateCcw,
   CheckCircle2,
   AlertCircle,
-  KeyRound,
   Lock,
-  ClipboardPaste,
-  Copy,
-  Check,
 } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { authService } from '../../../services/authService';
-import { extractOtpDigits, normalizeLocalizedDigits } from '../../../utils/otpParser';
+import { normalizeLocalizedDigits } from '../../../utils/otpParser';
 import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
+import { usePersistentDraft } from '../../../hooks/usePersistentDraft';
+import {
+  OtpVaultEmblem,
+  OtpDigitChambers,
+  OtpCircularCountdown,
+} from '../../auth/OtpSecurityVisuals';
 
 interface ChangePhoneNumberModalProps {
   isOpen: boolean;
@@ -32,43 +34,36 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
   currentPhone,
   onPhoneUpdated,
 }) => {
-  const [step, setStep] = useState<'input_phone' | 'verify_otp'>('input_phone');
-  const [newPhone, setNewPhone] = useState('');
-  const [otpCode, setOtpCode] = useState('');
+  const [step, setStep, clearStepDraft] = usePersistentDraft<'input_phone' | 'verify_otp'>(
+    'change_phone_step',
+    'input_phone',
+    { storage: 'session' }
+  );
+  const [newPhone, setNewPhone, clearNewPhoneDraft] = usePersistentDraft<string>(
+    'change_phone_new_phone',
+    '',
+    { storage: 'local' }
+  );
+  const [otpCode, setOtpCode, clearOtpCodeDraft] = usePersistentDraft<string>(
+    'change_phone_otp',
+    '',
+    { storage: 'session' }
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
-  const [justPasted, setJustPasted] = useState(false);
-  const [pasteAnimKey, setPasteAnimKey] = useState(0);
-  const [justCopied, setJustCopied] = useState(false);
   const [isOtpVerified, setIsOtpVerified] = useState(false);
-  const pasteTimerRef = React.useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (pasteTimerRef.current) {
-        window.clearTimeout(pasteTimerRef.current);
-      }
-    };
-  }, []);
+  const [hasShaked, setHasShaked] = useState(false);
+  const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
     if (!isOpen) {
-      if (pasteTimerRef.current) {
-        window.clearTimeout(pasteTimerRef.current);
-      }
-      setStep('input_phone');
-      setNewPhone('');
-      setOtpCode('');
       setError(null);
       setSuccess(null);
-      setResendTimer(60);
-      setCanResend(false);
       setIsOtpVerified(false);
-      setJustPasted(false);
-      setJustCopied(false);
+      setHasShaked(false);
     }
   }, [isOpen]);
 
@@ -82,7 +77,27 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
     return () => clearTimeout(timer);
   }, [step, resendTimer]);
 
+  useEffect(() => {
+    if (isOpen && step === 'verify_otp') {
+      const t = setTimeout(() => {
+        otpInputRefs.current[0]?.focus();
+      }, 160);
+      return () => clearTimeout(t);
+    }
+  }, [isOpen, step]);
+
+  useEffect(() => {
+    if (error && step === 'verify_otp') {
+      setHasShaked(true);
+      const t = setTimeout(() => setHasShaked(false), 500);
+      return () => clearTimeout(t);
+    }
+  }, [error, step]);
+
   if (!isOpen) return null;
+
+  const otpDigits = Array.from({ length: 6 }, (_, i) => otpCode[i] || '');
+  const filledCount = otpDigits.filter((d) => d.length === 1).length;
 
   const validatePhone = (phone: string): boolean => {
     const clean = phone.replace(/[\s-]/g, '');
@@ -119,57 +134,31 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
     }
   };
 
-  const triggerPasteSuccess = (cleaned: string) => {
-    setOtpCode(cleaned);
-    setError(null);
-    if (pasteTimerRef.current) {
-      window.clearTimeout(pasteTimerRef.current);
+  const handleOtpDigitChange = (index: number, val: string) => {
+    const clean = normalizeLocalizedDigits(val).replace(/\D/g, '').slice(-1);
+    const nextDigits = [...otpDigits];
+    nextDigits[index] = clean;
+    setOtpCode(nextDigits.join('').slice(0, 6));
+
+    if (clean && index < 5) {
+      otpInputRefs.current[index + 1]?.focus();
     }
-    setJustPasted(true);
-    setPasteAnimKey((prev) => prev + 1);
-    pasteTimerRef.current = window.setTimeout(() => setJustPasted(false), 3000);
   };
 
-  const handleOtpInputPaste = (e: React.ClipboardEvent<HTMLElement>) => {
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
+      otpInputRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      otpInputRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      otpInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleClearOtp = () => {
     if (isLoading || isOtpVerified) return;
-    const rawText = e.clipboardData.getData('text');
-    if (!rawText) return;
-    const cleaned = extractOtpDigits(rawText, 6);
-    if (cleaned) {
-      e.preventDefault();
-      e.stopPropagation();
-      triggerPasteSuccess(cleaned);
-    }
-  };
-
-  const handlePasteOtp = async () => {
-    setError(null);
-    try {
-      if (!navigator.clipboard?.readText) {
-        setError('ইনপুট বক্সে চেপে ধরে Paste করুন।');
-        return;
-      }
-      const clipText = await navigator.clipboard.readText();
-      const cleaned = extractOtpDigits(clipText, 6);
-      if (!cleaned) {
-        setError('ক্লিপবোর্ডে ৬ সংখ্যার কোনো ওটিপি কোড পাওয়া যায়নি।');
-        return;
-      }
-      triggerPasteSuccess(cleaned);
-    } catch {
-      setError('ক্লিপবোর্ড অনুমতি প্রয়োজন — ইনপুট বক্সে চেপে ধরে Paste করুন।');
-    }
-  };
-
-  const handleCopyOtp = async () => {
-    if (!otpCode) return;
-    try {
-      await navigator.clipboard.writeText(otpCode);
-      setJustCopied(true);
-      setTimeout(() => setJustCopied(false), 1600);
-    } catch {
-      setError('কোড কপি করা যায়নি।');
-    }
+    clearOtpCodeDraft('');
+    otpInputRefs.current[0]?.focus();
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
@@ -187,6 +176,9 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
     try {
       setIsLoading(true);
       const res = await authService.verifyPhoneChangeOtp(clean, cleanCode);
+      clearStepDraft('input_phone');
+      clearNewPhoneDraft('');
+      clearOtpCodeDraft('');
       setIsOtpVerified(true);
       setSuccess(res.message || 'মোবাইল নম্বর সফলভাবে পরিবর্তন ও ভেরিফাই হয়েছে!');
 
@@ -205,7 +197,13 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
   };
 
   return (
-    <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={110} bottomSheetOnMobile backdropClassName="bg-slate-900/60 backdrop-blur-xs">
+    <AdaptiveModalPortal
+      isOpen={isOpen}
+      onClose={onClose}
+      baseZIndex={110}
+      bottomSheetOnMobile
+      backdropClassName="bg-slate-900/60 backdrop-blur-xs"
+    >
       <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl overflow-hidden flex flex-col min-h-0 transition-colors animate-fade-in">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-[#27354F] shrink-0">
@@ -232,7 +230,7 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
 
         {/* Body */}
         <div className="p-5 space-y-4 text-xs flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
-          {/* Current verified phone pill */}
+          {/* Current verified phone */}
           <EditableElement
             elementKey="change_phone_modal_current_phone"
             titleBn="বর্তমান ভেরিফাইড ফোন নম্বর বক্স"
@@ -319,151 +317,109 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
             </form>
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    ৬ সংখ্যার ওটিপি কোড লিখুন <span className="text-rose-500">*</span>
-                  </label>
+              {/* Premier Gyroscopic Vault Header */}
+              <div className="flex flex-col items-center text-center pt-1">
+                <OtpVaultEmblem
+                  filledCount={filledCount}
+                  isLoading={isLoading}
+                  isVerified={isOtpVerified}
+                  hasError={hasShaked}
+                  channel="phone"
+                  size="sm"
+                />
+                <p className="mt-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+                  {isOtpVerified ? 'ফোন নম্বর যাচাই সম্পন্ন!' : '৬ সংখ্যার ওটিপি কোড লিখুন'}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  প্রেরিত নম্বর:{' '}
+                  <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                    {newPhone}
+                  </span>
+                </p>
+              </div>
+
+              {/* Premier 6-Chamber Vault Box */}
+              <div
+                className={`relative overflow-hidden p-3.5 rounded-2xl bg-gradient-to-b from-slate-50/95 via-white to-emerald-50/45 dark:from-[#0C1424] dark:via-[#101B30] dark:to-[#0F2430] border shadow-inner space-y-2.5 transition-all duration-300 ${
+                  hasShaked
+                    ? 'border-rose-400 dark:border-rose-500 ring-2 ring-rose-500/20'
+                    : isOtpVerified
+                    ? 'border-emerald-500 dark:border-emerald-400 ring-2 ring-emerald-500/25'
+                    : filledCount === 6
+                    ? 'border-emerald-500/80 dark:border-emerald-400/65'
+                    : 'border-slate-200 dark:border-[#27354F]'
+                }`}
+              >
+                {isLoading && !isOtpVerified && (
+                  <div
+                    aria-hidden="true"
+                    className="hl-otp-scan-beam pointer-events-none absolute inset-y-0 left-0 w-1/3 z-20"
+                    style={{
+                      background:
+                        'linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.25) 50%, transparent 100%)',
+                    }}
+                  />
+                )}
+
+                <div className="flex items-center justify-between gap-2 text-[11px]">
                   <button
                     type="button"
                     onClick={() => setStep('input_phone')}
-                    className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                    className="text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
                   >
                     নম্বর পরিবর্তন
                   </button>
-                </div>
-                <div
-                  onPaste={handleOtpInputPaste}
-                  className={`relative overflow-hidden rounded-xl transition-all duration-300 ${
-                    justPasted ? 'ring-2 ring-emerald-400/40 shadow-[0_0_24px_-4px_rgba(16,185,129,0.4)]' : ''
-                  }`}
-                >
-                  {isLoading && !isOtpVerified && (
-                    <div
-                      aria-hidden="true"
-                      className="hl-otp-scan-beam pointer-events-none absolute inset-y-0 left-0 w-1/3 z-20"
-                      style={{
-                        background:
-                          'linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.22) 50%, transparent 100%)',
-                      }}
-                    />
-                  )}
-                  {justPasted && !isOtpVerified && (
-                    <div
-                      key={`cp-sweep-${pasteAnimKey}`}
-                      aria-hidden="true"
-                      className="hl-otp-3s-sweep pointer-events-none absolute inset-y-0 left-0 w-2/5 z-20"
-                      style={{
-                        background:
-                          'linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.28) 45%, rgba(45, 212, 191, 0.36) 55%, transparent 100%)',
-                      }}
-                    />
-                  )}
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                    {isOtpVerified ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 animate-pop-check" />
-                    ) : (
-                      <KeyRound className={`w-4 h-4 ${justPasted ? 'text-emerald-500' : ''}`} />
-                    )}
-                  </div>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    maxLength={6}
-                    disabled={isLoading || isOtpVerified}
-                    value={otpCode}
-                    onPaste={handleOtpInputPaste}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      const digits = extractOtpDigits(raw, 6) || normalizeLocalizedDigits(raw).replace(/\D/g, '').slice(0, 6);
-                      if (digits.length >= 4 && digits.length - otpCode.length > 1) {
-                        triggerPasteSuccess(digits);
-                      } else {
-                        setOtpCode(digits);
-                      }
-                    }}
-                    placeholder="______"
-                    autoComplete="one-time-code"
-                    className={`w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-[#182238] border rounded-xl text-center text-base tracking-[0.35em] font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 transition-colors ${
-                      justPasted ? 'hl-otp-paste-pop border-emerald-500' : ''
-                    } ${
-                      isOtpVerified
-                        ? 'border-emerald-500 focus:ring-emerald-500/25 focus:border-emerald-500 text-emerald-600 dark:text-emerald-400'
-                        : 'border-slate-200 dark:border-[#27354F] focus:ring-blue-500/20 focus:border-blue-500'
-                    }`}
-                  />
-                  {justPasted && !isOtpVerified && (
-                    <div
-                      key={`cp-prog-${pasteAnimKey}`}
-                      className="h-1 w-full bg-emerald-100 dark:bg-emerald-950/60 overflow-hidden"
-                    >
-                      <div className="hl-otp-3s-progress h-full w-full bg-gradient-to-r from-[#0A5363] via-[#10B981] to-[#2DD4BF]" />
-                    </div>
-                  )}
-                </div>
 
-                {/* One-Tap Paste & Copy Controls */}
-                <div className="flex items-center justify-between gap-2 mt-2">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={handlePasteOtp}
-                      disabled={isLoading || isOtpVerified}
-                      className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                      <ClipboardPaste className="w-3.5 h-3.5 shrink-0" />
-                      <span>{justPasted ? 'পেস্ট হয়েছে ✓' : 'কোড পেস্ট করুন'}</span>
-                    </button>
-
-                    {otpCode.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    {filledCount > 0 && !isLoading && !isOtpVerified && (
                       <button
                         type="button"
-                        onClick={handleCopyOtp}
-                        disabled={isLoading}
-                        className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#182238] border border-slate-200 dark:border-[#27354F] text-slate-700 dark:text-slate-200 text-[11px] font-semibold hover:border-emerald-400 transition-colors cursor-pointer disabled:opacity-50"
+                        onClick={handleClearOtp}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/35 font-semibold transition-colors cursor-pointer"
                       >
-                        {justCopied ? (
-                          <>
-                            <Check className="w-3 h-3 text-emerald-500 shrink-0" />
-                            <span>কপি হয়েছে</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3 h-3 shrink-0" />
-                            <span>কপি</span>
-                          </>
-                        )}
+                        <X className="w-3 h-3 shrink-0" />
+                        <span>মুছুন</span>
                       </button>
                     )}
-                  </div>
-
-                  <span className="text-[11px] font-mono font-semibold text-slate-400 tabular-nums">
-                    {otpCode.length}/6
-                  </span>
-                </div>
-                <div className="flex items-center justify-between mt-2 text-[11px]">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    প্রেরিত নম্বর: <span className="font-mono font-bold text-slate-700 dark:text-slate-300">{newPhone}</span>
-                  </span>
-                  {canResend ? (
-                    <button
-                      type="button"
-                      onClick={() => handleSendOtp()}
-                      className="text-blue-600 dark:text-blue-400 font-bold hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>পুনরায় পাঠান</span>
-                    </button>
-                  ) : (
-                    <span className="text-slate-400">
-                      পুনরায় পাঠানো যাবে ({resendTimer}s)
+                    <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                      {isOtpVerified ? 'যাচাই হয়েছে ✓' : `${filledCount}/6`}
                     </span>
-                  )}
+                  </div>
                 </div>
+
+                <OtpDigitChambers
+                  digits={otpDigits}
+                  inputRefs={otpInputRefs}
+                  onDigitChange={handleOtpDigitChange}
+                  onKeyDown={handleOtpKeyDown}
+                  isLoading={isLoading}
+                  isVerified={isOtpVerified}
+                  hasError={hasShaked}
+                  layoutIdPrefix="change-phone-otp"
+                  ariaLabelPrefix="Phone OTP Digit"
+                  compact
+                />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex items-center justify-center text-[11px]">
+                {canResend ? (
+                  <button
+                    type="button"
+                    onClick={() => handleSendOtp()}
+                    className="text-blue-600 dark:text-blue-400 font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>পুনরায় কোড পাঠান</span>
+                  </button>
+                ) : (
+                  <div className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                    <span>পুনরায় পাঠানো যাবে</span>
+                    <OtpCircularCountdown seconds={resendTimer} totalSeconds={60} />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-1">
                 <Button
                   type="button"
                   variant="outline"
@@ -478,7 +434,7 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
                   variant="primary"
                   size="sm"
                   isLoading={isLoading}
-                  disabled={otpCode.length < 6}
+                  disabled={filledCount < 6 || isOtpVerified}
                   icon={ShieldCheck}
                   className="text-xs"
                 >

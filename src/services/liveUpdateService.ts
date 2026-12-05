@@ -11,6 +11,7 @@
 
 import { safeApiFetch, getApiUrl } from './apiConfig';
 import { cmsService } from './cmsService';
+import { hasAnyActiveDraftOrInput } from '../utils/draftStorage';
 
 export interface LiveAppNotice {
   id: string;
@@ -259,6 +260,10 @@ class LiveUpdateService {
     }
 
     if (autoReload && !this.isReloadingForWebBuild) {
+      if (hasAnyActiveDraftOrInput()) {
+        // Defer full-page reload while user is actively typing or holding drafts/OTP input
+        return false;
+      }
       void this.applyLatestWebBuild(cleanBuildId);
     }
 

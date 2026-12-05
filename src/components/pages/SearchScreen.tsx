@@ -18,6 +18,7 @@ import { examService } from '../../services/examService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
+import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 
 interface SearchScreenProps {
   onNavigate: (screen: ScreenType) => void;
@@ -43,8 +44,10 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
       pageType: 'search',
     }
   );
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterType, setFilterType] = useState<'all' | 'questions' | 'courses' | 'subjects' | 'exams'>('all');
+  const [searchTerm, setSearchTerm] = usePersistentDraft<string>('search_screen_term', '');
+  const [filterType, setFilterType] = usePersistentDraft<
+    'all' | 'questions' | 'courses' | 'subjects' | 'exams'
+  >('search_screen_filter', 'all');
 
   const term = searchTerm.trim().toLowerCase();
 
