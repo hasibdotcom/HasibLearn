@@ -161,20 +161,94 @@ export const LogoIntroAnimation: React.FC<LogoIntroAnimationProps> = ({
             />
 
             <div className="relative z-10 w-full h-full rounded-[25px] !bg-white flex items-center justify-center overflow-hidden">
+              <div
+                aria-hidden="true"
+                className="hl-brain-cortex-glow pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'radial-gradient(circle at 36% 42%, rgba(45, 212, 191, 0.28) 0%, rgba(16, 185, 129, 0.16) 38%, transparent 68%)',
+                }}
+              />
+
               <img
                 src="/assets/branding/hasiblearn-logo-icon.png?v=20261205"
                 alt="HasibLearn Official Logo"
                 width={128}
                 height={128}
-                className="w-full h-full object-contain rounded-[24px] p-1"
+                className="relative z-10 w-full h-full object-contain rounded-[24px] p-1"
                 loading="eager"
                 decoding="sync"
               />
 
+              {/* Precision Neural Brain Impulse & Leaf Vitality SVG Overlay */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 100 100"
+                className="pointer-events-none absolute inset-1 z-20 w-[calc(100%-0.5rem)] h-[calc(100%-0.5rem)]"
+              >
+                <defs>
+                  <linearGradient id="hl-intro-syn-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#6EE7B7" stopOpacity="0.95" />
+                    <stop offset="50%" stopColor="#2DD4BF" stopOpacity="1" />
+                    <stop offset="100%" stopColor="#10B981" stopOpacity="0.95" />
+                  </linearGradient>
+                </defs>
+
+                <path
+                  d="M 48 20 C 37 14, 24 20, 21 32 C 15 38, 16 52, 27 57 C 32 66, 44 64, 46 53"
+                  fill="none"
+                  stroke="url(#hl-intro-syn-grad)"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  className="hl-brain-synapse-path"
+                />
+                <path
+                  d="M 31 24 C 31 38, 41 44, 48 42 M 49 21 L 49 58"
+                  fill="none"
+                  stroke="#6EE7B7"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  className="hl-brain-synapse-path-alt"
+                />
+                <path
+                  d="M 51 83 C 51 67, 61 55, 76 41"
+                  fill="none"
+                  stroke="#6EE7B7"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  className="hl-brain-leaf-path"
+                />
+                <path
+                  d="M 52 21 C 63 14, 75 21, 76 32"
+                  fill="none"
+                  stroke="#2DD4BF"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  className="hl-brain-synapse-path-alt"
+                />
+
+                <g className="hl-brain-node">
+                  <circle cx="33" cy="22" r="4" fill="#2DD4BF" opacity="0.36" />
+                  <circle cx="33" cy="22" r="1.8" fill="#A7F3D0" />
+                </g>
+                <g className="hl-brain-node hl-brain-node-2">
+                  <circle cx="21" cy="40" r="3.8" fill="#10B981" opacity="0.34" />
+                  <circle cx="21" cy="40" r="1.7" fill="#6EE7B7" />
+                </g>
+                <g className="hl-brain-node hl-brain-node-3">
+                  <circle cx="39" cy="54" r="4" fill="#2DD4BF" opacity="0.36" />
+                  <circle cx="39" cy="54" r="1.8" fill="#A7F3D0" />
+                </g>
+                <g className="hl-brain-node hl-brain-node-4">
+                  <circle cx="64" cy="22" r="3.6" fill="#34D399" opacity="0.32" />
+                  <circle cx="64" cy="22" r="1.6" fill="#A7F3D0" />
+                </g>
+              </svg>
+
               {/* Clean Diagonal Specular Light Sweep */}
               <div
                 aria-hidden="true"
-                className="hl-intro-sheen pointer-events-none absolute inset-y-0 w-20"
+                className="hl-intro-sheen pointer-events-none absolute inset-y-0 z-30 w-20"
                 style={{
                   background:
                     'linear-gradient(108deg, transparent 15%, rgba(255,255,255,0.72) 50%, transparent 85%)',

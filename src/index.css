@@ -1079,6 +1079,178 @@ html.font-large .text-base {
   will-change: transform, opacity;
 }
 
+/* Premier Neural Brain Cortex & Leaf Vitality Overlay Animations */
+@keyframes hlBrainCortexGlow {
+  0%, 100% {
+    opacity: 0.28;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes hlBrainSynapseFlow {
+  0% {
+    stroke-dashoffset: 120;
+    opacity: 0.15;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: -120;
+    opacity: 0.15;
+  }
+}
+
+@keyframes hlBrainLeafWave {
+  0% {
+    stroke-dashoffset: 90;
+    opacity: 0.1;
+  }
+  30% {
+    opacity: 0.88;
+  }
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    stroke-dashoffset: -90;
+    opacity: 0.1;
+  }
+}
+
+@keyframes hlBrainNodeFire {
+  0%, 100% {
+    opacity: 0.15;
+    transform: scale(0.65);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+  65% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+}
+
+.hl-brain-cortex-glow {
+  animation: hlBrainCortexGlow 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.hl-brain-synapse-path {
+  stroke-dasharray: 28 92;
+  animation: hlBrainSynapseFlow 2.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.hl-brain-synapse-path-alt {
+  stroke-dasharray: 22 98;
+  animation: hlBrainSynapseFlow 3.3s cubic-bezier(0.4, 0, 0.2, 1) 0.9s infinite;
+}
+
+.hl-brain-leaf-path {
+  stroke-dasharray: 24 66;
+  animation: hlBrainLeafWave 3.2s cubic-bezier(0.4, 0, 0.2, 1) 0.45s infinite;
+}
+
+.hl-brain-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hlBrainNodeFire 2.6s ease-in-out infinite;
+}
+
+.hl-brain-node-2 {
+  animation-delay: 0.65s;
+}
+
+.hl-brain-node-3 {
+  animation-delay: 1.3s;
+}
+
+.hl-brain-node-4 {
+  animation-delay: 1.95s;
+}
+
+/* Premier OTP Verification Scan, Paste & Celebration Animations */
+@keyframes hlOtpScanSweep {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+    opacity: 0.1;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(220%, 0, 0);
+    opacity: 0.1;
+  }
+}
+
+@keyframes hlOtpSuccessRipple {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.78;
+  }
+  100% {
+    transform: scale(1.95);
+    opacity: 0;
+  }
+}
+
+@keyframes hlOtpCheckDraw {
+  0% {
+    stroke-dashoffset: 48;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes hlOtpPasteFlash {
+  0% {
+    transform: scale(0.92);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  }
+  50% {
+    transform: scale(1.07);
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+.hl-otp-scan-beam {
+  animation: hlOtpScanSweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.hl-otp-success-ripple {
+  animation: hlOtpSuccessRipple 1.15s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.hl-otp-check-path {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: hlOtpCheckDraw 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.08s forwards;
+}
+
+.hl-otp-paste-pop {
+  animation: hlOtpPasteFlash 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .hl-intro-root {
   contain: layout style paint;
   backface-visibility: hidden;
@@ -1231,10 +1403,20 @@ html.font-large .text-base {
   .hl-logo-rim-spin,
   .hl-logo-gentle-breath,
   .hl-logo-halo-pulse,
-  .hl-logo-sheen {
+  .hl-logo-sheen,
+  .hl-brain-cortex-glow,
+  .hl-brain-synapse-path,
+  .hl-brain-synapse-path-alt,
+  .hl-brain-leaf-path,
+  .hl-brain-node,
+  .hl-otp-scan-beam,
+  .hl-otp-success-ripple,
+  .hl-otp-check-path,
+  .hl-otp-paste-pop {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+    stroke-dashoffset: 0 !important;
   }
 }
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 export interface HasibLearnLogoProps {
   variant?: 'icon' | 'horizontal' | 'vertical' | 'full';
@@ -23,6 +23,7 @@ export const HasibLearnLogo: React.FC<HasibLearnLogoProps> = ({
   textColor = 'auto',
   onClick,
 }) => {
+  const uid = useId().replace(/:/g, '');
   // Dimension mappings
   const iconDimensions: Record<
     string,
@@ -117,19 +118,103 @@ export const HasibLearnLogo: React.FC<HasibLearnLogoProps> = ({
         <div
           className={`relative z-10 w-full h-full ${currentIconDim.innerRounded} overflow-hidden !bg-white flex items-center justify-center`}
         >
+          {/* Ambient Neural Cortex Glow Behind Left Brain Hemisphere */}
+          {animated && (
+            <div
+              aria-hidden="true"
+              className="hl-brain-cortex-glow pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(circle at 36% 42%, rgba(45, 212, 191, 0.24) 0%, rgba(16, 185, 129, 0.14) 36%, transparent 66%)',
+              }}
+            />
+          )}
+
           <img
             src={logoImageSrc}
             alt="HasibLearn Logo"
             width={currentIconDim.h}
             height={currentIconDim.h}
-            className={`w-full h-full object-contain ${currentIconDim.innerRounded} p-[1.5px]`}
+            className={`relative z-10 w-full h-full object-contain ${currentIconDim.innerRounded} p-[1.5px]`}
             loading="eager"
             decoding="async"
           />
+
+          {/* Premier Neural Brain Impulse & Synaptic Firing Overlay */}
+          {animated && size !== 'xs' && (
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 100 100"
+              className="pointer-events-none absolute inset-[1.5px] z-20 w-[calc(100%-3px)] h-[calc(100%-3px)]"
+            >
+              <defs>
+                <linearGradient id={`hl-syn-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#6EE7B7" stopOpacity="0.95" />
+                  <stop offset="50%" stopColor="#2DD4BF" stopOpacity="1" />
+                  <stop offset="100%" stopColor="#34D399" stopOpacity="0.95" />
+                </linearGradient>
+              </defs>
+
+              {/* Left Brain Outer & Inner Cortex Neural Impulse Paths */}
+              <path
+                d="M 48 20 C 37 14, 24 20, 21 32 C 15 38, 16 52, 27 57 C 32 66, 44 64, 46 53"
+                fill="none"
+                stroke={`url(#hl-syn-${uid})`}
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                className="hl-brain-synapse-path"
+              />
+              <path
+                d="M 31 24 C 31 38, 41 44, 48 42 M 49 21 L 49 58"
+                fill="none"
+                stroke="#6EE7B7"
+                strokeWidth="2"
+                strokeLinecap="round"
+                className="hl-brain-synapse-path-alt"
+              />
+
+              {/* Right Botanical Leaf Midrib & Upper Brain Fold Impulse */}
+              <path
+                d="M 51 83 C 51 67, 61 55, 76 41"
+                fill="none"
+                stroke="#6EE7B7"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                className="hl-brain-leaf-path"
+              />
+              <path
+                d="M 52 21 C 63 14, 75 21, 76 32"
+                fill="none"
+                stroke="#2DD4BF"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                className="hl-brain-synapse-path-alt"
+              />
+
+              {/* Staggered Bioluminescent Synaptic Firing Nodes */}
+              <g className="hl-brain-node">
+                <circle cx="33" cy="22" r="3.8" fill="#2DD4BF" opacity="0.34" />
+                <circle cx="33" cy="22" r="1.7" fill="#A7F3D0" />
+              </g>
+              <g className="hl-brain-node hl-brain-node-2">
+                <circle cx="21" cy="40" r="3.6" fill="#10B981" opacity="0.32" />
+                <circle cx="21" cy="40" r="1.6" fill="#6EE7B7" />
+              </g>
+              <g className="hl-brain-node hl-brain-node-3">
+                <circle cx="39" cy="54" r="3.8" fill="#2DD4BF" opacity="0.34" />
+                <circle cx="39" cy="54" r="1.7" fill="#A7F3D0" />
+              </g>
+              <g className="hl-brain-node hl-brain-node-4">
+                <circle cx="64" cy="22" r="3.4" fill="#34D399" opacity="0.3" />
+                <circle cx="64" cy="22" r="1.5" fill="#A7F3D0" />
+              </g>
+            </svg>
+          )}
+
           {animated && (
             <div
               aria-hidden="true"
-              className="hl-logo-sheen pointer-events-none absolute inset-y-0 w-1/2"
+              className="hl-logo-sheen pointer-events-none absolute inset-y-0 z-30 w-1/2"
               style={{
                 background:
                   'linear-gradient(108deg, transparent 18%, rgba(255,255,255,0.68) 50%, transparent 82%)',

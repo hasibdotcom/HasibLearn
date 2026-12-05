@@ -11,6 +11,10 @@ import {
   Lock,
   Eye,
   EyeOff,
+  ClipboardPaste,
+  Copy,
+  Check,
+  X,
 } from 'lucide-react';
 import { ScreenType } from '../../types';
 import { authService } from '../../services/authService';
@@ -80,6 +84,10 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
   const [errorMsg, setErrorMsg] = useState('');
   const [countdown, setCountdown] = useState(0);
   const [hasShaked, setHasShaked] = useState(false);
+  const [justPasted, setJustPasted] = useState(false);
+  const [justCopied, setJustCopied] = useState(false);
+  const [isOtpVerified, setIsOtpVerified] = useState(false);
+  const [clipboardHint, setClipboardHint] = useState('');
 
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const inFlightRef = useRef(false);
@@ -161,8 +169,22 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
     }
   };
 
+  const applyPastedOtp = (rawText: string): boolean => {
+    const cleaned = String(rawText || '').replace(/\D/g, '').slice(0, 6);
+    if (!cleaned) return false;
+    const next = ['', '', '', '', '', ''];
+    for (let i = 0; i < 6; i++) next[i] = cleaned[i] || '';
+    setOtpDigits(next);
+    setClipboardHint('');
+    setJustPasted(true);
+    setTimeout(() => setJustPasted(false), 1800);
+    otpInputRefs.current[Math.min(cleaned.length, 5)]?.focus();
+    return true;
+  };
+
   const handleOtpDigitChange = (index: number, val: string) => {
     const cleaned = val.replace(/\D/g, '');
+    setClipboardHint('');
     if (!cleaned) {
       const newDigits = [...otpDigits];
       newDigits[index] = '';
@@ -171,14 +193,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
     }
 
     if (cleaned.length > 1) {
-      const chars = cleaned.slice(0, 6).split('');
-      const newDigits = [...otpDigits];
-      chars.forEach((c, i) => {
-        if (i < 6) newDigits[i] = c;
-      });
-      setOtpDigits(newDigits);
-      const nextIndex = Math.min(chars.length, 5);
-      otpInputRefs.current[nextIndex]?.focus();
+      applyPastedOtp(cleaned);
       return;
     }
 
@@ -203,21 +218,59 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
 
   const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    if (!pasted) return;
-    const next = [...otpDigits];
-    for (let i = 0; i < 6; i++) next[i] = pasted[i] || '';
-    setOtpDigits(next);
-    otpInputRefs.current[Math.min(pasted.length, 5)]?.focus();
+    const pasted = e.clipboardData.getData('text');
+    if (!applyPastedOtp(pasted)) {
+      setClipboardHint('No 6-digit OTP code found in pasted text.');
+    }
+  };
+
+  const handlePasteOtpButton = async () => {
+    if (isLoading || isOtpVerified) return;
+    setClipboardHint('');
+    try {
+      if (!navigator.clipboard?.readText) {
+        setClipboardHint('Tap & hold the first OTP box to paste your code.');
+        otpInputRefs.current[0]?.focus();
+        return;
+      }
+      const text = await navigator.clipboard.readText();
+      if (!applyPastedOtp(text)) {
+        setClipboardHint('No 6-digit OTP code found in your clipboard.');
+      }
+    } catch {
+      setClipboardHint('Clipboard permission blocked — tap & hold the first box to paste.');
+      otpInputRefs.current[0]?.focus();
+    }
+  };
+
+  const handleCopyOtpButton = async () => {
+    const code = otpDigits.join('');
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setJustCopied(true);
+      setClipboardHint('');
+      setTimeout(() => setJustCopied(false), 1800);
+    } catch {
+      setClipboardHint('Unable to copy OTP code.');
+    }
+  };
+
+  const handleClearOtp = () => {
+    if (isLoading || isOtpVerified) return;
+    setOtpDigits(['', '', '', '', '', '']);
+    setClipboardHint('');
+    otpInputRefs.current[0]?.focus();
   };
 
   // STEP 2: Verify OTP & Save New Password
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isLoading || inFlightRef.current) return;
+    if (isLoading || isOtpVerified || inFlightRef.current) return;
 
     setErrorMsg('');
     setStatusMsg('');
+    setClipboardHint('');
 
     const code = otpDigits.join('');
     if (code.length !== 6) {
@@ -254,8 +307,12 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
         undefined,
         targetIdentifier || undefined
       );
+      setIsOtpVerified(true);
       setStatusMsg(res.message || 'Password updated successfully!');
-      setStep('success');
+      setTimeout(() => {
+        setIsOtpVerified(false);
+        setStep('success');
+      }, 850);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Invalid OTP code. Please try again.');
       triggerShake();
@@ -431,32 +488,95 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
             {step === 'otp' && (
               <div>
                 <div className="text-center mb-5">
-                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#0A5363] to-[#10B981] text-white shadow-[0_8px_22px_rgba(16,185,129,0.3)] mb-2.5">
-                    <ShieldCheck className="w-6 h-6" />
+                  <div className="relative inline-flex items-center justify-center mb-2.5">
+                    {isOtpVerified && (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="hl-otp-success-ripple pointer-events-none absolute -inset-1.5 rounded-2xl border-2 border-emerald-400/70"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="hl-otp-success-ripple pointer-events-none absolute -inset-1.5 rounded-2xl border border-teal-300/60"
+                          style={{ animationDelay: '0.45s' }}
+                        />
+                      </>
+                    )}
+                    <div
+                      className={`relative inline-flex items-center justify-center w-12 h-12 rounded-2xl text-white transition-all duration-300 ${
+                        isOtpVerified
+                          ? 'bg-gradient-to-tr from-emerald-500 to-teal-500 shadow-[0_10px_28px_rgba(16,185,129,0.55)] scale-105'
+                          : 'bg-gradient-to-tr from-[#0A5363] to-[#10B981] shadow-[0_8px_22px_rgba(16,185,129,0.3)]'
+                      }`}
+                    >
+                      {isOtpVerified ? (
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="w-6 h-6 text-white"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M5 13l4 4L19 7" className="hl-otp-check-path" />
+                        </svg>
+                      ) : (
+                        <ShieldCheck className={`w-6 h-6 ${isLoading ? 'animate-pulse' : ''}`} />
+                      )}
+                    </div>
                   </div>
-                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">Enter OTP &amp; New Password</h2>
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                    {isOtpVerified ? 'OTP Verified!' : 'Enter OTP & New Password'}
+                  </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Enter the 6-digit code sent to <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{identifier}</span>
+                    {isOtpVerified
+                      ? 'Saving your new password securely...'
+                      : <>Enter the 6-digit code sent to <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{identifier}</span></>}
                   </p>
                 </div>
 
                 <form noValidate onSubmit={handleVerify} className="space-y-4">
                   {/* Premier OTP Inputs Box */}
-                  <div className="p-3 sm:p-3.5 rounded-2xl bg-gradient-to-b from-slate-50/90 to-emerald-50/40 dark:from-[#051419] dark:to-[#081F26] border border-slate-200/90 dark:border-emerald-400/20 shadow-inner space-y-2">
+                  <div
+                    className={`relative overflow-hidden p-3 sm:p-3.5 rounded-2xl bg-gradient-to-b from-slate-50/90 to-emerald-50/40 dark:from-[#051419] dark:to-[#081F26] border shadow-inner space-y-2.5 transition-all duration-300 ${
+                      isOtpVerified
+                        ? 'border-emerald-500 dark:border-emerald-400 ring-2 ring-emerald-500/20'
+                        : isLoading
+                        ? 'border-emerald-400/70 dark:border-emerald-400/50'
+                        : 'border-slate-200/90 dark:border-emerald-400/20'
+                    }`}
+                  >
+                    {isLoading && !isOtpVerified && (
+                      <div
+                        aria-hidden="true"
+                        className="hl-otp-scan-beam pointer-events-none absolute inset-y-0 left-0 w-1/3 z-20"
+                        style={{
+                          background:
+                            'linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.24) 50%, transparent 100%)',
+                        }}
+                      />
+                    )}
+
                     <div className="flex items-center justify-between px-0.5 text-[11px]">
                       <span className="font-bold text-slate-700 dark:text-slate-300">
                         6-Digit OTP Code <span className="text-rose-500">*</span>
                       </span>
                       <span
                         className={`font-mono font-bold tabular-nums ${
-                          otpDigits.every((d) => d.length === 1)
+                          isOtpVerified || otpDigits.every((d) => d.length === 1)
                             ? 'text-emerald-600 dark:text-emerald-400'
                             : 'text-teal-700 dark:text-emerald-300'
                         }`}
                       >
-                        {otpDigits.filter((d) => d.length === 1).length}/6
+                        {isOtpVerified
+                          ? 'Verified ✓'
+                          : justPasted
+                          ? 'Pasted ✓'
+                          : `${otpDigits.filter((d) => d.length === 1).length}/6`}
                       </span>
                     </div>
+
                     <div className="grid grid-cols-6 gap-1.5 sm:gap-2 w-full">
                       {otpDigits.map((digit, idx) => (
                         <input
@@ -468,33 +588,96 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                           inputMode="numeric"
                           pattern="[0-9]*"
                           maxLength={1}
-                          disabled={isLoading}
+                          disabled={isLoading || isOtpVerified}
                           value={digit}
                           onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
                           onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                           onPaste={handleOtpPaste}
                           autoComplete="one-time-code"
                           aria-label={`Reset OTP Digit ${idx + 1}`}
+                          style={
+                            justPasted && digit
+                              ? { animationDelay: `${idx * 35}ms` }
+                              : undefined
+                          }
                           className={`w-full h-12 sm:h-13 min-w-0 text-center text-lg sm:text-xl font-mono font-black rounded-xl border-2 outline-none transition-all ${
-                            digit
+                            justPasted && digit ? 'hl-otp-paste-pop' : ''
+                          } ${
+                            isOtpVerified
+                              ? 'border-emerald-500 dark:border-emerald-400 bg-emerald-50/90 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shadow-[0_8px_20px_-4px_rgba(16,185,129,0.45)] scale-[1.03]'
+                              : digit
                               ? 'border-emerald-600 dark:border-emerald-400 bg-white dark:bg-[#0D2A33] text-emerald-700 dark:text-emerald-300 shadow-[0_6px_16px_-4px_rgba(16,185,129,0.28)] scale-[1.02]'
                               : 'bg-white/95 dark:bg-[#051419] text-slate-800 dark:text-white border-slate-200 dark:border-emerald-400/25 hover:border-emerald-300'
                           } focus:border-emerald-600 dark:focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/15`}
                         />
                       ))}
                     </div>
+
                     <div className="grid grid-cols-6 gap-1.5 pt-0.5">
                       {otpDigits.map((digit, idx) => (
                         <div
                           key={idx}
                           className={`h-1 rounded-full transition-all duration-200 ${
-                            digit
+                            isOtpVerified || digit
                               ? 'bg-gradient-to-r from-[#0A5363] to-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.45)]'
                               : 'bg-slate-200/80 dark:bg-slate-700/60'
                           }`}
                         />
                       ))}
                     </div>
+
+                    {/* Fast Paste, Copy & Clear Bar */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-emerald-400/15">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={handlePasteOtpButton}
+                          disabled={isLoading || isOtpVerified}
+                          className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                        >
+                          <ClipboardPaste className="w-3.5 h-3.5 shrink-0" />
+                          <span>Paste OTP</span>
+                        </button>
+
+                        {otpDigits.some((d) => d.length === 1) && (
+                          <button
+                            type="button"
+                            onClick={handleCopyOtpButton}
+                            disabled={isLoading}
+                            className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#0D2A33] border border-emerald-200 dark:border-emerald-400/30 hover:border-emerald-400 text-emerald-700 dark:text-emerald-300 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+                          >
+                            {justCopied ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                <span>Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5 shrink-0" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+
+                      {otpDigits.some((d) => d.length === 1) && !isLoading && !isOtpVerified && (
+                        <button
+                          type="button"
+                          onClick={handleClearOtp}
+                          className="min-h-[36px] inline-flex items-center gap-1 px-2 py-1 rounded-xl text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-[11px] font-semibold transition-colors cursor-pointer"
+                        >
+                          <X className="w-3 h-3 shrink-0" />
+                          <span>Clear</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {clipboardHint && (
+                      <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-500/30 rounded-xl px-2.5 py-1.5 leading-snug">
+                        {clipboardHint}
+                      </p>
+                    )}
                   </div>
 
                   {/* Password Fields */}

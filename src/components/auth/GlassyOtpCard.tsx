@@ -10,6 +10,10 @@ import {
   Phone,
   ArrowLeft,
   Sparkles,
+  ClipboardPaste,
+  Copy,
+  Check,
+  X,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { HasibLearnLogo } from '../common/HasibLearnLogo';
@@ -66,6 +70,8 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
   const [isSuccessAnimated, setIsSuccessAnimated] = useState<boolean>(false);
   const [hasShaked, setHasShaked] = useState<boolean>(false);
   const [justPasted, setJustPasted] = useState<boolean>(false);
+  const [justCopied, setJustCopied] = useState<boolean>(false);
+  const [clipboardFeedback, setClipboardFeedback] = useState<string>('');
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
   const isEmail = identifier.includes('@');
 
@@ -92,21 +98,29 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
     return () => clearInterval(timer);
   }, [countdown]);
 
+  const applyPastedCode = (rawText: string): boolean => {
+    const cleaned = String(rawText || '').replace(/\D/g, '').slice(0, 6);
+    if (!cleaned) return false;
+    const nextDigits = ['', '', '', '', '', ''];
+    for (let i = 0; i < 6; i++) {
+      nextDigits[i] = cleaned[i] || '';
+    }
+    setDigits(nextDigits);
+    setClipboardFeedback('');
+    setJustPasted(true);
+    setTimeout(() => setJustPasted(false), 1800);
+
+    const targetIdx = Math.min(cleaned.length, 5);
+    inputRefs.current[targetIdx]?.focus();
+    return true;
+  };
+
   const handleDigitChange = (index: number, val: string) => {
     const clean = val.replace(/\D/g, '');
+    setClipboardFeedback('');
 
     if (clean.length > 1) {
-      const pastedChars = clean.slice(0, 6).split('');
-      const nextDigits = ['', '', '', '', '', ''];
-      pastedChars.forEach((c, i) => {
-        if (i < 6) nextDigits[i] = c;
-      });
-      setDigits(nextDigits);
-      setJustPasted(true);
-      setTimeout(() => setJustPasted(false), 1600);
-
-      const targetIdx = Math.min(pastedChars.length, 5);
-      inputRefs.current[targetIdx]?.focus();
+      applyPastedCode(clean);
       return;
     }
 
@@ -133,27 +147,58 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
 
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
-    const pastedData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    if (!pastedData) return;
-
-    const nextDigits = [...digits];
-    for (let i = 0; i < 6; i++) {
-      nextDigits[i] = pastedData[i] || '';
+    const rawText = e.clipboardData.getData('text');
+    if (!applyPastedCode(rawText)) {
+      setClipboardFeedback('পেস্ট করা লেখায় কোনো সংখ্যার ওটিপি কোড পাওয়া যায়নি।');
     }
-    setDigits(nextDigits);
-    setJustPasted(true);
-    setTimeout(() => setJustPasted(false), 1600);
+  };
 
-    const nextFocusIndex = Math.min(pastedData.length, 5);
-    inputRefs.current[nextFocusIndex]?.focus();
+  const handlePasteButtonClick = async () => {
+    if (isLoading || isSuccessAnimated) return;
+    setClipboardFeedback('');
+    try {
+      if (!navigator.clipboard?.readText) {
+        setClipboardFeedback('অনুগ্রহ করে প্রথম বক্সে চেপে ধরে Paste চাপুন।');
+        inputRefs.current[0]?.focus();
+        return;
+      }
+      const clipText = await navigator.clipboard.readText();
+      if (!applyPastedCode(clipText)) {
+        setClipboardFeedback('ক্লিপবোর্ডে কোনো ৬ সংখ্যার ওটিপি কোড পাওয়া যায়নি।');
+      }
+    } catch {
+      setClipboardFeedback('ক্লিপবোর্ড অনুমতি প্রয়োজন — প্রথম বক্সে চেপে ধরে Paste করুন।');
+      inputRefs.current[0]?.focus();
+    }
+  };
+
+  const handleCopyOtpClick = async () => {
+    const currentCode = digits.join('');
+    if (!currentCode) return;
+    try {
+      await navigator.clipboard.writeText(currentCode);
+      setJustCopied(true);
+      setClipboardFeedback('');
+      setTimeout(() => setJustCopied(false), 1800);
+    } catch {
+      setClipboardFeedback('কোড কপি করা যায়নি।');
+    }
+  };
+
+  const handleClearDigits = () => {
+    if (isLoading || isSuccessAnimated) return;
+    setDigits(['', '', '', '', '', '']);
+    setClipboardFeedback('');
+    inputRefs.current[0]?.focus();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = digits.join('');
-    if (code.length !== 6 || isLoading || inFlightVerifyRef.current) return;
+    if (code.length !== 6 || isLoading || isSuccessAnimated || inFlightVerifyRef.current) return;
 
     inFlightVerifyRef.current = true;
+    setClipboardFeedback('');
     try {
       await onVerify(code);
       setIsSuccessAnimated(true);
@@ -165,9 +210,10 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
   };
 
   const handleResendClick = async () => {
-    if (countdown > 0 || isResending || inFlightResendRef.current) return;
+    if (countdown > 0 || isResending || isSuccessAnimated || inFlightResendRef.current) return;
     inFlightResendRef.current = true;
     setIsResending(true);
+    setClipboardFeedback('');
     try {
       await onResend();
       setCountdown(60);
@@ -210,7 +256,8 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer group"
+            disabled={isSuccessAnimated}
+            className="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer group disabled:opacity-50"
             title="আগের ধাপে ফিরুন"
           >
             <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center shrink-0 group-hover:border-emerald-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-all">
@@ -226,44 +273,98 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
             </span>
           </div>
 
-          <span className="shrink-0 whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/50 border border-emerald-200/70 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 tracking-wide">
+          <span className="shrink-0 whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/50 border border-emerald-200/70 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 tracking-wide">
             নিরাপদ OTP
           </span>
         </div>
       )}
 
       <div className={embedded ? 'pt-0.5 pb-1' : 'p-4 sm:p-6'}>
-        {/* Sleek Header Visual */}
+        {/* Sleek Header Visual with Live Verifying & Verified Celebration States */}
         <div className="relative z-10 flex flex-col items-center text-center mb-4">
           <motion.div
             initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
+            animate={{ scale: isSuccessAnimated ? 1.06 : 1, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 360, damping: 24 }}
             className="relative mb-2.5"
           >
-            <div className="absolute -inset-2 bg-gradient-to-r from-emerald-500/20 via-teal-400/20 to-cyan-500/20 rounded-2xl blur-md pointer-events-none" />
-            <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#0A5363] via-[#059669] to-[#10B981] text-white flex items-center justify-center shadow-[0_10px_24px_-6px_rgba(5,150,105,0.45)] border border-white/25">
-              {isEmail ? (
+            {isSuccessAnimated && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="hl-otp-success-ripple pointer-events-none absolute -inset-1.5 rounded-2xl border-2 border-emerald-400/70"
+                />
+                <span
+                  aria-hidden="true"
+                  className="hl-otp-success-ripple pointer-events-none absolute -inset-1.5 rounded-2xl border border-teal-300/60"
+                  style={{ animationDelay: '0.45s' }}
+                />
+              </>
+            )}
+
+            <div
+              className={`absolute -inset-2 rounded-2xl blur-md pointer-events-none transition-all duration-300 ${
+                isSuccessAnimated
+                  ? 'bg-gradient-to-r from-emerald-500/45 via-teal-400/45 to-emerald-300/45 opacity-95'
+                  : isLoading
+                  ? 'bg-gradient-to-r from-emerald-500/35 via-teal-400/35 to-cyan-500/35 opacity-90 animate-pulse'
+                  : 'bg-gradient-to-r from-emerald-500/20 via-teal-400/20 to-cyan-500/20'
+              }`}
+            />
+
+            <div
+              className={`relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl text-white flex items-center justify-center border border-white/25 transition-all duration-300 ${
+                isSuccessAnimated
+                  ? 'bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-500 shadow-[0_14px_30px_-4px_rgba(16,185,129,0.6)]'
+                  : 'bg-gradient-to-br from-[#0A5363] via-[#059669] to-[#10B981] shadow-[0_10px_24px_-6px_rgba(5,150,105,0.45)]'
+              }`}
+            >
+              {isSuccessAnimated ? (
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-7 h-7 sm:w-8 sm:h-8 text-white"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 13l4 4L19 7" className="hl-otp-check-path" />
+                </svg>
+              ) : isLoading ? (
+                <ShieldCheck className="w-6 h-6 sm:w-7 sm:h-7 animate-pulse" />
+              ) : isEmail ? (
                 <Mail className="w-6 h-6 sm:w-7 sm:h-7" />
               ) : (
                 <Phone className="w-6 h-6 sm:w-7 sm:h-7" />
               )}
-              <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#07181E] flex items-center justify-center shadow-xs">
-                <Lock className="w-2.5 h-2.5 text-white" />
-              </div>
+
+              {!isSuccessAnimated && (
+                <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#07181E] flex items-center justify-center shadow-xs">
+                  <Lock className="w-2.5 h-2.5 text-white" />
+                </div>
+              )}
             </div>
           </motion.div>
 
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-500/30 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 mb-1.5">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-500/30 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 mb-1.5">
             <ShieldCheck className="w-3 h-3" />
-            <span>টু-স্টেপ ভেরিফিকেশন</span>
+            <span>
+              {isSuccessAnimated
+                ? 'ভেরিফিকেশন সম্পন্ন!'
+                : isLoading
+                ? 'নিরাপত্তা কোড যাচাই চলছে...'
+                : 'টু-স্টেপ ভেরিফিকেশন'}
+            </span>
           </div>
 
           <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight text-center">
-            {title}
+            {isSuccessAnimated ? 'ওটিপি সফলভাবে যাচাই হয়েছে!' : title}
           </h2>
           <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 max-w-xs leading-relaxed">
-            {subtitle}
+            {isSuccessAnimated
+              ? 'আপনাকে নিরাপদে পরবর্তী ধাপে নিয়ে যাওয়া হচ্ছে...'
+              : subtitle}
           </p>
           <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-[#09242B] dark:to-[#07181E] border border-emerald-200/90 dark:border-emerald-400/30 shadow-2xs">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
@@ -280,7 +381,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
         </div>
 
         {/* Feedback Alerts */}
-        {errorMessage && (
+        {errorMessage && !isSuccessAnimated && (
           <motion.div
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
@@ -304,18 +405,44 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
 
         {/* Premier 6-Digit Input Card */}
         <form onSubmit={handleSubmit} className="relative z-10 space-y-4">
-          <div className="p-3 sm:p-3.5 rounded-2xl bg-gradient-to-b from-slate-50/90 to-emerald-50/40 dark:from-[#051419] dark:to-[#081F26] border border-slate-200/90 dark:border-emerald-400/20 shadow-inner space-y-2.5">
-            <div className="flex items-center justify-between px-0.5 text-[10.5px]">
-              <span className="font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-emerald-500" />
+          <div
+            className={`relative overflow-hidden p-3 sm:p-3.5 rounded-2xl bg-gradient-to-b from-slate-50/90 to-emerald-50/40 dark:from-[#051419] dark:to-[#081F26] border shadow-inner space-y-2.5 transition-all duration-300 ${
+              isSuccessAnimated
+                ? 'border-emerald-500 dark:border-emerald-400 ring-2 ring-emerald-500/20'
+                : isLoading
+                ? 'border-emerald-400/70 dark:border-emerald-400/50'
+                : 'border-slate-200/90 dark:border-emerald-400/20'
+            }`}
+          >
+            {/* Verifying Scanning Beam */}
+            {isLoading && !isSuccessAnimated && (
+              <div
+                aria-hidden="true"
+                className="hl-otp-scan-beam pointer-events-none absolute inset-y-0 left-0 w-1/3 z-20"
+                style={{
+                  background:
+                    'linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.24) 50%, transparent 100%)',
+                }}
+              />
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-[10.5px]">
+              <span className="font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-emerald-500 shrink-0" />
                 <span>৬ সংখ্যার কোড লিখুন বা পেস্ট করুন</span>
               </span>
               <span
                 className={`font-mono font-bold tabular-nums ${
-                  isFull ? 'text-emerald-600 dark:text-emerald-400' : 'text-teal-700 dark:text-emerald-300'
+                  isSuccessAnimated || isFull
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-teal-700 dark:text-emerald-300'
                 }`}
               >
-                {justPasted ? 'পেস্ট হয়েছে ✓' : `${filledCount}/6`}
+                {isSuccessAnimated
+                  ? 'যাচাই হয়েছে ✓'
+                  : justPasted
+                  ? 'পেস্ট হয়েছে ✓'
+                  : `${filledCount}/6`}
               </span>
             </div>
 
@@ -326,9 +453,14 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                   <motion.div
                     key={idx}
                     animate={{
-                      scale: digit ? 1.03 : isFocused ? 1.02 : 1,
+                      scale: isSuccessAnimated ? 1.05 : digit ? 1.03 : isFocused ? 1.02 : 1,
                     }}
-                    transition={{ type: 'spring', stiffness: 450, damping: 26 }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 450,
+                      damping: 26,
+                      delay: isSuccessAnimated ? idx * 0.04 : 0,
+                    }}
                     className="relative min-w-0"
                   >
                     <input
@@ -339,6 +471,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                       inputMode="numeric"
                       pattern="[0-9]*"
                       maxLength={1}
+                      disabled={isLoading || isSuccessAnimated}
                       value={digit}
                       onFocus={() => setFocusedIndex(idx)}
                       onChange={(e) => handleDigitChange(idx, e.target.value)}
@@ -346,8 +479,17 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                       onPaste={handlePaste}
                       autoComplete="one-time-code"
                       aria-label={`Digit ${idx + 1}`}
+                      style={
+                        justPasted && digit
+                          ? { animationDelay: `${idx * 35}ms` }
+                          : undefined
+                      }
                       className={`w-full h-12 sm:h-13 min-w-0 text-center text-lg sm:text-xl font-mono font-black rounded-xl border-2 transition-all duration-150 text-slate-900 dark:text-white focus:outline-none ${
-                        digit
+                        justPasted && digit ? 'hl-otp-paste-pop' : ''
+                      } ${
+                        isSuccessAnimated
+                          ? 'border-emerald-500 dark:border-emerald-400 bg-emerald-50/90 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shadow-[0_8px_20px_-4px_rgba(16,185,129,0.45)]'
+                          : digit
                           ? 'border-emerald-600 dark:border-emerald-400 bg-white dark:bg-[#0D2A33] shadow-[0_6px_16px_-4px_rgba(16,185,129,0.28)] text-emerald-700 dark:text-emerald-300'
                           : 'border-slate-200 dark:border-emerald-400/20 bg-white/95 dark:bg-[#051419] hover:border-emerald-300 dark:hover:border-emerald-400/45'
                       } focus:border-emerald-600 dark:focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/15`}
@@ -362,14 +504,70 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
               {digits.map((digit, idx) => (
                 <div
                   key={idx}
+                  style={
+                    isSuccessAnimated ? { transitionDelay: `${idx * 40}ms` } : undefined
+                  }
                   className={`h-1 rounded-full transition-all duration-200 ${
-                    digit
+                    isSuccessAnimated || digit
                       ? 'bg-gradient-to-r from-[#0A5363] to-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.45)]'
                       : 'bg-slate-200/80 dark:bg-slate-700/60'
                   }`}
                 />
               ))}
             </div>
+
+            {/* Fast One-Tap Paste, Copy & Clear Actions */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/70 dark:border-emerald-400/15">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handlePasteButtonClick}
+                  disabled={isLoading || isSuccessAnimated}
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                >
+                  <ClipboardPaste className="w-3.5 h-3.5 shrink-0" />
+                  <span>কোড পেস্ট করুন</span>
+                </button>
+
+                {filledCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleCopyOtpClick}
+                    disabled={isLoading}
+                    className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#0D2A33] border border-emerald-200 dark:border-emerald-400/30 hover:border-emerald-400 text-emerald-700 dark:text-emerald-300 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {justCopied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <span>কপি হয়েছে</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 shrink-0" />
+                        <span>কপি</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+
+              {filledCount > 0 && !isLoading && !isSuccessAnimated && (
+                <button
+                  type="button"
+                  onClick={handleClearDigits}
+                  className="min-h-[36px] inline-flex items-center gap-1 px-2 py-1 rounded-xl text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-[11px] font-semibold transition-colors cursor-pointer"
+                >
+                  <X className="w-3 h-3 shrink-0" />
+                  <span>মুছুন</span>
+                </button>
+              )}
+            </div>
+
+            {clipboardFeedback && (
+              <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-500/30 rounded-xl px-2.5 py-1.5 leading-snug">
+                {clipboardFeedback}
+              </p>
+            )}
           </div>
 
           {/* Animated Countdown Progress + Resend Action */}
@@ -395,7 +593,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                 <button
                   type="button"
                   onClick={handleResendClick}
-                  disabled={isResending}
+                  disabled={isResending || isSuccessAnimated}
                   className="font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 underline underline-offset-4 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isResending ? 'নতুন কোড পাঠানো হচ্ছে...' : 'পুনরায় ওটিপি পাঠান'}
@@ -407,8 +605,12 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
           {/* Primary Verify Button with Sheen */}
           <button
             type="submit"
-            disabled={isLoading || !isFull}
-            className="relative overflow-hidden group w-full min-h-[48px] py-3 px-4 sm:px-6 rounded-2xl bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#10B981] hover:brightness-105 text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(5,150,105,0.48)] hover:shadow-[0_16px_34px_-6px_rgba(16,185,129,0.58)] active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            disabled={isLoading || isSuccessAnimated || !isFull}
+            className={`relative overflow-hidden group w-full min-h-[48px] py-3 px-4 sm:px-6 rounded-2xl text-white font-bold text-xs sm:text-sm tracking-wide active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-75 disabled:cursor-not-allowed cursor-pointer ${
+              isSuccessAnimated
+                ? 'bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-500 shadow-[0_14px_30px_-6px_rgba(16,185,129,0.6)]'
+                : 'bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#10B981] hover:brightness-105 shadow-[0_12px_28px_-6px_rgba(5,150,105,0.48)] hover:shadow-[0_16px_34px_-6px_rgba(16,185,129,0.58)]'
+            }`}
           >
             <span
               aria-hidden="true"
@@ -421,7 +623,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
               </>
             ) : isSuccessAnimated ? (
               <>
-                <CheckCircle2 className="relative z-10 w-4 h-4 shrink-0 text-white animate-bounce" />
+                <CheckCircle2 className="relative z-10 w-4 h-4 shrink-0 text-white animate-pop-check" />
                 <span className="relative z-10">সফলভাবে যাচাই হয়েছে!</span>
               </>
             ) : (
@@ -437,7 +639,8 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
             <button
               type="button"
               onClick={onBack}
-              className="text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors cursor-pointer inline-flex items-center justify-center gap-1"
+              disabled={isLoading || isSuccessAnimated}
+              className="text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors cursor-pointer inline-flex items-center justify-center gap-1 disabled:opacity-50"
             >
               <ArrowLeft className="w-3 h-3 shrink-0" />
               <span>ইমেইল বা ফোন নম্বর পরিবর্তন করুন</span>
@@ -448,3 +651,4 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
     </motion.div>
   );
 };
+

@@ -399,8 +399,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
       setCreatedUser(result.user);
       setAssignedRoll(result.rollNumber);
-      setStep('success');
       setStatusMsg('Account created successfully!');
+      setTimeout(() => {
+        setStep('success');
+      }, 850);
     } catch (err: any) {
       const msg = err?.message || 'Invalid or expired OTP code. Please try again.';
       setErrorMsg(msg);

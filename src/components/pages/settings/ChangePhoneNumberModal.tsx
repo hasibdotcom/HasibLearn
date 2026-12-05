@@ -9,6 +9,9 @@ import {
   AlertCircle,
   KeyRound,
   Lock,
+  ClipboardPaste,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { authService } from '../../../services/authService';
@@ -36,6 +39,9 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
   const [success, setSuccess] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
+  const [justPasted, setJustPasted] = useState(false);
+  const [justCopied, setJustCopied] = useState(false);
+  const [isOtpVerified, setIsOtpVerified] = useState(false);
 
   useEffect(() => {
     if (!isOpen) {
@@ -46,6 +52,9 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
       setSuccess(null);
       setResendTimer(60);
       setCanResend(false);
+      setIsOtpVerified(false);
+      setJustPasted(false);
+      setJustCopied(false);
     }
   }, [isOpen]);
 
@@ -96,6 +105,38 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
     }
   };
 
+  const handlePasteOtp = async () => {
+    setError(null);
+    try {
+      if (!navigator.clipboard?.readText) {
+        setError('ইনপুট বক্সে চেপে ধরে Paste করুন।');
+        return;
+      }
+      const clipText = await navigator.clipboard.readText();
+      const cleaned = String(clipText || '').replace(/\D/g, '').slice(0, 6);
+      if (!cleaned) {
+        setError('ক্লিপবোর্ডে ৬ সংখ্যার কোনো ওটিপি কোড পাওয়া যায়নি।');
+        return;
+      }
+      setOtpCode(cleaned);
+      setJustPasted(true);
+      setTimeout(() => setJustPasted(false), 1600);
+    } catch {
+      setError('ক্লিপবোর্ড অনুমতি প্রয়োজন — ইনপুট বক্সে চেপে ধরে Paste করুন।');
+    }
+  };
+
+  const handleCopyOtp = async () => {
+    if (!otpCode) return;
+    try {
+      await navigator.clipboard.writeText(otpCode);
+      setJustCopied(true);
+      setTimeout(() => setJustCopied(false), 1600);
+    } catch {
+      setError('কোড কপি করা যায়নি।');
+    }
+  };
+
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -111,6 +152,7 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
     try {
       setIsLoading(true);
       const res = await authService.verifyPhoneChangeOtp(clean, cleanCode);
+      setIsOtpVerified(true);
       setSuccess(res.message || 'মোবাইল নম্বর সফলভাবে পরিবর্তন ও ভেরিফাই হয়েছে!');
 
       if (onPhoneUpdated) {
@@ -255,20 +297,82 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
                     নম্বর পরিবর্তন
                   </button>
                 </div>
-                <div className="relative">
+                <div className="relative overflow-hidden rounded-xl">
+                  {isLoading && !isOtpVerified && (
+                    <div
+                      aria-hidden="true"
+                      className="hl-otp-scan-beam pointer-events-none absolute inset-y-0 left-0 w-1/3 z-20"
+                      style={{
+                        background:
+                          'linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.22) 50%, transparent 100%)',
+                      }}
+                    />
+                  )}
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                    <KeyRound className="w-4 h-4" />
+                    {isOtpVerified ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 animate-pop-check" />
+                    ) : (
+                      <KeyRound className="w-4 h-4" />
+                    )}
                   </div>
                   <input
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
                     maxLength={6}
+                    disabled={isLoading || isOtpVerified}
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                     placeholder="______"
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-[#182238] border border-slate-200 dark:border-[#27354F] rounded-xl text-center text-base tracking-[0.35em] font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+                    autoComplete="one-time-code"
+                    className={`w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-[#182238] border rounded-xl text-center text-base tracking-[0.35em] font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 transition-colors ${
+                      justPasted ? 'hl-otp-paste-pop' : ''
+                    } ${
+                      isOtpVerified
+                        ? 'border-emerald-500 focus:ring-emerald-500/25 focus:border-emerald-500 text-emerald-600 dark:text-emerald-400'
+                        : 'border-slate-200 dark:border-[#27354F] focus:ring-blue-500/20 focus:border-blue-500'
+                    }`}
                   />
+                </div>
+
+                {/* One-Tap Paste & Copy Controls */}
+                <div className="flex items-center justify-between gap-2 mt-2">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handlePasteOtp}
+                      disabled={isLoading || isOtpVerified}
+                      className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <ClipboardPaste className="w-3.5 h-3.5 shrink-0" />
+                      <span>{justPasted ? 'পেস্ট হয়েছে ✓' : 'কোড পেস্ট করুন'}</span>
+                    </button>
+
+                    {otpCode.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleCopyOtp}
+                        disabled={isLoading}
+                        className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#182238] border border-slate-200 dark:border-[#27354F] text-slate-700 dark:text-slate-200 text-[11px] font-semibold hover:border-emerald-400 transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {justCopied ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-500 shrink-0" />
+                            <span>কপি হয়েছে</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3 shrink-0" />
+                            <span>কপি</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+
+                  <span className="text-[11px] font-mono font-semibold text-slate-400 tabular-nums">
+                    {otpCode.length}/6
+                  </span>
                 </div>
                 <div className="flex items-center justify-between mt-2 text-[11px]">
                   <span className="text-slate-500 dark:text-slate-400">

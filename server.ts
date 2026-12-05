@@ -2902,7 +2902,8 @@ function buildBrevoEmailPayload(
   subject: string,
   htmlContent: string,
   plainText: string,
-  customEnv: Record<string, string | undefined> = process.env
+  customEnv: Record<string, string | undefined> = process.env,
+  headers?: Record<string, string>
 ) {
   const rawFrom = customEnv.BREVO_FROM_EMAIL || customEnv.BREVO_SENDER_EMAIL || '';
   const parsedSender = parseEmailSender(rawFrom, 'hasiblearnsupport@gmail.com');
@@ -2915,6 +2916,7 @@ function buildBrevoEmailPayload(
     subject,
     htmlContent,
     textContent: plainText,
+    ...(headers && Object.keys(headers).length > 0 ? { headers } : {}),
   };
 }
 
@@ -2956,14 +2958,30 @@ async function sendOtpEmail(
   code: string,
   type: 'forgot_password' | 'signup' | 'login'
 ): Promise<{ sent: boolean; messageId?: string; error?: string; isConfigured: boolean; provider?: string }> {
-  const subject =
+  const sentAtDate = new Date();
+  const sentTimeDhaka = sentAtDate.toLocaleTimeString('en-US', {
+    timeZone: 'Asia/Dhaka',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+  const emailRefToken = crypto.randomBytes(2).toString('hex').toUpperCase();
+  const entityRefId = `hl-otp-${type}-${Date.now()}-${emailRefToken}`;
+  const uniqueEmailHeaders: Record<string, string> = {
+    'X-Entity-Ref-ID': entityRefId,
+  };
+
+  const baseSubject =
     type === 'forgot_password'
       ? 'HasibLearn — পাসওয়ার্ড রিসেট ওটিপি (OTP) কোড'
       : type === 'login'
       ? 'HasibLearn — লগইন ভেরিফিকেশন ওটিপি (OTP) কোড'
       : 'HasibLearn — ইমেইল ভেরিফিকেশন ওটিপি (OTP) কোড';
 
-  const plainText = `${subject}: আপনার ৬ সংখ্যার ওটিপি কোড হল: ${code}। মেয়াদ ৫ মিনিট। এটি কারো সাথে শেয়ার করবেন না।`;
+  // Unique timestamp + ref tag prevents Gmail/Inbox conversation stacking so the newest OTP always arrives separately
+  const subject = `${baseSubject} [${sentTimeDhaka} · #${emailRefToken}]`;
+
+  const plainText = `আপনার HasibLearn ওটিপি কোড: ${code} (সময়: ${sentTimeDhaka}, রেফ: #${emailRefToken})। মেয়াদ ৫ মিনিট। এটি কারো সাথে শেয়ার করবেন না।`;
 
   const logoCandidates = [
     path.join(process.cwd(), 'public', 'assets', 'branding', 'hasiblearn-logo-icon-64.png'),
@@ -2994,7 +3012,7 @@ async function sendOtpEmail(
   )
     .trim()
     .replace(/\/+$/, '');
-  const publicLogoUrl = `${rawEnvBase}/assets/branding/hasiblearn-logo-icon-64.png`;
+  const publicLogoUrl = `${rawEnvBase}/assets/branding/hasiblearn-logo-icon-64.png?v=20261205`;
 
   const headingText =
     type === 'forgot_password'
@@ -3057,8 +3075,8 @@ async function sendOtpEmail(
                       </table>
                     </td>
                     <td align="right" valign="middle">
-                      <span style="display: inline-block; padding: 3px 9px; border-radius: 999px; background-color: #d1fae5; border: 1px solid #a7f3d0; color: #065f46; font-size: 10px; font-weight: 800; letter-spacing: 0.2px;">
-                        OTP কোড
+                      <span style="display: inline-block; padding: 3px 9px; border-radius: 8px; background-color: #d1fae5; border: 1px solid #a7f3d0; color: #065f46; font-size: 10px; font-weight: 800; letter-spacing: 0.2px;">
+                        ${sentTimeDhaka} · #${emailRefToken}
                       </span>
                     </td>
                   </tr>
@@ -3076,8 +3094,8 @@ async function sendOtpEmail(
                   ${subtitleText}
                 </p>
 
-                <!-- Premier 6-Box Digit Card -->
-                <div style="background: linear-gradient(145deg, #f2fbf8 0%, #ecfdf5 100%); border: 1px solid #a7f3d0; border-radius: 16px; padding: 12px 8px 10px 8px; margin: 0 0 10px 0;">
+                <!-- Premier 6-Box Digit Card + Dedicated Contiguous Tap-to-Select Copy Block -->
+                <div style="background: linear-gradient(145deg, #f2fbf8 0%, #ecfdf5 100%); border: 1px solid #a7f3d0; border-radius: 16px; padding: 12px 10px 10px 10px; margin: 0 0 10px 0;">
                   <table cellpadding="0" cellspacing="0" role="presentation" align="center" style="margin: 0 auto;">
                     <tr>
                       ${otpDigits
@@ -3093,15 +3111,15 @@ async function sendOtpEmail(
                     </tr>
                   </table>
 
-                  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top: 9px;">
-                    <tr>
-                      <td align="center">
-                        <span style="display: inline-block; padding: 3px 10px; border-radius: 8px; background-color: #ffffff; border: 1px solid #d1fae5; font-size: 11px; color: #334155; font-weight: 600;">
-                          কপি কোড: <strong style="color: #059669; font-family: 'SFMono-Regular', Consolas, monospace; letter-spacing: 1px;">${code}</strong> &nbsp;&bull;&nbsp; মেয়াদ: <strong style="color: #0f172a;">৫ মিনিট</strong>
-                        </span>
-                      </td>
-                    </tr>
-                  </table>
+                  <div style="margin-top: 10px; background-color: #ffffff; border: 1.5px dashed #10B981; border-radius: 12px; padding: 8px 10px;">
+                    <div style="font-size: 10px; font-weight: 700; color: #065f46; letter-spacing: 0.2px; margin-bottom: 2px;">
+                      দ্রুত কপি করতে নিচের কোডটি চেপে ধরে কপি করুন
+                    </div>
+                    <div style="font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; font-size: 24px; font-weight: 900; color: #059669; letter-spacing: 4px; user-select: all; -webkit-user-select: all; -moz-user-select: all; display: inline-block; padding: 2px 10px; background-color: #ecfdf5; border-radius: 8px;">${code}</div>
+                    <div style="font-size: 10.5px; color: #475569; margin-top: 4px;">
+                      সময়: <strong style="color: #0f172a;">${sentTimeDhaka}</strong> &nbsp;&bull;&nbsp; মেয়াদ: <strong style="color: #059669;">৫ মিনিট</strong> &nbsp;&bull;&nbsp; রেফ: <strong style="color: #0f172a;">#${emailRefToken}</strong>
+                    </div>
+                  </div>
                 </div>
 
                 <!-- Concise Security Notice -->
@@ -3140,7 +3158,14 @@ async function sendOtpEmail(
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 12000);
-      const brevoPayload = buildBrevoEmailPayload(toEmail, subject, htmlContent, plainText, process.env);
+      const brevoPayload = buildBrevoEmailPayload(
+        toEmail,
+        subject,
+        htmlContent,
+        plainText,
+        process.env,
+        uniqueEmailHeaders
+      );
       const brevoEndpoint = (process.env.BREVO_API_URL || 'https://api.brevo.com/v3/smtp/email').trim();
 
       const res = await fetch(brevoEndpoint, {
@@ -3217,6 +3242,8 @@ async function sendOtpEmail(
         subject,
         text: plainText,
         html: inlineCidHtmlContent,
+        messageId: `<${entityRefId}@hasiblearn.app>`,
+        headers: uniqueEmailHeaders,
         ...(logoBuffer
           ? {
               attachments: [
@@ -3265,6 +3292,7 @@ async function sendOtpEmail(
           subject,
           html: inlineCidHtmlContent,
           text: plainText,
+          headers: uniqueEmailHeaders,
           ...(logoBuffer
             ? {
                 attachments: [
@@ -3317,6 +3345,7 @@ async function sendOtpEmail(
           personalizations: [{ to: [{ email: toEmail.trim() }] }],
           from: { email: sendgridParsed.email, name: sendgridParsed.name },
           subject,
+          headers: uniqueEmailHeaders,
           content: [
             { type: 'text/plain', value: plainText },
             { type: 'text/html', value: htmlContent },
