@@ -207,7 +207,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       }
       verifySuccessTimerRef.current = window.setTimeout(() => {
         onLoginSuccess(user);
-      }, 5000);
+      }, 10000);
     } catch (err: any) {
       handleErrorDisplay(err, 'Invalid or expired OTP code. Please try again.');
       throw err;

@@ -291,7 +291,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
         setIsOtpVerified(false);
         setLockedOtpDigits(null);
         setStep('success');
-      }, 5000);
+      }, 10000);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Invalid OTP code. Please try again.');
       triggerShake();

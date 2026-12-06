@@ -309,13 +309,19 @@ class QuestionBankSearchService {
           r.classNameBn,
           r.courseNameBn,
           r.subjectNameBn,
+          ...(r.subjectNamesBn || []),
           r.chapterNameBn,
           r.topicNameBn,
+          ...(r.topicNamesBn || []),
           r.subtopicNameBn,
+          ...(r.subtopicNamesBn || []),
           r.examNameBn,
+          ...(r.examNamesBn || []),
           r.examTypeBn,
+          ...(r.examTypesBn || []),
           r.boardNameBn,
           r.yearBn,
+          ...(r.yearsBn || []),
           r.questionTypeLabel,
           r.questionNumber ? `প্রশ্ন ${r.questionNumber} q${r.questionNumber}` : '',
           r.formatTitleBn,
@@ -374,6 +380,41 @@ class QuestionBankSearchService {
       const correctIdx = q.correctAnswer ?? q.correctOptionIndex ?? 0;
       const diff = mapDifficulty(q.difficulty);
 
+      const subjectIdsList = Array.from(new Set([q.subjectId, ...(q.subjectIds || [])].filter(Boolean)));
+      const subjectNamesBn = Array.from(
+        new Set(
+          [
+            q.subjectNameBn || sub?.nameBn,
+            ...subjectIdsList.map((sid) => hierarchyService.getSubjectById(sid)?.nameBn),
+          ].filter((v): v is string => Boolean(v))
+        )
+      );
+      const topicNamesBn = Array.from(
+        new Set(
+          [
+            q.topicNameBn || top?.nameBn,
+            ...(q.topicIds || []).map((tid) => hierarchyService.getTopicById(tid)?.nameBn),
+          ].filter((v): v is string => Boolean(v))
+        )
+      );
+      const subtopicNamesBn = Array.from(
+        new Set(
+          [
+            q.subtopicNameBn || subtop?.nameBn,
+            ...(q.subtopicIds || []).map((stid) => hierarchyService.getSubtopicById(stid)?.nameBn),
+          ].filter((v): v is string => Boolean(v))
+        )
+      );
+      const examNamesBn = Array.from(
+        new Set([q.examName, q.source, ...(q.examNames || []), ...(q.examCategories || [])].filter((v): v is string => Boolean(v)))
+      );
+      const examTypesBn = Array.from(
+        new Set([q.examType, q.examCategory, ...(q.examTypes || []), ...(q.examCategories || [])].filter((v): v is string => Boolean(v)))
+      );
+      const yearsBn = Array.from(
+        new Set([q.examYear, q.bcsYear, q.year, ...(q.examYears || []), ...(q.bcsYears || [])].filter((v): v is string => Boolean(v)))
+      );
+
       const rec: Omit<UnifiedQuestionRecord, 'searchBlob'> = {
         id: `qb:${q.id}`,
         sourceKind: 'qbank',
@@ -388,13 +429,21 @@ class QuestionBankSearchService {
         referenceBn: q.reference || q.source,
         bookNameBn: q.notePdfRef,
         subjectId: q.subjectId,
+        subjectIds: subjectIdsList,
         subjectNameBn: q.subjectNameBn || sub?.nameBn,
+        subjectNamesBn,
         chapterNameBn: q.chapterNameBn || q.topicNameBn || top?.nameBn,
         topicNameBn: q.topicNameBn || top?.nameBn,
+        topicNamesBn,
         subtopicNameBn: q.subtopicNameBn || subtop?.nameBn,
+        subtopicNamesBn,
         examNameBn: q.examName || q.source,
+        examNamesBn,
         examTypeBn: q.examType || q.examCategory,
+        examTypesBn,
         yearBn: q.examYear || q.bcsYear || q.year,
+        yearsBn,
+        questionTypes: q.questionTypes,
         questionTypeLabel: mapQuestionKind(q.questionType),
         difficultyLabel: diff.label,
         difficultyBn: diff.bn,
@@ -440,6 +489,8 @@ class QuestionBankSearchService {
       (fmt.questions || [])
         .filter((q) => !q.isDeleted && (isAdmin || q.status === 'published'))
         .forEach((q, idx) => {
+          // Avoid duplicating if the central Question Bank already indexed this routed question
+          if (seen.has(`qb:${q.id}`)) return;
           const opts = Array.isArray(q.optionsBn) ? q.optionsBn : [];
           let cIdx = typeof q.correctIndex === 'number' ? q.correctIndex : -1;
           if (cIdx < 0 && q.correctAnswerBn) {
@@ -589,11 +640,19 @@ class QuestionBankSearchService {
   }
 
   public getDynamicFacets(records: UnifiedQuestionRecord[]) {
-    const collect = (fn: (r: UnifiedQuestionRecord) => unknown) => {
+    const collect = (fn: (r: UnifiedQuestionRecord) => unknown | unknown[]) => {
       const set = new Set<string>();
       records.forEach((r) => {
-        const val = asCleanString(fn(r));
-        if (val) set.add(val);
+        const res = fn(r);
+        if (Array.isArray(res)) {
+          res.forEach((item) => {
+            const val = asCleanString(item);
+            if (val) set.add(val);
+          });
+        } else {
+          const val = asCleanString(res);
+          if (val) set.add(val);
+        }
       });
       return Array.from(set).sort((a, b) => a.localeCompare(b, 'bn'));
     };
@@ -619,14 +678,14 @@ class QuestionBankSearchService {
     return {
       classes: collect((r) => r.classNameBn),
       courses: collect((r) => r.courseNameBn),
-      subjects: collect((r) => r.subjectNameBn),
-      chapters: collect((r) => r.chapterNameBn),
-      topics: collect((r) => r.topicNameBn),
-      subtopics: collect((r) => r.subtopicNameBn),
-      exams: collect((r) => r.examNameBn),
-      examTypes: collect((r) => r.examTypeBn),
+      subjects: collect((r) => [r.subjectNameBn, ...(r.subjectNamesBn || [])]),
+      chapters: collect((r) => [r.chapterNameBn, ...(r.topicNamesBn || [])]),
+      topics: collect((r) => [r.topicNameBn, ...(r.topicNamesBn || [])]),
+      subtopics: collect((r) => [r.subtopicNameBn, ...(r.subtopicNamesBn || [])]),
+      exams: collect((r) => [r.examNameBn, ...(r.examNamesBn || [])]),
+      examTypes: collect((r) => [r.examTypeBn, ...(r.examTypesBn || [])]),
       boards: collect((r) => r.boardNameBn),
-      years: collect((r) => r.yearBn),
+      years: collect((r) => [r.yearBn, ...(r.yearsBn || [])]),
       questionTypes: collect((r) => r.questionTypeLabel),
       difficulties: collect((r) => r.difficultyLabel),
       referenceBooks: Array.from(refBooks).sort((a, b) => a.localeCompare(b, 'bn')),
@@ -659,14 +718,56 @@ class QuestionBankSearchService {
 
       if (filters.className !== 'all' && r.classNameBn !== filters.className) return false;
       if (filters.courseName !== 'all' && r.courseNameBn !== filters.courseName) return false;
-      if (filters.subjectName !== 'all' && r.subjectNameBn !== filters.subjectName) return false;
-      if (filters.chapterName !== 'all' && r.chapterNameBn !== filters.chapterName) return false;
-      if (filters.topicName !== 'all' && r.topicNameBn !== filters.topicName) return false;
-      if (filters.subtopicName !== 'all' && r.subtopicNameBn !== filters.subtopicName) return false;
-      if (filters.examName !== 'all' && r.examNameBn !== filters.examName) return false;
-      if (filters.examType !== 'all' && r.examTypeBn !== filters.examType) return false;
+      if (
+        filters.subjectName !== 'all' &&
+        r.subjectNameBn !== filters.subjectName &&
+        !r.subjectNamesBn?.includes(filters.subjectName)
+      ) {
+        return false;
+      }
+      if (
+        filters.chapterName !== 'all' &&
+        r.chapterNameBn !== filters.chapterName &&
+        !r.topicNamesBn?.includes(filters.chapterName)
+      ) {
+        return false;
+      }
+      if (
+        filters.topicName !== 'all' &&
+        r.topicNameBn !== filters.topicName &&
+        !r.topicNamesBn?.includes(filters.topicName)
+      ) {
+        return false;
+      }
+      if (
+        filters.subtopicName !== 'all' &&
+        r.subtopicNameBn !== filters.subtopicName &&
+        !r.subtopicNamesBn?.includes(filters.subtopicName)
+      ) {
+        return false;
+      }
+      if (
+        filters.examName !== 'all' &&
+        r.examNameBn !== filters.examName &&
+        !r.examNamesBn?.includes(filters.examName)
+      ) {
+        return false;
+      }
+      if (
+        filters.examType !== 'all' &&
+        r.examTypeBn !== filters.examType &&
+        !r.examTypesBn?.includes(filters.examType)
+      ) {
+        return false;
+      }
       if (filters.boardName !== 'all' && r.boardNameBn !== filters.boardName) return false;
-      if (filters.year !== 'all' && r.yearBn !== filters.year) return false;
+      if (
+        filters.year !== 'all' &&
+        r.yearBn !== filters.year &&
+        !r.yearsBn?.includes(filters.year)
+      ) {
+        return false;
+      }
       if (filters.questionType !== 'all' && r.questionTypeLabel !== filters.questionType) return false;
       if (filters.difficulty !== 'all' && r.difficultyLabel !== filters.difficulty) return false;
       if (

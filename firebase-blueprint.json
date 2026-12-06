@@ -220,7 +220,18 @@
         "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
         "status": { "type": "string", "enum": ["published", "pending_review", "draft", "rejected"] },
         "createdBy": { "type": "string", "maxLength": 128 },
-        "createdAt": { "type": "string", "maxLength": 50 }
+        "createdAt": { "type": "string", "maxLength": 50 },
+        "subjectIds": { "type": "array", "items": { "type": "string", "maxLength": 64 } },
+        "topicIds": { "type": "array", "items": { "type": "string", "maxLength": 64 } },
+        "subtopicIds": { "type": "array", "items": { "type": "string", "maxLength": 64 } },
+        "questionTypes": { "type": "array", "items": { "type": "string", "maxLength": 24 } },
+        "examTypes": { "type": "array", "items": { "type": "string", "maxLength": 64 } },
+        "examCategories": { "type": "array", "items": { "type": "string", "maxLength": 120 } },
+        "examNames": { "type": "array", "items": { "type": "string", "maxLength": 120 } },
+        "bcsYears": { "type": "array", "items": { "type": "string", "maxLength": 64 } },
+        "examYears": { "type": "array", "items": { "type": "string", "maxLength": 64 } },
+        "targetFormatIds": { "type": "array", "items": { "type": "string", "maxLength": 96 } },
+        "targetExamIds": { "type": "array", "items": { "type": "string", "maxLength": 96 } }
       },
       "required": ["id", "subjectId", "questionBn", "options", "correctOptionIndex"]
     },

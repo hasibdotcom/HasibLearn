@@ -36,6 +36,12 @@ import { useAdminEdit } from '../../context/AdminEditContext';
 import { MathSymbolToolbar, MathTargetField } from '../common/MathSymbolToolbar';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 import { clearDraftsByPrefix } from '../../utils/draftStorage';
+import {
+  EMPTY_MULTI_DESTINATION,
+  MultiDestinationSelector,
+  MultiDestinationValue,
+} from '../question/MultiDestinationSelector';
+import { questionRoutingService } from '../../services/questionRoutingService';
 
 interface QuestionCreatorScreenProps {
   user: UserProfile | null;
@@ -182,6 +188,33 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
     { enabled: isCreateMode }
   );
 
+  // Multi-destination routing rules (Subjects, Chapters, Exams, Years, App Sections, Live Exams)
+  const [multiDest, setMultiDest] = usePersistentDraft<MultiDestinationValue>(
+    'q_creator_multi_dest',
+    editQuestionData
+      ? {
+          questionTypes:
+            editQuestionData.questionTypes && editQuestionData.questionTypes.length > 0
+              ? editQuestionData.questionTypes
+              : [editQuestionData.questionType || 'previous'],
+          subjectIds: editQuestionData.subjectIds || (editQuestionData.subjectId ? [editQuestionData.subjectId] : []),
+          topicIds: editQuestionData.topicIds || (editQuestionData.topicId ? [editQuestionData.topicId] : []),
+          subtopicIds: editQuestionData.subtopicIds || (editQuestionData.subtopicId ? [editQuestionData.subtopicId] : []),
+          examCategories:
+            editQuestionData.examCategories ||
+            (editQuestionData.examCategory || editQuestionData.examName
+              ? [editQuestionData.examCategory || editQuestionData.examName || '']
+              : []),
+          bcsYears: editQuestionData.bcsYears || (editQuestionData.bcsYear ? [editQuestionData.bcsYear] : []),
+          examYears:
+            editQuestionData.examYears || (editQuestionData.examYear ? [editQuestionData.examYear] : []),
+          targetFormatIds: editQuestionData.targetFormatIds || [],
+          targetExamIds: editQuestionData.targetExamIds || [],
+        }
+      : EMPTY_MULTI_DESTINATION,
+    { enabled: isCreateMode }
+  );
+
   // Admin controls
   const [status, setStatus] = useState<QuestionStatus>(
     editQuestionData?.status || (user?.role === 'teacher' ? 'pending_review' : 'published')
@@ -265,7 +298,7 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
     }
   }, [topicId]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     if (isPreviewMode || isTeacherInactive) {
@@ -286,10 +319,30 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
       .map((t) => t.trim())
       .filter((t) => t.length > 0);
 
+    const combinedQuestionTypes = Array.from(
+      new Set<'previous' | 'practice'>(
+        multiDest.questionTypes && multiDest.questionTypes.length > 0
+          ? multiDest.questionTypes
+          : ['previous']
+      )
+    );
+    const primaryQuestionType = combinedQuestionTypes[0] || 'previous';
+    const combinedSubjectIds = Array.from(new Set([subjectId, ...multiDest.subjectIds].filter(Boolean)));
+    const combinedTopicIds = Array.from(new Set([topicId, ...multiDest.topicIds].filter(Boolean)));
+    const combinedSubtopicIds = Array.from(new Set([subtopicId, ...multiDest.subtopicIds].filter(Boolean)));
+    const combinedExamCategories = Array.from(new Set([examName, ...multiDest.examCategories].filter(Boolean)));
+    const combinedExamYears = Array.from(new Set([examYear, ...multiDest.examYears].filter(Boolean)));
+    const combinedBcsYears = Array.from(new Set(multiDest.bcsYears.filter(Boolean)));
+
     const questionPayload: Partial<MCQQuestion> = {
       subjectId,
+      subjectIds: combinedSubjectIds,
       topicId,
+      topicIds: combinedTopicIds,
       subtopicId,
+      subtopicIds: combinedSubtopicIds,
+      questionType: primaryQuestionType,
+      questionTypes: combinedQuestionTypes,
       questionText: questionText.trim(),
       questionImage: questionImage.trim() || undefined,
       options: [optionA.trim(), optionB.trim(), optionC.trim(), optionD.trim()],
@@ -297,7 +350,17 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
       explanation: explanation.trim() || 'কোনো ব্যাখ্যা দেওয়া হয়নি।',
       difficulty,
       examName,
+      examNames: combinedExamCategories,
+      examCategory: combinedExamCategories[0] || examName,
+      examCategories: combinedExamCategories,
+      examTypes: combinedExamCategories,
+      examType: combinedExamCategories[0] || examName,
       examYear,
+      examYears: combinedExamYears,
+      bcsYear: combinedBcsYears[0] || editQuestionData?.bcsYear,
+      bcsYears: combinedBcsYears,
+      targetFormatIds: multiDest.targetFormatIds,
+      targetExamIds: multiDest.targetExamIds,
       source: source.trim(),
       tags,
       reference: reference.trim() || undefined,
@@ -307,24 +370,37 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
     };
 
     if (editQuestionData) {
-      questionBankService.updateQuestion(editQuestionData.id, questionPayload);
-      setSuccessMessage('প্রশ্নটি সফলভাবে আপডেট করা হয়েছে!');
+      const updated = questionBankService.updateQuestion(editQuestionData.id, questionPayload);
+      if (updated) {
+        await questionRoutingService.syncQuestionToDestinations(
+          updated,
+          editQuestionData.targetFormatIds || [],
+          editQuestionData.targetExamIds || []
+        );
+      }
+      setSuccessMessage('প্রশ্নটি এবং এর সব নির্ধারিত সেকশন সফলভাবে আপডেট করা হয়েছে!');
       setSavedSuccess(true);
       setTimeout(() => {
         if (onDoneEditing) onDoneEditing();
         else onNavigate('question_bank');
       }, 1200);
     } else {
-      questionBankService.addQuestion(
+      const created = questionBankService.addQuestion(
         questionPayload,
         user?.role || 'admin',
         user?.name || 'Hasib Learn Contributor'
       );
 
+      const syncSummary = await questionRoutingService.syncQuestionToDestinations(created);
+
       if (user?.role === 'teacher') {
         setSuccessMessage('আপনার প্রশ্নটি সফলভাবে জমা হয়েছে এবং এডমিন রিভিউ কিউতে পাঠানো হয়েছে!');
+      } else if (syncSummary.syncedFormats > 0 || syncSummary.syncedExams > 0) {
+        setSuccessMessage(
+          `প্রশ্নটি প্রশ্নব্যাংকসহ নির্বাচিত সব নিয়ম, ${syncSummary.syncedFormats}টি সেকশন ও ${syncSummary.syncedExams}টি পরীক্ষায় যুক্ত হয়েছে!`
+        );
       } else {
-        setSuccessMessage('প্রশ্নটি সফলভাবে প্রশ্নব্যাংকে যুক্ত ও প্রকাশিত হয়েছে!');
+        setSuccessMessage('প্রশ্নটি সফলভাবে প্রশ্নব্যাংকে ও নির্বাচিত সব নিয়মে যুক্ত হয়েছে!');
       }
 
       setSavedSuccess(true);
@@ -477,6 +553,18 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
             </div>
           </div>
         </div>
+
+        {/* 1.5 MULTI-DESTINATION PLACEMENT RULES */}
+        <MultiDestinationSelector
+          value={multiDest}
+          onChange={setMultiDest}
+          primarySubjectId={subjectId}
+          primaryTopicId={topicId}
+          primarySubtopicId={subtopicId}
+          primaryExamCategory={examName}
+          primaryExamYear={examYear}
+          defaultExpanded={true}
+        />
 
         {/* MATH & SYMBOL PALETTE */}
         <MathSymbolToolbar

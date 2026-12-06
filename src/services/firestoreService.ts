@@ -121,17 +121,43 @@ class FirestoreService {
       }
 
       // 2. Subject filter
-      if (filter.subjectId && filter.subjectId !== 'all' && q.subjectId !== filter.subjectId) {
+      if (
+        filter.subjectId &&
+        filter.subjectId !== 'all' &&
+        q.subjectId !== filter.subjectId &&
+        !q.subjectIds?.includes(filter.subjectId)
+      ) {
         return false;
       }
 
       // 3. Topic filter
-      if (filter.topicId && filter.topicId !== 'all' && q.topicId !== filter.topicId) {
+      if (
+        filter.topicId &&
+        filter.topicId !== 'all' &&
+        q.topicId !== filter.topicId &&
+        q.chapterId !== filter.topicId &&
+        !q.topicIds?.includes(filter.topicId)
+      ) {
         return false;
       }
 
       // 4. Subtopic filter
-      if (filter.subtopicId && filter.subtopicId !== 'all' && q.subtopicId !== filter.subtopicId) {
+      if (
+        filter.subtopicId &&
+        filter.subtopicId !== 'all' &&
+        q.subtopicId !== filter.subtopicId &&
+        !q.subtopicIds?.includes(filter.subtopicId)
+      ) {
+        return false;
+      }
+
+      // 4b. Question type filter
+      if (
+        filter.questionType &&
+        filter.questionType !== 'all' &&
+        q.questionType !== filter.questionType &&
+        !q.questionTypes?.includes(filter.questionType)
+      ) {
         return false;
       }
 
@@ -142,40 +168,66 @@ class FirestoreService {
 
       // 6. Exam / Category filter
       if (filter.examCategory && filter.examCategory !== 'all') {
-        const matchesCategory =
-          q.examCategory === filter.examCategory ||
-          q.examType === filter.examCategory ||
-          q.examName?.toLowerCase().includes(filter.examCategory.toLowerCase()) ||
-          q.source?.toLowerCase().includes(filter.examCategory.toLowerCase());
-        if (!matchesCategory) return false;
+        const catLow = filter.examCategory.toLowerCase();
+        const catPool = [
+          q.examCategory || '',
+          q.examType || '',
+          q.examName || '',
+          q.source || '',
+          ...(q.examCategories || []),
+          ...(q.examNames || []),
+          ...(q.examTypes || []),
+          ...(q.tags || []),
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!catPool.includes(catLow)) return false;
       }
 
       // 6b. Exam Type filter
       if (filter.examType && filter.examType !== 'all') {
-        const matchesExamType =
-          q.examType === filter.examType ||
-          q.examCategory === filter.examType ||
-          q.source?.toLowerCase().includes(filter.examType.toLowerCase());
-        if (!matchesExamType) return false;
+        const typeLow = filter.examType.toLowerCase();
+        const typePool = [
+          q.examType || '',
+          q.examCategory || '',
+          q.examName || '',
+          q.source || '',
+          ...(q.examTypes || []),
+          ...(q.examCategories || []),
+          ...(q.examNames || []),
+          ...(q.tags || []),
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!typePool.includes(typeLow)) return false;
       }
 
       // 6c. BCS Year filter
       if (filter.bcsYear && filter.bcsYear !== 'all') {
-        const matchesBcsYear =
-          q.bcsYear === filter.bcsYear ||
-          q.previousExamTag?.includes(filter.bcsYear) ||
-          q.source?.includes(filter.bcsYear);
-        if (!matchesBcsYear) return false;
+        const bcsPool = [
+          q.bcsYear || '',
+          q.previousExamTag || '',
+          q.source || '',
+          ...(q.bcsYears || []),
+          ...(q.examYears || []),
+          ...(q.tags || []),
+        ].join(' ');
+        if (!bcsPool.includes(filter.bcsYear)) return false;
       }
 
       // 7. Year filter
       if (filter.year && filter.year !== 'all') {
-        const matchesYear =
-          q.year === filter.year ||
-          q.examYear === filter.year ||
-          q.previousExamTag?.includes(filter.year) ||
-          q.source?.includes(filter.year);
-        if (!matchesYear) return false;
+        const yrPool = [
+          q.year || '',
+          q.examYear || '',
+          q.bcsYear || '',
+          q.previousExamTag || '',
+          q.source || '',
+          ...(q.examYears || []),
+          ...(q.bcsYears || []),
+          ...(q.tags || []),
+        ].join(' ');
+        if (!yrPool.includes(filter.year)) return false;
       }
 
       // 8. Search query
@@ -185,7 +237,9 @@ class FirestoreService {
         const optionsStr = (q.options || q.optionsBn || []).join(' ').toLowerCase();
         const exp = (q.explanation || q.explanationBn || '').toLowerCase();
         const src = (q.source || q.previousExamTag || '').toLowerCase();
-        const tags = (q.tags || []).join(' ').toLowerCase();
+        const tags = [...(q.tags || []), ...(q.examCategories || []), ...(q.bcsYears || []), ...(q.examYears || [])]
+          .join(' ')
+          .toLowerCase();
 
         if (
           !text.includes(term) &&

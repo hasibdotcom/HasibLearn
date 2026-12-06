@@ -39,6 +39,12 @@ import { AdminBulkImportModal } from './AdminBulkImportModal';
 import { PremiumSelect } from '../common/PremiumSelect';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { MathSymbolToolbar, MathTargetField } from '../common/MathSymbolToolbar';
+import {
+  EMPTY_MULTI_DESTINATION,
+  MultiDestinationSelector,
+  MultiDestinationValue,
+} from '../question/MultiDestinationSelector';
+import { questionRoutingService } from '../../services/questionRoutingService';
 
 interface AdminQuestionStudioTabProps {
   user: UserProfile | null;
@@ -79,6 +85,7 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
   const [formCorrectIndex, setFormCorrectIndex] = useState<number>(0);
   const [formExplanationBn, setFormExplanationBn] = useState('');
   const [formStatus, setFormStatus] = useState<QuestionStatus>('published');
+  const [formMultiDest, setFormMultiDest] = useState<MultiDestinationValue>(EMPTY_MULTI_DESTINATION);
 
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState('');
@@ -131,6 +138,7 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
     setFormCorrectIndex(0);
     setFormExplanationBn('');
     setFormStatus(canPublish ? 'published' : 'pending_review');
+    setFormMultiDest(EMPTY_MULTI_DESTINATION);
   };
 
   const openAddModal = () => {
@@ -157,6 +165,20 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
     setFormCorrectIndex(q.correctOptionIndex ?? 0);
     setFormExplanationBn(q.explanationBn || q.explanation || '');
     setFormStatus(q.status || 'published');
+    setFormMultiDest({
+      questionTypes:
+        q.questionTypes && q.questionTypes.length > 0
+          ? q.questionTypes
+          : [q.questionType || 'previous'],
+      subjectIds: q.subjectIds || (q.subjectId ? [q.subjectId] : []),
+      topicIds: q.topicIds || (q.topicId ? [q.topicId] : []),
+      subtopicIds: q.subtopicIds || (q.subtopicId ? [q.subtopicId] : []),
+      examCategories: q.examCategories || (q.examCategory ? [q.examCategory] : []),
+      bcsYears: q.bcsYears || (q.bcsYear ? [q.bcsYear] : []),
+      examYears: q.examYears || (q.examYear ? [q.examYear] : []),
+      targetFormatIds: q.targetFormatIds || [],
+      targetExamIds: q.targetExamIds || [],
+    });
     setIsModalOpen(true);
   };
 
@@ -187,6 +209,16 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
         ? formStatus
         : 'pending_review';
 
+      const mergedQuestionTypes = Array.from(
+        new Set<'previous' | 'practice'>([formQuestionType, ...(formMultiDest.questionTypes || [])])
+      );
+      const mergedSubjectIds = Array.from(new Set([formSubjectId, ...formMultiDest.subjectIds].filter(Boolean)));
+      const mergedTopicIds = Array.from(new Set([formTopicId, ...formMultiDest.topicIds].filter(Boolean)));
+      const mergedSubtopicIds = Array.from(new Set([formSubtopicId, ...formMultiDest.subtopicIds].filter(Boolean)));
+      const mergedExamCategories = Array.from(new Set([formExamCategory, ...formMultiDest.examCategories].filter(Boolean)));
+      const mergedBcsYears = Array.from(new Set(formMultiDest.bcsYears.filter(Boolean)));
+      const mergedExamYears = Array.from(new Set(formMultiDest.examYears.filter(Boolean)));
+
       if (editingQuestion) {
         if (!canEdit) {
           throw new Error('আপনার একাউন্টে প্রশ্ন সম্পাদনা (question_edit) পারমিশন নেই।');
@@ -194,11 +226,24 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
 
         const updated = questionBankService.updateQuestion(editingQuestion.id, {
           subjectId: formSubjectId,
+          subjectIds: mergedSubjectIds,
           topicId: formTopicId,
+          topicIds: mergedTopicIds,
           subtopicId: formSubtopicId,
+          subtopicIds: mergedSubtopicIds,
           difficulty: formDifficulty,
           questionType: formQuestionType,
+          questionTypes: mergedQuestionTypes,
           examCategory: formExamCategory,
+          examCategories: mergedExamCategories,
+          examNames: mergedExamCategories,
+          examTypes: mergedExamCategories,
+          bcsYear: mergedBcsYears[0] || editingQuestion.bcsYear,
+          bcsYears: mergedBcsYears,
+          examYear: mergedExamYears[0] || editingQuestion.examYear,
+          examYears: mergedExamYears,
+          targetFormatIds: formMultiDest.targetFormatIds,
+          targetExamIds: formMultiDest.targetExamIds,
           source: formSource,
           questionBn: formQuestionBn,
           questionText: formQuestionBn,
@@ -208,6 +253,14 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
           explanation: formExplanationBn,
           status: finalStatus,
         });
+
+        if (updated) {
+          await questionRoutingService.syncQuestionToDestinations(
+            updated,
+            editingQuestion.targetFormatIds || [],
+            editingQuestion.targetExamIds || []
+          );
+        }
 
         adminService.logAction(
           user.id,
@@ -220,7 +273,7 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
         );
 
         teamPermissionService.recordActivity(user, `Edited question: ${formQuestionBn.slice(0, 30)}...`);
-        setActionSuccess('প্রশ্নটি সফলভাবে আপডেট করা হয়েছে।');
+        setActionSuccess('প্রশ্নটি এবং এর সব নির্ধারিত সেকশন সফলভাবে আপডেট করা হয়েছে।');
       } else {
         if (!canAdd) {
           throw new Error('আপনার একাউন্টে প্রশ্ন তৈরি (question_add) পারমিশন নেই।');
@@ -229,11 +282,24 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
         const newQ = questionBankService.addQuestion(
           {
             subjectId: formSubjectId,
+            subjectIds: mergedSubjectIds,
             topicId: formTopicId,
+            topicIds: mergedTopicIds,
             subtopicId: formSubtopicId,
+            subtopicIds: mergedSubtopicIds,
             difficulty: formDifficulty,
             questionType: formQuestionType,
+            questionTypes: mergedQuestionTypes,
             examCategory: formExamCategory,
+            examCategories: mergedExamCategories,
+            examNames: mergedExamCategories,
+            examTypes: mergedExamCategories,
+            bcsYear: mergedBcsYears[0],
+            bcsYears: mergedBcsYears,
+            examYear: mergedExamYears[0],
+            examYears: mergedExamYears,
+            targetFormatIds: formMultiDest.targetFormatIds,
+            targetExamIds: formMultiDest.targetExamIds,
             source: formSource,
             questionBn: formQuestionBn,
             questionText: formQuestionBn,
@@ -246,6 +312,8 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
           user.role || 'admin',
           user.name || 'Admin'
         );
+
+        const syncSummary = await questionRoutingService.syncQuestionToDestinations(newQ);
 
         adminService.logAction(
           user.id,
@@ -260,7 +328,9 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
         teamPermissionService.recordActivity(user, `Created question: ${formQuestionBn.slice(0, 30)}...`);
         setActionSuccess(
           canPublish
-            ? 'প্রশ্নটি সফলভাবে তৈরি ও লাইভ প্রকাশ করা হয়েছে।'
+            ? syncSummary.syncedFormats > 0 || syncSummary.syncedExams > 0
+              ? `প্রশ্নটি প্রকাশিত হয়েছে এবং ${syncSummary.syncedFormats}টি সেকশন ও ${syncSummary.syncedExams}টি পরীক্ষায় যুক্ত হয়েছে।`
+              : 'প্রশ্নটি সফলভাবে তৈরি ও লাইভ প্রকাশ করা হয়েছে।'
             : 'প্রশ্নটি তৈরি হয়েছে এবং রিভিউ ও অনুমোদনের জন্য কিউ-তে জমা রয়েছে।'
         );
       }
@@ -308,18 +378,43 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
     }
   };
 
-  // Filter Logic
+  // Filter Logic (supports multi-destination arrays)
   const filteredQuestions = questions.filter((q) => {
-    if (filterQuestionType !== 'all' && q.questionType !== filterQuestionType) return false;
-    if (filterSubject !== 'all' && q.subjectId !== filterSubject) return false;
-    if (filterTopic !== 'all' && q.topicId !== filterTopic) return false;
+    if (
+      filterQuestionType !== 'all' &&
+      q.questionType !== filterQuestionType &&
+      !q.questionTypes?.includes(filterQuestionType as 'previous' | 'practice')
+    ) {
+      return false;
+    }
+    if (filterSubject !== 'all' && q.subjectId !== filterSubject && !q.subjectIds?.includes(filterSubject)) {
+      return false;
+    }
+    if (
+      filterTopic !== 'all' &&
+      q.topicId !== filterTopic &&
+      q.chapterId !== filterTopic &&
+      !q.topicIds?.includes(filterTopic)
+    ) {
+      return false;
+    }
     if (filterStatus !== 'all' && q.status !== filterStatus) return false;
     if (filterDifficulty !== 'all' && q.difficulty !== filterDifficulty) return false;
     if (searchQuery) {
       const cleanQ = searchQuery.toLowerCase();
       const matchText = (q.questionBn || '').toLowerCase().includes(cleanQ);
       const matchOpts = (q.options || []).some((o: any) => String(o || '').toLowerCase().includes(cleanQ));
-      if (!matchText && !matchOpts) return false;
+      const matchTags = [
+        ...(q.tags || []),
+        ...(q.examCategories || []),
+        ...(q.bcsYears || []),
+        ...(q.examYears || []),
+        q.source || '',
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(cleanQ);
+      if (!matchText && !matchOpts && !matchTags) return false;
     }
     return true;
   });
@@ -617,6 +712,14 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                       >
                         গুণমান: {quality.score}%
                       </span>
+                      {questionRoutingService.summarizeDestinations(q).map((badge, bIdx) => (
+                        <span
+                          key={bIdx}
+                          className="text-[10px] bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 px-2 py-0.5 rounded-md font-bold"
+                        >
+                          {badge}
+                        </span>
+                      ))}
                     </div>
 
                     <p className="text-xs font-semibold text-slate-900 dark:text-white leading-relaxed break-words">
@@ -851,6 +954,18 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                   </div>
                 )}
               </div>
+
+              {/* Multi-Destination Placement Rules */}
+              <MultiDestinationSelector
+                value={formMultiDest}
+                onChange={setFormMultiDest}
+                primarySubjectId={formSubjectId}
+                primaryTopicId={formTopicId}
+                primarySubtopicId={formSubtopicId}
+                primaryQuestionType={formQuestionType}
+                primaryExamCategory={formExamCategory}
+                defaultExpanded={!editingQuestion ? false : true}
+              />
 
               {/* Math & Special Symbol Palette */}
               <MathSymbolToolbar

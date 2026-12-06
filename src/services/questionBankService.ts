@@ -229,14 +229,80 @@ class QuestionBankService {
     options[2] = optC;
     options[3] = optD;
 
+    const mergeUnique = (primary?: string, list?: string[]): string[] => {
+      const result: string[] = [];
+      const seen = new Set<string>();
+      const pushVal = (v?: string) => {
+        const clean = (v || '').trim();
+        if (clean && !seen.has(clean)) {
+          seen.add(clean);
+          result.push(clean);
+        }
+      };
+      pushVal(primary);
+      (list || []).forEach(pushVal);
+      return result;
+    };
+
+    const primarySubjectId = raw.subjectId || raw.subjectIds?.[0] || subObj?.subjectId || 'math';
+    const primaryTopicId = raw.topicId || raw.topicIds?.[0] || subObj?.topicId || 'top_math_algebra';
+    const primarySubtopicId = raw.subtopicId || raw.subtopicIds?.[0] || 'sub_math_alg_formulas';
+
+    const subjectIds = mergeUnique(primarySubjectId, raw.subjectIds);
+    const topicIds = mergeUnique(primaryTopicId, raw.topicIds);
+    const subtopicIds = mergeUnique(primarySubtopicId, raw.subtopicIds);
+    // Automatically derive parent subject/topic IDs for any extra chosen subtopics or topics
+    subtopicIds.forEach((stId) => {
+      const st = hierarchyService.getSubtopicById(stId);
+      if (st) {
+        if (st.topicId && !topicIds.includes(st.topicId)) topicIds.push(st.topicId);
+        if (st.subjectId && !subjectIds.includes(st.subjectId)) subjectIds.push(st.subjectId);
+      }
+    });
+    topicIds.forEach((tId) => {
+      const tp = hierarchyService.getTopicById(tId);
+      if (tp && tp.subjectId && !subjectIds.includes(tp.subjectId)) {
+        subjectIds.push(tp.subjectId);
+      }
+    });
+
+    const examTypes = mergeUnique(examType, raw.examTypes);
+    const examCategories = mergeUnique(examCategory, raw.examCategories);
+    const examNames = mergeUnique(raw.examName || examCategory, raw.examNames);
+    const bcsYears = mergeUnique(raw.bcsYear, raw.bcsYears);
+    const examYears = mergeUnique(raw.examYear || raw.year, raw.examYears);
+    const targetFormatIds = mergeUnique(undefined, raw.targetFormatIds);
+    const targetExamIds = mergeUnique(undefined, raw.targetExamIds);
+    const questionTypesRaw = Array.from(
+      new Set<'previous' | 'practice'>([
+        questionType,
+        ...((raw.questionTypes || []).filter((t): t is 'previous' | 'practice' => t === 'previous' || t === 'practice')),
+      ])
+    );
+
+    // Enrich tags with multi-routing metadata (non-destructive, deduplicated)
+    const enrichedTags = mergeUnique(undefined, [
+      ...(raw.tags || []),
+      ...examCategories,
+      ...bcsYears,
+      ...examYears,
+      ...subjectIds
+        .map((sid) => hierarchyService.getSubjectById(sid)?.nameBn)
+        .filter((v): v is string => Boolean(v)),
+    ]);
+
     return {
       id,
       questionId: raw.questionId || id,
       questionType,
-      subjectId: raw.subjectId || subObj?.subjectId || 'math',
-      topicId: raw.topicId || subObj?.topicId || 'top_math_algebra',
-      chapterId: raw.chapterId || raw.topicId || subObj?.topicId,
-      subtopicId: raw.subtopicId || 'sub_math_alg_formulas',
+      questionTypes: questionTypesRaw,
+      subjectId: primarySubjectId,
+      subjectIds,
+      topicId: primaryTopicId,
+      topicIds,
+      chapterId: raw.chapterId || primaryTopicId,
+      subtopicId: primarySubtopicId,
+      subtopicIds,
       questionText: qText,
       questionBn: qText,
       questionImage: raw.questionImage || raw.imageUrl,
@@ -252,13 +318,20 @@ class QuestionBankService {
       explanationBn: explanation,
       difficulty,
       examType,
+      examTypes,
       examCategory,
+      examCategories,
       bcsYear,
+      bcsYears,
       questionNumber: raw.questionNumber,
       source: raw.source || raw.previousExamTag || `${bcsYear} প্রিলিমিনারি পরীক্ষা`,
-      examName: raw.examName || raw.examCategory || 'BCS',
-      examYear: raw.examYear || raw.year || '২০২৩',
-      tags: raw.tags || [],
+      examName: raw.examName || raw.examCategory || examNames[0] || 'BCS',
+      examNames,
+      examYear: raw.examYear || raw.year || examYears[0] || '২০২৩',
+      examYears,
+      targetFormatIds,
+      targetExamIds,
+      tags: enrichedTags,
       reference: raw.reference,
       videoSolution: raw.videoSolution,
       notePdfRef: raw.notePdfRef,
@@ -292,23 +365,38 @@ class QuestionBankService {
         if (q.status !== 'published') return false;
       }
 
-      // 1.1. Question Type Filter (previous vs practice)
+      // 1.1. Question Type Filter (previous vs practice — supports multi questionTypes)
       if (filter?.questionType && filter.questionType !== 'all') {
-        if (q.questionType !== filter.questionType) return false;
+        const matchesType =
+          q.questionType === filter.questionType ||
+          Boolean(q.questionTypes?.includes(filter.questionType));
+        if (!matchesType) return false;
       }
 
-      // 2. Hierarchy Filters
-      if (filter?.subjectId && filter.subjectId !== 'all' && q.subjectId !== filter.subjectId) {
-        return false;
+      // 2. Hierarchy Filters (supports multi subjectIds, topicIds, subtopicIds)
+      if (filter?.subjectId && filter.subjectId !== 'all') {
+        const matchesSubject =
+          q.subjectId === filter.subjectId || Boolean(q.subjectIds?.includes(filter.subjectId));
+        if (!matchesSubject) return false;
       }
-      if (filter?.topicId && filter.topicId !== 'all' && q.topicId !== filter.topicId) {
-        return false;
+      if (filter?.topicId && filter.topicId !== 'all') {
+        const matchesTopic =
+          q.topicId === filter.topicId ||
+          q.chapterId === filter.topicId ||
+          Boolean(q.topicIds?.includes(filter.topicId));
+        if (!matchesTopic) return false;
       }
-      if (filter?.chapterId && filter.chapterId !== 'all' && q.topicId !== filter.chapterId && q.chapterId !== filter.chapterId) {
-        return false;
+      if (filter?.chapterId && filter.chapterId !== 'all') {
+        const matchesChapter =
+          q.topicId === filter.chapterId ||
+          q.chapterId === filter.chapterId ||
+          Boolean(q.topicIds?.includes(filter.chapterId));
+        if (!matchesChapter) return false;
       }
-      if (filter?.subtopicId && filter.subtopicId !== 'all' && q.subtopicId !== filter.subtopicId) {
-        return false;
+      if (filter?.subtopicId && filter.subtopicId !== 'all') {
+        const matchesSubtopic =
+          q.subtopicId === filter.subtopicId || Boolean(q.subtopicIds?.includes(filter.subtopicId));
+        if (!matchesSubtopic) return false;
       }
 
       // 3. Difficulty Filter
@@ -316,30 +404,58 @@ class QuestionBankService {
         return false;
       }
 
-      // 4. Exam Filter (BCS, Primary, Bank, etc.)
+      // 4. Exam Filter (BCS, Primary, Bank, etc. — checks multi examTypes/examCategories/examNames/tags)
       if (filter?.examType && filter.examType !== 'all') {
         const targetType = filter.examType.toLowerCase();
-        const currentType = (q.examType || '').toLowerCase();
-        const src = (q.source || '').toLowerCase();
-        if (!currentType.includes(targetType) && !src.includes(targetType)) {
+        const typePool = [
+          q.examType || '',
+          q.examCategory || '',
+          q.examName || '',
+          q.source || '',
+          ...(q.examTypes || []),
+          ...(q.examCategories || []),
+          ...(q.examNames || []),
+          ...(q.tags || []),
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!typePool.includes(targetType)) {
           return false;
         }
       }
 
       if (filter?.examCategory && filter.examCategory !== 'all') {
         const cat = filter.examCategory.toLowerCase();
-        const examMatch =
-          q.examName?.toLowerCase().includes(cat) ||
-          q.examCategory?.toLowerCase().includes(cat) ||
-          q.source?.toLowerCase().includes(cat);
-        if (!examMatch) return false;
+        const catPool = [
+          q.examName || '',
+          q.examCategory || '',
+          q.examType || '',
+          q.source || '',
+          ...(q.examCategories || []),
+          ...(q.examNames || []),
+          ...(q.examTypes || []),
+          ...(q.tags || []),
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!catPool.includes(cat)) return false;
       }
 
-      // 5. BCS Year / Exam Year Filter
+      // 5. BCS Year / Exam Year Filter (supports multi bcsYears & examYears)
       if (filter?.bcsYear && filter.bcsYear !== 'all') {
         const bcsTarget = filter.bcsYear.toLowerCase().replace(/[^0-9a-z\u09E6-\u09EF]/g, '');
-        const qBcs = (q.bcsYear || q.source || q.examYear || '').toLowerCase().replace(/[^0-9a-z\u09E6-\u09EF]/g, '');
-        if (!qBcs.includes(bcsTarget)) {
+        const qBcsPool = [
+          q.bcsYear || '',
+          q.source || '',
+          q.examYear || '',
+          ...(q.bcsYears || []),
+          ...(q.examYears || []),
+          ...(q.tags || []),
+        ]
+          .join(' ')
+          .toLowerCase()
+          .replace(/[^0-9a-z\u09E6-\u09EF]/g, '');
+        if (!qBcsPool.includes(bcsTarget)) {
           return false;
         }
       }
@@ -349,9 +465,12 @@ class QuestionBankService {
         const matchesYr =
           q.examYear === yr ||
           q.year === yr ||
-          q.bcsYear?.includes(yr) ||
-          q.source?.includes(yr) ||
-          q.previousExamTag?.includes(yr);
+          Boolean(q.bcsYear?.includes(yr)) ||
+          Boolean(q.source?.includes(yr)) ||
+          Boolean(q.previousExamTag?.includes(yr)) ||
+          Boolean(q.examYears?.some((y) => y === yr || y.includes(yr))) ||
+          Boolean(q.bcsYears?.some((y) => y === yr || y.includes(yr))) ||
+          Boolean(q.tags?.some((t) => t.includes(yr)));
         if (!matchesYr) return false;
       }
 
@@ -361,19 +480,31 @@ class QuestionBankService {
       }
 
       // 7. Previous Exam Only
-      if (filter?.previousOnly && !q.source && !q.previousExamTag) {
+      if (
+        filter?.previousOnly &&
+        q.questionType !== 'previous' &&
+        !q.questionTypes?.includes('previous') &&
+        !q.source &&
+        !q.previousExamTag
+      ) {
         return false;
       }
 
-      // 8. Search query (Bangla and English)
+      // 8. Search query (Bangla and English + multi fields)
       if (filter?.search && filter.search.trim()) {
         const term = filter.search.toLowerCase().trim();
         const qText = (q.questionText || q.questionBn || '').toLowerCase();
         const opts = (q.options || q.optionsBn || []).join(' ').toLowerCase();
         const exp = (q.explanation || q.explanationBn || '').toLowerCase();
         const src = (q.source || q.previousExamTag || '').toLowerCase();
-        const bcsY = (q.bcsYear || '').toLowerCase();
-        const tags = (q.tags || []).join(' ').toLowerCase();
+        const bcsY = [q.bcsYear || '', ...(q.bcsYears || []), ...(q.examYears || [])].join(' ').toLowerCase();
+        const tags = [
+          ...(q.tags || []),
+          ...(q.examCategories || []),
+          ...(q.examNames || []),
+        ]
+          .join(' ')
+          .toLowerCase();
         const subtopic = (q.subtopicNameBn || '').toLowerCase();
         const topic = (q.topicNameBn || '').toLowerCase();
         const subject = (q.subjectNameBn || '').toLowerCase();
@@ -684,9 +815,10 @@ class QuestionBankService {
 
     this.questions.unshift(normalized);
 
-    // Update subtopic question count if published
-    if (status === 'published' && normalized.subtopicId) {
-      hierarchyService.updateSubtopicQuestionCount(normalized.subtopicId, 1);
+    // Update subtopic question counts (across primary + extra subtopics) if published
+    if (status === 'published') {
+      const uniqueSubs = Array.from(new Set([normalized.subtopicId, ...(normalized.subtopicIds || [])].filter(Boolean)));
+      uniqueSubs.forEach((stId) => hierarchyService.updateSubtopicQuestionCount(stId, 1));
     }
 
     this.saveState();
@@ -722,20 +854,30 @@ class QuestionBankService {
     const idx = this.questions.findIndex((q) => q.id === id);
     if (idx === -1) return undefined;
 
-    const oldStatus = this.questions[idx].status;
+    const prevQ = this.questions[idx];
+    const oldStatus = prevQ.status;
+    const oldSubs = new Set([prevQ.subtopicId, ...(prevQ.subtopicIds || [])].filter(Boolean));
     const updated = this.normalizeQuestion({
-      ...this.questions[idx],
+      ...prevQ,
       ...updates,
       updatedAt: new Date().toISOString(),
     });
+    const newSubs = new Set([updated.subtopicId, ...(updated.subtopicIds || [])].filter(Boolean));
 
     this.questions[idx] = updated;
 
-    // Adjust counts if status changed
+    // Adjust subtopic counts cleanly across both old and new subtopic sets
     if (oldStatus !== 'published' && updated.status === 'published') {
-      hierarchyService.updateSubtopicQuestionCount(updated.subtopicId, 1);
+      newSubs.forEach((stId) => hierarchyService.updateSubtopicQuestionCount(stId, 1));
     } else if (oldStatus === 'published' && updated.status !== 'published') {
-      hierarchyService.updateSubtopicQuestionCount(updated.subtopicId, -1);
+      oldSubs.forEach((stId) => hierarchyService.updateSubtopicQuestionCount(stId, -1));
+    } else if (oldStatus === 'published' && updated.status === 'published') {
+      newSubs.forEach((stId) => {
+        if (!oldSubs.has(stId)) hierarchyService.updateSubtopicQuestionCount(stId, 1);
+      });
+      oldSubs.forEach((stId) => {
+        if (!newSubs.has(stId)) hierarchyService.updateSubtopicQuestionCount(stId, -1);
+      });
     }
 
     this.saveState();
@@ -746,8 +888,9 @@ class QuestionBankService {
     const q = this.questions.find((item) => item.id === id);
     if (q) {
       this.questions = this.questions.filter((item) => item.id !== id);
-      if (q.status === 'published' && q.subtopicId) {
-        hierarchyService.updateSubtopicQuestionCount(q.subtopicId, -1);
+      if (q.status === 'published') {
+        const uniqueSubs = Array.from(new Set([q.subtopicId, ...(q.subtopicIds || [])].filter(Boolean)));
+        uniqueSubs.forEach((stId) => hierarchyService.updateSubtopicQuestionCount(stId, -1));
       }
       this.bookmarkedIds.delete(id);
       this.saveState();
@@ -1276,13 +1419,17 @@ class QuestionBankService {
     const practiceCountMap = new Map<string, number>();
 
     this.questions.forEach((q) => {
-      if (q.subtopicId && q.status === 'published') {
-        countMap.set(q.subtopicId, (countMap.get(q.subtopicId) || 0) + 1);
-        if (q.questionType === 'practice') {
-          practiceCountMap.set(q.subtopicId, (practiceCountMap.get(q.subtopicId) || 0) + 1);
-        } else {
-          previousCountMap.set(q.subtopicId, (previousCountMap.get(q.subtopicId) || 0) + 1);
-        }
+      if (q.status === 'published') {
+        const uniqueSubs = Array.from(new Set([q.subtopicId, ...(q.subtopicIds || [])].filter(Boolean)));
+        uniqueSubs.forEach((stId) => {
+          countMap.set(stId, (countMap.get(stId) || 0) + 1);
+          if (q.questionType === 'practice' || q.questionTypes?.includes('practice')) {
+            practiceCountMap.set(stId, (practiceCountMap.get(stId) || 0) + 1);
+          }
+          if (q.questionType !== 'practice' || q.questionTypes?.includes('previous')) {
+            previousCountMap.set(stId, (previousCountMap.get(stId) || 0) + 1);
+          }
+        });
       }
     });
 

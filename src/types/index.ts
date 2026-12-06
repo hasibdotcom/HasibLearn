@@ -446,6 +446,19 @@ export interface MCQQuestion {
   isBookmarked?: boolean;
   timesAttempted?: number;
   correctRate?: number;
+
+  // Multi-destination routing fields (allows one question to appear across multiple app rules/sections simultaneously)
+  subjectIds?: string[];
+  topicIds?: string[];
+  subtopicIds?: string[];
+  questionTypes?: ('previous' | 'practice')[];
+  examTypes?: string[];
+  examCategories?: string[];
+  examNames?: string[];
+  bcsYears?: string[];
+  examYears?: string[];
+  targetFormatIds?: string[];
+  targetExamIds?: string[];
 }
 
 export interface QuestionFilter {
@@ -1909,14 +1922,22 @@ export interface UnifiedQuestionRecord {
   classNameBn?: string;
   courseNameBn?: string;
   subjectId?: string;
+  subjectIds?: string[];
   subjectNameBn?: string;
+  subjectNamesBn?: string[];
   chapterNameBn?: string;
   topicNameBn?: string;
+  topicNamesBn?: string[];
   subtopicNameBn?: string;
+  subtopicNamesBn?: string[];
   examNameBn?: string;
+  examNamesBn?: string[];
   examTypeBn?: string;
+  examTypesBn?: string[];
   boardNameBn?: string;
   yearBn?: string;
+  yearsBn?: string[];
+  questionTypes?: ('previous' | 'practice')[];
   questionTypeLabel: UnifiedQuestionKind;
   difficultyLabel: 'Easy' | 'Medium' | 'Hard';
   difficultyBn: 'সহজ' | 'মাঝারি' | 'কঠিন';

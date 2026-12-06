@@ -438,7 +438,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       }
       verifySuccessTimerRef.current = window.setTimeout(() => {
         setStep('success');
-      }, 5000);
+      }, 10000);
     } catch (err: any) {
       const msg = err?.message || 'Invalid or expired OTP code. Please try again.';
       setErrorMsg(msg);

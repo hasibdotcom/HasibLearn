@@ -339,11 +339,33 @@ function mapFormatRecordQuestions(fmt: UniversalFormatRecord): MCQQuestion[] {
 }
 
 function matchesCategory(q: MCQQuestion, spec: PortalCategorySpec): boolean {
-  if (spec.subjectIds.includes(q.subjectId)) return true;
+  if (
+    spec.subjectIds.includes(q.subjectId) ||
+    Boolean(q.subjectIds?.some((sid) => spec.subjectIds.includes(sid)))
+  ) {
+    return true;
+  }
 
   const qTags = (q.tags || []).join(' ').toLowerCase();
-  const qSource = `${q.source || ''} ${q.examCategory || ''} ${q.examName || ''} ${q.examType || ''} ${q.subjectNameBn || ''} ${q.topicNameBn || ''} ${q.chapterNameBn || ''}`.toLowerCase();
-  const qFormatKey = `${q.topicId || ''} ${q.chapterId || ''} ${qTags}`.toLowerCase();
+  const qSource = [
+    q.source || '',
+    q.examCategory || '',
+    q.examName || '',
+    q.examType || '',
+    q.bcsYear || '',
+    q.examYear || '',
+    q.subjectNameBn || '',
+    q.topicNameBn || '',
+    q.chapterNameBn || '',
+    ...(q.examCategories || []),
+    ...(q.examNames || []),
+    ...(q.examTypes || []),
+    ...(q.bcsYears || []),
+    ...(q.examYears || []),
+  ]
+    .join(' ')
+    .toLowerCase();
+  const qFormatKey = `${q.topicId || ''} ${q.chapterId || ''} ${(q.topicIds || []).join(' ')} ${(q.targetFormatIds || []).join(' ')} ${qTags}`.toLowerCase();
 
   for (const fk of spec.formatKeys) {
     if (qFormatKey.includes(fk.toLowerCase()) || qSource.includes(fk.toLowerCase())) {
@@ -360,8 +382,8 @@ function matchesCategory(q: MCQQuestion, spec: PortalCategorySpec): boolean {
 }
 
 function matchesTopic(q: MCQQuestion, topic: Topic): boolean {
-  if (q.topicId === topic.id || q.chapterId === topic.id) return true;
-  if (q.subjectId !== topic.subjectId) return false;
+  if (q.topicId === topic.id || q.chapterId === topic.id || q.topicIds?.includes(topic.id)) return true;
+  if (q.subjectId !== topic.subjectId && !q.subjectIds?.includes(topic.subjectId)) return false;
   const topicWords = `${topic.nameBn} ${topic.nameEn || ''}`
     .toLowerCase()
     .split(/[\s,()/-]+/)
@@ -454,7 +476,7 @@ class ExamPortalService {
       const matchedSpec = SUBJECT_PORTAL_CATEGORIES.find((s) => s.subjectIds.includes(subject.id));
       const matchedQ = matchedSpec
         ? allQ.filter((q) => matchesCategory(q, matchedSpec))
-        : allQ.filter((q) => q.subjectId === subject.id);
+        : allQ.filter((q) => q.subjectId === subject.id || q.subjectIds?.includes(subject.id));
       const topics = hierarchyService.getTopics(subject.id);
 
       return {
@@ -477,7 +499,7 @@ class ExamPortalService {
     const matchedSpec = SUBJECT_PORTAL_CATEGORIES.find((s) => s.subjectIds.includes(subjectId));
     const subjectQuestions = matchedSpec
       ? allQ.filter((q) => matchesCategory(q, matchedSpec))
-      : allQ.filter((q) => q.subjectId === subjectId);
+      : allQ.filter((q) => q.subjectId === subjectId || q.subjectIds?.includes(subjectId));
 
     const chapters: ChapterItemWithCount[] = topics.map((topic) => {
       const qList = subjectQuestions.filter((q) => matchesTopic(q, topic));
@@ -509,6 +531,7 @@ class ExamPortalService {
       pool = pool.filter(
         (q) =>
           params.subjectIds!.includes(q.subjectId) ||
+          Boolean(q.subjectIds?.some((sid) => params.subjectIds!.includes(sid))) ||
           specs.some((spec) => matchesCategory(q, spec))
       );
     }
@@ -521,14 +544,15 @@ class ExamPortalService {
         (q) =>
           params.topicIds!.includes(q.topicId) ||
           params.topicIds!.includes(q.chapterId || '') ||
+          Boolean(q.topicIds?.some((tid) => params.topicIds!.includes(tid))) ||
           selectedTopics.some((t) => matchesTopic(q, t))
       );
     }
 
     if (params.questionType === 'previous') {
-      pool = pool.filter((q) => q.questionType !== 'practice');
+      pool = pool.filter((q) => q.questionType !== 'practice' || Boolean(q.questionTypes?.includes('previous')));
     } else if (params.questionType === 'practice') {
-      pool = pool.filter((q) => q.questionType === 'practice');
+      pool = pool.filter((q) => q.questionType === 'practice' || Boolean(q.questionTypes?.includes('practice')));
     } else if (params.questionType === 'favorites') {
       pool = pool.filter(
         (q) =>

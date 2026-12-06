@@ -374,9 +374,9 @@ const ORBIT_DOT_COLORS = [
 ];
 
 /**
- * Full Reference-Video Verification Choreography (5-Second Ceremony):
- * - Phase A (0ms - 2200ms): Verifying... -> 12-Dot Orbital Ring + 3 sequential checklist rows + live progress bar
- * - Phase B (2200ms - 5000ms): Verified successfully -> Glowing emerald card border + LockOpen badge + Large Checkmark Circle + 3 Concentric Radar Ripples + Confetti Burst + 100% Bar + Redirecting...
+ * Full Reference-Video Verification Choreography (10-Second Ceremony):
+ * - Phase A (0ms - 4200ms): Verifying... -> 12-Dot Orbital Ring + 3 sequential checklist rows + live progress bar
+ * - Phase B (4200ms - 10000ms): Verified successfully -> Glowing emerald card border + LockOpen badge + Large Checkmark Circle + 3 Concentric Radar Ripples + Confetti Burst + 100% Bar + Redirecting...
  */
 export const OtpVideoVerificationStage: React.FC<OtpVideoVerificationStageProps> = ({
   isLoading = false,
@@ -397,9 +397,9 @@ export const OtpVideoVerificationStage: React.FC<OtpVideoVerificationStageProps>
 
     const start = Date.now();
     const timer = window.setInterval(() => {
-      const diff = Math.min(5000, Date.now() - start);
+      const diff = Math.min(10000, Date.now() - start);
       setElapsedMs(diff);
-      if (diff >= 5000) {
+      if (diff >= 10000) {
         window.clearInterval(timer);
       }
     }, 40);
@@ -411,34 +411,34 @@ export const OtpVideoVerificationStage: React.FC<OtpVideoVerificationStageProps>
     if (!isVerified) {
       return {
         stepStates: ['in_progress', 'waiting', 'waiting'] as const,
-        progressRatio: isLoading ? 0.18 : 0.08,
+        progressRatio: isLoading ? 0.16 : 0.08,
         isUnlocked: false,
       };
     }
 
-    if (elapsedMs < 700) {
+    if (elapsedMs < 1400) {
       return {
         stepStates: ['in_progress', 'waiting', 'waiting'] as const,
-        progressRatio: 0.24 + (elapsedMs / 700) * 0.14,
+        progressRatio: 0.20 + (elapsedMs / 1400) * 0.20,
         isUnlocked: false,
       };
     }
-    if (elapsedMs < 1450) {
+    if (elapsedMs < 2800) {
       return {
         stepStates: ['done', 'in_progress', 'waiting'] as const,
-        progressRatio: 0.38 + ((elapsedMs - 700) / 750) * 0.24,
+        progressRatio: 0.40 + ((elapsedMs - 1400) / 1400) * 0.24,
         isUnlocked: false,
       };
     }
-    if (elapsedMs < 2200) {
+    if (elapsedMs < 4200) {
       return {
         stepStates: ['done', 'done', 'in_progress'] as const,
-        progressRatio: 0.62 + ((elapsedMs - 1450) / 750) * 0.24,
+        progressRatio: 0.64 + ((elapsedMs - 2800) / 1400) * 0.21,
         isUnlocked: false,
       };
     }
 
-    const postRatio = Math.min(1, 0.86 + ((elapsedMs - 2200) / 1000) * 0.14);
+    const postRatio = Math.min(1, 0.85 + ((elapsedMs - 4200) / 2200) * 0.15);
     return {
       stepStates: ['done', 'done', 'done'] as const,
       progressRatio: postRatio,
