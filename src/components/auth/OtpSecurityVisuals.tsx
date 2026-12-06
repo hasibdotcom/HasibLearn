@@ -1,281 +1,111 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
-import { motion, AnimatePresence, LayoutGroup } from 'motion/react';
-import { Lock, ShieldCheck, Mail, Phone, Unlock } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Lock, LockOpen, Check } from 'lucide-react';
 
-interface OtpVaultEmblemProps {
-  filledCount: number;
+interface OtpVideoLockBadgeProps {
+  isUnlocked?: boolean;
   isLoading?: boolean;
-  isVerified?: boolean;
   hasError?: boolean;
-  channel?: 'email' | 'phone' | 'shield';
   size?: 'sm' | 'md';
 }
 
 /**
- * Dual counter-rotating precision telemetry rings + progressive 0-to-6 charge arc
- * + frosted glass shield crest with diagonal sheen & celebration burst.
+ * Circular Luminous Lock Badge matching the reference video top emblem,
+ * styled in HasibLearn's brand logo palette (#0A5363 -> #059669 -> #10B981 -> #2DD4BF).
  */
-export const OtpVaultEmblem: React.FC<OtpVaultEmblemProps> = ({
-  filledCount,
+export const OtpVideoLockBadge: React.FC<OtpVideoLockBadgeProps> = ({
+  isUnlocked = false,
   isLoading = false,
-  isVerified = false,
   hasError = false,
-  channel = 'shield',
   size = 'md',
 }) => {
-  const gradId = useId().replace(/:/g, '');
-  const progress = Math.max(0, Math.min(1, filledCount / 6));
-  const isFull = filledCount === 6;
-
-  // Progress arc geometry (r = 31 in 80x80 viewBox)
-  const radius = 31;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = isVerified ? 0 : circumference * (1 - progress);
-
-  const boxSize = size === 'sm' ? 'w-16 h-16' : 'w-20 h-20';
-  const coreSize = size === 'sm' ? 'w-11 h-11 rounded-[14px]' : 'w-13 h-13 sm:w-14 sm:h-14 rounded-2xl';
-  const iconSize = size === 'sm' ? 'w-5 h-5' : 'w-6 h-6 sm:w-7 sm:h-7';
+  const outerDim = size === 'sm' ? 'w-11 h-11' : 'w-14 h-14';
+  const innerDim = size === 'sm' ? 'w-8 h-8' : 'w-10 h-10';
+  const iconDim = size === 'sm' ? 'w-4 h-4' : 'w-5 h-5';
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.78, y: -6 }}
       animate={{
-        opacity: 1,
-        scale: isVerified ? 1.08 : isFull ? 1.03 : 1,
-        y: 0,
-        x: hasError ? [-4, 4, -3, 3, 0] : 0,
+        scale: isUnlocked ? 1.08 : isLoading ? 1.02 : 1,
+        x: hasError ? [-6, 6, -4, 4, 0] : 0,
       }}
       transition={{
-        type: 'spring',
-        stiffness: 340,
-        damping: 22,
+        scale: { type: 'spring', stiffness: 380, damping: 20 },
+        x: hasError ? { type: 'tween', duration: 0.34, ease: 'easeInOut' } : { duration: 0.2 },
       }}
-      className={`relative inline-flex items-center justify-center ${boxSize}`}
+      className={`relative inline-flex items-center justify-center ${outerDim} rounded-full select-none`}
     >
-      {/* Ambient Radial Aura */}
+      {/* Ambient Outer Glow Halo */}
       <div
         aria-hidden="true"
-        className={`hl-otp-vault-aura pointer-events-none absolute -inset-1 rounded-full blur-lg transition-colors duration-500 ${
+        className={`pointer-events-none absolute -inset-1.5 rounded-full blur-md transition-all duration-500 ${
           hasError
-            ? 'bg-rose-500/30'
-            : isVerified
-            ? 'bg-emerald-400/50'
-            : isFull || isLoading
-            ? 'bg-teal-400/40'
-            : 'bg-emerald-500/20'
+            ? 'bg-rose-500/35'
+            : isUnlocked
+            ? 'bg-gradient-to-tr from-[#059669]/65 via-[#10B981]/60 to-[#2DD4BF]/65'
+            : 'bg-gradient-to-tr from-[#0A5363]/45 via-[#059669]/40 to-[#2DD4BF]/40'
         }`}
       />
 
-      {/* Celebratory Expanding Shockwave Rings on Verification */}
-      {isVerified && (
-        <>
-          <span
-            aria-hidden="true"
-            className="hl-otp-success-ripple pointer-events-none absolute inset-1 rounded-full border-2 border-emerald-400/80"
-          />
-          <span
-            aria-hidden="true"
-            className="hl-otp-success-ripple pointer-events-none absolute inset-1 rounded-full border border-teal-300/65"
-            style={{ animationDelay: '0.45s' }}
-          />
-        </>
-      )}
-
-      {/* Concentric SVG Telemetry & Live 0-6 Progress Arc */}
-      <svg
-        viewBox="0 0 80 80"
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
-      >
-        <defs>
-          <linearGradient id={`otp-arc-${gradId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={hasError ? '#F43F5E' : '#0A5363'} />
-            <stop offset="50%" stopColor={hasError ? '#FB7185' : '#10B981'} />
-            <stop offset="100%" stopColor={hasError ? '#FDA4AF' : '#2DD4BF'} />
-          </linearGradient>
-        </defs>
-
-        {/* Outer Rotating Calibrated Tick Ring */}
-        <g
-          className={isLoading ? 'hl-otp-ring-cw-fast' : 'hl-otp-ring-cw'}
-          style={{ transformOrigin: '40px 40px' }}
-        >
-          <circle
-            cx="40"
-            cy="40"
-            r="37"
-            fill="none"
-            stroke={hasError ? 'rgba(244,63,94,0.38)' : 'rgba(16,185,129,0.28)'}
-            strokeWidth="1.2"
-            strokeDasharray="2.5 5.5"
-            strokeLinecap="round"
-          />
-        </g>
-
-        {/* Counter-Rotating Inner Segmented Arc */}
-        <g
-          className="hl-otp-ring-ccw"
-          style={{ transformOrigin: '40px 40px' }}
-        >
-          <circle
-            cx="40"
-            cy="40"
-            r="34"
-            fill="none"
-            stroke={
-              isVerified || isFull
-                ? 'rgba(45,212,191,0.55)'
-                : 'rgba(16,185,129,0.18)'
-            }
-            strokeWidth="1"
-            strokeDasharray="14 8 4 8"
-            strokeLinecap="round"
-          />
-        </g>
-
-        {/* Track Background Circle */}
-        <circle
-          cx="40"
-          cy="40"
-          r={radius}
-          fill="none"
-          stroke="currentColor"
-          className="text-emerald-200/45 dark:text-emerald-500/15"
-          strokeWidth="2.6"
-        />
-
-        {/* Smooth Live 0-6 Charge Arc */}
-        <motion.circle
-          cx="40"
-          cy="40"
-          r={radius}
-          fill="none"
-          stroke={`url(#otp-arc-${gradId})`}
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          animate={{ strokeDashoffset: dashOffset }}
-          transition={{ type: 'spring', stiffness: 220, damping: 24 }}
-          style={{ transform: 'rotate(-90deg)', transformOrigin: '40px 40px' }}
-        />
-      </svg>
-
-      {/* Core Frosted Glass Vault Shield */}
+      {/* Crisp Translucent Outer Ring */}
       <div
-        className={`relative overflow-hidden ${coreSize} text-white flex items-center justify-center border border-white/30 transition-all duration-300 ${
+        className={`relative z-10 w-full h-full rounded-full p-[1.5px] transition-colors duration-300 ${
           hasError
-            ? 'bg-gradient-to-br from-rose-600 via-rose-500 to-amber-500 shadow-[0_12px_26px_-6px_rgba(244,63,94,0.55)]'
-            : isVerified
-            ? 'bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-400 shadow-[0_14px_32px_-4px_rgba(16,185,129,0.65)]'
-            : isFull
-            ? 'bg-gradient-to-br from-[#0A5363] via-[#059669] to-[#2DD4BF] shadow-[0_14px_30px_-6px_rgba(16,185,129,0.6)]'
-            : 'bg-gradient-to-br from-[#0A5363] via-[#059669] to-[#10B981] shadow-[0_10px_24px_-6px_rgba(5,150,105,0.45)]'
+            ? 'bg-gradient-to-br from-rose-500 to-rose-400'
+            : isUnlocked
+            ? 'bg-gradient-to-br from-[#2DD4BF] via-[#10B981] to-[#059669] shadow-[0_8px_24px_-4px_rgba(16,185,129,0.55)]'
+            : 'bg-gradient-to-br from-[#2DD4BF]/70 via-[#10B981]/60 to-[#0A5363]/80 shadow-[0_8px_20px_-6px_rgba(10,83,99,0.4)]'
         }`}
       >
-        {/* Diagonal Crystal Sheen */}
-        <span
-          aria-hidden="true"
-          className="hl-otp-glass-sheen pointer-events-none absolute -inset-y-4 w-6 bg-gradient-to-r from-transparent via-white/40 to-transparent"
-        />
-
-        {/* Active Holographic Scanner Beam Inside Shield During Verification */}
-        {isLoading && !isVerified && (
-          <span
-            aria-hidden="true"
-            className="hl-otp-scan-beam pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/35 to-transparent"
-          />
-        )}
-
-        <AnimatePresence mode="wait" initial={false}>
-          {isVerified ? (
-            <motion.svg
-              key="verified-check"
-              initial={{ scale: 0.6, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              viewBox="0 0 24 24"
-              className={`${iconSize} text-white relative z-10`}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M5 13l4 4L19 7" className="hl-otp-check-path" />
-            </motion.svg>
-          ) : isLoading ? (
-            <motion.div
-              key="verifying-shield"
-              initial={{ scale: 0.75, opacity: 0 }}
-              animate={{ scale: [1, 1.08, 1], opacity: 1 }}
-              transition={{ repeat: Infinity, duration: 1.4, ease: 'easeInOut' }}
-              className="relative z-10"
-            >
-              <ShieldCheck className={iconSize} />
-            </motion.div>
-          ) : isFull ? (
-            <motion.div
-              key="ready-unlock"
-              initial={{ scale: 0.6, rotate: -14, opacity: 0 }}
-              animate={{ scale: 1, rotate: 0, opacity: 1 }}
-              exit={{ scale: 0.75, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-              className="relative z-10"
-            >
-              <Unlock className={iconSize} />
-            </motion.div>
-          ) : channel === 'email' ? (
-            <motion.div
-              key="channel-email"
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="relative z-10"
-            >
-              <Mail className={iconSize} />
-            </motion.div>
-          ) : channel === 'phone' ? (
-            <motion.div
-              key="channel-phone"
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="relative z-10"
-            >
-              <Phone className={iconSize} />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="channel-shield"
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="relative z-10"
-            >
-              <ShieldCheck className={iconSize} />
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Mini Lock Badge */}
-        {!isVerified && (
-          <motion.div
-            animate={{ scale: isFull ? [1, 1.2, 1] : 1 }}
-            transition={{ duration: 0.35 }}
-            className={`absolute -bottom-1 -right-1 w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-full border-2 border-white dark:border-[#07181E] flex items-center justify-center shadow-xs z-20 ${
-              hasError ? 'bg-rose-500' : isFull ? 'bg-teal-400' : 'bg-emerald-500'
+        <div
+          className={`w-full h-full rounded-full flex items-center justify-center transition-colors duration-300 ${
+            hasError
+              ? 'bg-rose-50 dark:bg-rose-950/90'
+              : isUnlocked
+              ? 'bg-gradient-to-br from-[#063C3F] via-[#059669] to-[#10B981]'
+              : 'bg-white/95 dark:bg-[#082229]'
+          }`}
+        >
+          <div
+            className={`${innerDim} rounded-full flex items-center justify-center transition-colors duration-300 ${
+              hasError
+                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
+                : isUnlocked
+                ? 'bg-white/15 text-[#CCFBF1]'
+                : 'bg-gradient-to-br from-[#0A5363]/12 to-[#10B981]/18 dark:from-[#0A5363]/55 dark:to-[#10B981]/30 text-[#059669] dark:text-[#6EE7B7]'
             }`}
           >
-            {isFull ? (
-              <Unlock className="w-2.5 h-2.5 text-slate-950" />
-            ) : (
-              <Lock className="w-2.5 h-2.5 text-white" />
-            )}
-          </motion.div>
-        )}
+            <AnimatePresence mode="wait" initial={false}>
+              {isUnlocked ? (
+                <motion.div
+                  key="badge-unlocked"
+                  initial={{ scale: 0.45, rotate: -22, opacity: 0 }}
+                  animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                  exit={{ scale: 0.6, opacity: 0 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 18 }}
+                >
+                  <LockOpen className={iconDim} />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="badge-locked"
+                  initial={{ scale: 0.75, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.6, opacity: 0 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  <Lock className={iconDim} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
       </div>
     </motion.div>
   );
 };
 
-interface OtpDigitChambersProps {
+interface OtpVideoDigitBoxesProps {
   digits: string[];
   inputRefs: React.MutableRefObject<(HTMLInputElement | null)[]>;
   onDigitChange: (index: number, value: string) => void;
@@ -283,20 +113,16 @@ interface OtpDigitChambersProps {
   isLoading?: boolean;
   isVerified?: boolean;
   hasError?: boolean;
-  layoutIdPrefix: string;
-  ariaLabelPrefix?: string;
   compact?: boolean;
-  onFocusIndexChange?: (idx: number) => void;
+  ariaLabelPrefix?: string;
 }
 
 /**
- * Premier 6-chamber tactile OTP matrix featuring:
- * - Staggered 3D spring cascade entrance
- * - Magnetic sliding Framer Motion focus cursor ring (`layoutId`)
- * - Digit lock-in spring pop + radial shockwave ripple per keystroke
- * - Synchronized 6/6 left-to-right Lock-In energy sweep + node conduit
+ * 6 Rounded Glass OTP Boxes matching the reference video (00:01 - 00:05):
+ * - Focused empty slot shows an illuminated brand emerald-teal border + blinking vertical caret |
+ * - Filled slots glow with HasibLearn's #0A5363 -> #10B981 -> #2DD4BF glass sheen & radial pop flash
  */
-export const OtpDigitChambers: React.FC<OtpDigitChambersProps> = ({
+export const OtpVideoDigitBoxes: React.FC<OtpVideoDigitBoxesProps> = ({
   digits,
   inputRefs,
   onDigitChange,
@@ -304,23 +130,15 @@ export const OtpDigitChambers: React.FC<OtpDigitChambersProps> = ({
   isLoading = false,
   isVerified = false,
   hasError = false,
-  layoutIdPrefix,
-  ariaLabelPrefix = 'Digit',
   compact = false,
-  onFocusIndexChange,
+  ariaLabelPrefix = 'Digit',
 }) => {
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
-  const [shockwaves, setShockwaves] = useState<Record<number, number>>({});
-  const [lockSweepKey, setLockSweepKey] = useState<number>(0);
+  const [flashCounts, setFlashCounts] = useState<Record<number, number>>({});
   const prevDigitsRef = useRef<string[]>(digits);
 
-  const filledCount = digits.filter((d) => d.length === 1).length;
-  const isFull = filledCount === 6;
-
-  // Detect newly filled digit indices & 6/6 completion milestone
   useEffect(() => {
     const prev = prevDigitsRef.current;
-    const prevFilledCount = prev.filter((d) => d.length === 1).length;
     const newlyFilled: number[] = [];
 
     digits.forEach((d, idx) => {
@@ -330,7 +148,7 @@ export const OtpDigitChambers: React.FC<OtpDigitChambersProps> = ({
     });
 
     if (newlyFilled.length > 0) {
-      setShockwaves((curr) => {
+      setFlashCounts((curr) => {
         const next = { ...curr };
         newlyFilled.forEach((idx) => {
           next[idx] = (next[idx] || 0) + 1;
@@ -339,263 +157,587 @@ export const OtpDigitChambers: React.FC<OtpDigitChambersProps> = ({
       });
     }
 
-    if (prevFilledCount < 6 && filledCount === 6) {
-      setLockSweepKey((k) => k + 1);
-    }
-
     prevDigitsRef.current = digits;
-  }, [digits, filledCount]);
+  }, [digits]);
 
   return (
-    <div className="space-y-2.5">
-      {/* 6-Chamber Grid Container */}
-      <div className="relative">
-        {/* 6/6 Lock-In Wave Sweep Overlay */}
-        {lockSweepKey > 0 && isFull && !isVerified && (
-          <div
-            key={`lock-sweep-${lockSweepKey}`}
-            aria-hidden="true"
-            className="hl-otp-lock-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 z-20 rounded-xl"
-            style={{
-              background:
-                'linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.28) 50%, transparent 100%)',
-            }}
-          />
-        )}
-
-        <LayoutGroup id={layoutIdPrefix}>
-          <motion.div
-            animate={hasError ? { x: [-6, 6, -5, 5, -2, 2, 0] } : { x: 0 }}
-            transition={{ duration: 0.36 }}
-            className={`grid grid-cols-6 ${compact ? 'gap-1.5' : 'gap-1.5 sm:gap-2'} w-full`}
-          >
-            {digits.map((digit, idx) => {
-              const isFocused = focusedIndex === idx && !isLoading && !isVerified;
-              const isFilled = digit.length === 1;
-              const waveSeq = shockwaves[idx] || 0;
-
-              return (
-                <motion.div
-                  key={idx}
-                  initial={{ opacity: 0, y: 14, scale: 0.86 }}
-                  animate={{
-                    opacity: 1,
-                    y: isVerified ? -2 : isFull ? [0, -4, 0] : 0,
-                    scale: isVerified ? 1.04 : isFilled ? 1.03 : isFocused ? 1.02 : 1,
-                  }}
-                  transition={{
-                    opacity: { duration: 0.28, delay: idx * 0.045 },
-                    y:
-                      isFull && !isVerified
-                        ? { duration: 0.42, delay: idx * 0.055, ease: [0.16, 1, 0.3, 1] }
-                        : { type: 'spring', stiffness: 420, damping: 24, delay: idx * 0.045 },
-                    scale: { type: 'spring', stiffness: 460, damping: 22 },
-                  }}
-                  className={`relative min-w-0 ${
-                    isLoading && !isVerified ? 'hl-otp-wave-float' : ''
-                  }`}
-                  style={
-                    isLoading && !isVerified
-                      ? { animationDelay: `${idx * 90}ms` }
-                      : undefined
-                  }
-                >
-                  {/* Radial Shockwave Pulse on Digit Entry */}
-                  {waveSeq > 0 && isFilled && !isVerified && (
-                    <span
-                      key={`shock-${idx}-${waveSeq}`}
-                      aria-hidden="true"
-                      className="hl-otp-digit-shockwave pointer-events-none absolute inset-0 rounded-xl border-2 border-emerald-400/75 z-0"
-                    />
-                  )}
-
-                  {/* Sliding Magnetic Focus Reticle (glides from chamber to chamber) */}
-                  {isFocused && (
-                    <motion.div
-                      layoutId={`${layoutIdPrefix}-focus-ring`}
-                      transition={{ type: 'spring', stiffness: 480, damping: 32 }}
-                      aria-hidden="true"
-                      className={`pointer-events-none -inset-[3px] absolute rounded-[14px] z-0 ${
-                        hasError
-                          ? 'ring-2 ring-rose-400/80 shadow-[0_0_16px_rgba(244,63,94,0.35)]'
-                          : 'ring-2 ring-emerald-500 dark:ring-emerald-400 shadow-[0_0_18px_rgba(16,185,129,0.34)]'
-                      }`}
-                    />
-                  )}
-
-                  {/* Top Precision Status Dot */}
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full z-20 transition-all duration-200 ${
-                      isVerified
-                        ? 'bg-emerald-500 scale-110 shadow-[0_0_6px_rgba(16,185,129,0.9)]'
-                        : isFilled
-                        ? 'bg-emerald-500 dark:bg-emerald-400 scale-100'
-                        : isFocused
-                        ? 'bg-teal-400/80 scale-90'
-                        : 'bg-slate-300/60 dark:bg-slate-600/50 scale-75'
-                    }`}
-                  />
-
-                  {/* Tactile Caret Indicator When Focused & Empty */}
-                  {isFocused && !isFilled && (
-                    <span
-                      aria-hidden="true"
-                      className="hl-otp-caret-blink pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 mx-auto w-[2px] h-5 rounded-full bg-emerald-500/80 dark:bg-emerald-400/80 z-10"
-                    />
-                  )}
-
-                  <input
-                    ref={(el) => {
-                      inputRefs.current[idx] = el;
-                    }}
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    maxLength={1}
-                    disabled={isLoading || isVerified}
-                    value={digit}
-                    onFocus={() => {
-                      setFocusedIndex(idx);
-                      onFocusIndexChange?.(idx);
-                    }}
-                    onChange={(e) => onDigitChange(idx, e.target.value)}
-                    onKeyDown={(e) => onKeyDown(idx, e)}
-                    autoComplete={idx === 0 ? 'one-time-code' : 'off'}
-                    aria-label={`${ariaLabelPrefix} ${idx + 1}`}
-                    className={`relative z-10 w-full ${
-                      compact ? 'h-11 text-base' : 'h-12 sm:h-14 text-lg sm:text-xl'
-                    } min-w-0 text-center font-mono font-black rounded-xl border-2 transition-colors duration-150 focus:outline-none ${
-                      hasError
-                        ? 'border-rose-400 dark:border-rose-500 bg-rose-50/60 dark:bg-rose-950/40 text-rose-700 dark:text-rose-200'
-                        : isVerified
-                        ? 'border-emerald-500 dark:border-emerald-400 bg-emerald-50/95 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 shadow-[0_8px_22px_-4px_rgba(16,185,129,0.5)]'
-                        : isFilled
-                        ? 'border-emerald-600 dark:border-emerald-400 bg-white dark:bg-[#0D2A33] text-emerald-700 dark:text-emerald-300 shadow-[0_6px_18px_-4px_rgba(16,185,129,0.3)]'
-                        : 'border-slate-200 dark:border-emerald-400/20 bg-white/95 dark:bg-[#051419] text-slate-900 dark:text-white hover:border-emerald-300 dark:hover:border-emerald-400/45'
-                    }`}
-                  />
-                </motion.div>
-              );
-            })}
-          </motion.div>
-        </LayoutGroup>
-      </div>
-
-      {/* Connected 6-Node Neural Synapse Track */}
-      <OtpSynapseTrack digits={digits} isVerified={isVerified} hasError={hasError} />
-    </div>
-  );
-};
-
-interface OtpSynapseTrackProps {
-  digits: string[];
-  isVerified?: boolean;
-  hasError?: boolean;
-}
-
-export const OtpSynapseTrack: React.FC<OtpSynapseTrackProps> = ({
-  digits,
-  isVerified = false,
-  hasError = false,
-}) => {
-  return (
-    <div className="flex items-center px-2 pt-0.5" aria-hidden="true">
-      {digits.map((digit, idx) => {
-        const filled = isVerified || digit.length === 1;
-        const nextFilled = idx < 5 && (isVerified || digits[idx + 1]?.length === 1);
-        const linkLit = filled && nextFilled;
+    <motion.div
+      animate={hasError ? { x: [-8, 8, -6, 6, -3, 3, 0] } : { x: 0 }}
+      transition={{ duration: 0.36, ease: 'easeInOut' }}
+      className="flex items-center justify-center gap-1.5 sm:gap-2.5 w-full py-1"
+    >
+      {Array.from({ length: 6 }, (_, idx) => {
+        const digit = digits[idx] || '';
+        const isFilled = digit.length === 1;
+        const isFocused = focusedIndex === idx && !isLoading && !isVerified;
+        const flashSeq = flashCounts[idx] || 0;
 
         return (
-          <React.Fragment key={idx}>
-            <motion.div
-              animate={{
-                scale: isVerified ? 1.25 : filled ? 1.15 : 0.88,
-              }}
-              transition={{
-                type: 'spring',
-                stiffness: 420,
-                damping: 20,
-                delay: isVerified ? idx * 0.045 : 0,
-              }}
-              className={`w-2.5 h-2.5 rounded-full border transition-colors duration-200 shrink-0 ${
-                hasError
-                  ? 'bg-rose-400 border-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]'
-                  : filled
-                  ? 'bg-gradient-to-tr from-[#0A5363] to-[#2DD4BF] border-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.65)]'
-                  : 'bg-slate-200 dark:bg-slate-700/70 border-slate-300 dark:border-slate-600'
-              }`}
-            />
-            {idx < 5 && (
-              <div className="relative flex-1 h-[2.5px] mx-1 rounded-full bg-slate-200/85 dark:bg-slate-800 overflow-hidden">
-                <motion.div
-                  initial={false}
-                  animate={{
-                    scaleX: linkLit ? 1 : filled ? 0.48 : 0,
-                  }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 300,
-                    damping: 26,
-                  }}
-                  style={{ transformOrigin: 'left center' }}
-                  className={`h-full w-full rounded-full ${
-                    hasError
-                      ? 'bg-rose-400'
-                      : 'bg-gradient-to-r from-[#0A5363] via-[#10B981] to-[#2DD4BF]'
-                  }`}
-                />
-              </div>
+          <motion.div
+            key={idx}
+            initial={{ opacity: 0, y: 10, scale: 0.92 }}
+            animate={{
+              opacity: 1,
+              y: isFocused ? -2 : 0,
+              scale: isFocused ? 1.04 : 1,
+            }}
+            transition={{
+              opacity: { duration: 0.22, delay: idx * 0.04 },
+              y: { type: 'spring', stiffness: 420, damping: 22 },
+              scale: { type: 'spring', stiffness: 440, damping: 22 },
+            }}
+            className={`relative flex-1 min-w-0 ${
+              compact ? 'max-w-[44px] h-12 rounded-xl' : 'max-w-[52px] h-13 sm:h-14 rounded-2xl'
+            } flex items-center justify-center overflow-hidden border transition-all duration-200 ${
+              hasError
+                ? 'bg-rose-50/90 dark:bg-rose-950/60 border-rose-400 dark:border-rose-500/75 shadow-[0_0_16px_-3px_rgba(244,63,94,0.35)]'
+                : isFocused
+                ? 'bg-white dark:bg-[#0B2A33] border-[#059669] dark:border-[#2DD4BF] ring-2 ring-[#10B981]/25 dark:ring-[#2DD4BF]/30 shadow-[0_8px_22px_-6px_rgba(16,185,129,0.42)]'
+                : isFilled
+                ? 'bg-gradient-to-b from-emerald-50/95 to-teal-50/80 dark:from-[#0A3A42]/90 dark:to-[#07262C]/90 border-[#10B981]/65 dark:border-[#10B981]/60 shadow-[0_6px_18px_-6px_rgba(16,185,129,0.3)]'
+                : 'bg-slate-50/90 dark:bg-[#071D25]/85 border-slate-200/95 dark:border-emerald-400/20 hover:border-[#10B981]/50 dark:hover:border-[#2DD4BF]/45'
+            }`}
+          >
+            {/* Radial Pop Light Flash on Digit Input (Matches Video 00:03-00:05 Glow Pulse) */}
+            {flashSeq > 0 && isFilled && (
+              <span
+                key={`flash-${idx}-${flashSeq}`}
+                aria-hidden="true"
+                className="hl-otp-slot-flash pointer-events-none absolute inset-0 rounded-inherit bg-[radial-gradient(circle_at_center,rgba(45,212,191,0.48)_0%,rgba(16,185,129,0.18)_48%,transparent_75%)]"
+              />
             )}
-          </React.Fragment>
+
+            {/* Visible Digit or Blinking Vertical Caret */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none relative z-10 flex items-center justify-center w-full h-full"
+            >
+              <AnimatePresence mode="popLayout" initial={false}>
+                {isFilled ? (
+                  <motion.span
+                    key={`val-${idx}-${digit}`}
+                    initial={{ opacity: 0, scale: 0.45, y: 7 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.45, y: -7 }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 500,
+                      damping: 22,
+                      opacity: { duration: 0.14 },
+                    }}
+                    className={`font-mono font-extrabold select-none tabular-nums ${
+                      compact ? 'text-lg' : 'text-xl sm:text-2xl'
+                    } ${
+                      hasError
+                        ? 'text-rose-600 dark:text-rose-300'
+                        : 'text-[#0A5363] dark:text-[#ECFDF5]'
+                    }`}
+                  >
+                    {digit}
+                  </motion.span>
+                ) : isFocused ? (
+                  <span
+                    key={`caret-${idx}`}
+                    className="hl-otp-caret-blink block w-[2px] h-5 sm:h-6 rounded-full bg-gradient-to-b from-[#059669] to-[#2DD4BF] shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+                  />
+                ) : null}
+              </AnimatePresence>
+            </div>
+
+            {/* Real Accessible Single-Digit Input (No Copy/Paste) */}
+            <input
+              ref={(el) => {
+                inputRefs.current[idx] = el;
+              }}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={1}
+              disabled={isLoading || isVerified}
+              value={digit}
+              onFocus={() => setFocusedIndex(idx)}
+              onChange={(e) => onDigitChange(idx, e.target.value)}
+              onKeyDown={(e) => onKeyDown(idx, e)}
+              autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+              aria-label={`${ariaLabelPrefix} ${idx + 1}`}
+              className="absolute inset-0 z-20 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
+            />
+          </motion.div>
         );
       })}
+    </motion.div>
+  );
+};
+
+interface OtpVideoCountdownRingProps {
+  seconds: number;
+  totalSeconds?: number;
+  label?: string;
+}
+
+/**
+ * Circular SVG Ring Timer matching "Code expires in 00:XX" from the reference video.
+ */
+export const OtpVideoCountdownRing: React.FC<OtpVideoCountdownRingProps> = ({
+  seconds,
+  totalSeconds = 60,
+  label = 'পুনরায় কোড পাঠাতে পারবেন',
+}) => {
+  const radius = 6.5;
+  const circumference = 2 * Math.PI * radius;
+  const progress = Math.max(0, Math.min(1, seconds / totalSeconds));
+  const strokeDashoffset = circumference * (1 - progress);
+
+  return (
+    <div className="inline-flex items-center justify-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+      <svg viewBox="0 0 18 18" className="w-4 h-4 -rotate-90 shrink-0" aria-hidden="true">
+        <circle
+          cx="9"
+          cy="9"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          className="text-slate-200 dark:text-emerald-950"
+        />
+        <circle
+          cx="9"
+          cy="9"
+          r={radius}
+          fill="none"
+          stroke="#10B981"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeDashoffset}
+          className="transition-[stroke-dashoffset] duration-700 ease-linear"
+        />
+      </svg>
+      <span>{label}</span>
+      <span className="font-mono font-bold text-[#059669] dark:text-[#6EE7B7] tabular-nums">
+        00:{seconds.toString().padStart(2, '0')}
+      </span>
     </div>
   );
 };
 
-interface OtpCircularCountdownProps {
-  seconds: number;
-  totalSeconds?: number;
+interface OtpVideoVerificationStageProps {
+  isLoading?: boolean;
+  isVerified?: boolean;
+  language?: 'bn' | 'en';
+  compact?: boolean;
+  verifyingSubtitle?: string;
+  verifiedSubtitle?: string;
+  redirectingLabel?: string;
 }
 
-export const OtpCircularCountdown: React.FC<OtpCircularCountdownProps> = ({
-  seconds,
-  totalSeconds = 60,
+interface ConfettiParticle {
+  x: number;
+  y: number;
+  rotate: number;
+  color: string;
+  sizeClass: string;
+  delay: number;
+}
+
+const CONFETTI_BURST: ConfettiParticle[] = [
+  { x: -96, y: -62, rotate: -48, color: 'bg-[#10B981]', sizeClass: 'w-2.5 h-1.5 rounded-[2px]', delay: 0.02 },
+  { x: 92, y: -68, rotate: 54, color: 'bg-[#2DD4BF]', sizeClass: 'w-2 h-2 rotate-45 rounded-[2px]', delay: 0.04 },
+  { x: -115, y: -14, rotate: 72, color: 'bg-[#0A5363]', sizeClass: 'w-2.5 h-1.5 rounded-[2px]', delay: 0.05 },
+  { x: 118, y: -18, rotate: -65, color: 'bg-[#34D399]', sizeClass: 'w-2 h-2 rounded-full', delay: 0.06 },
+  { x: -78, y: 58, rotate: 38, color: 'bg-amber-400', sizeClass: 'w-2.5 h-1.5 rounded-[2px]', delay: 0.08 },
+  { x: 84, y: 54, rotate: -42, color: 'bg-[#059669]', sizeClass: 'w-2 h-2 rotate-45 rounded-[2px]', delay: 0.09 },
+  { x: -34, y: -88, rotate: 85, color: 'bg-[#6EE7B7]', sizeClass: 'w-2 h-1.5 rounded-[2px]', delay: 0.03 },
+  { x: 40, y: -92, rotate: -78, color: 'bg-rose-400', sizeClass: 'w-2 h-2 rounded-[2px]', delay: 0.07 },
+  { x: -48, y: 72, rotate: -55, color: 'bg-[#2DD4BF]', sizeClass: 'w-2 h-2 rounded-full', delay: 0.1 },
+  { x: 46, y: 74, rotate: 45, color: 'bg-amber-300', sizeClass: 'w-2.5 h-1.5 rounded-[2px]', delay: 0.11 },
+  { x: -132, y: 24, rotate: -30, color: 'bg-[#6EE7B7]', sizeClass: 'w-2 h-1.5 rounded-[2px]', delay: 0.08 },
+  { x: 134, y: 26, rotate: 34, color: 'bg-[#10B981]', sizeClass: 'w-2 h-2 rotate-45 rounded-[2px]', delay: 0.09 },
+  { x: 0, y: -102, rotate: 90, color: 'bg-amber-300', sizeClass: 'w-1.5 h-2.5 rounded-full', delay: 0.04 },
+  { x: 4, y: 86, rotate: -90, color: 'bg-[#A7F3D0]', sizeClass: 'w-2 h-1.5 rounded-full', delay: 0.12 },
+];
+
+// Logo palette gradient across the 12 orbital dots (#0A5363 -> #059669 -> #10B981 -> #2DD4BF -> #A7F3D0)
+const ORBIT_DOT_COLORS = [
+  '#0A5363',
+  '#0B666B',
+  '#097969',
+  '#059669',
+  '#0D9488',
+  '#10B981',
+  '#22C58B',
+  '#2DD4BF',
+  '#34D399',
+  '#6EE7B7',
+  '#99F6E4',
+  '#A7F3D0',
+];
+
+/**
+ * Full Reference-Video Verification Choreography (5-Second Ceremony):
+ * - Phase A (0ms - 2200ms): Verifying... -> 12-Dot Orbital Ring + 3 sequential checklist rows + live progress bar
+ * - Phase B (2200ms - 5000ms): Verified successfully -> Glowing emerald card border + LockOpen badge + Large Checkmark Circle + 3 Concentric Radar Ripples + Confetti Burst + 100% Bar + Redirecting...
+ */
+export const OtpVideoVerificationStage: React.FC<OtpVideoVerificationStageProps> = ({
+  isLoading = false,
+  isVerified = false,
+  language = 'bn',
+  compact = false,
+  verifyingSubtitle,
+  verifiedSubtitle,
+  redirectingLabel,
 }) => {
-  const r = 10;
-  const c = 2 * Math.PI * r;
-  const ratio = Math.max(0, Math.min(1, seconds / totalSeconds));
-  const offset = c * (1 - ratio);
+  const [elapsedMs, setElapsedMs] = useState(0);
+
+  useEffect(() => {
+    if (!isVerified) {
+      setElapsedMs(0);
+      return;
+    }
+
+    const start = Date.now();
+    const timer = window.setInterval(() => {
+      const diff = Math.min(5000, Date.now() - start);
+      setElapsedMs(diff);
+      if (diff >= 5000) {
+        window.clearInterval(timer);
+      }
+    }, 40);
+
+    return () => window.clearInterval(timer);
+  }, [isVerified]);
+
+  const { stepStates, progressRatio, isUnlocked } = useMemo(() => {
+    if (!isVerified) {
+      return {
+        stepStates: ['in_progress', 'waiting', 'waiting'] as const,
+        progressRatio: isLoading ? 0.18 : 0.08,
+        isUnlocked: false,
+      };
+    }
+
+    if (elapsedMs < 700) {
+      return {
+        stepStates: ['in_progress', 'waiting', 'waiting'] as const,
+        progressRatio: 0.24 + (elapsedMs / 700) * 0.14,
+        isUnlocked: false,
+      };
+    }
+    if (elapsedMs < 1450) {
+      return {
+        stepStates: ['done', 'in_progress', 'waiting'] as const,
+        progressRatio: 0.38 + ((elapsedMs - 700) / 750) * 0.24,
+        isUnlocked: false,
+      };
+    }
+    if (elapsedMs < 2200) {
+      return {
+        stepStates: ['done', 'done', 'in_progress'] as const,
+        progressRatio: 0.62 + ((elapsedMs - 1450) / 750) * 0.24,
+        isUnlocked: false,
+      };
+    }
+
+    const postRatio = Math.min(1, 0.86 + ((elapsedMs - 2200) / 1000) * 0.14);
+    return {
+      stepStates: ['done', 'done', 'done'] as const,
+      progressRatio: postRatio,
+      isUnlocked: true,
+    };
+  }, [isVerified, isLoading, elapsedMs]);
+
+  const copy =
+    language === 'en'
+      ? {
+          verifyingTitle: 'Verifying...',
+          verifyingSub: verifyingSubtitle || 'Checking your code securely',
+          verifiedTitle: 'Verified successfully',
+          verifiedSub: verifiedSubtitle || 'Welcome back — signing you in',
+          rows: ['Code received', 'Matching your code', 'Securing your session'],
+          statusDone: 'Done',
+          statusProgress: 'In progress',
+          statusWaiting: 'Waiting',
+          redirecting: redirectingLabel || 'Redirecting to your account...',
+        }
+      : {
+          verifyingTitle: 'যাচাই করা হচ্ছে...',
+          verifyingSub: verifyingSubtitle || 'আপনার কোডটি নিরাপদে যাচাই করা হচ্ছে',
+          verifiedTitle: 'সফলভাবে ভেরিফাই হয়েছে',
+          verifiedSub: verifiedSubtitle || 'স্বাগতম — নিরাপদে আপনাকে প্রবেশ করানো হচ্ছে',
+          rows: ['ওটিপি কোড গ্রহণ', 'নিরাপত্তা কোড মেলানো', 'সেশন সুরক্ষিতকরণ'],
+          statusDone: 'সম্পন্ন',
+          statusProgress: 'চলছে',
+          statusWaiting: 'অপেক্ষমাণ',
+          redirecting: redirectingLabel || 'আপনার অ্যাকাউন্টে প্রবেশ করা হচ্ছে...',
+        };
+
+  const centerSize = compact ? 'h-24' : 'h-32';
+  const orbitRadius = compact ? 32 : 42;
+  const checkCircleSize = compact ? 'w-14 h-14' : 'w-18 h-18';
+  const checkIconSize = compact ? 'w-7 h-7' : 'w-9 h-9';
 
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-500/30">
-      <svg viewBox="0 0 24 24" className="w-4 h-4 -rotate-90 shrink-0" aria-hidden="true">
-        <circle
-          cx="12"
-          cy="12"
-          r={r}
-          fill="none"
-          stroke="currentColor"
-          className="text-emerald-200/70 dark:text-emerald-900"
-          strokeWidth="2.5"
-        />
-        <circle
-          cx="12"
-          cy="12"
-          r={r}
-          fill="none"
-          stroke="currentColor"
-          className="text-emerald-600 dark:text-emerald-400 transition-all duration-1000 ease-linear"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={offset}
-        />
-      </svg>
-      <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
-        00:{seconds.toString().padStart(2, '0')}
-      </span>
-    </span>
+    <motion.div
+      initial={{ opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+      className={`relative overflow-hidden rounded-3xl transition-all duration-500 ${
+        compact ? 'p-4 space-y-3.5' : 'p-5 sm:p-6 space-y-4'
+      } ${
+        isUnlocked
+          ? 'bg-gradient-to-b from-[#ECFDF5] via-white to-[#F0FDFA] dark:from-[#06292E] dark:via-[#071D23] dark:to-[#072B2B] border border-[#10B981]/75 shadow-[0_0_36px_-6px_rgba(16,185,129,0.45)]'
+          : 'bg-gradient-to-b from-slate-50/95 via-white to-emerald-50/50 dark:from-[#081F27] dark:via-[#071920] dark:to-[#092329] border border-emerald-200/80 dark:border-emerald-400/20 shadow-[0_14px_34px_-12px_rgba(10,83,99,0.22)]'
+      }`}
+    >
+      {/* Top Radial Ambient Wash Behind Unlocked Checkmark */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
+          isUnlocked ? 'opacity-100' : 'opacity-0'
+        } bg-[radial-gradient(circle_at_50%_38%,rgba(16,185,129,0.22)_0%,rgba(45,212,191,0.08)_46%,transparent_76%)]`}
+      />
+
+      {/* Header: Circular Lock -> LockOpen Badge + Status Titles */}
+      <div className="relative z-10 flex flex-col items-center text-center">
+        <div className="mb-2.5">
+          <OtpVideoLockBadge
+            isUnlocked={isUnlocked}
+            isLoading={!isUnlocked}
+            size={compact ? 'sm' : 'md'}
+          />
+        </div>
+
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={isUnlocked ? 'hdr-verified' : 'hdr-verifying'}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.24 }}
+            className="space-y-1"
+          >
+            <h3
+              className={`font-extrabold tracking-tight ${
+                compact ? 'text-base' : 'text-lg sm:text-xl'
+              } ${
+                isUnlocked
+                  ? 'text-[#059669] dark:text-[#6EE7B7]'
+                  : 'text-slate-900 dark:text-white'
+              }`}
+            >
+              {isUnlocked ? copy.verifiedTitle : copy.verifyingTitle}
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              {isUnlocked ? copy.verifiedSub : copy.verifyingSub}
+            </p>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {/* Center Stage: 12-Dot Orbital Ring -> Glowing Checkmark + Radar Ripples + Confetti */}
+      <div className={`relative z-10 w-full ${centerSize} flex items-center justify-center`}>
+        <AnimatePresence mode="wait" initial={false}>
+          {!isUnlocked ? (
+            <motion.div
+              key="orbital-ring"
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.72 }}
+              transition={{ duration: 0.28 }}
+              className="relative flex items-center justify-center w-24 h-24"
+              aria-hidden="true"
+            >
+              {/* Soft Inner Glow Ring */}
+              <div className="absolute inset-3 rounded-full bg-gradient-to-tr from-[#0A5363]/15 via-[#10B981]/18 to-[#2DD4BF]/20 blur-md" />
+
+              {/* Rotating 12-Dot Orbital Wheel */}
+              <div className="hl-otp-orbit-spin relative w-full h-full">
+                {ORBIT_DOT_COLORS.map((dotColor, i) => {
+                  const angleRad = (i * 30 * Math.PI) / 180;
+                  const x = Math.cos(angleRad) * orbitRadius;
+                  const y = Math.sin(angleRad) * orbitRadius;
+                  return (
+                    <span
+                      key={i}
+                      style={{
+                        left: `calc(50% + ${x.toFixed(1)}px)`,
+                        top: `calc(50% + ${y.toFixed(1)}px)`,
+                        backgroundColor: dotColor,
+                        animationDelay: `${(i * 0.1).toFixed(2)}s`,
+                        boxShadow: `0 0 10px ${dotColor}80`,
+                      }}
+                      className="hl-otp-orbit-dot absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full"
+                    />
+                  );
+                })}
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="verified-centerpiece"
+              initial={{ opacity: 0, scale: 0.5 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 20 }}
+              className="relative flex items-center justify-center w-full h-full"
+            >
+              {/* 3 Concentric Expanding Radar Ripples (Video 00:08-00:10) */}
+              <span
+                aria-hidden="true"
+                className={`hl-otp-ripple-ring pointer-events-none absolute ${checkCircleSize} rounded-full border border-[#10B981]/55 dark:border-[#2DD4BF]/55`}
+              />
+              <span
+                aria-hidden="true"
+                style={{ animationDelay: '0.62s' }}
+                className={`hl-otp-ripple-ring pointer-events-none absolute ${checkCircleSize} rounded-full border border-[#059669]/45 dark:border-[#6EE7B7]/45`}
+              />
+              <span
+                aria-hidden="true"
+                style={{ animationDelay: '1.24s' }}
+                className={`hl-otp-ripple-ring pointer-events-none absolute ${checkCircleSize} rounded-full border border-[#0A5363]/40 dark:border-[#10B981]/40`}
+              />
+
+              {/* Celebratory Confetti Burst Particles */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 flex items-center justify-center"
+              >
+                {CONFETTI_BURST.map((piece, idx) => (
+                  <motion.span
+                    key={idx}
+                    initial={{ x: 0, y: 0, scale: 0, opacity: 1, rotate: 0 }}
+                    animate={{
+                      x: piece.x,
+                      y: piece.y,
+                      scale: [0, 1.35, 0.9],
+                      opacity: [1, 1, 0],
+                      rotate: piece.rotate,
+                    }}
+                    transition={{
+                      type: 'tween',
+                      duration: 1.45,
+                      delay: piece.delay,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    className={`absolute ${piece.sizeClass} ${piece.color}`}
+                  />
+                ))}
+              </div>
+
+              {/* Large Glowing Emerald-Teal Checkmark Circle */}
+              <div
+                className={`relative z-10 ${checkCircleSize} rounded-full bg-gradient-to-br from-[#0A5363] via-[#059669] to-[#2DD4BF] p-[2px] shadow-[0_0_34px_rgba(16,185,129,0.65)]`}
+              >
+                <div className="w-full h-full rounded-full bg-gradient-to-br from-[#059669] via-[#10B981] to-[#2DD4BF] flex items-center justify-center">
+                  <svg
+                    viewBox="0 0 24 24"
+                    className={`${checkIconSize} text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.2)]`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 13l4 4L19 7" className="hl-otp-check-path" />
+                  </svg>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* 3 Sequential Live Verification Step Rows (Matches Video 00:06-00:10) */}
+      <div className="relative z-10 space-y-2">
+        {copy.rows.map((rowLabel, idx) => {
+          const state = stepStates[idx];
+          const isDone = state === 'done';
+          const isInProgress = state === 'in_progress';
+
+          return (
+            <div
+              key={rowLabel}
+              className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs transition-all duration-300 ${
+                isDone
+                  ? 'bg-emerald-50/90 dark:bg-[#0B3338]/75 border-[#10B981]/45 text-slate-900 dark:text-white'
+                  : isInProgress
+                  ? 'bg-white dark:bg-[#092730] border-[#059669]/40 dark:border-[#2DD4BF]/40 text-slate-900 dark:text-white shadow-2xs'
+                  : 'bg-slate-100/70 dark:bg-[#061820]/70 border-slate-200/80 dark:border-emerald-400/10 text-slate-400 dark:text-slate-500'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                {isDone ? (
+                  <motion.span
+                    initial={{ scale: 0.5, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 460, damping: 20 }}
+                    className="w-4.5 h-4.5 rounded-full bg-gradient-to-br from-[#059669] to-[#2DD4BF] text-white flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(16,185,129,0.45)]"
+                  >
+                    <Check className="w-3 h-3 stroke-[3]" />
+                  </motion.span>
+                ) : isInProgress ? (
+                  <span
+                    aria-hidden="true"
+                    className="w-4.5 h-4.5 rounded-full border-2 border-[#10B981]/30 border-t-[#10B981] animate-spin shrink-0"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="w-4.5 h-4.5 rounded-full border border-slate-300 dark:border-slate-700 shrink-0"
+                  />
+                )}
+                <span className="font-semibold truncate">{rowLabel}</span>
+              </div>
+
+              <span
+                className={`text-[11px] font-bold shrink-0 transition-colors ${
+                  isDone
+                    ? 'text-[#059669] dark:text-[#6EE7B7]'
+                    : isInProgress
+                    ? 'text-[#0A5363] dark:text-[#2DD4BF]'
+                    : 'text-slate-400 dark:text-slate-500'
+                }`}
+              >
+                {isDone
+                  ? copy.statusDone
+                  : isInProgress
+                  ? copy.statusProgress
+                  : copy.statusWaiting}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Smooth Logo-Gradient Progress Bar */}
+      <div className="relative z-10 space-y-2 pt-0.5">
+        <div className="relative h-1.5 w-full rounded-full bg-slate-200/85 dark:bg-[#051419] overflow-hidden">
+          <div
+            style={{
+              transform: `scaleX(${Math.max(0.05, Math.min(1, progressRatio))})`,
+              transformOrigin: 'left center',
+            }}
+            className="h-full w-full rounded-full bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#2DD4BF] transition-transform duration-300 ease-out shadow-[0_0_12px_rgba(45,212,191,0.55)]"
+          />
+        </div>
+
+        <div className="h-4 flex items-center justify-center">
+          <AnimatePresence mode="wait">
+            {isUnlocked && (
+              <motion.p
+                key="redirecting-msg"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.28 }}
+                className="text-[11px] font-semibold text-slate-600 dark:text-emerald-200/90 text-center"
+              >
+                {copy.redirecting}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+    </motion.div>
   );
 };

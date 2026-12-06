@@ -77,6 +77,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const identifierInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
   const inFlightLoginRef = useRef(false);
+  const verifySuccessTimerRef = useRef<number | null>(null);
 
   // Feedback states
   const [isLoading, setIsLoading] = useState(false);
@@ -97,6 +98,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       setIdentifier(normalizeIdentifier(initialIdentifier));
     }
   }, [initialIdentifier, identifier, setIdentifier]);
+
+  useEffect(() => {
+    return () => {
+      if (verifySuccessTimerRef.current) {
+        window.clearTimeout(verifySuccessTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (step !== 'otp') return;
@@ -193,9 +202,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       clearPasswordDraft();
       clearDraftsByPrefix('otp_login_', 'session');
       setSuccessMsg('Login successful! Welcome back.');
-      setTimeout(() => {
+      if (verifySuccessTimerRef.current) {
+        window.clearTimeout(verifySuccessTimerRef.current);
+      }
+      verifySuccessTimerRef.current = window.setTimeout(() => {
         onLoginSuccess(user);
-      }, 900);
+      }, 5000);
     } catch (err: any) {
       handleErrorDisplay(err, 'Invalid or expired OTP code. Please try again.');
       throw err;

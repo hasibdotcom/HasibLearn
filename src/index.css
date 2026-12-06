@@ -1322,32 +1322,61 @@ html.font-large .text-base {
   animation: hlProgressGrow 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Premier OTP Verification Vault, Chamber Choreography & Celebration Animations */
-@keyframes hlOtpScanSweep {
-  0% {
-    transform: translate3d(-120%, 0, 0) skewX(-16deg);
-    opacity: 0;
+/* Video-Matched Orbital Verification, Caret Blink & Concentric Ripple OTP Animations */
+@keyframes hlOtpCaretBlink {
+  0%, 45% {
+    opacity: 1;
+    transform: scaleY(1);
   }
-  18% {
-    opacity: 0.95;
-  }
-  82% {
-    opacity: 0.95;
-  }
-  100% {
-    transform: translate3d(260%, 0, 0) skewX(-16deg);
-    opacity: 0;
+  55%, 100% {
+    opacity: 0.12;
+    transform: scaleY(0.84);
   }
 }
 
-@keyframes hlOtpSuccessRipple {
+@keyframes hlOtpSlotFlash {
   0% {
-    transform: scale(0.76);
-    opacity: 0.85;
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  38% {
+    opacity: 0.95;
+    transform: scale(1.04);
   }
   100% {
-    transform: scale(2.05);
     opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes hlOtpOrbitSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hlOtpOrbitDotPulse {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.72);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes hlOtpRippleExpand {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.72);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.45);
   }
 }
 
@@ -1360,156 +1389,35 @@ html.font-large .text-base {
   }
 }
 
-@keyframes hlOtpRingSpinCW {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
+.hl-otp-caret-blink {
+  animation: hlOtpCaretBlink 1s ease-in-out infinite;
+  will-change: opacity, transform;
 }
 
-@keyframes hlOtpRingSpinCCW {
-  0% {
-    transform: rotate(360deg);
-  }
-  100% {
-    transform: rotate(0deg);
-  }
+.hl-otp-slot-flash {
+  animation: hlOtpSlotFlash 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: opacity, transform;
 }
 
-@keyframes hlOtpGlassSheen {
-  0%, 55% {
-    transform: translate3d(-150%, -20%, 0) rotate(24deg);
-    opacity: 0;
-  }
-  70% {
-    opacity: 0.85;
-  }
-  100% {
-    transform: translate3d(180%, 20%, 0) rotate(24deg);
-    opacity: 0;
-  }
+.hl-otp-orbit-spin {
+  animation: hlOtpOrbitSpin 2.4s linear infinite;
+  will-change: transform;
 }
 
-@keyframes hlOtpDigitShockwave {
-  0% {
-    transform: scale(0.84);
-    opacity: 0.85;
-  }
-  100% {
-    transform: scale(1.36);
-    opacity: 0;
-  }
+.hl-otp-orbit-dot {
+  animation: hlOtpOrbitDotPulse 1.2s ease-in-out infinite;
+  will-change: opacity, transform;
 }
 
-@keyframes hlOtpLockSweep {
-  0% {
-    transform: translate3d(-115%, 0, 0) skewX(-18deg);
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 0.85;
-  }
-  100% {
-    transform: translate3d(260%, 0, 0) skewX(-18deg);
-    opacity: 0;
-  }
-}
-
-@keyframes hlOtpCaretBlink {
-  0%, 45% {
-    opacity: 1;
-    transform: scaleY(1);
-  }
-  55%, 100% {
-    opacity: 0.18;
-    transform: scaleY(0.68);
-  }
-}
-
-@keyframes hlOtpWaveFloat {
-  0%, 100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(0, -4px, 0);
-  }
-}
-
-@keyframes hlOtpVaultAura {
-  0%, 100% {
-    opacity: 0.48;
-    transform: scale(0.97);
-  }
-  50% {
-    opacity: 0.88;
-    transform: scale(1.06);
-  }
-}
-
-.hl-otp-scan-beam {
-  animation: hlOtpScanSweep 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  will-change: transform, opacity;
-}
-
-.hl-otp-success-ripple {
-  animation: hlOtpSuccessRipple 1.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-  will-change: transform, opacity;
+.hl-otp-ripple-ring {
+  animation: hlOtpRippleExpand 1.9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: opacity, transform;
 }
 
 .hl-otp-check-path {
   stroke-dasharray: 48;
   stroke-dashoffset: 48;
-  animation: hlOtpCheckDraw 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.08s forwards;
-}
-
-.hl-otp-ring-cw {
-  animation: hlOtpRingSpinCW 14s linear infinite;
-  will-change: transform;
-}
-
-.hl-otp-ring-cw-fast {
-  animation: hlOtpRingSpinCW 3.6s linear infinite;
-  will-change: transform;
-}
-
-.hl-otp-ring-ccw {
-  animation: hlOtpRingSpinCCW 10s linear infinite;
-  will-change: transform;
-}
-
-.hl-otp-glass-sheen {
-  animation: hlOtpGlassSheen 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-  will-change: transform, opacity;
-}
-
-.hl-otp-digit-shockwave {
-  animation: hlOtpDigitShockwave 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  will-change: transform, opacity;
-}
-
-.hl-otp-lock-sweep {
-  animation: hlOtpLockSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: transform, opacity;
-}
-
-.hl-otp-caret-blink {
-  animation: hlOtpCaretBlink 1.15s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-.hl-otp-wave-float {
-  animation: hlOtpWaveFloat 0.9s ease-in-out infinite;
-  will-change: transform;
-}
-
-.hl-otp-vault-aura {
-  animation: hlOtpVaultAura 2.8s ease-in-out infinite;
-  will-change: transform, opacity;
+  animation: hlOtpCheckDraw 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
 }
 
 .hl-intro-root {
@@ -1677,18 +1585,12 @@ html.hl-reduce-motion .hl-brain-node-ring,
 html.hl-reduce-motion .hl-premier-stagger,
 html.hl-reduce-motion .hl-bell-ring,
 html.hl-reduce-motion .hl-progress-grow,
-html.hl-reduce-motion .hl-otp-scan-beam,
-html.hl-reduce-motion .hl-otp-success-ripple,
-html.hl-reduce-motion .hl-otp-check-path,
-html.hl-reduce-motion .hl-otp-ring-cw,
-html.hl-reduce-motion .hl-otp-ring-cw-fast,
-html.hl-reduce-motion .hl-otp-ring-ccw,
-html.hl-reduce-motion .hl-otp-glass-sheen,
-html.hl-reduce-motion .hl-otp-digit-shockwave,
-html.hl-reduce-motion .hl-otp-lock-sweep,
 html.hl-reduce-motion .hl-otp-caret-blink,
-html.hl-reduce-motion .hl-otp-wave-float,
-html.hl-reduce-motion .hl-otp-vault-aura {
+html.hl-reduce-motion .hl-otp-slot-flash,
+html.hl-reduce-motion .hl-otp-orbit-spin,
+html.hl-reduce-motion .hl-otp-orbit-dot,
+html.hl-reduce-motion .hl-otp-ripple-ring,
+html.hl-reduce-motion .hl-otp-check-path {
   animation: none !important;
   opacity: 1 !important;
   transform: none !important;

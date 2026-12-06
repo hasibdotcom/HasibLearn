@@ -139,6 +139,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const inFlightOtpRequestRef = useRef(false);
   const inFlightOtpVerifyRef = useRef(false);
+  const verifySuccessTimerRef = useRef<number | null>(null);
 
   // Submission & OTP state
   const [submittedIdentifier, setSubmittedIdentifier] = usePersistentDraft<string>(
@@ -162,6 +163,14 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   const [errorMsg, setErrorMsg] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
   const [hasShaked, setHasShaked] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (verifySuccessTimerRef.current) {
+        window.clearTimeout(verifySuccessTimerRef.current);
+      }
+    };
+  }, []);
 
   // Hardware/Edge-Swipe Back handler across steps 2 & 3
   useEffect(() => {
@@ -424,9 +433,12 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       setCreatedUser(result.user);
       setAssignedRoll(result.rollNumber);
       setStatusMsg('Account created successfully!');
-      setTimeout(() => {
+      if (verifySuccessTimerRef.current) {
+        window.clearTimeout(verifySuccessTimerRef.current);
+      }
+      verifySuccessTimerRef.current = window.setTimeout(() => {
         setStep('success');
-      }, 850);
+      }, 5000);
     } catch (err: any) {
       const msg = err?.message || 'Invalid or expired OTP code. Please try again.';
       setErrorMsg(msg);

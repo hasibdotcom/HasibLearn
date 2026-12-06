@@ -16,9 +16,10 @@ import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
 import { usePersistentDraft } from '../../../hooks/usePersistentDraft';
 import {
-  OtpVaultEmblem,
-  OtpDigitChambers,
-  OtpCircularCountdown,
+  OtpVideoLockBadge,
+  OtpVideoDigitBoxes,
+  OtpVideoCountdownRing,
+  OtpVideoVerificationStage,
 } from '../../auth/OtpSecurityVisuals';
 
 interface ChangePhoneNumberModalProps {
@@ -50,22 +51,39 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
     { storage: 'session' }
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
   const [isOtpVerified, setIsOtpVerified] = useState(false);
+  const [lockedOtpDigits, setLockedOtpDigits] = useState<string[] | null>(null);
   const [hasShaked, setHasShaked] = useState(false);
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const verifyCloseTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
+      if (verifyCloseTimerRef.current) {
+        window.clearTimeout(verifyCloseTimerRef.current);
+        verifyCloseTimerRef.current = null;
+      }
       setError(null);
       setSuccess(null);
+      setIsVerifyingOtp(false);
       setIsOtpVerified(false);
+      setLockedOtpDigits(null);
       setHasShaked(false);
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (verifyCloseTimerRef.current) {
+        window.clearTimeout(verifyCloseTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -97,7 +115,8 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
   if (!isOpen) return null;
 
   const otpDigits = Array.from({ length: 6 }, (_, i) => otpCode[i] || '');
-  const filledCount = otpDigits.filter((d) => d.length === 1).length;
+  const displayOtpDigits = isOtpVerified && lockedOtpDigits ? lockedOtpDigits : otpDigits;
+  const filledCount = displayOtpDigits.filter((d) => d.length === 1).length;
 
   const validatePhone = (phone: string): boolean => {
     const clean = phone.replace(/[\s-]/g, '');
@@ -172,13 +191,16 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
       return;
     }
 
+    const verifiedSnapshot = [...otpDigits];
     const clean = newPhone.replace(/[\s-]/g, '');
     try {
       setIsLoading(true);
+      setIsVerifyingOtp(true);
       const res = await authService.verifyPhoneChangeOtp(clean, cleanCode);
-      clearStepDraft('input_phone');
-      clearNewPhoneDraft('');
-      clearOtpCodeDraft('');
+      setLockedOtpDigits(verifiedSnapshot);
+      clearStepDraft();
+      clearNewPhoneDraft();
+      clearOtpCodeDraft();
       setIsOtpVerified(true);
       setSuccess(res.message || 'মোবাইল নম্বর সফলভাবে পরিবর্তন ও ভেরিফাই হয়েছে!');
 
@@ -186,20 +208,29 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
         onPhoneUpdated(res.cleanPhone || clean);
       }
 
-      setTimeout(() => {
+      if (verifyCloseTimerRef.current) {
+        window.clearTimeout(verifyCloseTimerRef.current);
+      }
+      verifyCloseTimerRef.current = window.setTimeout(() => {
+        clearStepDraft('input_phone');
+        clearNewPhoneDraft('');
+        clearOtpCodeDraft('');
         onClose();
-      }, 1300);
+      }, 5000);
     } catch (err: any) {
       setError(err?.message || 'ভুল ওটিপি কোড। অনুগ্রহ করে সঠিক কোড দিন।');
     } finally {
       setIsLoading(false);
+      setIsVerifyingOtp(false);
     }
   };
 
   return (
     <AdaptiveModalPortal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => {
+        if (!isOtpVerified) onClose();
+      }}
       baseZIndex={110}
       bottomSheetOnMobile
       backdropClassName="bg-slate-900/60 backdrop-blur-xs"
@@ -221,8 +252,10 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
+            disabled={isOtpVerified}
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <X className="w-5 h-5" />
           </button>
@@ -315,20 +348,28 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
                 </Button>
               </div>
             </form>
+          ) : isVerifyingOtp || isOtpVerified ? (
+            <OtpVideoVerificationStage
+              isLoading={isVerifyingOtp}
+              isVerified={isOtpVerified}
+              language="bn"
+              compact
+              verifyingSubtitle="নতুন ফোন নম্বর ও ওটিপি যাচাই করা হচ্ছে"
+              verifiedSubtitle="ফোন নম্বর সফলভাবে পরিবর্তন ও ভেরিফাই হয়েছে"
+              redirectingLabel="প্রোফাইল আপডেট সম্পন্ন হচ্ছে..."
+            />
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-4">
-              {/* Premier Gyroscopic Vault Header */}
+              {/* Video-Matched Circular Lock Badge */}
               <div className="flex flex-col items-center text-center pt-1">
-                <OtpVaultEmblem
-                  filledCount={filledCount}
-                  isLoading={isLoading}
-                  isVerified={isOtpVerified}
+                <OtpVideoLockBadge
+                  isUnlocked={false}
+                  isLoading={false}
                   hasError={hasShaked}
-                  channel="phone"
                   size="sm"
                 />
-                <p className="mt-2 text-xs font-bold text-slate-800 dark:text-slate-100">
-                  {isOtpVerified ? 'ফোন নম্বর যাচাই সম্পন্ন!' : '৬ সংখ্যার ওটিপি কোড লিখুন'}
+                <p className="mt-2.5 text-xs font-bold text-slate-800 dark:text-slate-100">
+                  ৬ সংখ্যার ওটিপি কোড লিখুন
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                   প্রেরিত নম্বর:{' '}
@@ -338,64 +379,37 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
                 </p>
               </div>
 
-              {/* Premier 6-Chamber Vault Box */}
-              <div
-                className={`relative overflow-hidden p-3.5 rounded-2xl bg-gradient-to-b from-slate-50/95 via-white to-emerald-50/45 dark:from-[#0C1424] dark:via-[#101B30] dark:to-[#0F2430] border shadow-inner space-y-2.5 transition-all duration-300 ${
-                  hasShaked
-                    ? 'border-rose-400 dark:border-rose-500 ring-2 ring-rose-500/20'
-                    : isOtpVerified
-                    ? 'border-emerald-500 dark:border-emerald-400 ring-2 ring-emerald-500/25'
-                    : filledCount === 6
-                    ? 'border-emerald-500/80 dark:border-emerald-400/65'
-                    : 'border-slate-200 dark:border-[#27354F]'
-                }`}
-              >
-                {isLoading && !isOtpVerified && (
-                  <div
-                    aria-hidden="true"
-                    className="hl-otp-scan-beam pointer-events-none absolute inset-y-0 left-0 w-1/3 z-20"
-                    style={{
-                      background:
-                        'linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.25) 50%, transparent 100%)',
-                    }}
-                  />
-                )}
-
+              {/* 6 Rounded Glass OTP Boxes (Video Style) */}
+              <div className="py-2 space-y-2.5">
                 <div className="flex items-center justify-between gap-2 text-[11px]">
                   <button
                     type="button"
                     onClick={() => setStep('input_phone')}
-                    className="text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
+                    className="text-emerald-700 dark:text-emerald-400 hover:underline font-semibold cursor-pointer"
                   >
                     নম্বর পরিবর্তন
                   </button>
 
-                  <div className="flex items-center gap-2">
-                    {filledCount > 0 && !isLoading && !isOtpVerified && (
-                      <button
-                        type="button"
-                        onClick={handleClearOtp}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/35 font-semibold transition-colors cursor-pointer"
-                      >
-                        <X className="w-3 h-3 shrink-0" />
-                        <span>মুছুন</span>
-                      </button>
-                    )}
-                    <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
-                      {isOtpVerified ? 'যাচাই হয়েছে ✓' : `${filledCount}/6`}
-                    </span>
-                  </div>
+                  {filledCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClearOtp}
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/35 font-semibold transition-colors cursor-pointer"
+                    >
+                      <X className="w-3 h-3 shrink-0" />
+                      <span>মুছুন</span>
+                    </button>
+                  )}
                 </div>
 
-                <OtpDigitChambers
-                  digits={otpDigits}
+                <OtpVideoDigitBoxes
+                  digits={displayOtpDigits}
                   inputRefs={otpInputRefs}
                   onDigitChange={handleOtpDigitChange}
                   onKeyDown={handleOtpKeyDown}
                   isLoading={isLoading}
                   isVerified={isOtpVerified}
                   hasError={hasShaked}
-                  layoutIdPrefix="change-phone-otp"
                   ariaLabelPrefix="Phone OTP Digit"
                   compact
                 />
@@ -406,16 +420,17 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSendOtp()}
-                    className="text-blue-600 dark:text-blue-400 font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-emerald-700 dark:text-emerald-400 font-bold hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>পুনরায় কোড পাঠান</span>
                   </button>
                 ) : (
-                  <div className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-                    <span>পুনরায় পাঠানো যাবে</span>
-                    <OtpCircularCountdown seconds={resendTimer} totalSeconds={60} />
-                  </div>
+                  <OtpVideoCountdownRing
+                    seconds={resendTimer}
+                    totalSeconds={60}
+                    label="পুনরায় পাঠানো যাবে"
+                  />
                 )}
               </div>
 
@@ -433,8 +448,7 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
                   type="submit"
                   variant="primary"
                   size="sm"
-                  isLoading={isLoading}
-                  disabled={filledCount < 6 || isOtpVerified}
+                  disabled={filledCount < 6}
                   icon={ShieldCheck}
                   className="text-xs"
                 >
