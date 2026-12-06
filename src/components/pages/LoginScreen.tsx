@@ -6,8 +6,6 @@ import {
   AlertCircle,
   CheckCircle2,
   Lock,
-  Eye,
-  EyeOff,
   RotateCcw,
   Settings,
 } from 'lucide-react';
@@ -22,8 +20,9 @@ import { WaterDropletsBackground } from '../auth/WaterDropletsBackground';
 import { SocialLoginRow } from '../auth/SocialLoginRow';
 import { ApiServerSettingsModal } from '../common/ApiServerSettingsModal';
 import { HasibLearnLogo } from '../common/HasibLearnLogo';
+import { PasswordInput } from '../common/PasswordInput';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
-import { clearDraftsByPrefix } from '../../utils/draftStorage';
+import { clearDraftsByPrefix, removeDraft } from '../../utils/draftStorage';
 
 interface LoginScreenProps {
   onNavigate: (screen: ScreenType) => void;
@@ -60,18 +59,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [submittedIdentifier, setSubmittedIdentifier, clearSubmittedIdDraft] =
     usePersistentDraft<string>('auth_login_submitted_id', '', { storage: 'session' });
 
-  // Login inputs: Email Address or Mobile Number + Password
-  const [identifier, setIdentifier] = usePersistentDraft<string>(
+  // Login inputs: Email Address or Mobile Number + Password (never persist email across logout)
+  const [identifier, setIdentifier, clearIdentifierDraft] = usePersistentDraft<string>(
     'auth_login_identifier',
     initialIdentifier,
-    { storage: 'local' }
-  );
-  const [password, setPassword, clearPasswordDraft] = usePersistentDraft<string>(
-    'auth_login_pw',
-    '',
     { storage: 'session' }
   );
-  const [showPassword, setShowPassword] = useState(false);
+  const [password, setPassword] = useState<string>('');
 
   // Input refs for resilient autofill and IME composition
   const identifierInputRef = useRef<HTMLInputElement>(null);
@@ -94,6 +88,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       setSuccessMsg(initialMessage);
     }
   }, [initialMessage]);
+
+  useEffect(() => {
+    removeDraft('auth_login_identifier', 'local');
+    removeDraft('auth_login_pw', 'local');
+    removeDraft('auth_login_pw', 'session');
+  }, []);
 
   useEffect(() => {
     if (initialIdentifier && !identifier) {
@@ -212,7 +212,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       setIsCompletingOtp(true);
       clearStepDraft();
       clearSubmittedIdDraft();
-      clearPasswordDraft();
+      clearIdentifierDraft('');
+      setPassword('');
       clearDraftsByPrefix('otp_login_', 'session');
       setSuccessMsg('Login successful! Welcome back.');
       if (verifySuccessTimerRef.current) {
@@ -362,11 +363,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       </div>
                       <input
                         ref={identifierInputRef}
+                        name="hl_login_identifier"
                         type="text"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
                         placeholder="e.g. student@example.com or 01XXXXXXXXX"
-                        autoComplete="username"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
                         required
                         className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#F8FAFC] dark:bg-[#051419]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-300 dark:hover:border-emerald-400/40 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/12 transition-all duration-200"
                       />
@@ -386,29 +391,21 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         Forgot Password?
                       </button>
                     </div>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-600/80 dark:text-emerald-400/80">
-                        <Lock className="w-4 h-4" />
-                      </div>
-                      <input
-                        ref={passwordInputRef}
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Enter your password"
-                        autoComplete="current-password"
-                        required
-                        className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#F8FAFC] dark:bg-[#051419]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-300 dark:hover:border-emerald-400/40 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/12 transition-all duration-200"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors cursor-pointer"
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
+                    <PasswordInput
+                      inputRef={passwordInputRef}
+                      name="hl_login_password"
+                      value={password}
+                      onValueChange={setPassword}
+                      placeholder="Enter your password"
+                      autoComplete="off"
+                      required
+                      leftIcon={
+                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-600/80 dark:text-emerald-400/80">
+                          <Lock className="w-4 h-4" />
+                        </div>
+                      }
+                      className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#F8FAFC] dark:bg-[#051419]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-300 dark:hover:border-emerald-400/40 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/12 transition-all duration-200"
+                    />
                   </div>
 
                   <button

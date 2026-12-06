@@ -9,8 +9,6 @@ import {
   RotateCcw,
   KeyRound,
   Lock,
-  Eye,
-  EyeOff,
   X,
 } from 'lucide-react';
 import { ScreenType } from '../../types';
@@ -26,6 +24,7 @@ import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { WaterDropletsBackground } from '../auth/WaterDropletsBackground';
 import { HasibLearnLogo } from '../common/HasibLearnLogo';
+import { PasswordInput } from '../common/PasswordInput';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 import { clearDraftsByPrefix } from '../../utils/draftStorage';
 import {
@@ -95,8 +94,6 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
     '',
     { storage: 'session' }
   );
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Flow step: 'input' | 'otp' | 'success'
   const [step, setStep] = usePersistentDraft<'input' | 'otp' | 'success'>(
@@ -546,26 +543,21 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                         New Password <span className="text-slate-400 font-normal">(8+ strong)</span> <span className="text-rose-500">*</span>
                       </label>
-                      <div className="relative group">
-                        <Lock className="w-4 h-4 text-emerald-600/80 dark:text-emerald-400/80 group-focus-within:text-emerald-600 transition-colors absolute left-3.5 top-3.5 pointer-events-none" />
-                        <input
-                          type={showPassword ? 'text' : 'password'}
-                          disabled={isLoading}
-                          value={newPassword}
-                          onChange={(e) => setNewPassword(e.target.value)}
-                          placeholder="Min 8 chars (Aa1@...)"
-                          className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#051419]/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-emerald-400/20 focus:bg-white dark:focus:bg-[#0A2229] group-focus-within:border-emerald-600 dark:group-focus-within:border-emerald-400 group-focus-within:ring-4 group-focus-within:ring-emerald-500/12 outline-none transition-all"
-                          required
-                          minLength={8}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-3 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
-                        >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
+                      <PasswordInput
+                        name="hl_forgot_new_password"
+                        disabled={isLoading}
+                        value={newPassword}
+                        onValueChange={setNewPassword}
+                        placeholder="Min 8 chars (Aa1@...)"
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        leftIcon={
+                          <Lock className="w-4 h-4 text-emerald-600/80 dark:text-emerald-400/80 group-focus-within:text-emerald-600 transition-colors absolute left-3.5 top-3.5 pointer-events-none" />
+                        }
+                        eyeButtonClassName="absolute right-3 top-3 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
+                        className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#051419]/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-emerald-400/20 focus:bg-white dark:focus:bg-[#0A2229] group-focus-within:border-emerald-600 dark:group-focus-within:border-emerald-400 group-focus-within:ring-4 group-focus-within:ring-emerald-500/12 outline-none transition-all"
+                      />
                     </div>
 
                     {/* Live Strong Password Checklist */}
@@ -606,26 +598,23 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                         Confirm New Password <span className="text-rose-500">*</span>
                       </label>
-                      <div className="relative group">
-                        <KeyRound className="w-4 h-4 text-emerald-600/80 dark:text-emerald-400/80 group-focus-within:text-emerald-600 transition-colors absolute left-3.5 top-3.5 pointer-events-none" />
-                        <input
-                          type={showConfirmPassword ? 'text' : 'password'}
-                          disabled={isLoading}
-                          value={confirmNewPassword}
-                          onChange={(e) => setConfirmNewPassword(e.target.value)}
-                          placeholder="Re-enter your new password"
-                          className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#051419]/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-emerald-400/20 focus:bg-white dark:focus:bg-[#0A2229] group-focus-within:border-emerald-600 dark:group-focus-within:border-emerald-400 group-focus-within:ring-4 group-focus-within:ring-emerald-500/12 outline-none transition-all"
-                          required
-                          minLength={8}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                          className="absolute right-3 top-3 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
-                        >
-                          {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
+                      <PasswordInput
+                        name="hl_forgot_confirm_password"
+                        disabled={isLoading}
+                        value={confirmNewPassword}
+                        onValueChange={setConfirmNewPassword}
+                        placeholder="Re-enter your new password"
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        showAriaLabel="Show confirm password"
+                        hideAriaLabel="Hide confirm password"
+                        leftIcon={
+                          <KeyRound className="w-4 h-4 text-emerald-600/80 dark:text-emerald-400/80 group-focus-within:text-emerald-600 transition-colors absolute left-3.5 top-3.5 pointer-events-none" />
+                        }
+                        eyeButtonClassName="absolute right-3 top-3 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
+                        className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#051419]/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-emerald-400/20 focus:bg-white dark:focus:bg-[#0A2229] group-focus-within:border-emerald-600 dark:group-focus-within:border-emerald-400 group-focus-within:ring-4 group-focus-within:ring-emerald-500/12 outline-none transition-all"
+                      />
                     </div>
                   </div>
 

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Lock, Eye, EyeOff, X, CheckCircle, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Lock, X, CheckCircle, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { authService } from '../../../services/authService';
 import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
+import { PasswordInput } from '../../common/PasswordInput';
 import { getPasswordStrengthChecks, validateStrongPassword } from '../../../utils/authValidation';
 import { usePersistentDraft } from '../../../hooks/usePersistentDraft';
 
@@ -34,9 +35,6 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
     '',
     { storage: 'session' }
   );
-  const [showCurrent, setShowCurrent] = useState(false);
-  const [showNew, setShowNew] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -132,23 +130,16 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               বর্তমান পাসওয়ার্ড
             </label>
-            <div className="relative">
-              <input
-                type={showCurrent ? 'text' : 'password'}
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="আপনার বর্তমান পাসওয়ার্ড লিখুন"
-                className="w-full px-3 py-2.5 pr-10 text-xs rounded-xl border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#182238] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowCurrent(!showCurrent)}
-                className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-              >
-                {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
+            <PasswordInput
+              name="hl_change_current_password"
+              value={currentPassword}
+              onValueChange={setCurrentPassword}
+              placeholder="আপনার বর্তমান পাসওয়ার্ড লিখুন"
+              autoComplete="off"
+              required
+              eyeButtonClassName="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              className="w-full px-3 py-2.5 pr-10 text-xs rounded-xl border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#182238] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
           </div>
 
           {/* New Password */}
@@ -156,24 +147,17 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)
             </label>
-            <div className="relative">
-              <input
-                type={showNew ? 'text' : 'password'}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="যেমন: Hasib@1234"
-                className="w-full px-3 py-2.5 pr-10 text-xs rounded-xl border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#182238] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-                minLength={8}
-              />
-              <button
-                type="button"
-                onClick={() => setShowNew(!showNew)}
-                className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-              >
-                {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
+            <PasswordInput
+              name="hl_change_new_password"
+              value={newPassword}
+              onValueChange={setNewPassword}
+              placeholder="যেমন: Hasib@1234"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              eyeButtonClassName="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              className="w-full px-3 py-2.5 pr-10 text-xs rounded-xl border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#182238] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
 
             <div className="grid grid-cols-5 gap-1 px-2 py-1.5 rounded-xl bg-slate-50 dark:bg-[#0C1428] border border-slate-200/80 dark:border-[#27354F]">
               {[
@@ -203,24 +187,17 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               নতুন পাসওয়ার্ড নিশ্চিত করুন
             </label>
-            <div className="relative">
-              <input
-                type={showConfirm ? 'text' : 'password'}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="নতুন পাসওয়ার্ডটি পুনরায় লিখুন"
-                className="w-full px-3 py-2.5 pr-10 text-xs rounded-xl border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#182238] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-                minLength={8}
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirm(!showConfirm)}
-                className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-              >
-                {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
+            <PasswordInput
+              name="hl_change_confirm_password"
+              value={confirmPassword}
+              onValueChange={setConfirmPassword}
+              placeholder="নতুন পাসওয়ার্ডটি পুনরায় লিখুন"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              eyeButtonClassName="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              className="w-full px-3 py-2.5 pr-10 text-xs rounded-xl border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#182238] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
           </div>
 
           {/* Quick Help / Forgot Link */}

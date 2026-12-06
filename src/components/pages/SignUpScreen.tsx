@@ -9,8 +9,6 @@ import {
   AlertCircle,
   RotateCcw,
   Lock,
-  Eye,
-  EyeOff,
   GraduationCap,
   School,
   Languages,
@@ -41,6 +39,7 @@ import { AutoPositionSelect } from '../common/AutoPositionSelect';
 import { PremierCalendarModal, formatIsoToDisplay } from '../common/PremierCalendarModal';
 import { getDefaultAvatarForUser } from '../../constants/defaultAvatars';
 import { HasibLearnLogo } from '../common/HasibLearnLogo';
+import { PasswordInput } from '../common/PasswordInput';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 import { clearDraftsByPrefix } from '../../utils/draftStorage';
 
@@ -110,8 +109,6 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   const [dateOfBirth, setDateOfBirth] = usePersistentDraft<string>('auth_signup_dob', '');
   const [password, setPassword] = usePersistentDraft<string>('auth_signup_pw', '', { storage: 'session' });
   const [confirmPassword, setConfirmPassword] = usePersistentDraft<string>('auth_signup_cpw', '', { storage: 'session' });
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const otpDeliveryChannel: 'email' | 'phone' = 'email';
 
@@ -856,60 +853,50 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                           Password <span className="text-slate-400 font-normal">(8+ strong)</span>{' '}
                           <span className="text-emerald-600 dark:text-emerald-400">*</span>
                         </label>
-                        <div className="relative group">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
-                            <Lock className="w-3.5 h-3.5" />
-                          </div>
-                          <input
-                            ref={passwordRef}
-                            type={showPassword ? 'text' : 'password'}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="Min 8 (Aa1@...)"
-                            autoComplete="new-password"
-                            required
-                            minLength={8}
-                            className="w-full pl-8 sm:pl-9 pr-8 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-300"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            aria-label={showPassword ? 'Hide password' : 'Show password'}
-                            className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
-                          >
-                            {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                          </button>
-                        </div>
+                        <PasswordInput
+                          inputRef={passwordRef}
+                          name="hl_signup_password"
+                          value={password}
+                          onValueChange={setPassword}
+                          placeholder="Min 8 (Aa1@...)"
+                          autoComplete="new-password"
+                          required
+                          minLength={8}
+                          leftIcon={
+                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
+                              <Lock className="w-3.5 h-3.5" />
+                            </div>
+                          }
+                          eyeButtonClassName="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
+                          eyeIconClassName="w-3.5 h-3.5"
+                          className="w-full pl-8 sm:pl-9 pr-8 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-300"
+                        />
                       </div>
 
                       <div className="min-w-0">
                         <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
                           Confirm Password <span className="text-emerald-600 dark:text-emerald-400">*</span>
                         </label>
-                        <div className="relative group">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
-                            <Lock className="w-3.5 h-3.5" />
-                          </div>
-                          <input
-                            ref={confirmPasswordRef}
-                            type={showConfirmPassword ? 'text' : 'password'}
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            placeholder="Re-enter"
-                            autoComplete="new-password"
-                            required
-                            minLength={8}
-                            className="w-full pl-8 sm:pl-9 pr-8 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-300"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                            className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
-                          >
-                            {showConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                          </button>
-                        </div>
+                        <PasswordInput
+                          inputRef={confirmPasswordRef}
+                          name="hl_signup_confirm_password"
+                          value={confirmPassword}
+                          onValueChange={setConfirmPassword}
+                          placeholder="Re-enter"
+                          autoComplete="new-password"
+                          required
+                          minLength={8}
+                          showAriaLabel="Show confirm password"
+                          hideAriaLabel="Hide confirm password"
+                          leftIcon={
+                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
+                              <Lock className="w-3.5 h-3.5" />
+                            </div>
+                          }
+                          eyeButtonClassName="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
+                          eyeIconClassName="w-3.5 h-3.5"
+                          className="w-full pl-8 sm:pl-9 pr-8 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-300"
+                        />
                       </div>
                     </div>
 

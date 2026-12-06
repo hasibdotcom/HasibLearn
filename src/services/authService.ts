@@ -3,6 +3,7 @@ import { entitlementService } from './entitlementService';
 import { getApiUrl, safeApiFetch } from './apiConfig';
 import { progressGamificationService } from './progressGamificationService';
 import { otpHeadsUpService } from './otpHeadsUpService';
+import { clearDraftsByPrefix } from '../utils/draftStorage';
 import {
   auth,
   db,
@@ -1639,6 +1640,8 @@ class AuthService implements IAuthService {
     try {
       localStorage.removeItem('hasiblearn_auth_token');
     } catch {}
+    clearDraftsByPrefix('auth_login_');
+    clearDraftsByPrefix('otp_login_');
     if (isFirebaseConfigured && auth) {
       try {
         await signOut(auth);

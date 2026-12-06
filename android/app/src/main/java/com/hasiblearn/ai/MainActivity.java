@@ -512,5 +512,65 @@ public class MainActivity extends BridgeActivity {
                 } catch (Exception ignored) {}
             });
         }
+
+        @JavascriptInterface
+        public void openEmailApp() {
+            runOnUiThread(() -> {
+                try {
+                    Intent emailIntent = Intent.makeMainSelectorActivity(
+                        Intent.ACTION_MAIN,
+                        Intent.CATEGORY_APP_EMAIL
+                    );
+                    emailIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(emailIntent);
+                    return;
+                } catch (Exception ignored) {}
+
+                String[] emailPackages = new String[] {
+                    "com.google.android.gm",
+                    "com.microsoft.office.outlook",
+                    "com.yahoo.mobile.client.android.mail",
+                    "com.samsung.android.email.provider",
+                    "com.android.email"
+                };
+                for (String pkg : emailPackages) {
+                    try {
+                        Intent launchIntent = getPackageManager().getLaunchIntentForPackage(pkg);
+                        if (launchIntent != null) {
+                            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(launchIntent);
+                            return;
+                        }
+                    } catch (Exception ignored) {}
+                }
+
+                try {
+                    Intent fallbackMailto = new Intent(Intent.ACTION_VIEW, Uri.parse("mailto:"));
+                    fallbackMailto.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(fallbackMailto);
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void openSmsApp() {
+            runOnUiThread(() -> {
+                try {
+                    Intent smsIntent = Intent.makeMainSelectorActivity(
+                        Intent.ACTION_MAIN,
+                        Intent.CATEGORY_APP_MESSAGING
+                    );
+                    smsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(smsIntent);
+                    return;
+                } catch (Exception ignored) {}
+
+                try {
+                    Intent fallbackSms = new Intent(Intent.ACTION_VIEW, Uri.parse("sms:"));
+                    fallbackSms.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(fallbackSms);
+                } catch (Exception ignored) {}
+            });
+        }
     }
 }

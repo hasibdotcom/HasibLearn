@@ -779,6 +779,9 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
           onSelectCourse={handleSelectCourse}
           onLogout={async () => {
             await authService.logout();
+            setInitialIdentifier('');
+            setInitialRollNumber('');
+            setAuthBannerMessage('');
             setCurrentUser(null);
             navigateTo('login', true);
           }}
@@ -855,9 +858,9 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
               }}
               onSignUpSuccess={(user) => {
                 authService.resetOtpCeremonyHold();
-                setAuthBannerMessage(`আপনার অ্যাকাউন্ট তৈরি সফল হয়েছে! আপনার স্থায়ী রোল: ${user.rollNumber || ''}`);
-                setInitialRollNumber(user.rollNumber || '');
-                setInitialIdentifier(user.email || user.phoneNumber || '');
+                setAuthBannerMessage('');
+                setInitialRollNumber('');
+                setInitialIdentifier('');
                 setCurrentUser(user);
                 navigateTo('home', true);
               }}
@@ -1287,6 +1290,9 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
             onUpdateUser={(updated) => setCurrentUser(updated)}
             onLogout={async () => {
               await authService.logout();
+              setInitialIdentifier('');
+              setInitialRollNumber('');
+              setAuthBannerMessage('');
               setCurrentUser(null);
               navigateTo('login', true);
             }}
@@ -1298,6 +1304,9 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
             currentUser={currentUser}
             onNavigate={(screen) => navigateTo(screen)}
             onLogout={() => {
+              setInitialIdentifier('');
+              setInitialRollNumber('');
+              setAuthBannerMessage('');
               setCurrentUser(null);
               navigateTo('login', true);
             }}

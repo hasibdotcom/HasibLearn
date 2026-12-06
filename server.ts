@@ -2967,6 +2967,8 @@ async function sendOtpEmail(
   sentTimeDhaka?: string;
   subject?: string;
   senderEmail?: string;
+  headingText?: string;
+  subtitleText?: string;
 }> {
   const sentAtDate = new Date();
   const sentTimeDhaka = sentAtDate.toLocaleTimeString('en-US', {
@@ -3212,6 +3214,8 @@ async function sendOtpEmail(
           sentTimeDhaka,
           subject,
           senderEmail: brevoPayload.sender.email,
+          headingText,
+          subtitleText,
         };
       } else {
         lastProviderError = formatBrevoHttpFailure(res.status, data);
@@ -3288,6 +3292,8 @@ async function sendOtpEmail(
         sentTimeDhaka,
         subject,
         senderEmail: smtpFromParsed.email,
+        headingText,
+        subtitleText,
       };
     } catch (smtpErr: any) {
       lastProviderError = lastProviderError || `SMTP ডেলিভারি ব্যর্থ হয়েছে: ${smtpErr?.message || 'SMTP error'}`;
@@ -3344,6 +3350,8 @@ async function sendOtpEmail(
           sentTimeDhaka,
           subject,
           senderEmail: parseEmailSender(resendFrom, 'hasiblearnsupport@gmail.com').email,
+          headingText,
+          subtitleText,
         };
       } else {
         const errMsg = data?.message || `Resend API HTTP ${res.status}`;
@@ -3397,6 +3405,8 @@ async function sendOtpEmail(
           sentTimeDhaka,
           subject,
           senderEmail: sendgridParsed.email,
+          headingText,
+          subtitleText,
         };
       } else {
         const text = await res.text().catch(() => '');
@@ -3505,6 +3515,9 @@ async function dispatchAuthOtp(
     subject: string;
     referenceId: string;
     sentTimeDhaka: string;
+    headingText: string;
+    subtitleText: string;
+    expiryText: string;
     provider: string;
     messageId?: string;
     deliveredAt: string;
@@ -3528,6 +3541,9 @@ async function dispatchAuthOtp(
           subject: emailResult.subject || 'HasibLearn — ভেরিফিকেশন ওটিপি (OTP) কোড',
           referenceId: emailResult.referenceId || '',
           sentTimeDhaka: emailResult.sentTimeDhaka || '',
+          headingText: emailResult.headingText || '',
+          subtitleText: emailResult.subtitleText || '',
+          expiryText: '৫ মিনিট',
           provider: emailResult.provider || 'email_service',
           messageId: emailResult.messageId,
           deliveredAt: new Date().toISOString(),
@@ -10881,6 +10897,9 @@ app.post('/api/auth/send-email-otp', async (req, res) => {
         subject: emailResult.subject || 'HasibLearn — ভেরিফিকেশন ওটিপি (OTP) কোড',
         referenceId: emailResult.referenceId || '',
         sentTimeDhaka: emailResult.sentTimeDhaka || '',
+        headingText: emailResult.headingText || '',
+        subtitleText: emailResult.subtitleText || '',
+        expiryText: '৫ মিনিট',
         provider: emailResult.provider || 'email_service',
         messageId: emailResult.messageId,
         deliveredAt: new Date().toISOString(),

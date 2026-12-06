@@ -15,6 +15,9 @@ export interface EmailOtpDeliveryMeta {
   subject?: string;
   referenceId?: string;
   sentTimeDhaka?: string;
+  headingText?: string;
+  subtitleText?: string;
+  expiryText?: string;
   provider?: string;
   messageId?: string;
   deliveredAt?: string;
@@ -24,63 +27,71 @@ export interface OtpHeadsUpNotificationItem {
   id: string;
   channel: 'email' | 'phone';
   purpose: OtpNotificationPurpose;
-  title: string;
-  senderName: string;
-  senderAddress: string;
-  recipient: string;
-  recipientMasked: string;
-  previewText: string;
-  subject: string;
+  recipientEmail: string;
+  headingText: string;
+  subtitleText: string;
+  sentTimeDhaka: string;
   referenceId: string;
-  sentTimeLabel: string;
-  providerLabel: string;
+  expiryText: string;
+  securityNoticeText: string;
+  footerText: string;
   createdAt: number;
   count: number;
 }
 
 type Listener = (items: OtpHeadsUpNotificationItem[]) => void;
 
-const maskRecipientForDisplay = (raw: string): string => {
-  const clean = (raw || '').trim();
-  if (!clean) return '';
-  if (clean.includes('@')) {
-    const [local, domain] = clean.split('@');
-    if (!local) return clean;
-    if (local.length <= 2) return `${local[0]}***@${domain}`;
-    return `${local.slice(0, 2)}***${local.slice(-1)}@${domain}`;
-  }
-  if (clean.length >= 7) {
-    return `${clean.slice(0, 3)}****${clean.slice(-3)}`;
-  }
-  return clean;
+const getExactEmailHeading = (purpose: OtpNotificationPurpose): string => {
+  if (purpose === 'forgot_password') return 'পাসওয়ার্ড রিসেট ওটিপি কোড';
+  if (purpose === 'login') return 'লগইন ভেরিফিকেশন ওটিপি কোড';
+  return 'অ্যাকাউন্ট ভেরিফিকেশন ওটিপি কোড';
 };
 
-const getPurposeLabelBn = (purpose: OtpNotificationPurpose): string => {
-  switch (purpose) {
-    case 'login':
-      return 'লগইন ভেরিফিকেশন';
-    case 'signup':
-      return 'সাইন আপ ভেরিফিকেশন';
-    case 'forgot_password':
-      return 'পাসওয়ার্ড রিসেট';
-    case 'recovery':
-      return 'রোল পুনরুদ্ধার';
-    case 'phone_change':
-      return 'ফোন পরিবর্তন';
-    case 'email_verify':
-      return 'ইমেইল ভেরিফিকেশন';
-    default:
-      return 'নিরাপত্তা যাচাই';
+const getExactEmailSubtitle = (purpose: OtpNotificationPurpose): string => {
+  if (purpose === 'forgot_password') {
+    return 'পাসওয়ার্ড পরিবর্তনের জন্য নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:';
+  }
+  if (purpose === 'login') {
+    return 'নিরাপদ লগইনের জন্য নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:';
+  }
+  return 'অ্যাকাউন্ট ভেরিফাই করতে নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:';
+};
+
+const formatDhakaTimeNow = (): string => {
+  try {
+    return new Date().toLocaleTimeString('en-US', {
+      timeZone: 'Asia/Dhaka',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  } catch {
+    return 'এখনই';
   }
 };
 
-const formatProviderLabel = (provider?: string): string => {
-  if (!provider) return 'ইমেইল সার্ভার';
-  if (provider.includes('brevo')) return 'HasibLearn Secure Mail';
-  if (provider.includes('smtp')) return 'SMTP Mail Server';
-  if (provider.includes('resend')) return 'HasibLearn Mail Relay';
-  if (provider.includes('sendgrid')) return 'HasibLearn Cloud Mail';
-  return 'ইমেইল সার্ভার';
+export const getSafeInboxHref = (channel: 'email' | 'phone', recipientEmail: string): string => {
+  if (channel === 'phone') {
+    return 'sms:';
+  }
+  const clean = (recipientEmail || '').trim().toLowerCase();
+  const domain = clean.includes('@') ? clean.split('@')[1] || '' : '';
+
+  if (domain === 'gmail.com' || domain === 'googlemail.com') {
+    return 'https://mail.google.com/mail/u/0/#inbox';
+  }
+  if (
+    domain === 'outlook.com' ||
+    domain === 'hotmail.com' ||
+    domain === 'live.com' ||
+    domain === 'msn.com'
+  ) {
+    return 'https://outlook.live.com/mail/0/inbox';
+  }
+  if (domain === 'yahoo.com' || domain === 'ymail.com') {
+    return 'https://mail.yahoo.com/';
+  }
+  return 'https://mail.google.com/';
 };
 
 class OtpHeadsUpService {
@@ -106,7 +117,9 @@ class OtpHeadsUpService {
   private playSubtleChime() {
     if (typeof window === 'undefined') return;
     try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
       const now = ctx.currentTime;
@@ -114,8 +127,8 @@ class OtpHeadsUpService {
       const osc1 = ctx.createOscillator();
       const gain1 = ctx.createGain();
       osc1.type = 'sine';
-      osc1.frequency.setValueAtTime(659.25, now); // E5
-      osc1.frequency.exponentialRampToValueAtTime(880, now + 0.09); // A5
+      osc1.frequency.setValueAtTime(659.25, now);
+      osc1.frequency.exponentialRampToValueAtTime(880, now + 0.09);
       gain1.gain.setValueAtTime(0.001, now);
       gain1.gain.exponentialRampToValueAtTime(0.045, now + 0.02);
       gain1.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
@@ -128,7 +141,7 @@ class OtpHeadsUpService {
         ctx.close().catch(() => {});
       }, 350);
     } catch {
-      // Ignore audio restriction if user hasn't interacted or muted
+      // Ignore audio restriction if muted
     }
   }
 
@@ -140,51 +153,51 @@ class OtpHeadsUpService {
     serverMessage?: string;
   }): void {
     const { channel, purpose, recipient, emailDelivery } = params;
-    const recipientMasked = emailDelivery?.recipientMasked || maskRecipientForDisplay(recipient);
-    const purposeBn = getPurposeLabelBn(purpose);
-    const refTag = emailDelivery?.referenceId ? ` (#${emailDelivery.referenceId})` : '';
     const isEmail = channel === 'email';
 
     this.totalCount += 1;
+
+    const headingText = isEmail
+      ? emailDelivery?.headingText || getExactEmailHeading(purpose)
+      : '৬ সংখ্যার ভেরিফিকেশন ওটিপি (OTP) কোড';
+
+    const subtitleText = isEmail
+      ? emailDelivery?.subtitleText || getExactEmailSubtitle(purpose)
+      : 'মেয়াদ ৫ মিনিট। এটি কারো সাথে শেয়ার করবেন না।';
+
+    const sentTimeDhaka = emailDelivery?.sentTimeDhaka || formatDhakaTimeNow();
+    const referenceId = emailDelivery?.referenceId || '';
+    const expiryText = emailDelivery?.expiryText || '৫ মিনিট';
 
     const item: OtpHeadsUpNotificationItem = {
       id: `otp_notif_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       channel,
       purpose,
-      title: isEmail ? 'ই-মেইল ওটিপি এসেছে' : 'এসএমএস ওটিপি পাঠানো হয়েছে',
-      senderName: emailDelivery?.senderName || 'HasibLearn',
-      senderAddress: isEmail
-        ? emailDelivery?.senderEmail || 'hasiblearnsupport@gmail.com'
-        : 'HasibLearn SMS',
-      recipient: recipient || recipientMasked,
-      recipientMasked,
-      previewText: isEmail
-        ? `আপনার ${recipientMasked} ইমেইলে ৬ সংখ্যার ${purposeBn} ওটিপি কোড এসেছে${refTag}। অনুগ্রহ করে ইনবক্স দেখুন।`
-        : `আপনার ${recipientMasked} নম্বরে ৬ সংখ্যার ${purposeBn} ওটিপি কোড পাঠানো হয়েছে।`,
-      subject:
-        emailDelivery?.subject ||
-        (isEmail ? `HasibLearn — ${purposeBn} ওটিপি কোড` : `HasibLearn — ${purposeBn} SMS`),
-      referenceId: emailDelivery?.referenceId || '',
-      sentTimeLabel: emailDelivery?.sentTimeDhaka || 'এখনই',
-      providerLabel: isEmail ? formatProviderLabel(emailDelivery?.provider) : 'SMS Gateway',
+      recipientEmail: isEmail ? (recipient || '').trim() : '',
+      headingText,
+      subtitleText,
+      sentTimeDhaka,
+      referenceId,
+      expiryText,
+      securityNoticeText:
+        'নিরাপত্তা বার্তা: এই ওটিপি কোডটি কাউকে জানাবেন না। আপনি অনুরোধ না করলে দ্রুত পাসওয়ার্ড পরিবর্তন করুন।',
+      footerText: `© ${new Date().getFullYear()} HasibLearn · বাংলাদেশের আধুনিক শিক্ষা প্ল্যাটফর্ম`,
       createdAt: Date.now(),
       count: this.totalCount,
     };
 
-    // Keep latest 3 heads-up notification cards stacked cleanly (matches Android shade style)
     this.items = [item, ...this.items].slice(0, 3);
     this.emit();
     this.playSubtleChime();
 
-    // Optional browser notification if already permitted (never prompts unsolicited)
     if (
       typeof window !== 'undefined' &&
       'Notification' in window &&
       window.Notification.permission === 'granted'
     ) {
       try {
-        new window.Notification(item.title, {
-          body: item.previewText,
+        new window.Notification(item.headingText, {
+          body: item.subtitleText,
           icon: '/assets/branding/hasiblearn-logo-icon-64.png',
           tag: `hasiblearn-otp-${purpose}`,
         });
