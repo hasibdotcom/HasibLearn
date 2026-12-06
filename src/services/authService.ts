@@ -2,6 +2,7 @@ import { UserProfile, UserRole } from '../types';
 import { entitlementService } from './entitlementService';
 import { getApiUrl, safeApiFetch } from './apiConfig';
 import { progressGamificationService } from './progressGamificationService';
+import { otpHeadsUpService } from './otpHeadsUpService';
 import {
   auth,
   db,
@@ -157,6 +158,11 @@ export interface IAuthService {
     newPhone: string,
     code: string
   ): Promise<{ success: boolean; cleanPhone: string; message: string }>;
+  beginOtpCeremonyHold(): void;
+  endOtpCeremonyHold(): void;
+  resetOtpCeremonyHold(): void;
+  isOtpCeremonyHoldActive(): boolean;
+  onOtpCeremonyHoldChange(callback: (holding: boolean) => void): () => void;
 }
 
 const LOCAL_USER_STORAGE_KEY = 'hasiblearn_auth_user_v2';
@@ -188,6 +194,8 @@ class AuthService implements IAuthService {
   private confirmationResults: Map<string, ConfirmationResult> = new Map();
   private recaptchaVerifier: RecaptchaVerifier | null = null;
   private initialized = false;
+  private otpCeremonyHoldCount = 0;
+  private otpCeremonyListeners: ((holding: boolean) => void)[] = [];
 
   constructor() {
     this.init();
@@ -1372,6 +1380,14 @@ class AuthService implements IAuthService {
         throw new Error(data?.error || 'OTP পাঠানো সম্ভব হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।');
       }
 
+      otpHeadsUpService.pushOtpArrival({
+        channel: 'email',
+        purpose: type === 'forgot_password' ? 'forgot_password' : 'email_verify',
+        recipient: cleanEmail,
+        emailDelivery: data?.emailDelivery,
+        serverMessage: data?.message,
+      });
+
       return {
         success: true,
         message: data.message || `${cleanEmail} ঠিকানায় ৬ সংখ্যার OTP পাঠানো হয়েছে।`,
@@ -1618,6 +1634,7 @@ class AuthService implements IAuthService {
   }
 
   async logout(): Promise<void> {
+    this.resetOtpCeremonyHold();
     this.setLogoutFlag();
     try {
       localStorage.removeItem('hasiblearn_auth_token');
@@ -1697,6 +1714,13 @@ class AuthService implements IAuthService {
     });
 
     if (res.ok && res.data?.success) {
+      otpHeadsUpService.pushOtpArrival({
+        channel: method,
+        purpose: 'signup',
+        recipient: identifier,
+        emailDelivery: res.data?.emailDelivery,
+        serverMessage: res.data?.message,
+      });
       return {
         success: true,
         message: res.data.message || 'আপনার ঠিকানায় ৬ সংখ্যার সাইন আপ OTP পাঠানো হয়েছে।',
@@ -1866,6 +1890,15 @@ class AuthService implements IAuthService {
     });
 
     if (res.ok && res.data?.success) {
+      const inferredChannel: 'email' | 'phone' =
+        res.data?.emailDelivery?.channel === 'email' || cleanId.includes('@') ? 'email' : 'phone';
+      otpHeadsUpService.pushOtpArrival({
+        channel: inferredChannel,
+        purpose: 'login',
+        recipient: cleanId || cleanRoll,
+        emailDelivery: res.data?.emailDelivery,
+        serverMessage: res.data?.message,
+      });
       return {
         success: true,
         message: res.data.message || 'আপনার ঠিকানায় ৬ সংখ্যার লগইন ওটিপি পাঠানো হয়েছে।',
@@ -2007,6 +2040,13 @@ class AuthService implements IAuthService {
         body: JSON.stringify({ identifier: cleanId }),
       });
       if (res.ok && res.data?.success) {
+        otpHeadsUpService.pushOtpArrival({
+          channel: res.data?.emailDelivery?.channel === 'email' || cleanId.includes('@') ? 'email' : 'phone',
+          purpose: 'recovery',
+          recipient: cleanId,
+          emailDelivery: res.data?.emailDelivery,
+          serverMessage: res.data?.message,
+        });
         return res.data;
       }
       if (
@@ -2075,11 +2115,21 @@ class AuthService implements IAuthService {
     });
 
     if (res.ok && res.data?.success) {
+      const resolvedTarget = res.data.targetIdentifier || cleanId;
+      const inferredChannel: 'email' | 'phone' =
+        res.data?.emailDelivery?.channel === 'email' || resolvedTarget.includes('@') ? 'email' : 'phone';
+      otpHeadsUpService.pushOtpArrival({
+        channel: inferredChannel,
+        purpose: 'forgot_password',
+        recipient: resolvedTarget,
+        emailDelivery: res.data?.emailDelivery,
+        serverMessage: res.data?.message,
+      });
       return {
         success: true,
         message: res.data.message || `${cleanId} ঠিকানায় পাসওয়ার্ড রিসেট ওটিপি পাঠানো হয়েছে।`,
         expiresInSeconds: res.data.expiresInSeconds || 300,
-        targetIdentifier: res.data.targetIdentifier || cleanId,
+        targetIdentifier: resolvedTarget,
         rollNumber: res.data.rollNumber || cleanRoll,
       };
     }
@@ -2139,6 +2189,12 @@ class AuthService implements IAuthService {
     if (!ok || !data?.success) {
       throw new Error(this.getApiError(data, status, 'মোবাইল নম্বরে ওটিপি পাঠাতে সমস্যা হয়েছে।'));
     }
+    otpHeadsUpService.pushOtpArrival({
+      channel: 'phone',
+      purpose: 'phone_change',
+      recipient: cleanPhone,
+      serverMessage: data?.message,
+    });
     return data;
   }
 
@@ -2184,6 +2240,49 @@ class AuthService implements IAuthService {
     return () => {
       this.listeners = this.listeners.filter((cb) => cb !== callback);
     };
+  }
+
+  public beginOtpCeremonyHold(): void {
+    const prevActive = this.otpCeremonyHoldCount > 0;
+    this.otpCeremonyHoldCount += 1;
+    if (!prevActive && this.otpCeremonyHoldCount > 0) {
+      this.notifyOtpCeremonyListeners();
+    }
+  }
+
+  public endOtpCeremonyHold(): void {
+    const prevActive = this.otpCeremonyHoldCount > 0;
+    this.otpCeremonyHoldCount = Math.max(0, this.otpCeremonyHoldCount - 1);
+    if (prevActive && this.otpCeremonyHoldCount === 0) {
+      this.notifyOtpCeremonyListeners();
+    }
+  }
+
+  public resetOtpCeremonyHold(): void {
+    const prevActive = this.otpCeremonyHoldCount > 0;
+    this.otpCeremonyHoldCount = 0;
+    if (prevActive) {
+      this.notifyOtpCeremonyListeners();
+    }
+  }
+
+  public isOtpCeremonyHoldActive(): boolean {
+    return this.otpCeremonyHoldCount > 0;
+  }
+
+  public onOtpCeremonyHoldChange(callback: (holding: boolean) => void): () => void {
+    this.otpCeremonyListeners.push(callback);
+    callback(this.isOtpCeremonyHoldActive());
+    return () => {
+      this.otpCeremonyListeners = this.otpCeremonyListeners.filter((cb) => cb !== callback);
+    };
+  }
+
+  private notifyOtpCeremonyListeners() {
+    const active = this.isOtpCeremonyHoldActive();
+    for (const listener of this.otpCeremonyListeners) {
+      listener(active);
+    }
   }
 
   private notifyListeners() {

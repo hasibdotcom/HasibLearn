@@ -78,9 +78,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const passwordInputRef = useRef<HTMLInputElement>(null);
   const inFlightLoginRef = useRef(false);
   const verifySuccessTimerRef = useRef<number | null>(null);
+  const hasCeremonyHoldRef = useRef(false);
 
   // Feedback states
   const [isLoading, setIsLoading] = useState(false);
+  const [isCompletingOtp, setIsCompletingOtp] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState(initialMessage || '');
   const [hasShaked, setHasShaked] = useState(false);
@@ -104,18 +106,23 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       if (verifySuccessTimerRef.current) {
         window.clearTimeout(verifySuccessTimerRef.current);
       }
+      if (hasCeremonyHoldRef.current) {
+        hasCeremonyHoldRef.current = false;
+        authService.endOtpCeremonyHold();
+      }
     };
   }, []);
 
   useEffect(() => {
     if (step !== 'otp') return;
     return navigationService.registerBackHandler(() => {
+      if (isLoading || isCompletingOtp) return true;
       setStep('credentials');
       setErrorMsg('');
       setSuccessMsg('');
       return true;
     });
-  }, [step]);
+  }, [step, isLoading, isCompletingOtp]);
 
   const triggerShake = () => {
     setHasShaked(true);
@@ -187,16 +194,22 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     }
   };
 
-  // Step 2: Verify 6-digit OTP and complete login
+  // Step 2: Verify 6-digit OTP and complete login after full 10s ceremony animation
   const handleVerifyOtp = async (otpCode: string) => {
-    if (isLoading || inFlightLoginRef.current) return;
+    if (isLoading || isCompletingOtp || inFlightLoginRef.current) return;
     inFlightLoginRef.current = true;
     setIsLoading(true);
     setErrorMsg('');
     setSuccessMsg('');
 
+    if (!hasCeremonyHoldRef.current) {
+      hasCeremonyHoldRef.current = true;
+      authService.beginOtpCeremonyHold();
+    }
+
     try {
       const user = await authService.verifyLoginOtp(submittedIdentifier, otpCode);
+      setIsCompletingOtp(true);
       clearStepDraft();
       clearSubmittedIdDraft();
       clearPasswordDraft();
@@ -206,9 +219,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         window.clearTimeout(verifySuccessTimerRef.current);
       }
       verifySuccessTimerRef.current = window.setTimeout(() => {
+        if (hasCeremonyHoldRef.current) {
+          hasCeremonyHoldRef.current = false;
+          authService.endOtpCeremonyHold();
+        }
         onLoginSuccess(user);
-      }, 10000);
+      }, 10150);
     } catch (err: any) {
+      if (hasCeremonyHoldRef.current) {
+        hasCeremonyHoldRef.current = false;
+        authService.endOtpCeremonyHold();
+      }
+      setIsCompletingOtp(false);
       handleErrorDisplay(err, 'Invalid or expired OTP code. Please try again.');
       throw err;
     } finally {
@@ -247,8 +269,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         <div className="flex items-center justify-between gap-2 border-b border-emerald-100/80 dark:border-emerald-400/15 px-4 sm:px-8 py-4 sm:py-5 bg-gradient-to-r from-[#F2FBF8] via-white to-[#ECFDF5] dark:from-[#09242B]/85 dark:via-[#07181E]/85 dark:to-[#09242B]/85">
           <button
             type="button"
-            onClick={() => onNavigate('splash')}
-            className="flex items-center gap-2.5 min-w-0 group cursor-pointer text-left"
+            disabled={isCompletingOtp}
+            onClick={() => {
+              if (!isCompletingOtp) onNavigate('splash');
+            }}
+            className="flex items-center gap-2.5 min-w-0 group cursor-pointer text-left disabled:opacity-70 disabled:cursor-not-allowed"
             title="Back to Home"
           >
             <HasibLearnLogo variant="icon" size="sm" animated />

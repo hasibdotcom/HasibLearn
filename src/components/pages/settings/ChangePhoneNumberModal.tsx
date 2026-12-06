@@ -216,7 +216,7 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
         clearNewPhoneDraft('');
         clearOtpCodeDraft('');
         onClose();
-      }, 10000);
+      }, 10150);
     } catch (err: any) {
       setError(err?.message || 'ভুল ওটিপি কোড। অনুগ্রহ করে সঠিক কোড দিন।');
     } finally {

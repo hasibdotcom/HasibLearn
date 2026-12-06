@@ -140,6 +140,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   const inFlightOtpRequestRef = useRef(false);
   const inFlightOtpVerifyRef = useRef(false);
   const verifySuccessTimerRef = useRef<number | null>(null);
+  const hasCeremonyHoldRef = useRef(false);
 
   // Submission & OTP state
   const [submittedIdentifier, setSubmittedIdentifier] = usePersistentDraft<string>(
@@ -160,6 +161,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
   // Feedback states
   const [isLoading, setIsLoading] = useState(false);
+  const [isCompletingOtp, setIsCompletingOtp] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
   const [hasShaked, setHasShaked] = useState(false);
@@ -169,6 +171,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       if (verifySuccessTimerRef.current) {
         window.clearTimeout(verifySuccessTimerRef.current);
       }
+      if (hasCeremonyHoldRef.current) {
+        hasCeremonyHoldRef.current = false;
+        authService.endOtpCeremonyHold();
+      }
     };
   }, []);
 
@@ -176,6 +182,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   useEffect(() => {
     if (step !== 'academic' && step !== 'otp') return;
     return navigationService.registerBackHandler(() => {
+      if (isLoading || isCompletingOtp) return true;
       setErrorMsg('');
       setStatusMsg('');
       if (step === 'otp') {
@@ -188,7 +195,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       }
       return false;
     });
-  }, [step]);
+  }, [step, isLoading, isCompletingOtp]);
 
   const triggerShake = () => {
     setHasShaked(true);
@@ -391,13 +398,18 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     }
   };
 
-  // Verify OTP (Step 3) and finalize registration
+  // Verify OTP (Step 3) and finalize registration after full 10s ceremony animation
   const handleVerifyOtp = async (code: string) => {
-    if (inFlightOtpVerifyRef.current) return;
+    if (inFlightOtpVerifyRef.current || isCompletingOtp) return;
     inFlightOtpVerifyRef.current = true;
     setIsLoading(true);
     setErrorMsg('');
     setStatusMsg('');
+
+    if (!hasCeremonyHoldRef.current) {
+      hasCeremonyHoldRef.current = true;
+      authService.beginOtpCeremonyHold();
+    }
 
     const finalExam =
       targetExam === 'Other (Specify)'
@@ -428,6 +440,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
         learningGoal: learningGoal.trim() || undefined,
       });
 
+      setIsCompletingOtp(true);
       clearDraftsByPrefix('auth_signup_');
       clearDraftsByPrefix('otp_signup_', 'session');
       setCreatedUser(result.user);
@@ -437,9 +450,15 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
         window.clearTimeout(verifySuccessTimerRef.current);
       }
       verifySuccessTimerRef.current = window.setTimeout(() => {
+        setIsCompletingOtp(false);
         setStep('success');
-      }, 10000);
+      }, 10150);
     } catch (err: any) {
+      if (hasCeremonyHoldRef.current) {
+        hasCeremonyHoldRef.current = false;
+        authService.endOtpCeremonyHold();
+      }
+      setIsCompletingOtp(false);
       const msg = err?.message || 'Invalid or expired OTP code. Please try again.';
       setErrorMsg(msg);
       triggerShake();
@@ -482,8 +501,16 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
           <div className="flex items-center justify-between gap-2 border-b border-emerald-100/80 dark:border-emerald-400/15 px-4 sm:px-7 py-3.5 sm:py-4 bg-gradient-to-r from-[#F2FBF8] via-white to-[#ECFDF5] dark:from-[#0A252B]/80 dark:via-[#07181E]/80 dark:to-[#0A252B]/80">
             <button
               type="button"
-              onClick={() => onNavigate('splash')}
-              className="flex items-center gap-2 sm:gap-2.5 min-w-0 group cursor-pointer text-left"
+              disabled={isCompletingOtp}
+              onClick={() => {
+                if (isCompletingOtp) return;
+                if (hasCeremonyHoldRef.current) {
+                  hasCeremonyHoldRef.current = false;
+                  authService.endOtpCeremonyHold();
+                }
+                onNavigate('splash');
+              }}
+              className="flex items-center gap-2 sm:gap-2.5 min-w-0 group cursor-pointer text-left disabled:opacity-70 disabled:cursor-not-allowed"
               title="Back to Home"
             >
               <HasibLearnLogo variant="icon" size="sm" animated />
@@ -1285,6 +1312,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
               <button
                 type="button"
                 onClick={() => {
+                  if (hasCeremonyHoldRef.current) {
+                    hasCeremonyHoldRef.current = false;
+                    authService.endOtpCeremonyHold();
+                  }
                   if (createdUser) {
                     onSignUpSuccess(createdUser);
                   } else {

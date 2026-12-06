@@ -37,6 +37,7 @@ import { SplashScreen } from './components/pages/SplashScreen';
 import { LoginScreen } from './components/pages/LoginScreen';
 import { SignUpScreen } from './components/pages/SignUpScreen';
 import { ForgotPasswordScreen } from './components/pages/ForgotPasswordScreen';
+import { OtpHeadsUpNotification } from './components/auth/OtpHeadsUpNotification';
 import { HomeScreen } from './components/pages/HomeScreen';
 import { SubjectsScreen } from './components/pages/SubjectsScreen';
 import { ChapterListScreen } from './components/pages/ChapterListScreen';
@@ -144,6 +145,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={reduceMotionEnabled ? 'always' : 'never'}>
       <AdminEditProvider currentUser={currentUser}>
+        <OtpHeadsUpNotification />
         <AppContent
           currentUser={currentUser}
           setCurrentUser={setCurrentUser}
@@ -163,6 +165,9 @@ interface AppContentProps {
 function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProps) {
   const { isAdmin, isRealAdmin, previewMode, effectiveRole } = useAdminEdit();
   const [showIntro, setShowIntro] = useState<boolean>(true);
+  const [isOtpCeremonyHold, setIsOtpCeremonyHold] = useState<boolean>(() =>
+    authService.isOtpCeremonyHoldActive()
+  );
   const [currentScreen, setCurrentScreen] = useState<ScreenType>('home');
   const [currentTab, setCurrentTab] = useState<BottomNavTab>('home');
   const [authBannerMessage, setAuthBannerMessage] = useState<string>('');
@@ -204,6 +209,12 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     progressGamificationService.syncFromBackend(uid).catch(() => {});
     return () => unsub();
   }, [currentUser?.uid, currentUser?.id]);
+
+  useEffect(() => {
+    return authService.onOtpCeremonyHoldChange((holding) => {
+      setIsOtpCeremonyHold(holding);
+    });
+  }, []);
 
   // Determine bottom navigation tab for any screen
   const getTabForScreen = (screen: ScreenType): BottomNavTab => {
@@ -536,9 +547,12 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
   // Dynamic titles for header (keep forgot_password accessible even while logged in from Settings)
   const isUnauthOnlyScreen = ['splash', 'login', 'signup'].includes(currentScreen);
   const isAuthScreen = ['splash', 'login', 'signup', 'forgot_password'].includes(currentScreen);
-  const activeScreen: ScreenType = currentUser
-    ? (isUnauthOnlyScreen ? 'home' : currentScreen)
-    : (isAuthScreen ? currentScreen : 'splash');
+  const activeScreen: ScreenType =
+    isOtpCeremonyHold && isUnauthOnlyScreen
+      ? currentScreen
+      : currentUser
+      ? (isUnauthOnlyScreen ? 'home' : currentScreen)
+      : (isAuthScreen ? currentScreen : 'splash');
   const isActiveAuthSurface = ['splash', 'login', 'signup', 'forgot_password'].includes(activeScreen);
 
   useEffect(() => {
@@ -822,6 +836,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
               initialRollNumber={initialRollNumber}
               initialIdentifier={initialIdentifier}
               onLoginSuccess={(user) => {
+                authService.resetOtpCeremonyHold();
                 setAuthBannerMessage('');
                 setInitialRollNumber('');
                 setInitialIdentifier('');
@@ -834,10 +849,12 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
           {activeScreen === 'signup' && (
             <SignUpScreen
               onNavigate={(screen) => {
+                authService.resetOtpCeremonyHold();
                 setAuthBannerMessage('');
                 navigateTo(screen);
               }}
               onSignUpSuccess={(user) => {
+                authService.resetOtpCeremonyHold();
                 setAuthBannerMessage(`আপনার অ্যাকাউন্ট তৈরি সফল হয়েছে! আপনার স্থায়ী রোল: ${user.rollNumber || ''}`);
                 setInitialRollNumber(user.rollNumber || '');
                 setInitialIdentifier(user.email || user.phoneNumber || '');

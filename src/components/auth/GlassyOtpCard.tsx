@@ -196,8 +196,8 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
           <button
             type="button"
             onClick={onBack}
-            disabled={isSuccessAnimated}
-            className="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer group disabled:opacity-50"
+            disabled={isLoading || isSuccessAnimated}
+            className="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer group disabled:opacity-50 disabled:cursor-not-allowed"
             title="আগের ধাপে ফিরুন"
           >
             <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center shrink-0 group-hover:border-emerald-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-all">
@@ -373,8 +373,9 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                 <div className="pt-0.5 text-center">
                   <button
                     type="button"
+                    disabled={isLoading || isSuccessAnimated}
                     onClick={onBack}
-                    className="text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors cursor-pointer inline-flex items-center justify-center gap-1"
+                    className="text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors cursor-pointer inline-flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <ArrowLeft className="w-3 h-3 shrink-0" />
                     <span>ইমেইল বা ফোন নম্বর পরিবর্তন করুন</span>

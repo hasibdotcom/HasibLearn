@@ -2957,7 +2957,17 @@ async function sendOtpEmail(
   toEmail: string,
   code: string,
   type: 'forgot_password' | 'signup' | 'login'
-): Promise<{ sent: boolean; messageId?: string; error?: string; isConfigured: boolean; provider?: string }> {
+): Promise<{
+  sent: boolean;
+  messageId?: string;
+  error?: string;
+  isConfigured: boolean;
+  provider?: string;
+  referenceId?: string;
+  sentTimeDhaka?: string;
+  subject?: string;
+  senderEmail?: string;
+}> {
   const sentAtDate = new Date();
   const sentTimeDhaka = sentAtDate.toLocaleTimeString('en-US', {
     timeZone: 'Asia/Dhaka',
@@ -3198,6 +3208,10 @@ async function sendOtpEmail(
           messageId: data.messageId || `brevo-${res.status}`,
           isConfigured: true,
           provider: 'brevo_https',
+          referenceId: emailRefToken,
+          sentTimeDhaka,
+          subject,
+          senderEmail: brevoPayload.sender.email,
         };
       } else {
         lastProviderError = formatBrevoHttpFailure(res.status, data);
@@ -3265,7 +3279,16 @@ async function sendOtpEmail(
         at: new Date().toISOString(),
       };
       console.log(`[HasibLearn SMTP Success] OTP Email accepted and delivered via SMTP for ${maskIdentifier(toEmail)}. MessageId: ${info.messageId}`);
-      return { sent: true, messageId: info.messageId, isConfigured: true, provider: 'nodemailer_smtp' };
+      return {
+        sent: true,
+        messageId: info.messageId,
+        isConfigured: true,
+        provider: 'nodemailer_smtp',
+        referenceId: emailRefToken,
+        sentTimeDhaka,
+        subject,
+        senderEmail: smtpFromParsed.email,
+      };
     } catch (smtpErr: any) {
       lastProviderError = lastProviderError || `SMTP ডেলিভারি ব্যর্থ হয়েছে: ${smtpErr?.message || 'SMTP error'}`;
       console.error(`[HasibLearn SMTP Error] SMTP failed for ${maskIdentifier(toEmail)}:`, smtpErr?.message || 'SMTP delivery failed');
@@ -3312,7 +3335,16 @@ async function sendOtpEmail(
       const data = (await res.json().catch(() => ({}))) as Record<string, any>;
       if (res.ok && data?.id) {
         console.log(`[HasibLearn Resend Success] OTP Email accepted by Resend for ${maskIdentifier(toEmail)}. MessageId: ${data.id}`);
-        return { sent: true, messageId: data.id, isConfigured: true, provider: 'resend_https' };
+        return {
+          sent: true,
+          messageId: data.id,
+          isConfigured: true,
+          provider: 'resend_https',
+          referenceId: emailRefToken,
+          sentTimeDhaka,
+          subject,
+          senderEmail: parseEmailSender(resendFrom, 'hasiblearnsupport@gmail.com').email,
+        };
       } else {
         const errMsg = data?.message || `Resend API HTTP ${res.status}`;
         lastProviderError = lastProviderError || errMsg;
@@ -3357,7 +3389,15 @@ async function sendOtpEmail(
 
       if (res.ok || res.status === 202) {
         console.log(`[HasibLearn SendGrid Success] OTP Email accepted by SendGrid for ${maskIdentifier(toEmail)}.`);
-        return { sent: true, isConfigured: true, provider: 'sendgrid_https' };
+        return {
+          sent: true,
+          isConfigured: true,
+          provider: 'sendgrid_https',
+          referenceId: emailRefToken,
+          sentTimeDhaka,
+          subject,
+          senderEmail: sendgridParsed.email,
+        };
       } else {
         const text = await res.text().catch(() => '');
         lastProviderError = lastProviderError || `SendGrid API HTTP ${res.status}`;
@@ -3452,7 +3492,24 @@ async function dispatchAuthOtp(
   method: 'email' | 'phone',
   code: string,
   purpose: 'signup' | 'login' | 'recovery' | 'forgot_password'
-): Promise<{ sent: boolean; message: string; error?: string }> {
+): Promise<{
+  sent: boolean;
+  message: string;
+  error?: string;
+  emailDelivery?: {
+    channel: 'email';
+    purpose: string;
+    recipientMasked: string;
+    senderName: string;
+    senderEmail: string;
+    subject: string;
+    referenceId: string;
+    sentTimeDhaka: string;
+    provider: string;
+    messageId?: string;
+    deliveredAt: string;
+  };
+}> {
   if (method === 'email') {
     const emailType: 'forgot_password' | 'signup' | 'login' =
       purpose === 'forgot_password' ? 'forgot_password' : purpose === 'login' ? 'login' : 'signup';
@@ -3462,6 +3519,19 @@ async function dispatchAuthOtp(
       return {
         sent: true,
         message: `${identifier} ঠিকানায় ৬ সংখ্যার গোপন OTP কোড পাঠানো হয়েছে। অনুগ্রহ করে ইনবক্স অথবা স্প্যাম ফোল্ডার চেক করুন।`,
+        emailDelivery: {
+          channel: 'email',
+          purpose,
+          recipientMasked: maskIdentifier(identifier),
+          senderName: 'HasibLearn',
+          senderEmail: emailResult.senderEmail || 'hasiblearnsupport@gmail.com',
+          subject: emailResult.subject || 'HasibLearn — ভেরিফিকেশন ওটিপি (OTP) কোড',
+          referenceId: emailResult.referenceId || '',
+          sentTimeDhaka: emailResult.sentTimeDhaka || '',
+          provider: emailResult.provider || 'email_service',
+          messageId: emailResult.messageId,
+          deliveredAt: new Date().toISOString(),
+        },
       };
     }
     console.warn(`[HasibLearn OTP Error] Email dispatch failed for ${maskIdentifier(identifier)}: ${emailResult.error}`);
@@ -10802,6 +10872,19 @@ app.post('/api/auth/send-email-otp', async (req, res) => {
       success: true,
       message: 'আপনার ইমেইলে ৬ সংখ্যার OTP পাঠানো হয়েছে।',
       expiresInSeconds: 300,
+      emailDelivery: {
+        channel: 'email',
+        purpose: otpType,
+        recipientMasked: maskIdentifier(cleanEmail),
+        senderName: 'HasibLearn',
+        senderEmail: emailResult.senderEmail || 'hasiblearnsupport@gmail.com',
+        subject: emailResult.subject || 'HasibLearn — ভেরিফিকেশন ওটিপি (OTP) কোড',
+        referenceId: emailResult.referenceId || '',
+        sentTimeDhaka: emailResult.sentTimeDhaka || '',
+        provider: emailResult.provider || 'email_service',
+        messageId: emailResult.messageId,
+        deliveredAt: new Date().toISOString(),
+      },
     });
   } catch (err: any) {
     console.error('Send email OTP error:', err);
@@ -11523,6 +11606,7 @@ app.post('/api/auth/otp/request-signup-otp', async (req, res) => {
       success: true,
       message: dispatchResult.message,
       expiresInSeconds: 300,
+      ...(dispatchResult.emailDelivery ? { emailDelivery: dispatchResult.emailDelivery } : {}),
     });
   } catch (err: any) {
     console.error('Request signup OTP error:', err);
@@ -12037,6 +12121,7 @@ app.post('/api/auth/otp/request-login-otp', async (req, res) => {
       success: true,
       message: dispatchResult.message,
       expiresInSeconds: 300,
+      ...(dispatchResult.emailDelivery ? { emailDelivery: dispatchResult.emailDelivery } : {}),
     });
   } catch (err: any) {
     console.error('Request login OTP error:', err);
@@ -12559,6 +12644,7 @@ app.post('/api/auth/otp/request-recovery-otp', async (req, res) => {
       success: true,
       message: dispatchResult.message,
       expiresInSeconds: 300,
+      ...(dispatchResult.emailDelivery ? { emailDelivery: dispatchResult.emailDelivery } : {}),
     });
   } catch (err: any) {
     console.error('Request recovery OTP error:', err);
@@ -12758,6 +12844,7 @@ app.post('/api/auth/otp/request-password-reset-otp', async (req, res) => {
       expiresInSeconds: 300,
       targetIdentifier: targetId,
       rollNumber: user.rollNumber,
+      ...(dispatchResult.emailDelivery ? { emailDelivery: dispatchResult.emailDelivery } : {}),
     });
   } catch (err: any) {
     console.error('Request password reset OTP error:', err);

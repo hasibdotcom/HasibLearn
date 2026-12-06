@@ -143,6 +143,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
   useEffect(() => {
     if (step === 'otp') {
       return navigationService.registerBackHandler(() => {
+        if (isVerifyingOtp || isOtpVerified) return true;
         setStep('input');
         setErrorMsg('');
         return true;
@@ -155,7 +156,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
       });
     }
     return undefined;
-  }, [step, isLoggedIn, onBack]);
+  }, [step, isLoggedIn, onBack, isVerifyingOtp, isOtpVerified]);
 
   const triggerShake = () => {
     setHasShaked(true);
@@ -291,7 +292,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
         setIsOtpVerified(false);
         setLockedOtpDigits(null);
         setStep('success');
-      }, 10000);
+      }, 10150);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Invalid OTP code. Please try again.');
       triggerShake();
@@ -309,7 +310,9 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4 px-1">
           <button
             type="button"
+            disabled={isVerifyingOtp || isOtpVerified}
             onClick={() => {
+              if (isVerifyingOtp || isOtpVerified) return;
               if (step === 'otp') {
                 setStep('input');
                 setErrorMsg('');
@@ -321,7 +324,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                 onNavigate('login');
               }
             }}
-            className="flex items-center gap-1.5 sm:gap-2 cursor-pointer group text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors shrink-0"
+            className="flex items-center gap-1.5 sm:gap-2 cursor-pointer group text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-emerald-400/25 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:border-emerald-500 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-all shrink-0 shadow-2xs">
               <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
