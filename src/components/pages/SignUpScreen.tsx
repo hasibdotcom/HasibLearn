@@ -2,22 +2,15 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   User,
   Mail,
-  Phone,
   ArrowRight,
-  ArrowLeft,
   CheckCircle2,
   AlertCircle,
   RotateCcw,
   Lock,
   GraduationCap,
-  School,
-  Languages,
-  Target,
   Sparkles,
   Copy,
   Check,
-  Calendar,
-  ChevronDown,
 } from 'lucide-react';
 import { ScreenType, UserProfile } from '../../types';
 import { authService } from '../../services/authService';
@@ -27,8 +20,6 @@ import {
   cleanInvisibleChars,
   normalizeEmail,
   isValidEmail,
-  normalizePhoneNumber,
-  isValidPhoneNumber,
   getPasswordStrengthChecks,
   validateStrongPassword,
 } from '../../utils/authValidation';
@@ -37,7 +28,6 @@ import { WaterDropletsBackground } from '../auth/WaterDropletsBackground';
 import { SocialLoginRow } from '../auth/SocialLoginRow';
 import { GlassyOtpCard } from '../auth/GlassyOtpCard';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
-import { PremierCalendarModal, formatIsoToDisplay } from '../common/PremierCalendarModal';
 import { getDefaultAvatarForUser } from '../../constants/defaultAvatars';
 import { HasibLearnLogo } from '../common/HasibLearnLogo';
 import { PasswordInput } from '../common/PasswordInput';
@@ -52,34 +42,24 @@ interface SignUpScreenProps {
   onSignUpSuccess: (user: UserProfile) => void;
 }
 
-// Target exam options - explicitly no "HSC 2027" fixed option
-const TARGET_EXAM_OPTIONS = [
-  'HSC 2026',
-  'Admission (University / Medical / BUET)',
-  'SSC / Class 9-10',
-  'BCS & Govt. Job Preparation',
-  'General Preparation',
-  'Other (Specify)',
-];
+const CUSTOM_PREP_OPTION = 'অন্যান্য (নিজে লিখুন)';
 
-const DISCIPLINE_OPTIONS = [
-  { value: '', label: 'Select Discipline / Group (Optional)' },
-  { value: 'Science', label: 'Science' },
-  { value: 'Humanities', label: 'Humanities' },
-  { value: 'Business Studies', label: 'Business Studies' },
-  { value: 'Not Applicable', label: 'Not Applicable' },
-];
-
-const PREFERRED_SUBJECTS_LIST = [
-  'Bangla',
-  'English',
-  'Mathematics',
-  'General Knowledge',
-  'Mental Ability',
-  'Physics',
-  'Chemistry',
-  'Biology',
-  'Other',
+const PREPARATION_OPTIONS = [
+  'বিসিএস (BCS)',
+  'ব্যাংক জব (Bank)',
+  'প্রাইমারি শিক্ষক নিয়োগ (Primary)',
+  'শিক্ষক নিবন্ধন (NTRCA / নিবন্ধন)',
+  'সরকারি চাকরি ও নন-ক্যাডার (Govt. Job)',
+  'বিশ্ববিদ্যালয় ভর্তি (University Admission)',
+  'মেডিকেল ভর্তি (Medical Admission)',
+  'ইঞ্জিনিয়ারিং ভর্তি (BUET / Engineering)',
+  'এইচএসসি (HSC / Class 11-12)',
+  'এসএসসি (SSC / Class 9-10)',
+  'জুডিশিয়ারি ও বার কাউন্সিল (BJS / Law)',
+  'ডিফেন্স ও পুলিশ (Defence / SI / Constable)',
+  'আইইএলটিএস ও ইংলিশ (IELTS / English)',
+  'সাধারণ প্রস্তুতি (General Preparation)',
+  CUSTOM_PREP_OPTION,
 ];
 
 export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUpSuccess }) => {
@@ -95,44 +75,47 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     }
   );
 
-  // Flow steps: 'personal' (1) | 'academic' (2) | 'otp' (3) | 'success' (4)
-  const [step, setStep] = usePersistentDraft<'personal' | 'academic' | 'otp' | 'success'>(
+  // Flow steps: 'personal' (1) -> 'otp' (2) -> 'success' (3)
+  const [step, setStep] = usePersistentDraft<'personal' | 'otp' | 'success'>(
     'auth_signup_step',
     'personal',
     { storage: 'session' }
   );
 
-  // STEP 1: Personal Information
+  // Sign Up Fields: Full Name, Email, Gender, Preparation Topic (+ custom write-in), Password & Confirm Password
   const [name, setName] = usePersistentDraft<string>('auth_signup_name', '');
   const [email, setEmail] = usePersistentDraft<string>('auth_signup_email', '');
-  const [phone, setPhone] = usePersistentDraft<string>('auth_signup_phone', '');
   const [gender, setGender] = usePersistentDraft<'পুরুষ' | 'মহিলা' | ''>('auth_signup_gender', '');
-  const [dateOfBirth, setDateOfBirth] = usePersistentDraft<string>('auth_signup_dob', '');
-  const [password, setPassword] = usePersistentDraft<string>('auth_signup_pw', '', { storage: 'session' });
-  const [confirmPassword, setConfirmPassword] = usePersistentDraft<string>('auth_signup_cpw', '', { storage: 'session' });
-  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-  const otpDeliveryChannel: 'email' | 'phone' = 'email';
+  const [targetExam, setTargetExam] = usePersistentDraft<string>(
+    'auth_signup_target_exam',
+    PREPARATION_OPTIONS[0]
+  );
+  const [customTargetExam, setCustomTargetExam] = usePersistentDraft<string>(
+    'auth_signup_custom_exam',
+    ''
+  );
+  const [password, setPassword] = usePersistentDraft<string>('auth_signup_pw', '', {
+    storage: 'session',
+  });
+  const [confirmPassword, setConfirmPassword] = usePersistentDraft<string>('auth_signup_cpw', '', {
+    storage: 'session',
+  });
 
-  // STEP 2: Academic Information & Preferences
-  const [targetExam, setTargetExam] = usePersistentDraft<string>('auth_signup_target_exam', 'HSC 2026');
-  const [customTargetExam, setCustomTargetExam] = usePersistentDraft<string>('auth_signup_custom_exam', '');
-  const [institution, setInstitution] = usePersistentDraft<string>('auth_signup_institution', '');
-  const [department, setDepartment] = usePersistentDraft<string>('auth_signup_department', '');
-  const [preferredSubjects, setPreferredSubjects] = usePersistentDraft<string[]>(
-    'auth_signup_subjects',
-    ['Bangla', 'English']
-  );
-  const [preferredLanguage, setPreferredLanguage] = usePersistentDraft<'Bangla' | 'English'>(
-    'auth_signup_lang',
-    'English'
-  );
-  const [learningGoal, setLearningGoal] = usePersistentDraft<string>('auth_signup_goal', '');
+  // Normalize any legacy cached 'academic' draft step or outdated targetExam preset
+  useEffect(() => {
+    if ((step as string) === 'academic') {
+      setStep('personal');
+    }
+    if (targetExam && !PREPARATION_OPTIONS.includes(targetExam)) {
+      setCustomTargetExam((prev) => prev || targetExam);
+      setTargetExam(PREPARATION_OPTIONS[0]);
+    }
+  }, [step, setStep, targetExam, setTargetExam, setCustomTargetExam]);
 
   // Refs for reliable input capturing
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
-  const phoneRef = useRef<HTMLInputElement>(null);
-  const dobButtonRef = useRef<HTMLButtonElement>(null);
+  const customPrepRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const inFlightOtpRequestRef = useRef(false);
@@ -144,11 +127,6 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   const [submittedIdentifier, setSubmittedIdentifier] = usePersistentDraft<string>(
     'auth_signup_submitted_id',
     '',
-    { storage: 'session' }
-  );
-  const [submittedMethod, setSubmittedMethod] = usePersistentDraft<'email' | 'phone'>(
-    'auth_signup_submitted_method',
-    'email',
     { storage: 'session' }
   );
 
@@ -176,87 +154,66 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     };
   }, []);
 
-  // Hardware/Edge-Swipe Back handler across steps 2 & 3
+  // Hardware/Edge-Swipe Back handler from OTP step
   useEffect(() => {
-    if (step !== 'academic' && step !== 'otp') return;
+    if (step !== 'otp') return;
     return navigationService.registerBackHandler(() => {
       if (isLoading || isCompletingOtp) return true;
       setErrorMsg('');
       setStatusMsg('');
-      if (step === 'otp') {
-        setStep('academic');
-        return true;
-      }
-      if (step === 'academic') {
-        setStep('personal');
-        return true;
-      }
-      return false;
+      setStep('personal');
+      return true;
     });
-  }, [step, isLoading, isCompletingOtp]);
+  }, [step, isLoading, isCompletingOtp, setStep]);
 
   const triggerShake = () => {
     setHasShaked(true);
     setTimeout(() => setHasShaked(false), 500);
   };
 
-  // Toggle preferred subject selection
-  const toggleSubject = (subject: string) => {
-    setPreferredSubjects((prev) =>
-      prev.includes(subject) ? prev.filter((s) => s !== subject) : [...prev, subject]
-    );
+  const resolvePreparationValue = (): string => {
+    if (targetExam === CUSTOM_PREP_OPTION) {
+      return cleanInvisibleChars(customTargetExam || customPrepRef.current?.value || '').trim();
+    }
+    return (targetExam || '').trim();
   };
 
-  // Validate Step 1 and proceed to Step 2
-  const handleProceedToAcademic = (e?: React.FormEvent) => {
+  // Validate Sign Up form and directly send OTP (or register directly if OTP disabled)
+  const handleSignUpSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (isLoading || inFlightOtpRequestRef.current) return;
+
     setErrorMsg('');
+    setStatusMsg('');
 
     const cleanName = cleanInvisibleChars(name || nameRef.current?.value || '').trim();
     if (!cleanName || cleanName.length < 2) {
-      setErrorMsg('Please enter your full name (at least 2 characters).');
+      setErrorMsg('অনুগ্রহ করে আপনার পূর্ণ নাম লিখুন (কমপক্ষে ২ অক্ষর)।');
       triggerShake();
       nameRef.current?.focus();
       return;
     }
 
     const rawEmail = cleanInvisibleChars(email || emailRef.current?.value || '');
-    const rawPhone = cleanInvisibleChars(phone || phoneRef.current?.value || '');
     const cleanEmail = rawEmail ? normalizeEmail(rawEmail) : '';
-    const cleanPhone = rawPhone ? normalizePhoneNumber(rawPhone) : '';
-
-    if (!cleanEmail && !cleanPhone) {
-      setErrorMsg('অনুগ্রহ করে আপনার ইমেইল ঠিকানা দিন (অথবা চাইলে মোবাইল নম্বর ব্যবহার করুন)।');
+    if (!cleanEmail || !isValidEmail(cleanEmail)) {
+      setErrorMsg('অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা দিন (যেমন: student@example.com)।');
       triggerShake();
       emailRef.current?.focus();
-      return;
-    }
-
-    if (cleanEmail && !isValidEmail(cleanEmail)) {
-      setErrorMsg('Please enter a valid email address (e.g. student@example.com).');
-      triggerShake();
-      emailRef.current?.focus();
-      return;
-    }
-
-    if (cleanPhone && !isValidPhoneNumber(cleanPhone)) {
-      setErrorMsg('Please enter a valid 11-digit mobile number (e.g. 01XXXXXXXXX).');
-      triggerShake();
-      phoneRef.current?.focus();
       return;
     }
 
     if (!gender) {
-      setErrorMsg('Please select your gender.');
+      setErrorMsg('অনুগ্রহ করে আপনার জেন্ডার (Male / Female) নির্বাচন করুন।');
       triggerShake();
       return;
     }
 
-    const cleanDob = dateOfBirth.trim();
-    if (!cleanDob) {
-      setErrorMsg('Please select your date of birth.');
+    const resolvedPreparation = resolvePreparationValue();
+    if (!resolvedPreparation) {
+      setErrorMsg('অনুগ্রহ করে আপনি কোন বিষয়ে প্রস্তুতি নিতে চান তা নির্বাচন করুন বা লিখুন।');
       triggerShake();
-      dobButtonRef.current?.focus();
+      customPrepRef.current?.focus();
       return;
     }
 
@@ -265,7 +222,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     if (!pwdCheck.valid) {
       setErrorMsg(
         pwdCheck.error ||
-          'Password must be more than 6 characters (8+ chars) with uppercase, lowercase, number, and symbol.'
+          'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে এবং বড় হাতের অক্ষর, ছোট হাতের অক্ষর, সংখ্যা ও চিহ্ন থাকতে হবে।'
       );
       triggerShake();
       passwordRef.current?.focus();
@@ -274,7 +231,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
     const rawConfirm = confirmPassword || confirmPasswordRef.current?.value || '';
     if (rawPw !== rawConfirm) {
-      setErrorMsg('Passwords do not match. Please check and try again.');
+      setErrorMsg('পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মেলেনি। আবার যাচাই করুন।');
       triggerShake();
       confirmPasswordRef.current?.focus();
       return;
@@ -282,112 +239,55 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
     setName(cleanName);
     setEmail(cleanEmail);
-    setPhone(cleanPhone);
-    setDateOfBirth(cleanDob);
+    if (targetExam === CUSTOM_PREP_OPTION) {
+      setCustomTargetExam(resolvedPreparation);
+    }
     setPassword(rawPw);
     setConfirmPassword(rawConfirm);
-
-    setStep('academic');
-  };
-
-  // Direct Registration (when OTP is paused via SIGNUP_OTP_ENABLED = false)
-  const handleCompleteDirectSignup = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (isLoading || inFlightOtpRequestRef.current) return;
-
-    setErrorMsg('');
-    setStatusMsg('');
-
-    const finalExam =
-      targetExam === 'Other (Specify)'
-        ? customTargetExam.trim() || 'Other'
-        : targetExam;
-
-    if (!finalExam) {
-      setErrorMsg('Please select or enter your target exam or class.');
-      triggerShake();
-      return;
-    }
-
-    inFlightOtpRequestRef.current = true;
-    setIsLoading(true);
-    const avatar = getDefaultAvatarForUser(gender, name || email || phone);
-
-    try {
-      const result = await authService.registerWithoutOtp({
-        name: name.trim(),
-        password,
-        email: email.trim() || undefined,
-        phone: phone.trim() || undefined,
-        dateOfBirth: dateOfBirth.trim(),
-        gender: gender || undefined,
-        photoURL: avatar,
-        avatarUrl: avatar,
-        classLevel: finalExam,
-        targetExam: finalExam,
-        institution: institution.trim(),
-        department: department || undefined,
-        preferredSubjects: preferredSubjects.length > 0 ? preferredSubjects : undefined,
-        preferredLanguage,
-        learningGoal: learningGoal.trim() || undefined,
-      });
-
-      clearDraftsByPrefix('auth_signup_');
-      clearDraftsByPrefix('otp_signup_', 'session');
-      setCreatedUser(result.user);
-      setAssignedRoll(result.rollNumber);
-      setStep('success');
-      setStatusMsg('Account created successfully!');
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to create account. Please try again.';
-      setErrorMsg(msg);
-      triggerShake();
-    } finally {
-      setIsLoading(false);
-      inFlightOtpRequestRef.current = false;
-    }
-  };
-
-  // Submit Step 2 and Request OTP
-  const handleRequestOtp = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (isLoading || inFlightOtpRequestRef.current) return;
-
-    setErrorMsg('');
-    setStatusMsg('');
-
-    // Determine final target exam value
-    const finalExam =
-      targetExam === 'Other (Specify)'
-        ? customTargetExam.trim() || 'Other'
-        : targetExam;
-
-    if (!finalExam) {
-      setErrorMsg('Please select or enter your target exam or class.');
-      triggerShake();
-      return;
-    }
-
-    // Target identifier and method based on available contact channel
-    const resolvedChannel: 'email' | 'phone' = email ? otpDeliveryChannel : 'phone';
-    const targetId = resolvedChannel === 'email' ? email : phone;
-    setSubmittedMethod(resolvedChannel);
-    setSubmittedIdentifier(targetId);
+    setSubmittedIdentifier(cleanEmail);
 
     inFlightOtpRequestRef.current = true;
     setIsLoading(true);
 
+    if (!SIGNUP_OTP_ENABLED) {
+      const avatar = getDefaultAvatarForUser(gender, cleanName || cleanEmail);
+      try {
+        const result = await authService.registerWithoutOtp({
+          name: cleanName,
+          password: rawPw,
+          email: cleanEmail,
+          gender,
+          photoURL: avatar,
+          avatarUrl: avatar,
+          classLevel: resolvedPreparation,
+          targetExam: resolvedPreparation,
+        });
+
+        clearDraftsByPrefix('auth_signup_');
+        clearDraftsByPrefix('otp_signup_', 'session');
+        setCreatedUser(result.user);
+        setAssignedRoll(result.rollNumber);
+        setStep('success');
+        setStatusMsg('Account created successfully!');
+      } catch (err: any) {
+        const msg = err?.message || 'অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।';
+        setErrorMsg(msg);
+        triggerShake();
+      } finally {
+        setIsLoading(false);
+        inFlightOtpRequestRef.current = false;
+      }
+      return;
+    }
+
     try {
-      const result = await authService.requestSignupOtp(resolvedChannel, targetId, password);
+      const result = await authService.requestSignupOtp('email', cleanEmail, rawPw);
       setStatusMsg(
-        result.message ||
-          `A 6-digit verification code has been sent to your ${
-            resolvedChannel === 'email' ? 'email address' : 'mobile number'
-          }.`
+        result.message || 'আপনার ইমেইলে ৬ সংখ্যার ভেরিফিকেশন OTP কোড পাঠানো হয়েছে।'
       );
       setStep('otp');
     } catch (err: any) {
-      const msg = err?.message || 'Failed to send OTP code. Please try again.';
+      const msg = err?.message || 'OTP কোড পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
       setErrorMsg(msg);
       triggerShake();
     } finally {
@@ -396,7 +296,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     }
   };
 
-  // Verify OTP (Step 3) and finalize registration after full 10s ceremony animation
+  // Verify OTP (Step 2) and finalize registration after full 10s ceremony animation
   const handleVerifyOtp = async (code: string) => {
     if (inFlightOtpVerifyRef.current || isCompletingOtp) return;
     inFlightOtpVerifyRef.current = true;
@@ -409,33 +309,25 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       authService.beginOtpCeremonyHold();
     }
 
-    const finalExam =
-      targetExam === 'Other (Specify)'
-        ? customTargetExam.trim() || 'Other'
-        : targetExam;
-
-    const avatar = getDefaultAvatarForUser(gender, name || email || phone);
+    const resolvedPreparation = resolvePreparationValue() || 'সাধারণ প্রস্তুতি (General Preparation)';
+    const cleanEmail = normalizeEmail(submittedIdentifier || email);
+    const avatar = getDefaultAvatarForUser(gender, name || cleanEmail);
 
     try {
       const result = await authService.verifySignupOtp({
-        method: submittedMethod,
-        identifier: submittedIdentifier,
+        method: 'email',
+        identifier: cleanEmail,
         code,
         name: name.trim(),
         password,
-        classLevel: finalExam,
-        targetExam: finalExam,
-        institution: institution.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        dateOfBirth: dateOfBirth.trim(),
+        classLevel: resolvedPreparation,
+        targetExam: resolvedPreparation,
+        email: cleanEmail,
+        phone: '',
+        dateOfBirth: '',
         gender: gender || undefined,
         photoURL: avatar,
         avatarUrl: avatar,
-        department: department || undefined,
-        preferredSubjects: preferredSubjects.length > 0 ? preferredSubjects : undefined,
-        preferredLanguage,
-        learningGoal: learningGoal.trim() || undefined,
       });
 
       setIsCompletingOtp(true);
@@ -458,7 +350,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
         authService.endOtpCeremonyHold();
       }
       setIsCompletingOtp(false);
-      const msg = err?.message || 'Invalid or expired OTP code. Please try again.';
+      const msg = err?.message || 'ভুল বা মেয়াদোত্তীর্ণ OTP কোড। আবার চেষ্টা করুন।';
       setErrorMsg(msg);
       triggerShake();
       throw err;
@@ -474,8 +366,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     setErrorMsg('');
     setStatusMsg('');
 
-    const resolvedChannel: 'email' | 'phone' = submittedMethod || (email ? 'email' : 'phone');
-    const targetId = submittedIdentifier || (resolvedChannel === 'email' ? email : phone);
+    const targetId = normalizeEmail(submittedIdentifier || email);
     if (!targetId) {
       setStep('personal');
       const msg = 'সাইন আপ তথ্য পাওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
@@ -486,10 +377,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
     inFlightOtpRequestRef.current = true;
     try {
-      const result = await authService.requestSignupOtp(resolvedChannel, targetId, password);
-      setStatusMsg(result.message || 'A new 6-digit verification code has been sent.');
+      const result = await authService.requestSignupOtp('email', targetId, password);
+      setStatusMsg(result.message || 'নতুন ৬ সংখ্যার OTP কোড আপনার ইমেইলে পাঠানো হয়েছে।');
     } catch (err: any) {
-      const msg = err?.message || 'Unable to resend OTP code. Please try again.';
+      const msg = err?.message || 'OTP পুনরায় পাঠানো যায়নি। আবার চেষ্টা করুন।';
       setErrorMsg(msg);
       triggerShake();
       throw err;
@@ -504,6 +395,11 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 2200);
   };
+
+  const selectOptions = PREPARATION_OPTIONS.map((opt) => ({
+    value: opt,
+    label: opt,
+  }));
 
   return (
     <WaterDropletsBackground>
@@ -549,15 +445,15 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
             </div>
           </div>
 
-          {/* Step Indicator */}
+          {/* 2-Step Indicator: 1 Personal -> 2 Verify OTP */}
           {step !== 'success' && (
-            <div className="px-3.5 sm:px-8 pt-3.5 pb-2.5 bg-[#F4FBF8] dark:bg-[#05141A]/70 border-b border-emerald-100/70 dark:border-emerald-400/15">
+            <div className="px-4 sm:px-8 pt-3.5 pb-2.5 bg-[#F4FBF8] dark:bg-[#05141A]/70 border-b border-emerald-100/70 dark:border-emerald-400/15">
               <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-medium">
                 <div
-                  className={`flex items-center gap-1 sm:gap-1.5 transition-colors duration-300 shrink-0 ${
+                  className={`flex items-center gap-1.5 transition-colors duration-300 shrink-0 ${
                     step === 'personal'
                       ? 'text-emerald-700 dark:text-emerald-300 font-bold'
-                      : 'text-slate-500 dark:text-slate-400'
+                      : 'text-emerald-600 dark:text-emerald-400'
                   }`}
                 >
                   <span
@@ -572,46 +468,9 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   <span className="whitespace-nowrap">Personal</span>
                 </div>
 
-                <div className="h-1 flex-1 mx-1.5 sm:mx-3 min-w-[10px] rounded-full bg-slate-200 dark:bg-emerald-500/20 overflow-hidden relative">
-                  <div
-                    className="h-full hl-color-flow rounded-full transition-all duration-500 ease-out"
-                    style={{
-                      width:
-                        step === 'personal'
-                          ? '0%'
-                          : SIGNUP_OTP_ENABLED && step === 'academic'
-                          ? '50%'
-                          : '100%',
-                    }}
-                  />
-                </div>
-
-                <div
-                  className={`flex items-center gap-1 sm:gap-1.5 transition-colors duration-300 shrink-0 ${
-                    step === 'academic'
-                      ? 'text-emerald-700 dark:text-emerald-300 font-bold'
-                      : step === 'otp'
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-slate-400 dark:text-slate-500'
-                  }`}
-                >
-                  <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] shrink-0 transition-all duration-300 ${
-                      step === 'academic'
-                        ? 'hl-color-flow hl-step-pulse text-white font-black'
-                        : step === 'otp'
-                        ? 'bg-emerald-100 dark:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    2
-                  </span>
-                  <span className="whitespace-nowrap">Academic</span>
-                </div>
-
                 {SIGNUP_OTP_ENABLED && (
                   <>
-                    <div className="h-1 flex-1 mx-1.5 sm:mx-3 min-w-[10px] rounded-full bg-slate-200 dark:bg-emerald-500/20 overflow-hidden relative">
+                    <div className="h-1 flex-1 mx-3 sm:mx-4 min-w-[20px] rounded-full bg-slate-200 dark:bg-emerald-500/20 overflow-hidden relative">
                       <div
                         className="h-full hl-color-flow rounded-full transition-all duration-500 ease-out"
                         style={{
@@ -621,7 +480,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     </div>
 
                     <div
-                      className={`flex items-center gap-1 sm:gap-1.5 transition-colors duration-300 shrink-0 ${
+                      className={`flex items-center gap-1.5 transition-colors duration-300 shrink-0 ${
                         step === 'otp'
                           ? 'text-emerald-700 dark:text-emerald-300 font-bold'
                           : 'text-slate-400 dark:text-slate-500'
@@ -634,7 +493,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                             : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-500'
                         }`}
                       >
-                        3
+                        2
                       </span>
                       <span className="whitespace-nowrap">Verify OTP</span>
                     </div>
@@ -646,15 +505,15 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
           {/* Content Body */}
           <div className="p-5 sm:p-8 flex flex-col justify-center">
-            {/* STEP 1: Personal Information */}
+            {/* STEP 1: Personal Information & Preparation Selection */}
             {step === 'personal' && (
               <div className="w-full">
                 <div className="mb-5 hl-stagger-enter" style={{ animationDelay: '30ms' }}>
                   <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-1">
-                    Personal Information<span className="hl-color-flow-text">.</span>
+                    Create Account<span className="hl-color-flow-text">.</span>
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Enter your basic details to create your permanent Hasib Learn account.
+                    Enter your essential details to create your permanent Hasib Learn account.
                   </p>
                 </div>
 
@@ -665,8 +524,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   </div>
                 )}
 
-                <form noValidate onSubmit={handleProceedToAcademic} className="space-y-3.5">
-                  {/* Full Name */}
+                <form noValidate onSubmit={handleSignUpSubmit} className="space-y-3.5">
+                  {/* 1. Full Name */}
                   <div className="hl-stagger-enter" style={{ animationDelay: '75ms' }}>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Full Name <span className="text-emerald-600 dark:text-emerald-400">*</span>
@@ -688,164 +547,92 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     </div>
                   </div>
 
-                  {/* Email Address & Mobile Number (Side-by-Side — Either or Both) */}
-                  <div className="hl-stagger-enter" style={{ animationDelay: '120ms' }}>
-                    <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                      <div className="min-w-0">
-                        <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
-                          Email Address
-                        </label>
-                        <div className="relative group">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
-                            <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                          </div>
-                          <input
-                            ref={emailRef}
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder="student@example.com"
-                            autoComplete="email"
-                            className="w-full pl-8 sm:pl-9 pr-2.5 sm:pr-3 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-300"
-                          />
-                        </div>
+                  {/* 2. Email Address */}
+                  <div className="hl-stagger-enter" style={{ animationDelay: '110ms' }}>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Email Address <span className="text-emerald-600 dark:text-emerald-400">*</span>
+                    </label>
+                    <div className="relative group">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
+                        <Mail className="w-4 h-4" />
                       </div>
-
-                      <div className="min-w-0">
-                        <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
-                          Mobile Number <span className="font-normal text-slate-400 dark:text-slate-500">(Optional)</span>
-                        </label>
-                        <div className="relative group">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
-                            <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                          </div>
-                          <input
-                            ref={phoneRef}
-                            type="tel"
-                            value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
-                            placeholder="01XXXXXXXXX (ঐচ্ছিক)"
-                            autoComplete="tel"
-                            className="w-full pl-8 sm:pl-9 pr-2.5 sm:pr-3 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-300"
-                          />
-                        </div>
-                      </div>
+                      <input
+                        ref={emailRef}
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="student@example.com"
+                        autoComplete="email"
+                        required
+                        className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-300"
+                      />
                     </div>
-                    <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-1">
-                      শুধু ইমেইল দিয়েই অ্যাকাউন্ট তৈরি করা যাবে — বর্তমান ফোন নম্বর দিলেও হবে, না দিলেও হবে।
-                    </p>
                   </div>
 
-                  {/* Unified Gender Slider & Premier Calendar Date of Birth — Side-by-Side Above Password */}
-                  <div
-                    className="grid grid-cols-2 gap-2.5 sm:gap-3 items-end hl-stagger-enter"
-                    style={{ animationDelay: '165ms' }}
-                  >
-                    {/* Gender: Single Unified Animated Sliding Switch */}
-                    <div className="min-w-0">
-                      <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
-                        Gender <span className="text-emerald-600 dark:text-emerald-400">*</span>
-                      </label>
+                  {/* 3. Gender Toggle */}
+                  <div className="hl-stagger-enter" style={{ animationDelay: '145ms' }}>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Gender <span className="text-emerald-600 dark:text-emerald-400">*</span>
+                    </label>
+                    <div
+                      role="radiogroup"
+                      aria-label="Gender"
+                      className={`relative h-[44px] p-1 rounded-2xl border grid grid-cols-2 items-center overflow-hidden transition-all duration-300 ${
+                        gender === 'পুরুষ'
+                          ? 'bg-emerald-50/80 dark:bg-[#062226] border-emerald-400/70 dark:border-emerald-400/50 shadow-[0_4px_16px_-4px_rgba(16,185,129,0.28)]'
+                          : gender === 'মহিলা'
+                          ? 'bg-indigo-50/80 dark:bg-[#141236] border-indigo-400/70 dark:border-violet-400/50 shadow-[0_4px_16px_-4px_rgba(139,92,246,0.3)]'
+                          : 'bg-[#F8FAFC] dark:bg-[#05141A]/90 border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/60'
+                      }`}
+                    >
+                      {/* Gliding Animated Color Pill */}
                       <div
-                        role="radiogroup"
-                        aria-label="Gender"
-                        className={`relative h-[44px] p-1 rounded-2xl border grid grid-cols-2 items-center overflow-hidden transition-all duration-300 ${
+                        aria-hidden="true"
+                        className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-xl transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           gender === 'পুরুষ'
-                            ? 'bg-emerald-50/80 dark:bg-[#062226] border-emerald-400/70 dark:border-emerald-400/50 shadow-[0_4px_16px_-4px_rgba(16,185,129,0.28)]'
+                            ? 'translate-x-0 opacity-100 hl-color-flow-male shadow-[0_4px_14px_rgba(16,185,129,0.42)]'
                             : gender === 'মহিলা'
-                            ? 'bg-indigo-50/80 dark:bg-[#141236] border-indigo-400/70 dark:border-violet-400/50 shadow-[0_4px_16px_-4px_rgba(139,92,246,0.3)]'
-                            : 'bg-[#F8FAFC] dark:bg-[#05141A]/90 border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/60'
+                            ? 'translate-x-full opacity-100 hl-color-flow-female shadow-[0_4px_14px_rgba(139,92,246,0.42)]'
+                            : 'translate-x-0 opacity-0 scale-90'
+                        }`}
+                      />
+
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={gender === 'পুরুষ'}
+                        onClick={() => setGender('পুরুষ')}
+                        className={`relative z-10 h-full rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-300 cursor-pointer ${
+                          gender === 'পুরুষ'
+                            ? 'text-white scale-[1.02]'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-300'
                         }`}
                       >
-                        {/* Gliding Animated Color Pill */}
-                        <div
-                          aria-hidden="true"
-                          className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-xl transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                            gender === 'পুরুষ'
-                              ? 'translate-x-0 opacity-100 hl-color-flow-male shadow-[0_4px_14px_rgba(16,185,129,0.42)]'
-                              : gender === 'মহিলা'
-                              ? 'translate-x-full opacity-100 hl-color-flow-female shadow-[0_4px_14px_rgba(139,92,246,0.42)]'
-                              : 'translate-x-0 opacity-0 scale-90'
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
+                            gender === 'পুরুষ' ? 'bg-emerald-200 scale-125' : 'bg-emerald-400/60'
                           }`}
                         />
+                        <span>Male</span>
+                      </button>
 
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={gender === 'পুরুষ'}
-                          onClick={() => setGender('পুরুষ')}
-                          className={`relative z-10 h-full rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-all duration-300 cursor-pointer ${
-                            gender === 'পুরুষ'
-                              ? 'text-white scale-[1.02]'
-                              : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-300'
-                          }`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
-                              gender === 'পুরুষ' ? 'bg-emerald-200 scale-125' : 'bg-emerald-400/60'
-                            }`}
-                          />
-                          <span>Male</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={gender === 'মহিলা'}
-                          onClick={() => setGender('মহিলা')}
-                          className={`relative z-10 h-full rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-all duration-300 cursor-pointer ${
-                            gender === 'মহিলা'
-                              ? 'text-white scale-[1.02]'
-                              : 'text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-violet-300'
-                          }`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
-                              gender === 'মহিলা' ? 'bg-pink-200 scale-125' : 'bg-violet-400/60'
-                            }`}
-                          />
-                          <span>Female</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Date of Birth: Premier Calendar Trigger */}
-                    <div className="min-w-0">
-                      <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
-                        Date of Birth <span className="text-emerald-600 dark:text-emerald-400">*</span>
-                      </label>
                       <button
-                        ref={dobButtonRef}
                         type="button"
-                        onClick={() => setIsCalendarOpen(true)}
-                        aria-label="Date of Birth"
-                        className={`w-full h-[44px] px-2.5 sm:px-3 rounded-2xl border flex items-center justify-between gap-1.5 text-left transition-all duration-300 cursor-pointer group ${
-                          dateOfBirth
-                            ? 'bg-gradient-to-r from-emerald-50/90 via-teal-50/70 to-emerald-50/80 dark:from-[#08242A] dark:via-[#071D23] dark:to-[#0A292E] border-emerald-400/80 dark:border-emerald-400/55 shadow-[0_4px_16px_-4px_rgba(16,185,129,0.22)]'
-                            : 'bg-[#F8FAFC] dark:bg-[#05141A]/90 border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 hover:bg-white dark:hover:bg-[#092026]'
-                        } focus:outline-none focus:ring-4 focus:ring-emerald-500/15`}
+                        role="radio"
+                        aria-checked={gender === 'মহিলা'}
+                        onClick={() => setGender('মহিলা')}
+                        className={`relative z-10 h-full rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-300 cursor-pointer ${
+                          gender === 'মহিলা'
+                            ? 'text-white scale-[1.02]'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-violet-300'
+                        }`}
                       >
-                        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                          <span
-                            className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-all duration-300 ${
-                              dateOfBirth
-                                ? 'hl-color-flow text-white shadow-xs'
-                                : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 group-hover:scale-110'
-                            }`}
-                          >
-                            <Calendar className="w-3.5 h-3.5" />
-                          </span>
-                          <span
-                            className={`text-[11px] sm:text-xs truncate tabular-nums ${
-                              dateOfBirth
-                                ? 'font-bold text-slate-900 dark:text-white'
-                                : 'font-medium text-slate-400 dark:text-slate-500'
-                            }`}
-                          >
-                            {dateOfBirth ? formatIsoToDisplay(dateOfBirth) : 'Select Date'}
-                          </span>
-                        </div>
-                        <ChevronDown className="w-3.5 h-3.5 text-emerald-500/70 dark:text-emerald-400/75 shrink-0 group-hover:translate-y-0.5 transition-transform" />
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
+                            gender === 'মহিলা' ? 'bg-pink-200 scale-125' : 'bg-violet-400/60'
+                          }`}
+                        />
+                        <span>Female</span>
                       </button>
                     </div>
                   </div>
@@ -854,7 +641,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   {gender && (
                     <div className="hl-stagger-enter flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-50/90 via-teal-50/70 to-emerald-50/80 dark:from-[#082228]/90 dark:via-[#0B2A30]/90 dark:to-[#071D23]/90 border border-emerald-200/80 dark:border-emerald-400/25 shadow-2xs">
                       <img
-                        src={getDefaultAvatarForUser(gender, name || email || phone || gender)}
+                        src={getDefaultAvatarForUser(gender, name || email || gender)}
                         alt={gender === 'মহিলা' ? 'ছাত্রীর ডিফল্ট প্রোফাইল ছবি' : 'ছাত্রের ডিফল্ট প্রোফাইল ছবি'}
                         className="w-11 h-11 rounded-xl object-cover border-2 border-emerald-500 dark:border-emerald-400 shadow-xs shrink-0 bg-[#04241B]"
                       />
@@ -871,8 +658,50 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     </div>
                   )}
 
-                  {/* Password & Confirm Password (Side-by-Side, Aligned) */}
-                  <div className="hl-stagger-enter space-y-2" style={{ animationDelay: '210ms' }}>
+                  {/* 4. Preparation / Target Exam Category (+ custom write-in option) */}
+                  <div className="hl-stagger-enter space-y-2" style={{ animationDelay: '180ms' }}>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                      <span>
+                        কোন বিষয়ে প্রিপারেশন নিবেন{' '}
+                        <span className="text-emerald-600 dark:text-emerald-400">*</span>
+                      </span>
+                      <span className="text-[10.5px] text-slate-400 font-normal">
+                        বাছাই করুন বা নিজে লিখুন
+                      </span>
+                    </label>
+                    <AutoPositionSelect
+                      value={targetExam}
+                      onChange={(val) => setTargetExam(val)}
+                      options={selectOptions}
+                      leftIcon={
+                        <GraduationCap className="w-4 h-4 text-emerald-600/80 dark:text-emerald-400" />
+                      }
+                      dropdownTheme="auto"
+                      className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all"
+                      ariaLabel="কোন বিষয়ে প্রিপারেশন নিবেন"
+                    />
+
+                    {targetExam === CUSTOM_PREP_OPTION && (
+                      <div className="p-3 rounded-2xl bg-emerald-50/70 dark:bg-[#05141A]/75 border border-emerald-200 dark:border-emerald-400/30 animate-in fade-in duration-200">
+                        <label className="block text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 mb-1">
+                          আপনার প্রস্তুতির বিষয় বা পরীক্ষার নাম লিখুন{' '}
+                          <span className="text-emerald-600 dark:text-emerald-400">*</span>
+                        </label>
+                        <input
+                          ref={customPrepRef}
+                          type="text"
+                          value={customTargetExam}
+                          onChange={(e) => setCustomTargetExam(e.target.value)}
+                          placeholder="যেমন: অডিটর / প্রভাষক / অনার্স / স্পোকেন ইংলিশ"
+                          required
+                          className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-[#092026] border border-emerald-200 dark:border-emerald-400/30 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-400"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 5. Password & Confirm Password (Side-by-Side, Aligned) */}
+                  <div className="hl-stagger-enter space-y-2" style={{ animationDelay: '215ms' }}>
                     <div className="grid grid-cols-2 gap-2.5 sm:gap-3 items-end">
                       <div className="min-w-0">
                         <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
@@ -960,26 +789,40 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     })()}
                   </div>
 
-                  {/* Helper Note */}
+                  {/* Helper Note redirecting optional fields to Profile */}
                   <p
                     className="text-[11px] text-slate-500 dark:text-slate-400 pt-0.5 leading-relaxed hl-stagger-enter"
                     style={{ animationDelay: '250ms' }}
                   >
-                    Location (Upazila, District, Division, Capital, Country) and profile photo can be added anytime from your Profile after sign up.
+                    মোবাইল নম্বর, জন্ম তারিখ, শিক্ষা প্রতিষ্ঠান, বিভাগ ও ঠিকানা অ্যাকাউন্ট খোলার পর প্রোফাইল ইনফরমেশন থেকে যেকোনো সময় যোগ করতে পারবেন।
                   </p>
 
-                  {/* Next Step Button with Animated Color Flow & Sheen */}
+                  {/* Submit Button -> Direct OTP Verification */}
                   <button
                     type="submit"
+                    disabled={isLoading}
                     style={{ animationDelay: '290ms' }}
-                    className="hl-stagger-enter relative overflow-hidden w-full min-h-[48px] py-3.5 px-6 rounded-2xl hl-color-flow text-white font-bold text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(5,150,105,0.48)] hover:shadow-[0_16px_36px_-6px_rgba(16,185,129,0.62)] hover:scale-[1.01] active:scale-[0.985] transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer mt-2 group"
+                    className="hl-stagger-enter relative overflow-hidden w-full min-h-[48px] py-3.5 px-6 rounded-2xl hl-color-flow text-white font-bold text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(5,150,105,0.48)] hover:shadow-[0_16px_36px_-6px_rgba(16,185,129,0.62)] hover:scale-[1.01] active:scale-[0.985] transition-all duration-300 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer mt-2 group"
                   >
                     <span
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent skew-x-[-20deg] animate-shimmer"
                     />
-                    <span className="relative z-10">Next Step: Academic Info</span>
-                    <ArrowRight className="relative z-10 w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
+                    {isLoading ? (
+                      <>
+                        <RotateCcw className="relative z-10 w-4 h-4 shrink-0 animate-spin text-white" />
+                        <span className="relative z-10">
+                          {SIGNUP_OTP_ENABLED ? 'Sending OTP...' : 'Creating Account...'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="relative z-10">
+                          {SIGNUP_OTP_ENABLED ? 'Continue & Verify OTP' : 'Create Account'}
+                        </span>
+                        <ArrowRight className="relative z-10 w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
+                      </>
+                    )}
                   </button>
                 </form>
 
@@ -1038,348 +881,116 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
               </div>
             )}
 
-          {/* STEP 2: Academic Information & Preferences */}
-          {step === 'academic' && (
-            <div className="w-full hl-stagger-enter">
-              <div className="mb-5">
-                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-1">
-                  Academic Info &amp; Preferences<span className="hl-color-flow-text">.</span>
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Your study materials and exam preparation will be tailored to your academic goals.
-                </p>
-              </div>
-
-              {errorMsg && (
-                <div className="mb-4 p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/35 text-rose-700 dark:text-rose-200 text-xs flex items-start gap-2.5 animate-in fade-in duration-200">
-                  <AlertCircle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
-                  <span>{errorMsg}</span>
-                </div>
-              )}
-
-              <form onSubmit={SIGNUP_OTP_ENABLED ? handleRequestOtp : handleCompleteDirectSignup} className="space-y-3.5">
-                {/* Target Exam / Class (Required) */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center justify-between">
-                    <span>Target Exam or Class <span className="text-emerald-600 dark:text-emerald-400">*</span></span>
-                    <span className="text-[11px] text-slate-400 font-normal">Select one</span>
-                  </label>
-                  <AutoPositionSelect
-                    value={targetExam}
-                    onChange={(val) => setTargetExam(val)}
-                    options={TARGET_EXAM_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
-                    leftIcon={<GraduationCap className="w-4 h-4 text-emerald-600/80 dark:text-emerald-400" />}
-                    dropdownTheme="auto"
-                    className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all"
-                    ariaLabel="Target Exam or Class"
-                  />
-                </div>
-
-                {/* If 'Other (Specify)' selected -> Show custom text input */}
-                {targetExam === 'Other (Specify)' && (
-                  <div className="p-3 rounded-2xl bg-emerald-50/70 dark:bg-[#05141A]/70 border border-emerald-200 dark:border-emerald-400/30 animate-in fade-in duration-200">
-                    <label className="block text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 mb-1">
-                      Enter Your Class or Exam Name <span className="text-emerald-600 dark:text-emerald-400">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={customTargetExam}
-                      onChange={(e) => setCustomTargetExam(e.target.value)}
-                      placeholder="e.g. Honours 1st Year / Bank Recruitment"
-                      required
-                      className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-[#092026] border border-emerald-200 dark:border-emerald-400/30 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600"
-                    />
-                  </div>
-                )}
-
-                {/* Institution Name & Discipline / Group */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Institution
-                    </label>
-                    <div className="relative group">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 transition-colors">
-                        <School className="w-4 h-4" />
-                      </div>
-                      <input
-                        type="text"
-                        value={institution}
-                        onChange={(e) => setInstitution(e.target.value)}
-                        placeholder="School / College / University (Optional)"
-                        className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Discipline / Group
-                    </label>
-                    <AutoPositionSelect
-                      value={department}
-                      onChange={(val) => setDepartment(val)}
-                      options={DISCIPLINE_OPTIONS}
-                      dropdownTheme="auto"
-                      className="w-full px-4 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all"
-                      ariaLabel="Discipline / Group"
-                    />
-                  </div>
-                </div>
-
-                {/* Preferred Subjects (Multi-select Chips) */}
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      Preferred Subjects (Multi-select)
-                    </label>
-                    <span className="text-[11px] hl-color-flow-text font-mono tabular-nums font-bold">
-                      {preferredSubjects.length} selected
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 p-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/70 border border-slate-200 dark:border-emerald-400/20 max-h-36 overflow-y-auto">
-                    {PREFERRED_SUBJECTS_LIST.map((subj) => {
-                      const isSelected = preferredSubjects.includes(subj);
-                      return (
-                        <button
-                          key={subj}
-                          type="button"
-                          onClick={() => toggleSubject(subj)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer flex items-center gap-1.5 ${
-                            isSelected
-                              ? 'hl-color-flow text-white shadow-[0_4px_12px_rgba(5,150,105,0.3)] scale-[1.02]'
-                              : 'bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-400 hover:border-emerald-400'
-                          }`}
-                        >
-                          <span>{subj}</span>
-                          {isSelected && <Check className="w-3 h-3 text-white animate-pop-check" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Language Preference (Unified Animated Slider) & Learning Goal */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-                      <Languages className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                      <span>Preferred Language</span>
-                    </label>
-                    <div className="relative h-[40px] p-1 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A] border border-slate-200 dark:border-emerald-400/20 grid grid-cols-2 items-center overflow-hidden">
-                      <div
-                        aria-hidden="true"
-                        className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg hl-color-flow shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                          preferredLanguage === 'English' ? 'translate-x-full' : 'translate-x-0'
-                        }`}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setPreferredLanguage('Bangla')}
-                        className={`relative z-10 h-full text-xs font-bold transition-colors cursor-pointer ${
-                          preferredLanguage === 'Bangla' ? 'text-white' : 'text-slate-600 dark:text-slate-400'
-                        }`}
-                      >
-                        Bangla
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPreferredLanguage('English')}
-                        className={`relative z-10 h-full text-xs font-bold transition-colors cursor-pointer ${
-                          preferredLanguage === 'English' ? 'text-white' : 'text-slate-600 dark:text-slate-400'
-                        }`}
-                      >
-                        English
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-                      <Target className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                      <span>Learning Goal (Optional)</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={learningGoal}
-                      onChange={(e) => setLearningGoal(e.target.value)}
-                      placeholder="e.g. Top GPA / Merit List"
-                      className="w-full h-[40px] px-3.5 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A] border border-slate-200 dark:border-emerald-400/20 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-400 focus:bg-white dark:focus:bg-[#092026] focus:ring-4 focus:ring-emerald-500/15 transition-all"
-                    />
-                  </div>
-                </div>
-
-                {/* Navigation Buttons: Previous Step & Submit */}
-                <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStep('personal');
-                      setErrorMsg('');
-                    }}
-                    className="min-h-[44px] py-3 px-4 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A] border border-slate-200 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-400/50 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Previous Step</span>
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="relative overflow-hidden flex-1 min-h-[48px] py-3.5 px-4 sm:px-6 rounded-2xl hl-color-flow text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(5,150,105,0.48)] hover:shadow-[0_16px_34px_-6px_rgba(16,185,129,0.6)] hover:scale-[1.01] active:scale-[0.985] transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer group"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent skew-x-[-20deg] animate-shimmer"
-                    />
-                    {isLoading ? (
-                      <>
-                        <RotateCcw className="relative z-10 w-4 h-4 shrink-0 animate-spin text-white" />
-                        <span className="relative z-10">
-                          {SIGNUP_OTP_ENABLED ? 'Sending OTP...' : 'Creating Account...'}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="relative z-10">
-                          {SIGNUP_OTP_ENABLED ? 'Complete Sign Up (Send OTP)' : 'Complete Sign Up'}
-                        </span>
-                        <ArrowRight className="relative z-10 w-4 h-4 shrink-0 group-hover:translate-x-1 transition-transform" />
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {/* STEP 3: OTP Verification (Embedded cleanly inside SignUp card to avoid double card) */}
-          {step === 'otp' && (
-            <GlassyOtpCard
-              embedded={true}
-              draftKey={`otp_signup_${(submittedIdentifier || email || phone || 'default').toLowerCase()}`}
-              identifier={submittedIdentifier}
-              onVerify={handleVerifyOtp}
-              onResend={handleResendOtp}
-              onBack={() => {
-                setStep('academic');
-                setErrorMsg('');
-                setStatusMsg('');
-              }}
-              isLoading={isLoading}
-              errorMessage={errorMsg}
-              successMessage={statusMsg}
-              title="Account OTP Verification"
-              subtitle={`To secure your account and assign your permanent Roll Number, a 6-digit OTP code was sent to your ${
-                submittedMethod === 'email' ? 'email' : 'mobile number'
-              }:`}
-            />
-          )}
-
-          {/* STEP 4: Success with Permanent Roll Number */}
-          {step === 'success' && (
-            <div className="w-full max-w-md mx-auto text-center py-4 animate-in zoom-in-95 duration-300">
-              <div className="w-16 h-16 rounded-3xl bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-400/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4 shadow-[0_10px_25px_rgba(16,185,129,0.2)]">
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
-              <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-                Welcome, {createdUser?.name || name || 'Student'}!
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-5">
-                Your Hasib Learn profile and permanent Roll Number have been created successfully.
-              </p>
-
-              {/* Permanent Student Roll Number Card */}
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-[#F2FBF8] to-[#E6F7F1] dark:from-[#08242A] dark:to-[#05181E] border border-emerald-200 dark:border-emerald-400/30 mb-5 text-left shadow-xs">
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
-                      Permanent Student Roll Number
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleCopyRoll}
-                    className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 flex items-center gap-1 cursor-pointer font-semibold"
-                  >
-                    {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{isCopied ? 'Copied!' : 'Copy'}</span>
-                  </button>
-                </div>
-
-                <div className="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-700 dark:text-emerald-300 tracking-wider tabular-nums">
-                  {assignedRoll || createdUser?.rollNumber || 'HL-100001'}
-                </div>
-
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2">
-                  This permanent Roll Number is used across all exams, leaderboards, and certificates and cannot be changed.
-                </p>
-              </div>
-
-              {/* Summary of Chosen Academic Preferences */}
-              <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A] border border-slate-200 dark:border-emerald-400/20 mb-6 text-left text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
-                <div className="flex justify-between">
-                  <span className="text-slate-500 dark:text-slate-400">Target Exam:</span>
-                  <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                    {targetExam === 'Other (Specify)' ? customTargetExam : targetExam}
-                  </span>
-                </div>
-                {institution && (
-                  <div className="flex justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Institution:</span>
-                    <span className="text-slate-900 dark:text-white font-medium">{institution}</span>
-                  </div>
-                )}
-                {department && (
-                  <div className="flex justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Discipline:</span>
-                    <span className="text-slate-900 dark:text-white font-medium">{department}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-slate-500 dark:text-slate-400">Language &amp; Goal:</span>
-                  <span className="text-slate-900 dark:text-white font-medium">{preferredLanguage} {learningGoal ? `• ${learningGoal}` : ''}</span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (hasCeremonyHoldRef.current) {
-                    hasCeremonyHoldRef.current = false;
-                    authService.endOtpCeremonyHold();
-                  }
-                  if (createdUser) {
-                    onSignUpSuccess(createdUser);
-                  } else {
-                    onNavigate('login');
-                  }
+            {/* STEP 2: OTP Verification (Embedded cleanly inside SignUp card to avoid double card) */}
+            {step === 'otp' && (
+              <GlassyOtpCard
+                embedded={true}
+                draftKey={`otp_signup_${(submittedIdentifier || email || 'default').toLowerCase()}`}
+                identifier={submittedIdentifier}
+                onVerify={handleVerifyOtp}
+                onResend={handleResendOtp}
+                onBack={() => {
+                  setStep('personal');
+                  setErrorMsg('');
+                  setStatusMsg('');
                 }}
-                className="relative overflow-hidden w-full min-h-[48px] py-3.5 px-6 rounded-2xl hl-color-flow text-white font-bold text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(5,150,105,0.45)] hover:shadow-[0_16px_34px_-6px_rgba(16,185,129,0.58)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer group"
-              >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent skew-x-[-20deg] animate-shimmer"
-                />
-                <span className="relative z-10">Go to Dashboard</span>
-                <ArrowRight className="relative z-10 w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </button>
-            </div>
-          )}
+                isLoading={isLoading}
+                errorMessage={errorMsg}
+                successMessage={statusMsg}
+                title="Account OTP Verification"
+                subtitle="To secure your account and assign your permanent Roll Number, a 6-digit OTP code was sent to your email:"
+              />
+            )}
+
+            {/* STEP 3: Success with Permanent Roll Number */}
+            {step === 'success' && (
+              <div className="w-full max-w-md mx-auto text-center py-4 animate-in zoom-in-95 duration-300">
+                <div className="w-16 h-16 rounded-3xl bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-400/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4 shadow-[0_10px_25px_rgba(16,185,129,0.2)]">
+                  <CheckCircle2 className="w-8 h-8" />
+                </div>
+                <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                  Welcome, {createdUser?.name || name || 'Student'}!
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-5">
+                  Your Hasib Learn profile and permanent Roll Number have been created successfully.
+                </p>
+
+                {/* Permanent Student Roll Number Card */}
+                <div className="p-4 rounded-2xl bg-gradient-to-br from-[#F2FBF8] to-[#E6F7F1] dark:from-[#08242A] dark:to-[#05181E] border border-emerald-200 dark:border-emerald-400/30 mb-5 text-left shadow-xs">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+                        Permanent Student Roll Number
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyRoll}
+                      className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 flex items-center gap-1 cursor-pointer font-semibold"
+                    >
+                      {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{isCopied ? 'Copied!' : 'Copy'}</span>
+                    </button>
+                  </div>
+
+                  <div className="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-700 dark:text-emerald-300 tracking-wider tabular-nums">
+                    {assignedRoll || createdUser?.rollNumber || 'HL-100001'}
+                  </div>
+
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2">
+                    This permanent Roll Number is used across all exams, leaderboards, and certificates and cannot be changed.
+                  </p>
+                </div>
+
+                {/* Summary of Chosen Preparation */}
+                <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A] border border-slate-200 dark:border-emerald-400/20 mb-6 text-left text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500 dark:text-slate-400 shrink-0">Preparation:</span>
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-300 text-right">
+                      {createdUser?.targetExam || resolvePreparationValue()}
+                    </span>
+                  </div>
+                  {(createdUser?.email || email) && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500 dark:text-slate-400 shrink-0">Email:</span>
+                      <span className="text-slate-900 dark:text-white font-medium truncate">
+                        {createdUser?.email || email}
+                      </span>
+                    </div>
+                  )}
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-emerald-400/15">
+                    মোবাইল নম্বর, জন্ম তারিখ ও একাডেমিক তথ্য যেকোনো সময় আপনার প্রোফাইল থেকে আপডেট করতে পারবেন।
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (hasCeremonyHoldRef.current) {
+                      hasCeremonyHoldRef.current = false;
+                      authService.endOtpCeremonyHold();
+                    }
+                    if (createdUser) {
+                      onSignUpSuccess(createdUser);
+                    } else {
+                      onNavigate('login');
+                    }
+                  }}
+                  className="relative overflow-hidden w-full min-h-[48px] py-3.5 px-6 rounded-2xl hl-color-flow text-white font-bold text-sm tracking-wide shadow-[0_12px_28px_-6px_rgba(5,150,105,0.45)] hover:shadow-[0_16px_34px_-6px_rgba(16,185,129,0.58)] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer group"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent skew-x-[-20deg] animate-shimmer"
+                  />
+                  <span className="relative z-10">Go to Dashboard</span>
+                  <ArrowRight className="relative z-10 w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
-
-      {/* Premier Date of Birth Calendar Modal */}
-      <PremierCalendarModal
-        isOpen={isCalendarOpen}
-        value={dateOfBirth}
-        onChange={(iso) => setDateOfBirth(iso)}
-        onClose={() => setIsCalendarOpen(false)}
-        minYear={1950}
-        title="Date of Birth"
-      />
     </WaterDropletsBackground>
   );
 };

@@ -1206,7 +1206,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         <div>
                           <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] flex items-center gap-1 mb-1">
                             <Phone className="w-3 h-3 text-[#64748B]" />
-                            <span>মোবাইল নম্বর</span>
+                            <span>মোবাইল নম্বর (ঐচ্ছিক)</span>
                           </label>
                           <input
                             type="tel"
@@ -1237,7 +1237,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                           <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                            জন্ম তারিখ
+                            জন্ম তারিখ (ঐচ্ছিক)
                           </label>
                           <input
                             type="date"
@@ -1400,16 +1400,43 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
                         <div>
                           <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] block mb-1">
-                            টার্গেট পরীক্ষা (Target Exam)
+                            টার্গেট পরীক্ষা / প্রস্তুতির বিষয়
                           </label>
                           <input
                             type="text"
                             value={targetExam}
                             onChange={(e) => setTargetExam(e.target.value)}
-                            placeholder="যেমন: HSC 2026 / Medical / BCS"
+                            placeholder="যেমন: বিসিএস, ব্যাংক, প্রাইমারি, নিবন্ধন, এডমিশন"
                             className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
                           />
                         </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          'বিসিএস (BCS)',
+                          'ব্যাংক জব (Bank)',
+                          'প্রাইমারি শিক্ষক নিয়োগ (Primary)',
+                          'শিক্ষক নিবন্ধন (NTRCA / নিবন্ধন)',
+                          'সরকারি চাকরি ও নন-ক্যাডার (Govt. Job)',
+                          'বিশ্ববিদ্যালয় ভর্তি (University Admission)',
+                        ].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => {
+                              setTargetExam(preset);
+                              if (!classLevel.trim()) setClassLevel(preset);
+                            }}
+                            className={`px-2 py-1 rounded-lg text-[10.5px] font-semibold border transition-all cursor-pointer ${
+                              targetExam === preset
+                                ? 'bg-[#059669] text-white border-[#059669]'
+                                : 'bg-white dark:bg-[#131D33] border-[#E2E8F0] dark:border-[#24324E] text-[#475569] dark:text-[#CBD5E1] hover:border-emerald-400'
+                            }`}
+                          >
+                            {preset}
+                          </button>
+                        ))}
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1488,12 +1515,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                             'Bangla',
                             'English',
                             'Mathematics',
+                            'General Knowledge',
+                            'Mental Ability',
                             'Physics',
                             'Chemistry',
                             'Biology',
-                            'General Knowledge',
                             'ICT',
                             'Accounting',
+                            'Other',
                           ].map((subj) => {
                             const selected = preferredSubjects.includes(subj);
                             return (
@@ -1759,14 +1788,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                           {user.preferredLanguage ? ` · ${user.preferredLanguage}` : ''}
                         </span>
                       </div>
-                      {user.learningGoal && (
-                        <div className="flex items-center justify-between gap-2 px-3 py-2.5">
-                          <span className="text-[#64748B] dark:text-[#94A3B8] font-medium shrink-0">শেখার লক্ষ্য</span>
-                          <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] text-right">
-                            {user.learningGoal}
-                          </span>
-                        </div>
-                      )}
+                      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                        <span className="text-[#64748B] dark:text-[#94A3B8] font-medium shrink-0">শেখার লক্ষ্য</span>
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] text-right">
+                          {user.learningGoal || 'যুক্ত করা নেই'}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 )}
