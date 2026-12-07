@@ -14,6 +14,11 @@ import {
   applyActionCode,
   signInWithPhoneNumber,
   signInWithCustomToken,
+  signInWithPopup,
+  GoogleAuthProvider,
+  GithubAuthProvider,
+  FacebookAuthProvider,
+  OAuthProvider,
   RecaptchaVerifier,
   ConfirmationResult,
   ActionCodeSettings,
@@ -256,6 +261,11 @@ export {
   applyActionCode,
   signInWithPhoneNumber,
   signInWithCustomToken,
+  signInWithPopup,
+  GoogleAuthProvider,
+  GithubAuthProvider,
+  FacebookAuthProvider,
+  OAuthProvider,
   RecaptchaVerifier,
   updateFirebaseProfile,
   doc,
@@ -320,10 +330,14 @@ export function getBengaliAuthErrorMessage(error: any): string {
       return 'ইন্টারনেট সংযোগে সমস্যা দেখা দিয়েছে। আপনার নেটওয়ার্ক কানেকশন চেক করুন।';
     case 'auth/popup-closed-by-user':
       return 'লগইন পপ-আপ উইন্ডোটি সম্পন্ন করার আগেই বন্ধ করা হয়েছে।';
+    case 'auth/cancelled-popup-request':
+      return 'আগের লগইন অনুরোধটি বাতিল হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
     case 'auth/popup-blocked':
       return 'ব্রাউজারে পপ-আপ ব্লক করা আছে। দয়া করে ব্রাউজার সেটিংসে পপ-আপ অনুমোদন দিন।';
+    case 'auth/account-exists-with-different-credential':
+      return 'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি লগইন মাধ্যমে অ্যাকাউন্ট তৈরি আছে। পূর্বের মাধ্যম বা ইমেইল-পাসওয়ার্ড ব্যবহার করে লগইন করুন।';
     case 'auth/operation-not-allowed':
-      return 'ফায়ারবেস কনসোলে Phone Auth অথবা SMS Region Policy সক্রিয় করা নেই। (Firebase Console -> Authentication -> Settings -> SMS Region Policy-তে গিয়ে নির্দিষ্ট দেশ/অঞ্চলসমূহ সক্রিয় করুন)';
+      return 'ফায়ারবেস কনসোলে এই লগইন পদ্ধতিটি (Provider) এখনো সক্রিয় করা হয়নি। Firebase Console -> Authentication -> Sign-in method থেকে এটি সক্রিয় করুন।';
     case 'auth/app-not-authorized':
       return 'এই ডোমেইনটি Firebase Console-এর Authorized Domains তালিকায় যুক্ত নেই।';
     case 'auth/unauthorized-domain':

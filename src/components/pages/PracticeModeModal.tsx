@@ -156,7 +156,7 @@ export const PracticeModeModal: React.FC<PracticeModeModalProps> = ({
     const practiceQuestions = questionBankService.generatePracticeQuestions(config);
 
     if (practiceQuestions.length === 0) {
-      setFilterError('নির্বাচিত সাবটপিক বা ফিল্টারে কোনো প্রকাশিত প্রশ্ন পাওয়া যায়নি। অনুগ্রহ করে অন্য ফিল্টার নির্বাচন করুন।');
+      setFilterError('শিগগিরই এই সাবটপিক ও ফিল্টারে নতুন প্রশ্ন যুক্ত হচ্ছে! আমাদের একাডেমিক টিম প্রশ্ন প্রস্তুত করছেন — হতাশ হবেন না, আপাতত অন্য বিষয় বা সব টপিক নির্বাচন করে অনুশীলন চালিয়ে যান।');
       return;
     }
 

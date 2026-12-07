@@ -652,7 +652,7 @@ function getStoredUsers(): StoredUser[] {
     provider: 'otp',
     classLevel: 'সকল শ্রেণি',
     targetExam: 'সকল পরীক্ষা',
-    institution: 'HasibLearn Admin HQ',
+    institution: 'Hasib Learn Admin HQ',
     isPremium: true,
     points: 0,
     rank: 0,
@@ -1053,9 +1053,9 @@ async function checkAndApplyOtpRateLimits(
           }
         }
 
-        // 1. 60-Second Cooldown Enforcement
-        if (record.lastRequestedAt && now - record.lastRequestedAt < 60 * 1000) {
-          const waitSeconds = Math.ceil((60 * 1000 - (now - record.lastRequestedAt)) / 1000);
+        // 1. Cooldown Enforcement (55s buffer against 60s client timer drift)
+        if (record.lastRequestedAt && now - record.lastRequestedAt < 55 * 1000) {
+          const waitSeconds = Math.ceil((55 * 1000 - (now - record.lastRequestedAt)) / 1000);
           return {
             allowed: false,
             error: `অনুগ্রহ করে ${waitSeconds} সেকেন্ড অপেক্ষা করে পুনরায় ওটিপি রিকোয়েস্ট করুন।`,
@@ -1109,8 +1109,8 @@ async function checkAndApplyOtpRateLimits(
     updatedAt: new Date().toISOString(),
   };
 
-  if (record.lastRequestedAt && now - record.lastRequestedAt < 60 * 1000) {
-    const waitSeconds = Math.ceil((60 * 1000 - (now - record.lastRequestedAt)) / 1000);
+  if (record.lastRequestedAt && now - record.lastRequestedAt < 55 * 1000) {
+    const waitSeconds = Math.ceil((55 * 1000 - (now - record.lastRequestedAt)) / 1000);
     return {
       allowed: false,
       error: `অনুগ্রহ করে ${waitSeconds} সেকেন্ড অপেক্ষা করে পুনরায় ওটিপি রিকোয়েস্ট করুন।`,
@@ -2885,16 +2885,16 @@ function getMailTransporter() {
 
 function parseEmailSender(fromStr?: string, defaultEmail = 'hasiblearnsupport@gmail.com'): { name: string; email: string } {
   if (!fromStr || typeof fromStr !== 'string') {
-    return { name: 'HasibLearn', email: defaultEmail };
+    return { name: 'Hasib Learn', email: defaultEmail };
   }
   const clean = fromStr.trim();
   const match = clean.match(/^(?:["']?([^"']+)["']?\s*<)?([^>]+)>?$/);
   if (match) {
-    const name = (match[1] || 'HasibLearn').trim();
+    const name = (match[1] || 'Hasib Learn').trim();
     const email = (match[2] || defaultEmail).trim();
-    return { name: name || 'HasibLearn', email: email || defaultEmail };
+    return { name: name === 'HasibLearn' ? 'Hasib Learn' : name || 'Hasib Learn', email: email || defaultEmail };
   }
-  return { name: 'HasibLearn', email: clean || defaultEmail };
+  return { name: 'Hasib Learn', email: clean || defaultEmail };
 }
 
 function buildBrevoEmailPayload(
@@ -2909,7 +2909,7 @@ function buildBrevoEmailPayload(
   const parsedSender = parseEmailSender(rawFrom, 'hasiblearnsupport@gmail.com');
   return {
     sender: {
-      name: parsedSender.name || 'HasibLearn',
+      name: parsedSender.name || 'Hasib Learn',
       email: parsedSender.email || 'hasiblearnsupport@gmail.com',
     },
     to: [{ email: toEmail.trim() }],
@@ -2985,15 +2985,15 @@ async function sendOtpEmail(
 
   const baseSubject =
     type === 'forgot_password'
-      ? 'HasibLearn — পাসওয়ার্ড রিসেট ওটিপি (OTP) কোড'
+      ? 'Hasib Learn — পাসওয়ার্ড রিসেট ওটিপি (OTP) কোড'
       : type === 'login'
-      ? 'HasibLearn — লগইন ভেরিফিকেশন ওটিপি (OTP) কোড'
-      : 'HasibLearn — ইমেইল ভেরিফিকেশন ওটিপি (OTP) কোড';
+      ? 'Hasib Learn — লগইন ভেরিফিকেশন ওটিপি (OTP) কোড'
+      : 'Hasib Learn — ইমেইল ভেরিফিকেশন ওটিপি (OTP) কোড';
 
   // Unique timestamp + ref tag prevents Gmail/Inbox conversation stacking so the newest OTP always arrives separately
   const subject = `${baseSubject} [${sentTimeDhaka} · #${emailRefToken}]`;
 
-  const plainText = `আপনার HasibLearn ওটিপি কোড: ${code} (সময়: ${sentTimeDhaka}, রেফ: #${emailRefToken})। মেয়াদ ৫ মিনিট। এটি কারো সাথে শেয়ার করবেন না।`;
+  const plainText = `আপনার Hasib Learn ওটিপি কোড: ${code} (সময়: ${sentTimeDhaka}, রেফ: #${emailRefToken})। মেয়াদ ৫ মিনিট। এটি কারো সাথে শেয়ার করবেন না।`;
 
   const logoCandidates = [
     path.join(process.cwd(), 'public', 'assets', 'branding', 'hasiblearn-logo-icon-64.png'),
@@ -3073,11 +3073,11 @@ async function sendOtpEmail(
                       <table cellpadding="0" cellspacing="0" role="presentation">
                         <tr>
                           <td valign="middle" style="padding-right: 9px;">
-                            <img src="${logoSrc}" width="32" height="32" alt="HasibLearn" style="display: block; width: 32px; height: 32px; border: 0; border-radius: 8px;" />
+                            <img src="${logoSrc}" width="32" height="32" alt="Hasib Learn" style="display: block; width: 32px; height: 32px; border: 0; border-radius: 8px;" />
                           </td>
                           <td valign="middle">
                             <div style="font-size: 16px; font-weight: 800; color: #0f172a; letter-spacing: -0.3px; line-height: 1.1;">
-                              Hasib<span style="color: #059669;">Learn</span>
+                              Hasib <span style="color: #059669;">Learn</span>
                             </div>
                             <div style="font-size: 10px; color: #64748b; font-weight: 600; margin-top: 1px;">
                               নিরাপদ ভেরিফিকেশন পোর্টাল
@@ -3147,7 +3147,7 @@ async function sendOtpEmail(
             <tr>
               <td style="padding: 8px 16px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
                 <p style="margin: 0; font-size: 10px; color: #64748b;">
-                  &copy; ${new Date().getFullYear()} HasibLearn &middot; বাংলাদেশের আধুনিক শিক্ষা প্ল্যাটফর্ম
+                  &copy; ${new Date().getFullYear()} Hasib Learn &middot; বাংলাদেশের আধুনিক শিক্ষা প্ল্যাটফর্ম
                 </p>
               </td>
             </tr>
@@ -3307,7 +3307,7 @@ async function sendOtpEmail(
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
-      const resendFrom = process.env.RESEND_FROM_EMAIL || process.env.SMTP_FROM || 'HasibLearn <onboarding@resend.dev>';
+      const resendFrom = process.env.RESEND_FROM_EMAIL || process.env.SMTP_FROM || 'Hasib Learn <onboarding@resend.dev>';
 
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -3465,7 +3465,7 @@ async function sendSmsOtp(
   }
 
   try {
-    const smsMessage = `HasibLearn: আপনার ৬ সংখ্যার ভেরিফিকেশন ওটিপি (OTP) কোড হল ${code}। মেয়াদ ৫ মিনিট। এটি কারো সাথে শেয়ার করবেন না।`;
+    const smsMessage = `Hasib Learn: আপনার ৬ সংখ্যার ভেরিফিকেশন ওটিপি (OTP) কোড হল ${code}। মেয়াদ ৫ মিনিট। এটি কারো সাথে শেয়ার করবেন না।`;
     const endpoint = smsEndpoint || (
       process.env.GREENWEB_API_KEY
         ? 'https://api.greenweb.com.bd/api.php'
@@ -3536,9 +3536,9 @@ async function dispatchAuthOtp(
           channel: 'email',
           purpose,
           recipientMasked: maskIdentifier(identifier),
-          senderName: 'HasibLearn',
+          senderName: 'Hasib Learn',
           senderEmail: emailResult.senderEmail || 'hasiblearnsupport@gmail.com',
-          subject: emailResult.subject || 'HasibLearn — ভেরিফিকেশন ওটিপি (OTP) কোড',
+          subject: emailResult.subject || 'Hasib Learn — ভেরিফিকেশন ওটিপি (OTP) কোড',
           referenceId: emailResult.referenceId || '',
           sentTimeDhaka: emailResult.sentTimeDhaka || '',
           headingText: emailResult.headingText || '',
@@ -3889,7 +3889,7 @@ app.use('/uploads', async (req, res, next) => {
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    appName: 'HasibLearn',
+    appName: 'Hasib Learn',
   });
 });
 
@@ -10697,7 +10697,7 @@ interface AppGlobalConfig {
 }
 
 const DEFAULT_APP_GLOBAL_CONFIG: AppGlobalConfig = {
-  appName: 'HasibLearn',
+  appName: 'Hasib Learn',
   appTaglineBn: 'সবার জন্য মানসম্মত ও নির্ভরযোগ্য শিক্ষা প্রযুক্তি',
   appVersion: '1.2.0',
   releaseNotesBn: 'অ্যাপের পারফরম্যান্স বৃদ্ধি ও বাগ ফিক্স করা হয়েছে। সমস্ত কন্টেন্ট ও ক্লাস স্বয়ংক্রিয়ভাবে লাইভ আপডেট হচ্ছে।',
@@ -10705,9 +10705,9 @@ const DEFAULT_APP_GLOBAL_CONFIG: AppGlobalConfig = {
   supportEmail: 'hasiblearnsupport@gmail.com',
   supportHoursBn: 'সকাল ৯:০০ টা থেকে রাত ১০:০০ টা পর্যন্ত সাপোর্ট ওপেন',
   aboutVisionTitleBn: 'আমাদের ভিশন',
-  aboutVisionBn: 'HasibLearn বাংলাদেশের শিক্ষার্থীদের জন্য বোর্ড বই, প্রশ্নব্যাংক, বিষয়ভিত্তিক প্রস্তুতি, লাইভ স্টাডি রুম এবং মডেল টেস্টের সমন্বয়ে একটি সমন্বিত ডিজিটাল লার্নিং স্পেস প্রদান করে।',
-  aboutFooterBn: '© 2026 HasibLearn EduTech. সর্বস্বত্ব সংরক্ষিত।',
-  privacyBadgeBn: 'HasibLearn সম্পূর্ণভাবে শিক্ষার্থী-বান্ধব এবং কোনো ব্যবহারকারীর ব্যক্তিগত তথ্য অপব্যবহার বা বাণিজ্যিক উদ্দেশ্যে বিক্রয় করে না।',
+  aboutVisionBn: 'Hasib Learn বাংলাদেশের শিক্ষার্থীদের জন্য বোর্ড বই, প্রশ্নব্যাংক, বিষয়ভিত্তিক প্রস্তুতি, লাইভ স্টাডি রুম এবং মডেল টেস্টের সমন্বয়ে একটি সমন্বিত ডিজিটাল লার্নিং স্পেস প্রদান করে।',
+  aboutFooterBn: '© 2026 Hasib Learn EduTech. সর্বস্বত্ব সংরক্ষিত।',
+  privacyBadgeBn: 'Hasib Learn সম্পূর্ণভাবে শিক্ষার্থী-বান্ধব এবং কোনো ব্যবহারকারীর ব্যক্তিগত তথ্য অপব্যবহার বা বাণিজ্যিক উদ্দেশ্যে বিক্রয় করে না।',
   privacySummaryBn: 'আপনার অ্যাকাউন্ট, স্থায়ী রোল নম্বর ও পড়াশোনার রেকর্ড সর্বোচ্চ নিরাপত্তা ও এনক্রিপশনে সংরক্ষিত থাকে।',
   defaults: {
     darkMode: false,
@@ -10892,9 +10892,9 @@ app.post('/api/auth/send-email-otp', async (req, res) => {
         channel: 'email',
         purpose: otpType,
         recipientMasked: maskIdentifier(cleanEmail),
-        senderName: 'HasibLearn',
+        senderName: 'Hasib Learn',
         senderEmail: emailResult.senderEmail || 'hasiblearnsupport@gmail.com',
-        subject: emailResult.subject || 'HasibLearn — ভেরিফিকেশন ওটিপি (OTP) কোড',
+        subject: emailResult.subject || 'Hasib Learn — ভেরিফিকেশন ওটিপি (OTP) কোড',
         referenceId: emailResult.referenceId || '',
         sentTimeDhaka: emailResult.sentTimeDhaka || '',
         headingText: emailResult.headingText || '',
@@ -12449,6 +12449,585 @@ app.post('/api/auth/logout', async (req, res) => {
 });
 
 // ============================================================================
+// 🌐 SOCIAL ACCOUNT CREATION & SIGN-IN (Google, GitHub, Facebook, Apple, LinkedIn)
+// ============================================================================
+function escapeHtmlForOAuthCallback(input: unknown): string {
+  return String(input ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function resolveRequestAppOrigin(req: express.Request): string {
+  const rawHost = String(req.headers['x-forwarded-host'] || req.get('host') || '')
+    .split(',')[0]
+    .trim();
+  const rawProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https')
+    .split(',')[0]
+    .trim();
+  const isCloudHost =
+    rawHost.includes('.run.app') ||
+    rawHost.includes('.onrender.com') ||
+    rawHost.includes('.web.app') ||
+    rawHost.includes('.firebaseapp.com');
+  const proto = isCloudHost ? 'https' : rawProto || 'http';
+  if (rawHost) {
+    return `${proto}://${rawHost}`.replace(/\/+$/, '');
+  }
+  const envOrigin = (process.env.APP_URL || process.env.PUBLIC_APP_URL || 'http://localhost:3000')
+    .trim()
+    .replace(/\/+$/, '');
+  return envOrigin;
+}
+
+const linkedInOAuthStateStore = new Map<
+  string,
+  { origin: string; redirectUri: string; createdAt: number }
+>();
+
+function pruneExpiredLinkedInStates() {
+  const cutoff = Date.now() - 10 * 60 * 1000;
+  for (const [k, v] of linkedInOAuthStateStore.entries()) {
+    if (v.createdAt < cutoff) {
+      linkedInOAuthStateStore.delete(k);
+    }
+  }
+}
+
+async function resolveOrProvisionSocialUser(params: {
+  uidHint?: string;
+  email?: string;
+  name?: string;
+  photoURL?: string;
+  provider: string;
+}): Promise<
+  | {
+      ok: true;
+      user: StoredUser;
+      authToken: string;
+      customToken?: string;
+      isNewUser: boolean;
+      liveRank: number;
+    }
+  | { ok: false; statusCode: number; error: string }
+> {
+  const cleanEmail = params.email ? normalizeEmail(params.email) : '';
+  const cleanName = cleanInvisibleChars(params.name || '').trim() || (cleanEmail ? cleanEmail.split('@')[0] : 'Hasib Learn Student');
+  const cleanPhoto = typeof params.photoURL === 'string' ? params.photoURL.trim() : '';
+  const adminFs = getAdminFirestore();
+  const adminAuth = getAdminAuth();
+  const nowIso = new Date().toISOString();
+
+  let existingUser: StoredUser | null = null;
+  if (params.uidHint || cleanEmail) {
+    existingUser = await findUserByAnyIdentifier({
+      uid: params.uidHint,
+      email: cleanEmail || undefined,
+    });
+  }
+
+  if (existingUser && ((existingUser as any).isDeleted || existingUser.status === 'suspended')) {
+    return {
+      ok: false,
+      statusCode: 403,
+      error: 'এই অ্যাকাউন্টটি স্থগিত বা মুছে ফেলা হয়েছে। সহায়তার জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।',
+    };
+  }
+
+  let finalUser: StoredUser;
+  let isNewUser = false;
+
+  if (existingUser) {
+    const resolvedUid = existingUser.uid || existingUser.id || params.uidHint || `usr_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const isAdminAcct = isAdminEmail(cleanEmail || existingUser.email);
+    let cleanRoll = existingUser.rollNumber || '';
+    if (!cleanRoll) {
+      if (isAdminAcct) {
+        cleanRoll = 'HL-000001';
+      } else if (adminFs) {
+        cleanRoll = await allocateAndReserveRollNumber(adminFs, resolvedUid);
+      } else {
+        cleanRoll = await getNextUniqueRollNumber();
+      }
+    }
+
+    finalUser = {
+      ...existingUser,
+      id: existingUser.id || resolvedUid,
+      uid: resolvedUid,
+      rollNumber: cleanRoll,
+      name: existingUser.name || cleanName,
+      email: existingUser.email || cleanEmail,
+      phone: existingUser.phone || existingUser.phoneNumber || '',
+      phoneNumber: existingUser.phoneNumber || existingUser.phone || '',
+      photoURL: existingUser.photoURL || cleanPhoto || existingUser.avatarUrl || '',
+      avatarUrl: existingUser.avatarUrl || cleanPhoto || existingUser.photoURL || '',
+      role: isAdminAcct ? 'admin' : existingUser.role || 'student',
+      isPremium: Boolean(isAdminAcct || existingUser.isPremium),
+      provider: existingUser.provider || params.provider,
+      updatedAt: nowIso,
+      lastLoginAt: nowIso,
+    };
+
+    if (adminFs) {
+      await adminFs.collection('users').doc(resolvedUid).set(
+        {
+          id: finalUser.id,
+          uid: resolvedUid,
+          rollNumber: cleanRoll,
+          name: finalUser.name,
+          email: finalUser.email,
+          phone: finalUser.phone,
+          phoneNumber: finalUser.phoneNumber,
+          photoURL: finalUser.photoURL,
+          avatarUrl: finalUser.avatarUrl,
+          role: finalUser.role,
+          isPremium: finalUser.isPremium,
+          provider: finalUser.provider,
+          updatedAt: nowIso,
+          lastLoginAt: nowIso,
+        },
+        { merge: true }
+      );
+      await adminFs.collection('roll_registry').doc(cleanRoll).set(
+        { uid: resolvedUid, rollNumber: cleanRoll, updatedAt: nowIso },
+        { merge: true }
+      );
+    }
+    await saveUserDocument(finalUser);
+  } else {
+    isNewUser = true;
+    const isAdminAcct = isAdminEmail(cleanEmail);
+    const newUid =
+      (params.uidHint && !params.uidHint.includes('/') ? params.uidHint : '') ||
+      `usr_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+
+    let cleanRoll = '';
+    if (isAdminAcct) {
+      cleanRoll = 'HL-000001';
+    } else if (adminFs) {
+      cleanRoll = await allocateAndReserveRollNumber(adminFs, newUid);
+    } else {
+      cleanRoll = await getNextUniqueRollNumber();
+    }
+
+    const resolvedAvatar =
+      cleanPhoto || getDefaultAvatarForGenderServer('', cleanName || cleanEmail || newUid);
+
+    finalUser = {
+      id: newUid,
+      uid: newUid,
+      rollNumber: cleanRoll,
+      name: cleanName,
+      email: cleanEmail,
+      phone: '',
+      phoneNumber: '',
+      photoURL: resolvedAvatar,
+      avatarUrl: resolvedAvatar,
+      role: isAdminAcct ? 'admin' : 'student',
+      provider: params.provider,
+      classLevel: 'HSC 2026',
+      targetExam: 'HSC 2026',
+      institution: '',
+      preferredLanguage: 'English',
+      isPremium: isAdminAcct,
+      points: 0,
+      rank: 0,
+      streakDays: 0,
+      examsTaken: 0,
+      questionsSolved: 0,
+      avgAccuracy: 0,
+      joinedDate: 'আজ',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      lastLoginAt: nowIso,
+    };
+
+    if (adminFs) {
+      await adminFs.collection('users').doc(newUid).set(finalUser, { merge: true });
+      await adminFs.collection('roll_registry').doc(cleanRoll).set(
+        { uid: newUid, rollNumber: cleanRoll, createdAt: nowIso },
+        { merge: true }
+      );
+    } else if (isProduction()) {
+      return {
+        ok: false,
+        statusCode: 500,
+        error: 'সার্ভার ডাটাবেস সংযোগ পাওয়া যাচ্ছে না। অনুগ্রহ করে পরে আবার চেষ্টা করুন।',
+      };
+    }
+
+    if (!isProduction()) {
+      const users = getStoredUsers();
+      users.push(finalUser);
+      saveStoredUsers(users);
+    } else {
+      await saveUserDocument(finalUser);
+    }
+  }
+
+  invalidateUserLookupCaches(finalUser);
+  cacheUserLookup(finalUser);
+
+  let customToken: string | undefined;
+  if (adminAuth && finalUser.uid) {
+    try {
+      customToken = await adminAuth.createCustomToken(finalUser.uid, {
+        role: finalUser.role,
+        rollNumber: finalUser.rollNumber,
+      });
+    } catch {}
+  }
+
+  const authToken = generateServerAuthToken(finalUser);
+  const liveRank = await computeRankForUser(finalUser.uid, finalUser.role);
+
+  return {
+    ok: true,
+    user: finalUser,
+    authToken,
+    customToken,
+    isNewUser,
+    liveRank,
+  };
+}
+
+// 1. Firebase-backed Social Login / Signup (Google, GitHub, Facebook, Apple)
+app.post('/api/auth/social-login', async (req, res) => {
+  try {
+    const { idToken, provider } = req.body || {};
+    if (!idToken || typeof idToken !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: 'সোশ্যাল ভেরিফিকেশন টোকেন পাওয়া যায়নি। আবার চেষ্টা করুন।',
+      });
+    }
+
+    const adminAuth = getAdminAuth();
+    if (!adminAuth) {
+      return res.status(503).json({
+        success: false,
+        error: 'ফায়ারবেস অ্যাডমিন SDK সক্রিয় নয়। অনুগ্রহ করে সার্ভার কনফিগারেশন যাচাই করুন।',
+      });
+    }
+
+    let decoded: any;
+    try {
+      decoded = await adminAuth.verifyIdToken(idToken);
+    } catch (verifyErr: any) {
+      return res.status(401).json({
+        success: false,
+        error: 'সোশ্যাল লগইন টোকেন যাচাই করা যায়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন।',
+      });
+    }
+
+    const cleanProvider =
+      typeof provider === 'string' && provider.trim()
+        ? provider.trim().toLowerCase()
+        : String(decoded?.firebase?.sign_in_provider || 'google').toLowerCase();
+
+    const result = await resolveOrProvisionSocialUser({
+      uidHint: decoded.uid,
+      email: decoded.email || '',
+      name: decoded.name || '',
+      photoURL: decoded.picture || '',
+      provider: cleanProvider,
+    });
+
+    if (result.ok === false) {
+      return res.status(result.statusCode).json({
+        success: false,
+        error: result.error,
+      });
+    }
+
+    return res.json({
+      success: true,
+      user: sanitizeUserForResponse({ ...result.user, rank: result.liveRank }),
+      rollNumber: result.user.rollNumber,
+      authToken: result.authToken,
+      customToken: result.customToken,
+      isNewUser: result.isNewUser,
+      provider: cleanProvider,
+      message: result.isNewUser
+        ? `স্বাগতম! আপনার Hasib Learn অ্যাকাউন্ট তৈরি হয়েছে (রোল: ${result.user.rollNumber})।`
+        : 'সফলভাবে সাইন-ইন সম্পন্ন হয়েছে!',
+    });
+  } catch (err: any) {
+    console.error('[HasibLearn Social Login Error]:', err);
+    return res.status(500).json({
+      success: false,
+      error: 'সোশ্যাল লগইন সম্পন্ন করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+    });
+  }
+});
+
+// 2. LinkedIn OpenID Connect Authorization URL Generator
+app.get('/api/auth/oauth/linkedin/url', (req, res) => {
+  pruneExpiredLinkedInStates();
+  const origin = resolveRequestAppOrigin(req);
+  const redirectUri = `${origin}/auth/linkedin/callback`;
+  const clientId = (process.env.LINKEDIN_CLIENT_ID || '').trim();
+  const clientSecret = (process.env.LINKEDIN_CLIENT_SECRET || '').trim();
+
+  if (!clientId || !clientSecret) {
+    return res.status(503).json({
+      success: false,
+      code: 'linkedin_not_configured',
+      redirectUri,
+      error:
+        'LinkedIn দিয়ে লগইন চালু করতে সার্ভারে LINKEDIN_CLIENT_ID এবং LINKEDIN_CLIENT_SECRET সেট করতে হবে।',
+    });
+  }
+
+  const state = crypto.randomBytes(24).toString('hex');
+  linkedInOAuthStateStore.set(state, {
+    origin,
+    redirectUri,
+    createdAt: Date.now(),
+  });
+
+  res.cookie('hl_li_state', state, {
+    httpOnly: true,
+    secure: origin.startsWith('https://'),
+    sameSite: 'none',
+    maxAge: 10 * 60 * 1000,
+    path: '/',
+  });
+
+  const params = new URLSearchParams({
+    response_type: 'code',
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    state,
+    scope: 'openid profile email',
+  });
+
+  return res.json({
+    success: true,
+    authUrl: `https://www.linkedin.com/oauth/v2/authorization?${params.toString()}`,
+    redirectUri,
+  });
+});
+
+// 3. LinkedIn OpenID Connect OAuth Callback (Popup Handler)
+app.get(['/auth/linkedin/callback', '/auth/linkedin/callback/'], async (req, res) => {
+  const fallbackOrigin = resolveRequestAppOrigin(req);
+  const renderPopupHtml = (payloadObj: Record<string, any>, targetOrigin: string, heading: string, subtitle: string) => {
+    const safeOrigin = JSON.stringify(targetOrigin || fallbackOrigin).replace(/</g, '\\u003c');
+    const safePayload = JSON.stringify(payloadObj).replace(/</g, '\\u003c');
+    return `<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hasib Learn — LinkedIn</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 24px; text-align: center; }
+    .card { max-width: 380px; background: #1e293b; border: 1px solid #334155; border-radius: 20px; padding: 24px; }
+    h1 { font-size: 16px; margin: 0 0 8px; }
+    p { font-size: 13px; color: #cbd5e1; margin: 0; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>${escapeHtmlForOAuthCallback(heading)}</h1>
+    <p>${escapeHtmlForOAuthCallback(subtitle)}</p>
+  </div>
+  <script>
+    (function() {
+      try {
+        if (window.opener && !window.opener.closed) {
+          window.opener.postMessage(${safePayload}, ${safeOrigin});
+        }
+      } catch (e) {}
+      setTimeout(function() { try { window.close(); } catch (e) {} }, 350);
+    })();
+  </script>
+</body>
+</html>`;
+  };
+
+  try {
+    pruneExpiredLinkedInStates();
+    const { code, state, error, error_description } = req.query as Record<string, string | undefined>;
+
+    if (error) {
+      return res.status(400).send(
+        renderPopupHtml(
+          {
+            type: 'HASIBLEARN_OAUTH_ERROR',
+            provider: 'linkedin',
+            error: error_description || 'LinkedIn লগইন বাতিল করা হয়েছে।',
+          },
+          fallbackOrigin,
+          'LinkedIn লগইন সম্পন্ন হয়নি',
+          error_description || 'আপনি এই উইন্ডোটি বন্ধ করে আবার চেষ্টা করতে পারেন।'
+        )
+      );
+    }
+
+    const storedState = state ? linkedInOAuthStateStore.get(state) : undefined;
+    if (state) linkedInOAuthStateStore.delete(state);
+    const cookieHeader = String(req.headers.cookie || '');
+    const cookieMatch = cookieHeader.match(/(?:^|;\s*)hl_li_state=([^;]+)/);
+    const cookieState = cookieMatch ? decodeURIComponent(cookieMatch[1]) : '';
+
+    if (!state || (!storedState && (!cookieState || cookieState !== state))) {
+      return res.status(400).send(
+        renderPopupHtml(
+          {
+            type: 'HASIBLEARN_OAUTH_ERROR',
+            provider: 'linkedin',
+            error: 'সিকিউরিটি স্টেট যাচাই ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          },
+          fallbackOrigin,
+          'সিকিউরিটি যাচাই ব্যর্থ',
+          'অনুগ্রহ করে পুনরায় LinkedIn দিয়ে সাইন-ইন চেষ্টা করুন।'
+        )
+      );
+    }
+
+    if (!code) {
+      return res.status(400).send(
+        renderPopupHtml(
+          {
+            type: 'HASIBLEARN_OAUTH_ERROR',
+            provider: 'linkedin',
+            error: 'LinkedIn অথোরাইজেশন কোড পাওয়া যায়নি।',
+          },
+          storedState?.origin || fallbackOrigin,
+          'অথোরাইজেশন কোড পাওয়া যায়নি',
+          'অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
+        )
+      );
+    }
+
+    const clientId = (process.env.LINKEDIN_CLIENT_ID || '').trim();
+    const clientSecret = (process.env.LINKEDIN_CLIENT_SECRET || '').trim();
+    const targetOrigin = storedState?.origin || fallbackOrigin;
+    const redirectUri = storedState?.redirectUri || `${targetOrigin}/auth/linkedin/callback`;
+
+    if (!clientId || !clientSecret) {
+      return res.status(503).send(
+        renderPopupHtml(
+          {
+            type: 'HASIBLEARN_OAUTH_ERROR',
+            provider: 'linkedin',
+            error: 'LinkedIn API credentials সার্ভারে সেট করা নেই।',
+          },
+          targetOrigin,
+          'LinkedIn কনফিগারেশন অনুপস্থিত',
+          'অ্যাডমিন সেটিংস থেকে LinkedIn Client ID ও Secret যুক্ত করুন।'
+        )
+      );
+    }
+
+    const tokenRes = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: redirectUri,
+        client_id: clientId,
+        client_secret: clientSecret,
+      }).toString(),
+    });
+    const tokenJson: any = await tokenRes.json().catch(() => ({}));
+    if (!tokenRes.ok || !tokenJson.access_token) {
+      return res.status(400).send(
+        renderPopupHtml(
+          {
+            type: 'HASIBLEARN_OAUTH_ERROR',
+            provider: 'linkedin',
+            error: tokenJson?.error_description || 'LinkedIn এক্সেস টোকেন পাওয়া যায়নি।',
+          },
+          targetOrigin,
+          'LinkedIn টোকেন ত্রুটি',
+          tokenJson?.error_description || 'অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
+        )
+      );
+    }
+
+    const profileRes = await fetch('https://api.linkedin.com/v2/userinfo', {
+      headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+    });
+    const profileJson: any = await profileRes.json().catch(() => ({}));
+    if (!profileRes.ok || !profileJson?.sub) {
+      return res.status(400).send(
+        renderPopupHtml(
+          {
+            type: 'HASIBLEARN_OAUTH_ERROR',
+            provider: 'linkedin',
+            error: 'LinkedIn প্রোফাইল তথ্য পড়া যায়নি।',
+          },
+          targetOrigin,
+          'প্রোফাইল তথ্য পাওয়া যায়নি',
+          'অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
+        )
+      );
+    }
+
+    const provisionRes = await resolveOrProvisionSocialUser({
+      uidHint: `li_${profileJson.sub}`,
+      email: profileJson.email || '',
+      name: profileJson.name || `${profileJson.given_name || ''} ${profileJson.family_name || ''}`.trim(),
+      photoURL: profileJson.picture || '',
+      provider: 'linkedin',
+    });
+
+    if (provisionRes.ok === false) {
+      return res.status(provisionRes.statusCode).send(
+        renderPopupHtml(
+          {
+            type: 'HASIBLEARN_OAUTH_ERROR',
+            provider: 'linkedin',
+            error: provisionRes.error,
+          },
+          targetOrigin,
+          'লগইন সম্পন্ন হয়নি',
+          provisionRes.error
+        )
+      );
+    }
+
+    return res.send(
+      renderPopupHtml(
+        {
+          type: 'HASIBLEARN_OAUTH_SUCCESS',
+          provider: 'linkedin',
+          user: sanitizeUserForResponse({ ...provisionRes.user, rank: provisionRes.liveRank }),
+          rollNumber: provisionRes.user.rollNumber,
+          authToken: provisionRes.authToken,
+          customToken: provisionRes.customToken,
+          isNewUser: provisionRes.isNewUser,
+        },
+        targetOrigin,
+        'LinkedIn লগইন সফল হয়েছে!',
+        'আপনাকে Hasib Learn অ্যাপে নিয়ে যাওয়া হচ্ছে...'
+      )
+    );
+  } catch (err: any) {
+    console.error('[HasibLearn LinkedIn Callback Error]:', err);
+    return res.status(500).send(
+      renderPopupHtml(
+        {
+          type: 'HASIBLEARN_OAUTH_ERROR',
+          provider: 'linkedin',
+          error: 'LinkedIn লগইনে অপ্রত্যাশিত ত্রুটি দেখা দিয়েছে।',
+        },
+        fallbackOrigin,
+        'সার্ভার ত্রুটি',
+        'অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।'
+      )
+    );
+  }
+});
+
+// ============================================================================
 // 🎯 Authoritative Roll Number Recovery Resolver
 // Resolves existing account from verified email/phone/UID without ever
 // generating a new roll, incrementing counter, or duplicating accounts.
@@ -13499,14 +14078,14 @@ function loadLiveNotices(): LiveAppNotice[] {
   return [
     {
       id: 'notif_welcome_default',
-      titleBn: 'HasibLearn-এ আপনাকে স্বাগতম!',
+      titleBn: 'Hasib Learn-এ আপনাকে স্বাগতম!',
       messageBn: 'এইচএসসি ও ভর্তি পরীক্ষার সকল লাইভ ক্লাস, রুটিন এবং প্র্যাকটিস টেস্ট নিয়মিত আপডেট হচ্ছে। কোনো সমস্যা হলে আমাদের সাপোর্ট টিমের সাথে যোগাযোগ করুন।',
       priority: 'info',
       targetGroup: 'all',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       active: true,
-      publishedBy: 'HasibLearn Admin',
+      publishedBy: 'Hasib Learn Admin',
     },
   ];
 }

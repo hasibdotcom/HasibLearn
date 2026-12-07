@@ -107,7 +107,7 @@ export const CertificateVerifyScreen: React.FC<CertificateVerifyScreenProps> = (
             <Award className="w-8 h-8" />
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-bangla">
-            HasibLearn সনদপত্র যাঁচাইকরণ পোর্টাল
+            Hasib Learn সনদপত্র যাঁচাইকরণ পোর্টাল
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
             শিক্ষার্থীর সার্টিফিকেট নম্বর বা ভেরিফিকেশন কোড দিয়ে আসল সনদপত্র যাচাই করুন।
@@ -169,7 +169,7 @@ export const CertificateVerifyScreen: React.FC<CertificateVerifyScreenProps> = (
                   Government Registered e-Learning Platform
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  Hasib<span className="text-blue-600">Learn</span>
+                  Hasib <span className="text-blue-600">Learn</span>
                 </h2>
                 <p className="text-xs text-slate-500 font-bold">
                   ডিজিটাল শিক্ষা ও পরীক্ষা একাডেমি
@@ -245,7 +245,7 @@ export const CertificateVerifyScreen: React.FC<CertificateVerifyScreenProps> = (
                 <p className="text-[11px] font-black text-slate-700">
                   প্রধান উপদেষ্টা ও কোর্স পরিচালক
                 </p>
-                <p className="text-[10px] text-slate-400">HasibLearn একাডেমিক কাউন্সিল</p>
+                <p className="text-[10px] text-slate-400">Hasib Learn একাডেমিক কাউন্সিল</p>
               </div>
             </div>
 

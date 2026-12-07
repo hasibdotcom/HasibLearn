@@ -160,8 +160,18 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
     setIsResending(true);
     try {
       await onResend();
+      clearDigitsDraft(['', '', '', '', '', '']);
       setCountdown(60);
-      inputRefs.current[0]?.focus();
+      setTimeout(() => {
+        inputRefs.current[0]?.focus();
+      }, 100);
+    } catch (err: any) {
+      const msg = String(err?.message || '');
+      const waitMatch = msg.match(/(\d+)\s*(?:সেকেন্ড|seconds?)/i);
+      if (waitMatch) {
+        const secs = Math.min(60, Math.max(1, parseInt(waitMatch[1], 10)));
+        setCountdown(secs);
+      }
     } finally {
       setIsResending(false);
       inFlightResendRef.current = false;
@@ -209,7 +219,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <HasibLearnLogo variant="icon" size="xs" animated />
             <span className="text-sm font-extrabold text-slate-900 dark:text-white font-english tracking-tight truncate">
-              Hasib<span className="hl-color-flow-text">Learn</span>
+              Hasib <span className="hl-color-flow-text">Learn</span>
             </span>
           </div>
 
@@ -341,13 +351,13 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                       label="পুনরায় কোড পাঠাতে পারবেন"
                     />
                   ) : (
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      কোড না পেলে{' '}
+                    <p className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-center gap-1">
+                      <span>কোড না পেলে</span>
                       <button
                         type="button"
                         onClick={handleResendClick}
                         disabled={isResending}
-                        className="font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 underline underline-offset-4 transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center min-h-[34px] px-2 py-1 rounded-xl font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/35 underline underline-offset-4 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         {isResending ? 'নতুন কোড পাঠানো হচ্ছে...' : 'পুনরায় ওটিপি পাঠান'}
                       </button>

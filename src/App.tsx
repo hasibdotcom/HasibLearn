@@ -746,7 +746,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       <div className="min-h-screen min-h-[100dvh] w-full flex flex-col items-center justify-center bg-[#030711] p-6 text-center space-y-4">
         <HasibLearnLogo variant="icon" size="lg" animated glow />
         <div className="space-y-1">
-          <h1 className="text-xl font-black text-white tracking-tight font-english">Hasib<span className="text-[#22C58B]">Learn</span></h1>
+          <h1 className="text-xl font-black text-white tracking-tight font-english">Hasib <span className="text-[#22C58B]">Learn</span></h1>
           <p className="text-xs text-slate-400 font-medium font-english">Verifying secure session...</p>
         </div>
       </div>

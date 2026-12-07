@@ -14,6 +14,7 @@ import {
 import { ScreenType } from '../../types';
 import { authService } from '../../services/authService';
 import { navigationService } from '../../services/navigationService';
+import { otpHeadsUpService } from '../../services/otpHeadsUpService';
 import {
   normalizeIdentifier,
   getPasswordStrengthChecks,
@@ -109,6 +110,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
 
   // Status & Feedback
   const [isLoading, setIsLoading] = useState(false);
+  const [isResending, setIsResending] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -161,14 +163,14 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
   };
 
   // STEP 1: Request Password Reset OTP
-  const handleRequestOtp = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (isLoading || inFlightRef.current) return;
+  const handleRequestOtp = async (e?: React.FormEvent<HTMLFormElement>) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (isLoading || isResending || inFlightRef.current) return;
 
     setErrorMsg('');
     setStatusMsg('');
 
-    const formElement = e.currentTarget;
+    const formElement = e?.currentTarget instanceof HTMLFormElement ? e.currentTarget : null;
     const formData = formElement ? new FormData(formElement) : null;
 
     const rawId =
@@ -192,16 +194,69 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
       setStatusMsg(res.message || 'A 6-digit password reset OTP has been sent to your address.');
       if (res.targetIdentifier) setTargetIdentifier(res.targetIdentifier);
 
+      clearOtpDigitsDraft(['', '', '', '', '', '']);
       setCountdown(60);
       setStep('otp');
       setTimeout(() => {
         otpInputRefs.current[0]?.focus();
       }, 150);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'No active account found matching the provided details.');
+      const msg = err?.message || 'No active account found matching the provided details.';
+      const waitMatch = msg.match(/(\d+)\s*(?:সেকেন্ড|seconds?)/i);
+      if (waitMatch && step === 'otp') {
+        const secs = Math.min(60, Math.max(1, parseInt(waitMatch[1], 10)));
+        setCountdown(secs);
+      }
+      setErrorMsg(msg);
       triggerShake();
     } finally {
       setIsLoading(false);
+      inFlightRef.current = false;
+    }
+  };
+
+  // Dedicated Resend OTP handler for Step 2 (avoids <button> FormData TypeError)
+  const handleResendOtp = async () => {
+    if (countdown > 0 || isLoading || isResending || isOtpVerified || inFlightRef.current) return;
+
+    const effectiveId =
+      targetIdentifier ||
+      submittedIdentifier ||
+      normalizeIdentifier(identifier || identifierInputRef.current?.value || '');
+
+    if (!effectiveId) {
+      setStep('input');
+      setErrorMsg('Please enter your registered email address or mobile number.');
+      return;
+    }
+
+    setErrorMsg('');
+    setStatusMsg('');
+    inFlightRef.current = true;
+    setIsResending(true);
+
+    try {
+      const res = await authService.requestPasswordResetOtp(effectiveId);
+      if (res.targetIdentifier) setTargetIdentifier(res.targetIdentifier);
+      clearOtpDigitsDraft(['', '', '', '', '', '']);
+      setStatusMsg(
+        res.message || 'A new 6-digit password reset OTP has been sent to your address.'
+      );
+      setCountdown(60);
+      setTimeout(() => {
+        otpInputRefs.current[0]?.focus();
+      }, 100);
+    } catch (err: any) {
+      const msg = err?.message || 'Unable to resend OTP. Please try again.';
+      const waitMatch = msg.match(/(\d+)\s*(?:সেকেন্ড|seconds?)/i);
+      if (waitMatch) {
+        const secs = Math.min(60, Math.max(1, parseInt(waitMatch[1], 10)));
+        setCountdown(secs);
+      }
+      setErrorMsg(msg);
+      triggerShake();
+    } finally {
+      setIsResending(false);
       inFlightRef.current = false;
     }
   };
@@ -280,6 +335,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
       const verifiedSnapshot = [...otpDigits];
       setLockedOtpDigits(verifiedSnapshot);
       clearDraftsByPrefix('forgot_');
+      otpHeadsUpService.dismissAll();
       setIsOtpVerified(true);
       setStatusMsg(res.message || 'Password updated successfully!');
       if (verifySuccessTimerRef.current) {
@@ -353,7 +409,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
             >
               <HasibLearnLogo variant="icon" size="sm" animated />
               <h1 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-1 font-english truncate">
-                Hasib<span className="hl-color-flow-text">Learn</span>
+                Hasib <span className="hl-color-flow-text">Learn</span>
               </h1>
             </button>
             <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold text-teal-700/85 dark:text-emerald-300/85 font-english tracking-wide uppercase">
@@ -637,11 +693,12 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                     ) : (
                       <button
                         type="button"
-                        onClick={(e) => handleRequestOtp(e as any)}
-                        className="text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 font-semibold cursor-pointer flex items-center gap-1 transition-colors"
+                        disabled={isResending || isLoading}
+                        onClick={handleResendOtp}
+                        className="text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 font-semibold cursor-pointer inline-flex items-center gap-1.5 min-h-[36px] px-2 py-1 rounded-xl transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                       >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Resend OTP</span>
+                        <RotateCcw className={`w-3.5 h-3.5 ${isResending ? 'animate-spin' : ''}`} />
+                        <span>{isResending ? 'Sending new OTP...' : 'Resend OTP'}</span>
                       </button>
                     )}
 

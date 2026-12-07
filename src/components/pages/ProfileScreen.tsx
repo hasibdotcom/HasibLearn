@@ -1998,7 +1998,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         ) : null}
                       </div>
                       <p className="text-[11px] text-blue-100 mt-0.5">
-                        HasibLearn-এ শিক্ষক হিসেবে যুক্ত হয়ে মডেল টেস্ট ও পরীক্ষা তৈরি করুন।
+                        Hasib Learn-এ শিক্ষক হিসেবে যুক্ত হয়ে মডেল টেস্ট ও পরীক্ষা তৈরি করুন।
                       </p>
                     </div>
                   </div>
@@ -2592,7 +2592,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
             <div>
               <label className="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">
-                কেন HasibLearn-এ শিক্ষক হতে চান? *
+                কেন Hasib Learn-এ শিক্ষক হতে চান? *
               </label>
               <textarea
                 rows={2}

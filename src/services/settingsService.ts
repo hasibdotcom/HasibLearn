@@ -153,7 +153,7 @@ export interface AppGlobalConfig {
 }
 
 export const DEFAULT_APP_GLOBAL_CONFIG: AppGlobalConfig = {
-  appName: 'HasibLearn',
+  appName: 'Hasib Learn',
   appTaglineBn: 'সবার জন্য মানসম্মত ও নির্ভরযোগ্য শিক্ষা প্রযুক্তি',
   appVersion: '1.2.0',
   releaseNotesBn: 'অ্যাপের পারফরম্যান্স বৃদ্ধি ও বাগ ফিক্স করা হয়েছে। সমস্ত কন্টেন্ট ও ক্লাস স্বয়ংক্রিয়ভাবে লাইভ আপডেট হচ্ছে।',
@@ -161,9 +161,9 @@ export const DEFAULT_APP_GLOBAL_CONFIG: AppGlobalConfig = {
   supportEmail: 'hasiblearnsupport@gmail.com',
   supportHoursBn: 'সকাল ৯:০০ টা থেকে রাত ১০:০০ টা পর্যন্ত সাপোর্ট ওপেন',
   aboutVisionTitleBn: 'আমাদের ভিশন',
-  aboutVisionBn: 'HasibLearn বাংলাদেশের শিক্ষার্থীদের জন্য বোর্ড বই, প্রশ্নব্যাংক, বিষয়ভিত্তিক প্রস্তুতি, লাইভ স্টাডি রুম এবং মডেল টেস্টের সমন্বয়ে একটি সমন্বিত ডিজিটাল লার্নিং স্পেস প্রদান করে।',
-  aboutFooterBn: '© 2026 HasibLearn EduTech. সর্বস্বত্ব সংরক্ষিত।',
-  privacyBadgeBn: 'HasibLearn সম্পূর্ণভাবে শিক্ষার্থী-বান্ধব এবং কোনো ব্যবহারকারীর ব্যক্তিগত তথ্য অপব্যবহার বা বাণিজ্যিক উদ্দেশ্যে বিক্রয় করে না।',
+  aboutVisionBn: 'Hasib Learn বাংলাদেশের শিক্ষার্থীদের জন্য বোর্ড বই, প্রশ্নব্যাংক, বিষয়ভিত্তিক প্রস্তুতি, লাইভ স্টাডি রুম এবং মডেল টেস্টের সমন্বয়ে একটি সমন্বিত ডিজিটাল লার্নিং স্পেস প্রদান করে।',
+  aboutFooterBn: '© 2026 Hasib Learn EduTech. সর্বস্বত্ব সংরক্ষিত।',
+  privacyBadgeBn: 'Hasib Learn সম্পূর্ণভাবে শিক্ষার্থী-বান্ধব এবং কোনো ব্যবহারকারীর ব্যক্তিগত তথ্য অপব্যবহার বা বাণিজ্যিক উদ্দেশ্যে বিক্রয় করে না।',
   privacySummaryBn: 'আপনার অ্যাকাউন্ট, স্থায়ী রোল নম্বর ও পড়াশোনার রেকর্ড সর্বোচ্চ নিরাপত্তা ও এনক্রিপশনে সংরক্ষিত থাকে।',
   defaults: {
     darkMode: false,
@@ -454,10 +454,10 @@ class SettingsService {
 
   public exportUserBackup(user?: Partial<UserProfile> | null): { success: boolean; filename: string } {
     const safeDate = new Date().toISOString().slice(0, 10);
-    const filename = `HasibLearn-Backup-${user?.rollNumber || 'student'}-${safeDate}.json`;
+    const filename = `Hasib-Learn-Backup-${user?.rollNumber || 'student'}-${safeDate}.json`;
     const payload = {
       exportedAt: new Date().toISOString(),
-      app: 'HasibLearn',
+      app: 'Hasib Learn',
       version: this.settings.appVersion,
       studentProfile: user
         ? {
@@ -782,7 +782,7 @@ class SettingsService {
           ? 'নতুন লাইভ ভার্সন পাওয়া গেছে! এখনই স্বয়ংক্রিয়ভাবে লোড করা হচ্ছে...'
           : updateData.hasNativeUpdate
           ? updateData.releaseNotesBn
-          : 'আপনি HasibLearn-এর সর্বশেষ ভার্সন ব্যবহার করছেন। লাইভ কন্টেন্ট অটো-সিঙ্ক সক্রিয় রয়েছে—সকল ক্লাস ও পরীক্ষা স্বয়ংক্রিয়ভাবে আপডেট হচ্ছে।',
+          : 'আপনি Hasib Learn-এর সর্বশেষ ভার্সন ব্যবহার করছেন। লাইভ কন্টেন্ট অটো-সিঙ্ক সক্রিয় রয়েছে—সকল ক্লাস ও পরীক্ষা স্বয়ংক্রিয়ভাবে আপডেট হচ্ছে।',
         contentSyncActive: true,
       };
     } catch {
@@ -791,7 +791,7 @@ class SettingsService {
         hasWebUpdate: false,
         currentVersion: this.settings.appVersion,
         latestVersion: this.settings.appVersion,
-        releaseNotes: 'আপনি HasibLearn-এর সর্বশেষ ভার্সন ব্যবহার করছেন। সমস্ত কন্টেন্ট লাইভ সিঙ্ক হচ্ছে।',
+        releaseNotes: 'আপনি Hasib Learn-এর সর্বশেষ ভার্সন ব্যবহার করছেন। সমস্ত কন্টেন্ট লাইভ সিঙ্ক হচ্ছে।',
         contentSyncActive: true,
       };
     }

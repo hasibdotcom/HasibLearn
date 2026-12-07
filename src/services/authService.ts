@@ -16,6 +16,11 @@ import {
   verifyPasswordResetCode as fbVerifyPasswordResetCode,
   signInWithPhoneNumber,
   signInWithCustomToken,
+  signInWithPopup,
+  GoogleAuthProvider,
+  GithubAuthProvider,
+  FacebookAuthProvider,
+  OAuthProvider,
   RecaptchaVerifier,
   updateFirebaseProfile,
   updatePassword,
@@ -44,6 +49,15 @@ import {
   validateStrongPassword,
 } from '../utils/authValidation';
 import { getDefaultAvatarForUser } from '../constants/defaultAvatars';
+
+export type SocialAuthProvider = 'google' | 'github' | 'facebook' | 'linkedin' | 'apple';
+
+export interface SocialLoginResult {
+  user: UserProfile;
+  isNewUser: boolean;
+  rollNumber: string;
+  provider: SocialAuthProvider;
+}
 
 export interface IAuthService {
   getCurrentUser(): Promise<UserProfile | null>;
@@ -1989,10 +2003,10 @@ class AuthService implements IAuthService {
     void progressGamificationService.syncFromBackend(user.uid || user.id);
     this.syncUserEntitlement();
 
-    if (isFirebaseConfigured && db && user?.uid) {
+    if (isFirebaseConfigured && db && normalizedUser?.uid) {
       try {
-        const userDocRef = doc(db, 'users', user.uid);
-        await setDoc(userDocRef, { ...user, lastLoginAt: new Date().toISOString() }, { merge: true });
+        const userDocRef = doc(db, 'users', normalizedUser.uid);
+        await setDoc(userDocRef, { ...normalizedUser, lastLoginAt: new Date().toISOString() }, { merge: true });
       } catch (fsErr) {
         console.warn('[HasibLearn Auth] Firestore login timestamp sync notice:', fsErr);
       }
@@ -2007,7 +2021,205 @@ class AuthService implements IAuthService {
     }
 
     this.notifyListeners();
-    return user;
+    return normalizedUser;
+  }
+
+  public async loginWithSocialProvider(provider: SocialAuthProvider): Promise<SocialLoginResult> {
+    if (provider === 'linkedin') {
+      const popup = window.open(
+        'about:blank',
+        'hasiblearn_linkedin_oauth',
+        'width=540,height=680,scrollbars=yes,resizable=yes'
+      );
+
+      if (!popup || popup.closed) {
+        throw new Error('পপ-আপ ব্লক করা আছে! অনুগ্রহ করে ব্রাউজারের পপ-আপ অনুমতি দিয়ে আবার চেষ্টা করুন।');
+      }
+
+      try {
+        popup.document.title = 'Hasib Learn — LinkedIn Sign In';
+        popup.document.body.innerHTML =
+          '<div style="font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#07181e;color:#e2e8f0;text-align:center;padding:24px;"><div><div style="font-size:18px;font-weight:700;color:#10b981;margin-bottom:8px;">Hasib Learn</div><div style="font-size:14px;opacity:0.85;">LinkedIn-এর সাথে সংযুক্ত হচ্ছে...</div></div></div>';
+      } catch {}
+
+      let authUrl = '';
+      try {
+        const urlRes = await safeApiFetch('/api/auth/oauth/linkedin/url', { method: 'GET' });
+        if (!urlRes.ok || !urlRes.data?.authUrl) {
+          try {
+            popup.close();
+          } catch {}
+          if (urlRes.data?.code === 'linkedin_not_configured') {
+            throw new Error(
+              'LinkedIn OAuth এখনো কনফিগার করা হয়নি। সার্ভার সেটিংসে LINKEDIN_CLIENT_ID ও LINKEDIN_CLIENT_SECRET যোগ করুন।'
+            );
+          }
+          throw new Error(
+            this.getApiError(urlRes.data, urlRes.status, 'LinkedIn সাইন-ইন শুরু করা যায়নি। পুনরায় চেষ্টা করুন।')
+          );
+        }
+        authUrl = urlRes.data.authUrl;
+      } catch (err) {
+        try {
+          popup.close();
+        } catch {}
+        throw err;
+      }
+
+      return await new Promise<SocialLoginResult>((resolve, reject) => {
+        let settled = false;
+        let pollTimer: number | null = null;
+        let closeGraceTimer: number | null = null;
+        let timeoutTimer: number | null = null;
+
+        const cleanup = () => {
+          window.removeEventListener('message', handleMessage);
+          if (pollTimer !== null) window.clearInterval(pollTimer);
+          if (closeGraceTimer !== null) window.clearTimeout(closeGraceTimer);
+          if (timeoutTimer !== null) window.clearTimeout(timeoutTimer);
+        };
+
+        const handleMessage = async (event: MessageEvent) => {
+          if (event.origin !== window.location.origin) return;
+          const data = event.data;
+          if (!data || typeof data !== 'object') return;
+
+          if (data.type === 'HASIBLEARN_OAUTH_SUCCESS' && data.payload?.user) {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            try {
+              if (!popup.closed) popup.close();
+            } catch {}
+            try {
+              const payload = data.payload;
+              const normalized = await this.completeServerLoginSession(
+                payload.user,
+                payload.authToken,
+                payload.customToken
+              );
+              resolve({
+                user: normalized,
+                isNewUser: Boolean(payload.isNewUser),
+                rollNumber: payload.rollNumber || normalized.rollNumber || '',
+                provider: 'linkedin',
+              });
+            } catch (sessionErr) {
+              reject(sessionErr);
+            }
+          } else if (data.type === 'HASIBLEARN_OAUTH_ERROR') {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            try {
+              if (!popup.closed) popup.close();
+            } catch {}
+            reject(new Error(data.message || 'LinkedIn সাইন-ইন সম্পন্ন করা যায়নি।'));
+          }
+        };
+
+        window.addEventListener('message', handleMessage);
+
+        pollTimer = window.setInterval(() => {
+          if (settled) return;
+          if (popup.closed && closeGraceTimer === null) {
+            closeGraceTimer = window.setTimeout(() => {
+              if (!settled) {
+                settled = true;
+                cleanup();
+                reject(new Error('LinkedIn সাইন-ইন বাতিল করা হয়েছে।'));
+              }
+            }, 1200);
+          }
+        }, 400);
+
+        timeoutTimer = window.setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            cleanup();
+            try {
+              if (!popup.closed) popup.close();
+            } catch {}
+            reject(new Error('LinkedIn সাইন-ইনের সময়সীমা শেষ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'));
+          }
+        }, 5 * 60 * 1000);
+
+        try {
+          popup.location.href = authUrl;
+        } catch {
+          settled = true;
+          cleanup();
+          try {
+            popup.close();
+          } catch {}
+          reject(new Error('LinkedIn লগইন পেজ খোলা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'));
+        }
+      });
+    }
+
+    if (!isFirebaseConfigured || !auth) {
+      throw new Error('Firebase Authentication সঠিকভাবে কনফিগার করা নেই।');
+    }
+
+    let authProvider: GoogleAuthProvider | GithubAuthProvider | FacebookAuthProvider | OAuthProvider;
+    if (provider === 'google') {
+      authProvider = new GoogleAuthProvider();
+      authProvider.setCustomParameters({ prompt: 'select_account' });
+    } else if (provider === 'github') {
+      authProvider = new GithubAuthProvider();
+      authProvider.addScope('read:user');
+      authProvider.addScope('user:email');
+    } else if (provider === 'facebook') {
+      authProvider = new FacebookAuthProvider();
+      authProvider.addScope('email');
+      authProvider.addScope('public_profile');
+    } else {
+      authProvider = new OAuthProvider('apple.com');
+      authProvider.addScope('email');
+      authProvider.addScope('name');
+    }
+
+    try {
+      const credential = await signInWithPopup(auth, authProvider);
+      const idToken = await credential.user.getIdToken(true);
+
+      const res = await safeApiFetch('/api/auth/social-login', {
+        method: 'POST',
+        body: JSON.stringify({
+          idToken,
+          provider,
+          displayName: credential.user.displayName || undefined,
+          email: credential.user.email || undefined,
+          photoURL: credential.user.photoURL || undefined,
+        }),
+      });
+
+      if (res.ok && res.data?.success && res.data?.user) {
+        const normalized = await this.completeServerLoginSession(
+          res.data.user,
+          res.data.authToken,
+          res.data.customToken
+        );
+        return {
+          user: normalized,
+          isNewUser: Boolean(res.data.isNewUser),
+          rollNumber: res.data.rollNumber || normalized.rollNumber || '',
+          provider,
+        };
+      }
+
+      throw new Error(
+        this.getApiError(res.data, res.status, 'সোশ্যাল সাইন-ইন সম্পন্ন করা যায়নি। পুনরায় চেষ্টা করুন।')
+      );
+    } catch (err: any) {
+      const code = err?.code;
+      if (typeof code === 'string' && code.startsWith('auth/')) {
+        throw new Error(getBengaliAuthErrorMessage(err));
+      }
+      throw err instanceof Error
+        ? err
+        : new Error('সোশ্যাল সাইন-ইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।');
+    }
   }
 
   public async loginWithPassword(identifier: string, password: string): Promise<UserProfile> {

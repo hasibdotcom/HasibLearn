@@ -8,7 +8,7 @@ import {
   otpHeadsUpService,
 } from '../../services/otpHeadsUpService';
 
-const AUTO_DISMISS_MS = 16000;
+const AUTO_DISMISS_MS = 45000;
 const OTP_SLOT_INDICES = [0, 1, 2, 3, 4, 5] as const;
 
 interface NotificationCardProps {
@@ -89,7 +89,7 @@ const EmailFormatOtpCard: React.FC<NotificationCardProps> = ({
           </div>
           <div className="min-w-0">
             <div className="text-[14.5px] font-extrabold text-slate-900 dark:text-white tracking-tight leading-none truncate">
-              Hasib<span className="text-[#059669] dark:text-emerald-400">Learn</span>
+              Hasib <span className="text-[#059669] dark:text-emerald-400">Learn</span>
             </div>
             <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 truncate">
               নিরাপদ ভেরিফিকেশন পোর্টাল
@@ -213,10 +213,22 @@ const EmailFormatOtpCard: React.FC<NotificationCardProps> = ({
 export const OtpHeadsUpNotification: React.FC = () => {
   const [items, setItems] = useState<OtpHeadsUpNotificationItem[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const lastSeenTopIdRef = React.useRef<string | null>(null);
 
   useEffect(() => {
     return otpHeadsUpService.subscribe((nextItems) => {
       setItems(nextItems);
+      const topId = nextItems[0]?.id || null;
+      if (topId && topId !== lastSeenTopIdRef.current) {
+        lastSeenTopIdRef.current = topId;
+        setExpandedId(topId);
+        setPinnedId(null);
+      } else if (!topId) {
+        lastSeenTopIdRef.current = null;
+        setExpandedId(null);
+        setPinnedId(null);
+      }
     });
   }, []);
 
@@ -225,33 +237,37 @@ export const OtpHeadsUpNotification: React.FC = () => {
     const tick = window.setInterval(() => {
       const current = Date.now();
       for (const item of items) {
-        if (item.id !== expandedId && current - item.createdAt >= AUTO_DISMISS_MS) {
+        if (item.id !== pinnedId && current - item.createdAt >= AUTO_DISMISS_MS) {
           otpHeadsUpService.dismiss(item.id);
         }
       }
     }, 1000);
     return () => window.clearInterval(tick);
-  }, [items, expandedId]);
-
-  if (items.length === 0) return null;
+  }, [items, pinnedId]);
 
   return (
     <div
       aria-label="Email OTP notifications"
-      className="fixed top-[max(0.75rem,var(--hl-safe-top,env(safe-area-inset-top,0px)))] inset-x-0 z-[9999] flex flex-col items-center gap-2 px-3 pointer-events-none"
+      aria-hidden={items.length === 0}
+      className="fixed top-[max(0.75rem,var(--hl-safe-top,env(safe-area-inset-top,0px)))] inset-x-0 z-[99999] flex flex-col items-center gap-2 px-3 pointer-events-none"
     >
-      <div className="w-full max-w-[416px] flex flex-col gap-2">
-        <AnimatePresence initial={false}>
+      <div className="w-full max-w-[416px] max-h-[82dvh] overflow-y-auto flex flex-col gap-2">
+        <AnimatePresence>
           {items.map((item) => (
             <EmailFormatOtpCard
               key={item.id}
               item={item}
               isExpanded={expandedId === item.id}
-              onToggleExpand={() =>
-                setExpandedId((prev) => (prev === item.id ? null : item.id))
-              }
+              onToggleExpand={() => {
+                setExpandedId((prev) => {
+                  const next = prev === item.id ? null : item.id;
+                  setPinnedId(next);
+                  return next;
+                });
+              }}
               onDismiss={() => {
                 if (expandedId === item.id) setExpandedId(null);
+                if (pinnedId === item.id) setPinnedId(null);
                 otpHeadsUpService.dismiss(item.id);
               }}
             />
@@ -264,6 +280,7 @@ export const OtpHeadsUpNotification: React.FC = () => {
               type="button"
               onClick={() => {
                 setExpandedId(null);
+                setPinnedId(null);
                 otpHeadsUpService.dismissAll();
               }}
               aria-label="বন্ধ করুন"

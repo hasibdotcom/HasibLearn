@@ -50,7 +50,7 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({
       return;
     }
     const reportText = [
-      `=== HasibLearn Content Reports Summary ===`,
+      `=== Hasib Learn Content Reports Summary ===`,
       `Total Reports: ${reports.length}`,
       `Pending: ${pendingCount}`,
       `Resolved: ${resolvedCount}`,
@@ -139,7 +139,7 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({
             <span className="text-xs text-slate-500">মোট রিপোর্ট: {reports.length}টি</span>
           </div>
           <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">
-            HasibLearn কনটেন্ট রিপোর্ট ও ইস্যু ট্র্যাকার
+            Hasib Learn কনটেন্ট রিপোর্ট ও ইস্যু ট্র্যাকার
           </h2>
           <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1">
             ভুল উত্তর, বানান ত্রুটি, অস্পষ্ট ব্যাখ্যা বা আউটডেটেড ডাটা সংক্রান্ত শিক্ষার্থীদের রিপোর্ট পর্যালোচনা ও সমাধান করুন।

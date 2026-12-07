@@ -999,8 +999,9 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
                 })}
 
                 {filteredCategories.length === 0 && (
-                  <div className="bg-white dark:bg-[#131C31] rounded-2xl p-6 border border-emerald-100 dark:border-[#27354F] text-center text-xs font-bold text-slate-500">
-                    কোনো পরীক্ষার ক্যাটাগরি পাওয়া যায়নি।
+                  <div className="bg-white dark:bg-[#131C31] rounded-2xl p-6 border border-emerald-100 dark:border-[#27354F] text-center space-y-1.5">
+                    <p className="text-sm font-bold text-slate-800 dark:text-slate-100">শিগগিরই নতুন ক্যাটাগরি ও প্রশ্ন যুক্ত হচ্ছে!</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">হতাশ হবেন না, আমাদের একাডেমিক টিম দ্রুত প্রশ্নপত্র আপলোড করছেন।</p>
                   </div>
                 )}
               </div>
@@ -1047,8 +1048,9 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
                 })}
 
                 {filteredYears.length === 0 && (
-                  <div className="bg-white dark:bg-[#131C31] rounded-2xl p-6 border border-emerald-100 dark:border-[#27354F] text-center text-xs font-bold text-slate-500">
-                    কোনো সাল পাওয়া যায়নি।
+                  <div className="bg-white dark:bg-[#131C31] rounded-2xl p-6 border border-emerald-100 dark:border-[#27354F] text-center space-y-1.5">
+                    <p className="text-sm font-bold text-slate-800 dark:text-slate-100">শিগগিরই সাল ভিত্তিক প্রশ্নপত্র যুক্ত হচ্ছে!</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">অভিজ্ঞ শিক্ষকমণ্ডলী বিগত সালের প্রশ্ন ও সমাধান প্রস্তুত করছেন।</p>
                   </div>
                 )}
               </div>
@@ -1175,8 +1177,11 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
 
             {drilldownPapers.length === 0 && (
               <div className="bg-white dark:bg-[#131C31] rounded-2xl p-6 border border-emerald-100 dark:border-[#27354F] text-center space-y-2.5">
-                <p className="text-xs font-bold text-slate-500">
-                  এই বিভাগে এখনো কোনো প্রশ্নপত্র যুক্ত করা হয়নি।
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                  শিগগিরই এই বিভাগে নতুন প্রশ্নপত্র যুক্ত হচ্ছে!
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+                  আমাদের অভিজ্ঞ শিক্ষকমণ্ডলী ও একাডেমিক টিম এই অংশের জন্য মানসম্মত প্রশ্নপত্র ও সমাধান প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই এখানে প্রশ্ন পেয়ে যাবেন!
                 </p>
                 {isAdmin && (
                   <button

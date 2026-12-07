@@ -568,7 +568,7 @@ export const GlobalThemeEditorModal: React.FC<GlobalThemeEditorModalProps> = ({
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <span className="font-extrabold text-sm" style={{ color: textColor }}>
-                  HasibLearn
+                  Hasib Learn
                 </span>
               </div>
               <span

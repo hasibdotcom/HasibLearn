@@ -50,6 +50,9 @@ import { GlobalExamCard } from '../common/GlobalExamCard';
 import { toBengaliDigits } from '../../services/bcsPreliminaryService';
 import { resolvePrepHubConfig } from '../../data/subjectPrepSeed';
 import { SubjectPreparationScreen } from './SubjectPreparationScreen';
+import { universalFormatService } from '../../services/universalFormatService';
+import { UniversalFormatRecord, FormatQuestionItem } from '../../types/universalFormat';
+import { BcsQuestionSetModal } from '../bcs/BcsQuestionSetModal';
 
 export interface CategoryHubContext {
   sectionType: SectionType;
@@ -115,6 +118,19 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
   // Selected item modal detail
   const [selectedItemDetail, setSelectedItemDetail] = useState<HubTabItem | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [formatVersion, setFormatVersion] = useState(0);
+  const [questionSetTarget, setQuestionSetTarget] = useState<{
+    format: UniversalFormatRecord;
+    serialBn: string;
+  } | null>(null);
+  const [readQuestionIds, setReadQuestionIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('hasiblearn_hub_read_q_v1');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const applyLocalData = () => {
     const includeUnpublished = isEditModeActive || isAdmin;
@@ -157,7 +173,13 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
         loadData();
       }
     });
-    return () => unsub();
+    const unsubFmt = universalFormatService.subscribe(() => {
+      setFormatVersion((v) => v + 1);
+    });
+    return () => {
+      unsub();
+      unsubFmt();
+    };
   }, [context.categoryId, isAdmin, isEditModeActive]);
 
   const showToast = (msg: string) => {
@@ -495,13 +517,17 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
          ======================================================== */}
       <main className="max-w-2xl mx-auto px-3.5 sm:px-4 py-3.5 space-y-2.5">
         {filteredItems.length === 0 ? (
-          <div className="bg-white dark:bg-[#13221C] rounded-2xl p-8 border border-emerald-100 dark:border-emerald-900/40 text-center space-y-2 shadow-xs">
-            <FileText className="w-8 h-8 text-emerald-400 mx-auto" />
-            <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-              কোনো তথ্য পাওয়া যায়নি
+          <div className="bg-white dark:bg-[#13221C] rounded-2xl p-8 border border-emerald-100 dark:border-emerald-900/40 text-center space-y-2.5 shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center">
+              <Sparkles className="w-6 h-6" />
+            </div>
+            <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+              {searchQuery ? 'অনুসন্ধানের সাথে মিলে এমন কিছু পাওয়া যায়নি' : 'শিগগিরই নতুন প্রশ্ন ও সেট যুক্ত হচ্ছে!'}
             </p>
-            <p className="text-xs text-slate-400">
-              অ্যাডমিন প্যানেল থেকে এই ক্যাটাগরিতে নতুন আইটেম যুক্ত করা যাবে।
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+              {searchQuery
+                ? 'অন্য কোনো শব্দ বা সাল দিয়ে খুঁজে দেখুন অথবা সার্চ রিসেট করুন।'
+                : 'আমাদের অভিজ্ঞ শিক্ষকমণ্ডলী এই বিভাগের জন্য মানসম্মত ও আপডেটেড প্রশ্ন প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই এখানে প্রশ্ন যুক্ত করা হবে!'}
             </p>
             {(isAdmin || isEditModeActive) && (
               <button
@@ -510,7 +536,7 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
                   setEditingTabItem(null);
                   setIsTabItemModalOpen(true);
                 }}
-                className="mt-2 text-xs font-bold text-emerald-700 hover:underline inline-flex items-center gap-1"
+                className="mt-2 text-xs font-bold text-emerald-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>নতুন পরীক্ষা বা সাল যোগ করুন</span>
@@ -520,7 +546,7 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="text-xs text-emerald-700 font-bold hover:underline block mx-auto mt-2"
+                className="text-xs text-emerald-700 font-bold hover:underline block mx-auto mt-2 cursor-pointer"
               >
                 সার্চ রিসেট করুন
               </button>
@@ -716,80 +742,175 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
       )}
 
       {/* ========================================================
-          ITEM DETAIL & FORMAT MODAL (Screenshot 2: Format Modal)
+          ITEM DETAIL & FORMAT MODAL
          ======================================================== */}
-      <UniversalModal
-        isOpen={Boolean(selectedItemDetail)}
-        onClose={() => setSelectedItemDetail(null)}
-        title={selectedItemDetail?.titleBn}
-        subtitle={activeTab === 'left' ? leftTabLabel : rightTabLabel}
-        badge="ফরম্যাট প্রস্তুত"
-        themeColor="emerald"
-        icon={
-          <span className="font-bold text-sm">
-            {selectedItemDetail?.serialBn}
-          </span>
-        }
-        footer={
-          <div className="flex items-center justify-between w-full gap-2">
-            {(isAdmin || isEditModeActive) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsFormatEditorOpen(true);
-                }}
-                className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-all cursor-pointer shadow-xs inline-flex items-center gap-1.5"
-              >
-                <Settings className="w-3.5 h-3.5" />
-                <span>ফরম্যাট ও প্রশ্নাবলী সম্পাদনা</span>
-              </button>
-            )}
+      {(() => {
+        void formatVersion;
+        const matchedFmt = selectedItemDetail
+          ? universalFormatService.getFormatById(selectedItemDetail.id) ||
+            universalFormatService.getFormatByKey(selectedItemDetail.id) ||
+            universalFormatService.getFormatById(context.categoryId) ||
+            universalFormatService.getFormatByKey(context.categoryId)
+          : undefined;
+        const activeQuestions: FormatQuestionItem[] = matchedFmt
+          ? (matchedFmt.questions || []).filter(
+              (q) => q && !q.isDeleted && (isAdmin || isEditModeActive || (q.status || 'published') === 'published')
+            )
+          : [];
+        const resolvedQuestionCount =
+          activeQuestions.length > 0
+            ? `${toBengaliDigits(activeQuestions.length)} টি প্রশ্ন`
+            : selectedItemDetail?.questionCountBn || '০ টি প্রশ্ন';
 
-            <button
-              type="button"
-              onClick={() => setSelectedItemDetail(null)}
-              className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-bold text-xs transition-all cursor-pointer shadow-xs text-center ml-auto"
-            >
-              ঠিক আছে
-            </button>
-          </div>
-        }
-      >
-        <div className="space-y-3.5">
-          <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-bold text-emerald-900 dark:text-emerald-200">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>ফরম্যাট ও ডেটা আর্কিটেকচার সক্রিয়</span>
-            </div>
-            <p className="text-xs text-emerald-800/90 dark:text-emerald-300/90 leading-relaxed font-medium">
-              এই আইটেমটির জন্য কাঠামোগত নেভিগেশন ও প্রশ্ন ব্যাংক প্রস্তুত রয়েছে। অ্যাডমিন প্যানেল থেকে বাস্তব প্রশ্ন, ব্যাখ্যা এবং পরীক্ষা ফরম্যাট সরাসরি সম্পাদনা করা যাবে।
-            </p>
-          </div>
+        return (
+          <UniversalModal
+            isOpen={Boolean(selectedItemDetail)}
+            onClose={() => setSelectedItemDetail(null)}
+            title={selectedItemDetail?.titleBn}
+            subtitle={activeTab === 'left' ? leftTabLabel : rightTabLabel}
+            badge={activeQuestions.length > 0 ? 'প্রশ্ন প্রস্তুত' : 'শীঘ্রই আসছে'}
+            themeColor="emerald"
+            icon={
+              <span className="font-bold text-sm">
+                {selectedItemDetail?.serialBn}
+              </span>
+            }
+            footer={
+              <div className="flex items-center justify-between w-full gap-2">
+                {(isAdmin || isEditModeActive) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsFormatEditorOpen(true);
+                    }}
+                    className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-all cursor-pointer shadow-xs inline-flex items-center gap-1.5"
+                  >
+                    <Settings className="w-3.5 h-3.5" />
+                    <span>ফরম্যাট ও প্রশ্নাবলী সম্পাদনা</span>
+                  </button>
+                )}
 
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800">
-              <div className="text-slate-500 dark:text-slate-400 text-[10px] font-bold">মোট প্রশ্ন</div>
-              <div className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5">
-                {selectedItemDetail?.questionCountBn || '০ টি প্রশ্ন'}
+                {matchedFmt && activeQuestions.length > 0 && selectedItemDetail && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetFmt = matchedFmt;
+                      const serial = selectedItemDetail.serialBn || '১';
+                      setSelectedItemDetail(null);
+                      setQuestionSetTarget({ format: targetFmt, serialBn: serial });
+                    }}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all cursor-pointer shadow-xs inline-flex items-center gap-1.5 ml-auto"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>প্রশ্ন ও সমাধান খুলুন</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedItemDetail(null)}
+                  className={`px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-bold text-xs transition-all cursor-pointer shadow-xs text-center ${
+                    !(matchedFmt && activeQuestions.length > 0) ? 'ml-auto' : ''
+                  }`}
+                >
+                  ঠিক আছে
+                </button>
               </div>
-            </div>
+            }
+          >
+            <div className="space-y-3.5">
+              {activeQuestions.length > 0 ? (
+                <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>প্রশ্ন ও সমাধান পড়ার জন্য প্রস্তুত</span>
+                  </div>
+                  <p className="text-xs text-emerald-800/90 dark:text-emerald-300/90 leading-relaxed font-medium">
+                    এই অংশে {toBengaliDigits(activeQuestions.length)}টি প্রশ্ন ও বিস্তারিত ব্যাখ্যা যুক্ত রয়েছে। নিচের বাটনে চাপ দিয়ে সব প্রশ্ন পড়ুন এবং অনুশীলন করুন।
+                  </p>
+                </div>
+              ) : (
+                <div className="p-4 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-center space-y-1.5">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 mx-auto flex items-center justify-center">
+                    <Sparkles className="w-4.5 h-4.5" />
+                  </div>
+                  <div className="text-xs font-bold text-emerald-950 dark:text-emerald-100">
+                    শিগগিরই এই অংশের প্রশ্ন যুক্ত করা হবে!
+                  </div>
+                  <p className="text-xs text-emerald-800/90 dark:text-emerald-300/90 leading-relaxed font-medium">
+                    আমাদের অভিজ্ঞ শিক্ষকমণ্ডলী এই বিষয়ের জন্য মানসম্মত প্রশ্ন ও বিস্তারিত ব্যাখ্যা প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই নিয়মিত প্রশ্ন এখানে পেয়ে যাবেন!
+                  </p>
+                </div>
+              )}
 
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800">
-              <div className="text-slate-500 dark:text-slate-400 text-[10px] font-bold">স্ট্যাটাস</div>
-              <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
-                {selectedItemDetail?.isLocked ? 'প্রিমিয়াম লক' : 'উন্মুক্ত ফরম্যাট'}
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800">
+                  <div className="text-slate-500 dark:text-slate-400 text-[10px] font-bold">মোট প্রশ্ন</div>
+                  <div className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5">
+                    {resolvedQuestionCount}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800">
+                  <div className="text-slate-500 dark:text-slate-400 text-[10px] font-bold">স্ট্যাটাস</div>
+                  <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                    {selectedItemDetail?.isLocked ? 'প্রিমিয়াম লক' : 'উন্মুক্ত ফরম্যাট'}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
 
-          {selectedItemDetail?.year && (
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200/80 flex items-center justify-between text-xs text-slate-600">
-              <span className="font-semibold">পরীক্ষার বছর:</span>
-              <span className="font-bold text-emerald-700">{selectedItemDetail.year.toLocaleString('bn-BD')}</span>
+              {selectedItemDetail?.year && (
+                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                  <span className="font-semibold">পরীক্ষার বছর:</span>
+                  <span className="font-bold text-emerald-700 dark:text-emerald-400">{selectedItemDetail.year.toLocaleString('bn-BD')}</span>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      </UniversalModal>
+          </UniversalModal>
+        );
+      })()}
+
+      {/* ========================================================
+          QUESTION SET READER MODAL (WHEN QUESTIONS EXIST)
+         ======================================================== */}
+      <BcsQuestionSetModal
+        isOpen={Boolean(questionSetTarget)}
+        onClose={() => setQuestionSetTarget(null)}
+        format={
+          questionSetTarget
+            ? universalFormatService.getFormatById(questionSetTarget.format.id) || questionSetTarget.format
+            : null
+        }
+        serialBn={questionSetTarget?.serialBn || '১'}
+        mode={activeTab === 'left' ? 'subject' : 'previous_exam'}
+        contextLabel={currentCategoryTitle}
+        isAdmin={isAdmin || isEditModeActive}
+        readQuestionIds={readQuestionIds}
+        onToggleQuestionRead={(_fmtId, qId, nextRead) => {
+          setReadQuestionIds((prev) => {
+            const next = nextRead
+              ? Array.from(new Set([...prev, qId]))
+              : prev.filter((id) => id !== qId);
+            try {
+              localStorage.setItem('hasiblearn_hub_read_q_v1', JSON.stringify(next));
+            } catch {}
+            return next;
+          });
+        }}
+        onStartPracticeExam={() => {
+          setQuestionSetTarget(null);
+          onNavigate('exam_hub');
+        }}
+        onOpenAdvancedEditor={() => {
+          setQuestionSetTarget(null);
+          setIsFormatEditorOpen(true);
+        }}
+        onFormatDeleted={() => {
+          setQuestionSetTarget(null);
+          loadData();
+        }}
+        onShowToast={showToast}
+      />
 
       {/* ========================================================
           ADMIN TAB ITEM EDITOR MODAL (Screenshot 1: Add/Edit Exam)
@@ -818,6 +939,10 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
         onClose={() => setIsFormatEditorOpen(false)}
         formatId={context.categoryId}
         initialTab="questions"
+        onSaved={() => {
+          setFormatVersion((v) => v + 1);
+          loadData();
+        }}
       />
     </div>
   );

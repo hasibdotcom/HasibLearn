@@ -545,7 +545,7 @@ export const Cinematic3DLogoSplash: React.FC<Cinematic3DLogoSplashProps> = ({
   return (
     <div
       role="banner"
-      aria-label="HasibLearn 3D Brand Intro"
+      aria-label="Hasib Learn 3D Brand Intro"
       className={`fixed inset-0 z-50 flex flex-col items-center justify-between select-none overflow-hidden bg-[#05090c] transition-opacity duration-300 ${
         isExiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}

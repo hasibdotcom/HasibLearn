@@ -66,7 +66,20 @@ export interface UserProfile {
   phoneNumber?: string;
   rollNumber?: string;
   photoURL?: string;
-  provider?: 'password' | 'phone' | 'otp' | 'google.com' | 'facebook.com' | 'custom';
+  provider?:
+    | 'password'
+    | 'phone'
+    | 'otp'
+    | 'google'
+    | 'google.com'
+    | 'github'
+    | 'github.com'
+    | 'facebook'
+    | 'facebook.com'
+    | 'linkedin'
+    | 'apple'
+    | 'apple.com'
+    | 'custom';
   avatarUrl?: string;
   classLevel: string; // e.g., 'Class 10 (SSC)', 'HSC 2026', 'Admission', 'BCS/Job'
   targetExam: string;

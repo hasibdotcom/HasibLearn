@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.hasiblearn.ai',
-  appName: 'HasibLearn',
+  appName: 'Hasib Learn',
   webDir: 'dist',
   server: {
     url: 'https://hasiblearn.onrender.com',

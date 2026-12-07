@@ -1095,7 +1095,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
           </div>
 
           <p className="mt-0.5 text-center text-[10px] sm:text-[10.5px] text-indigo-800/80 dark:text-indigo-300/90 font-semibold leading-tight truncate px-1">
-            HasibLearn-এর বিশেষ ফিচার · {toBengaliDigits(liveAllFeatures.length)}টি ফিচার
+            Hasib Learn-এর বিশেষ ফিচার · {toBengaliDigits(liveAllFeatures.length)}টি ফিচার
           </p>
         </div>
 

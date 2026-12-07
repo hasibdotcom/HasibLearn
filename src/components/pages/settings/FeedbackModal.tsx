@@ -75,7 +75,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, u
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">মতামত ও ফিডব্যাক</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">HasibLearn-কে আরও উন্নত করতে মতামত দিন</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Hasib Learn-কে আরও উন্নত করতে মতামত দিন</p>
             </div>
           </div>
           <button

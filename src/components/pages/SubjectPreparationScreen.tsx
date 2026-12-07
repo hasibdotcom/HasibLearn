@@ -799,18 +799,21 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
 
             {filteredExams.length === 0 && (
               <div className="bg-white dark:bg-[#131C31] rounded-2xl p-6 border border-emerald-100 dark:border-[#27354F] text-center space-y-2">
-                <p className="text-xs font-bold text-slate-500">
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
                   {!effectiveConfig.hasTabs
-                    ? 'এই বিভাগে এখনো কোনো টপিক যোগ করা হয়নি।'
+                    ? 'শিগগিরই এই বিভাগে নতুন টপিক ও প্রশ্ন যুক্ত হচ্ছে!'
                     : effectiveConfig.mode === 'subject_prep'
-                      ? 'এই বিষয়ে এখনো কোনো পরীক্ষা খুঁজে পাওয়া যায়নি।'
-                      : 'এই বিষয়ে এখনো কোনো অধ্যায় যোগ করা হয়নি।'}
+                      ? 'শিগগিরই এই বিষয়ে নতুন পরীক্ষা ও প্রশ্ন যুক্ত হচ্ছে!'
+                      : 'শিগগিরই এই বিষয়ে নতুন অধ্যায় ও প্রশ্ন যুক্ত হচ্ছে!'}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+                  আমাদের অভিজ্ঞ শিক্ষকমণ্ডলী নিয়মিত নতুন ও আপডেটেড প্রশ্ন প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই এখানে প্রশ্ন ও অনুশীলন সেট পেয়ে যাবেন!
                 </p>
                 {isAdmin && (
                   <button
                     type="button"
                     onClick={() => openItemModal('exam', null)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer mt-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>
@@ -877,16 +880,19 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
 
             {filteredYears.length === 0 && (
               <div className="bg-white dark:bg-[#131C31] rounded-2xl p-6 border border-emerald-100 dark:border-[#27354F] text-center space-y-2">
-                <p className="text-xs font-bold text-slate-500">
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
                   {effectiveConfig.mode === 'chapter_prep'
-                    ? 'এই বিষয়ে এখনো কোনো আপডেট প্রশ্ন সেট যোগ করা হয়নি।'
-                    : 'এই বিষয়ে এখনো কোনো অধ্যায় যোগ করা হয়নি।'}
+                    ? 'শিগগিরই আপডেট প্রশ্ন সেট যুক্ত হচ্ছে!'
+                    : 'শিগগিরই নতুন অধ্যায়ভিত্তিক প্রশ্ন যুক্ত হচ্ছে!'}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+                  আমাদের একাডেমিক টিম মানসম্মত প্রশ্ন ও সমাধান প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই এখানে প্রশ্ন যুক্ত করা হবে!
                 </p>
                 {isAdmin && (
                   <button
                     type="button"
                     onClick={() => openItemModal('year', null)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer mt-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>

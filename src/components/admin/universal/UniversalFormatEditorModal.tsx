@@ -54,6 +54,7 @@ import {
   UniversalAccessLevel,
 } from '../../../types/universalFormat';
 import { universalFormatService } from '../../../services/universalFormatService';
+import { homeContentService } from '../../../services/jobSolutionService';
 import { DynamicCmsIcon } from '../../cms/DynamicCmsIcon';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
 import { AutoPositionSelect } from '../../common/AutoPositionSelect';
@@ -102,31 +103,58 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
   const qExpRef = useRef<HTMLTextAreaElement | null>(null);
   const qShortRef = useRef<HTMLInputElement | null>(null);
 
-  const loadFormat = () => {
-    if (formatId) {
-      const found = universalFormatService.getFormatById(formatId) || universalFormatService.getFormatByKey(formatId);
+  const loadFormat = (overrideId?: string) => {
+    const targetKeyOrId = overrideId || formatId;
+    if (targetKeyOrId) {
+      const found =
+        universalFormatService.getFormatById(targetKeyOrId) ||
+        universalFormatService.getFormatByKey(targetKeyOrId);
       if (found) {
         setFormat(JSON.parse(JSON.stringify(found)));
         return;
       }
     }
-    // New format default
+
+    const matchedCategory = targetKeyOrId ? homeContentService.getCategoryById(targetKeyOrId) : undefined;
+    const mappedGroup: FormatCategoryGroup =
+      matchedCategory?.sectionType === 'job_solution'
+        ? 'job_solution'
+        : matchedCategory?.sectionType === 'subject_prep'
+        ? 'subject_prep'
+        : matchedCategory?.sectionType === 'chapter_prep'
+        ? 'chapter_prep'
+        : 'custom';
+
+    const defaultId = targetKeyOrId
+      ? targetKeyOrId.startsWith('fmt_')
+        ? targetKeyOrId
+        : `fmt_${targetKeyOrId}`
+      : `fmt_${Date.now()}`;
+    const defaultKey = targetKeyOrId || `custom_${Date.now()}`;
+
+    // New format default (preserving passed formatId/category metadata when triggered from a specific hub/category)
     const newFmt: UniversalFormatRecord = {
-      id: `fmt_${Date.now()}`,
-      key: `custom_${Date.now()}`,
-      categoryGroup: 'custom',
-      titleBn: 'নতুন কনটেন্ট ফরম্যাট',
-      titleEn: 'New Content Format',
-      subtitleBn: 'কাস্টম পরীক্ষা, প্রশ্ন ও রিসোর্স মডিউল',
+      id: defaultId,
+      key: defaultKey,
+      categoryGroup: mappedGroup,
+      titleBn: matchedCategory?.titleBn || 'নতুন কনটেন্ট ফরম্যাট',
+      titleEn: matchedCategory?.titleEn || matchedCategory?.titleBn || 'New Content Format',
+      subtitleBn: matchedCategory?.subtitleBn || 'কাস্টম পরীক্ষা, প্রশ্ন ও রিসোর্স মডিউল',
       subtitleEn: 'Custom exam, questions & resources',
-      descriptionBn: 'এই ফরম্যাটে আপনি কাস্টম প্রশ্ন, ব্যাখ্যা, মডেল টেস্ট, ভিডিও এবং PDF লেকচার শিট পরিচালনা করতে পারবেন।',
-      iconName: 'Layers',
+      descriptionBn:
+        matchedCategory?.subtitleBn ||
+        'এই ফরম্যাটে আপনি কাস্টম প্রশ্ন, ব্যাখ্যা, মডেল টেস্ট, ভিডিও এবং PDF লেকচার শিট পরিচালনা করতে পারবেন।',
+      iconName: matchedCategory?.iconName || 'Layers',
       themeColor: 'from-indigo-600 to-purple-700',
       order: 1,
       accessLevel: 'free',
       status: 'published',
-      leftTabTitleBn: 'অধ্যায় ভিত্তিক',
-      rightTabTitleBn: 'পরীক্ষা ভিত্তিক',
+      leftTabTitleBn:
+        matchedCategory?.leftTabTitle ||
+        (mappedGroup === 'job_solution' ? 'সাল ভিত্তিক' : 'অধ্যায় ভিত্তিক'),
+      rightTabTitleBn:
+        matchedCategory?.rightTabTitle ||
+        (mappedGroup === 'chapter_prep' ? 'আপডেট প্রশ্ন' : 'পরীক্ষা ভিত্তিক'),
       questions: [],
       exams: [],
       videos: [],
@@ -180,6 +208,14 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
     }
   };
 
+  const ensureFormatExists = async (): Promise<UniversalFormatRecord> => {
+    const existing =
+      universalFormatService.getFormatById(format.id) ||
+      universalFormatService.getFormatByKey(format.key);
+    if (existing) return existing;
+    return await universalFormatService.createFormat(format);
+  };
+
   // --------------------------------------------------------------------------
   // QUESTION HANDLERS
   // --------------------------------------------------------------------------
@@ -188,27 +224,51 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
     if (!editingQuestion || !editingQuestion.questionBn?.trim()) return;
 
     try {
+      const activeFormat = await ensureFormatExists();
+      const normalizedOpts =
+        Array.isArray(editingQuestion.optionsBn) && editingQuestion.optionsBn.length > 0
+          ? editingQuestion.optionsBn
+          : ['ক', 'খ', 'গ', 'ঘ'];
+      const normalizedIndex =
+        typeof editingQuestion.correctIndex === 'number' &&
+        editingQuestion.correctIndex >= 0 &&
+        editingQuestion.correctIndex < normalizedOpts.length
+          ? editingQuestion.correctIndex
+          : Math.max(
+              0,
+              normalizedOpts.findIndex((o) => o && o === editingQuestion.correctAnswerBn)
+            );
+      const normalizedAnswer =
+        normalizedOpts[normalizedIndex] || editingQuestion.correctAnswerBn || '';
+
       if (editingQuestion.id) {
-        await universalFormatService.updateQuestion(format.id, editingQuestion.id, editingQuestion);
+        await universalFormatService.updateQuestion(activeFormat.id, editingQuestion.id, {
+          ...editingQuestion,
+          optionsBn: normalizedOpts,
+          correctIndex: normalizedIndex,
+          correctAnswerBn: normalizedAnswer,
+        });
       } else {
-        await universalFormatService.addQuestion(format.id, {
+        await universalFormatService.addQuestion(activeFormat.id, {
           questionBn: editingQuestion.questionBn,
           questionEn: editingQuestion.questionEn || '',
           questionType: editingQuestion.questionType || 'mcq',
-          optionsBn: editingQuestion.optionsBn || ['ক', 'খ', 'গ', 'ঘ'],
-          correctAnswerBn: editingQuestion.correctAnswerBn || editingQuestion.optionsBn?.[0] || '',
-          correctIndex: editingQuestion.correctIndex || 0,
+          optionsBn: normalizedOpts,
+          correctAnswerBn: normalizedAnswer,
+          correctIndex: normalizedIndex,
           marks: Number(editingQuestion.marks) || 1,
           negativeMarks: Number(editingQuestion.negativeMarks) || 0.25,
           explanationBn: editingQuestion.explanationBn || '',
           shortcutFormulaBn: editingQuestion.shortcutFormulaBn || '',
           imageUrl: editingQuestion.imageUrl || '',
           status: editingQuestion.status || 'published',
-          order: editingQuestion.order || format.questions.length + 1,
+          order: editingQuestion.order || activeFormat.questions.length + 1,
         });
       }
       setEditingQuestion(null);
-      loadFormat();
+      loadFormat(activeFormat.id);
+      const updated = universalFormatService.getFormatById(activeFormat.id);
+      if (updated && onSaved) onSaved(updated);
       showSuccess('প্রশ্ন সফলভাবে সংরক্ষিত হয়েছে!');
     } catch (err: any) {
       setErrorMsg(err.message || 'প্রশ্ন সংরক্ষণে ত্রুটি।');
@@ -216,27 +276,37 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
   };
 
   const handleReorderQuestion = async (qId: string, direction: 'up' | 'down') => {
-    const active = format.questions.filter((q) => !q.isDeleted);
-    const idx = active.findIndex((q) => q.id === qId);
-    const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
-    if (idx < 0 || targetIdx < 0 || targetIdx >= active.length) return;
-    const reordered = [...active];
-    const [item] = reordered.splice(idx, 1);
-    reordered.splice(targetIdx, 0, item);
-    await universalFormatService.reorderSubItems(
-      format.id,
-      'questions',
-      reordered.map((q) => q.id)
-    );
-    loadFormat();
-    showSuccess('প্রশ্নের ক্রম আপডেট হয়েছে।');
+    try {
+      const active = format.questions.filter((q) => !q.isDeleted);
+      const idx = active.findIndex((q) => q.id === qId);
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (idx < 0 || targetIdx < 0 || targetIdx >= active.length) return;
+      const reordered = [...active];
+      const [item] = reordered.splice(idx, 1);
+      reordered.splice(targetIdx, 0, item);
+      await universalFormatService.reorderSubItems(
+        format.id,
+        'questions',
+        reordered.map((q) => q.id)
+      );
+      loadFormat(format.id);
+      showSuccess('প্রশ্নের ক্রম আপডেট হয়েছে।');
+    } catch (err: any) {
+      setErrorMsg(err.message || 'ক্রম পরিবর্তনে ত্রুটি।');
+    }
   };
 
   const handleDeleteQuestion = async (qId: string) => {
     if (!window.confirm('আপনি কি এই প্রশ্নটি মুছে ফেলতে চান?')) return;
-    await universalFormatService.deleteQuestion(format.id, qId);
-    loadFormat();
-    showSuccess('প্রশ্নটি মুছে ফেলা হয়েছে।');
+    try {
+      await universalFormatService.deleteQuestion(format.id, qId);
+      loadFormat(format.id);
+      const updated = universalFormatService.getFormatById(format.id);
+      if (updated && onSaved) onSaved(updated);
+      showSuccess('প্রশ্নটি মুছে ফেলা হয়েছে।');
+    } catch (err: any) {
+      setErrorMsg(err.message || 'প্রশ্ন মুছতে ত্রুটি।');
+    }
   };
 
   // --------------------------------------------------------------------------
@@ -247,10 +317,11 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
     if (!editingExam || !editingExam.titleBn?.trim()) return;
 
     try {
+      const activeFormat = await ensureFormatExists();
       if (editingExam.id) {
-        await universalFormatService.updateExam(format.id, editingExam.id, editingExam);
+        await universalFormatService.updateExam(activeFormat.id, editingExam.id, editingExam);
       } else {
-        await universalFormatService.addExam(format.id, {
+        await universalFormatService.addExam(activeFormat.id, {
           titleBn: editingExam.titleBn,
           titleEn: editingExam.titleEn || '',
           examType: editingExam.examType || 'model_test',
@@ -262,11 +333,13 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
           instructionsBn: editingExam.instructionsBn || '',
           accessLevel: editingExam.accessLevel || 'free',
           status: editingExam.status || 'published',
-          order: editingExam.order || format.exams.length + 1,
+          order: editingExam.order || activeFormat.exams.length + 1,
         });
       }
       setEditingExam(null);
-      loadFormat();
+      loadFormat(activeFormat.id);
+      const updated = universalFormatService.getFormatById(activeFormat.id);
+      if (updated && onSaved) onSaved(updated);
       showSuccess('পরীক্ষা সফলভাবে সংরক্ষিত হয়েছে!');
     } catch (err: any) {
       setErrorMsg(err.message || 'পরীক্ষা সংরক্ষণে ত্রুটি।');
@@ -281,10 +354,11 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
     if (!editingVideo || !editingVideo.titleBn?.trim()) return;
 
     try {
+      const activeFormat = await ensureFormatExists();
       if (editingVideo.id) {
-        await universalFormatService.updateVideo(format.id, editingVideo.id, editingVideo);
+        await universalFormatService.updateVideo(activeFormat.id, editingVideo.id, editingVideo);
       } else {
-        await universalFormatService.addVideo(format.id, {
+        await universalFormatService.addVideo(activeFormat.id, {
           titleBn: editingVideo.titleBn,
           titleEn: editingVideo.titleEn || '',
           descriptionBn: editingVideo.descriptionBn || '',
@@ -292,12 +366,14 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
           videoUrl: editingVideo.videoUrl || '',
           durationMinutes: Number(editingVideo.durationMinutes) || 30,
           isFreePreview: Boolean(editingVideo.isFreePreview),
-          order: editingVideo.order || format.videos.length + 1,
+          order: editingVideo.order || activeFormat.videos.length + 1,
           status: editingVideo.status || 'published',
         });
       }
       setEditingVideo(null);
-      loadFormat();
+      loadFormat(activeFormat.id);
+      const updated = universalFormatService.getFormatById(activeFormat.id);
+      if (updated && onSaved) onSaved(updated);
       showSuccess('ভিডিও ক্লাস সংরক্ষিত হয়েছে!');
     } catch (err: any) {
       setErrorMsg(err.message || 'ভিডিও সংরক্ষণে ত্রুটি।');
@@ -312,10 +388,11 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
     if (!editingPdf || !editingPdf.titleBn?.trim()) return;
 
     try {
+      const activeFormat = await ensureFormatExists();
       if (editingPdf.id) {
-        await universalFormatService.updatePdf(format.id, editingPdf.id, editingPdf);
+        await universalFormatService.updatePdf(activeFormat.id, editingPdf.id, editingPdf);
       } else {
-        await universalFormatService.addPdf(format.id, {
+        await universalFormatService.addPdf(activeFormat.id, {
           titleBn: editingPdf.titleBn,
           titleEn: editingPdf.titleEn || '',
           descriptionBn: editingPdf.descriptionBn || '',
@@ -323,12 +400,14 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
           fileSize: editingPdf.fileSize || '৩.২ MB',
           pagesCount: Number(editingPdf.pagesCount) || 10,
           isPremium: Boolean(editingPdf.isPremium),
-          order: editingPdf.order || format.pdfs.length + 1,
+          order: editingPdf.order || activeFormat.pdfs.length + 1,
           status: editingPdf.status || 'published',
         });
       }
       setEditingPdf(null);
-      loadFormat();
+      loadFormat(activeFormat.id);
+      const updated = universalFormatService.getFormatById(activeFormat.id);
+      if (updated && onSaved) onSaved(updated);
       showSuccess('PDF লেকচার শিট সংরক্ষিত হয়েছে!');
     } catch (err: any) {
       setErrorMsg(err.message || 'PDF সংরক্ষণে ত্রুটি।');
@@ -343,22 +422,25 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
     if (!editingFile || !editingFile.fileTitleBn?.trim()) return;
 
     try {
+      const activeFormat = await ensureFormatExists();
       if (editingFile.id) {
-        await universalFormatService.updateFile(format.id, editingFile.id, editingFile);
+        await universalFormatService.updateFile(activeFormat.id, editingFile.id, editingFile);
       } else {
-        await universalFormatService.addFile(format.id, {
+        await universalFormatService.addFile(activeFormat.id, {
           fileName: editingFile.fileName || 'file',
           fileTitleBn: editingFile.fileTitleBn,
           fileType: editingFile.fileType || 'pdf',
           fileUrl: editingFile.fileUrl || '',
           fileSize: editingFile.fileSize || '১.৫ MB',
           descriptionBn: editingFile.descriptionBn || '',
-          order: editingFile.order || format.files.length + 1,
+          order: editingFile.order || activeFormat.files.length + 1,
           status: editingFile.status || 'published',
         });
       }
       setEditingFile(null);
-      loadFormat();
+      loadFormat(activeFormat.id);
+      const updated = universalFormatService.getFormatById(activeFormat.id);
+      if (updated && onSaved) onSaved(updated);
       showSuccess('ফাইল সংরক্ষিত হয়েছে!');
     } catch (err: any) {
       setErrorMsg(err.message || 'ফাইল সংরক্ষণে ত্রুটি।');
@@ -665,19 +747,25 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                           )}
                           {q.optionsBn && q.optionsBn.length > 0 && (
                             <div className="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
-                              {q.optionsBn.map((opt, oIdx) => (
-                                <div
-                                  key={oIdx}
-                                  className={`px-2.5 py-1 rounded-lg border ${
-                                    opt === q.correctAnswerBn
-                                      ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 text-emerald-800 dark:text-emerald-300 font-bold'
-                                      : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
-                                  }`}
-                                >
-                                  {opt === q.correctAnswerBn && <Check className="w-3 h-3 inline mr-1 text-emerald-600" />}
-                                  <span>{opt}</span>
-                                </div>
-                              ))}
+                              {q.optionsBn.map((opt, oIdx) => {
+                                const isCorrectOpt =
+                                  typeof q.correctIndex === 'number'
+                                    ? oIdx === q.correctIndex
+                                    : Boolean(q.correctAnswerBn) && opt === q.correctAnswerBn;
+                                return (
+                                  <div
+                                    key={oIdx}
+                                    className={`px-2.5 py-1 rounded-lg border ${
+                                      isCorrectOpt
+                                        ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 text-emerald-800 dark:text-emerald-300 font-bold'
+                                        : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                                    }`}
+                                  >
+                                    {isCorrectOpt && <Check className="w-3 h-3 inline mr-1 text-emerald-600" />}
+                                    <span>{opt}</span>
+                                  </div>
+                                );
+                              })}
                             </div>
                           )}
                           {q.explanationBn && (
@@ -740,35 +828,51 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
               <div className="p-3 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-2xl text-xs text-indigo-900 dark:text-indigo-200">
                 💡 <strong>ব্যাখ্যা ও সমাধান হাব:</strong> প্রতিটি প্রশ্নের বিস্তারিত ব্যাখ্যা, শর্টকাট সূত্র বা সমাধান টেকনিক সরাসরি এখান থেকে দ্রুত সম্পাদনা করুন।
               </div>
-              <div className="space-y-3">
-                {format.questions.filter((q) => !q.isDeleted).map((q, idx) => (
-                  <div key={q.id} className="p-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                        প্রশ্ন {idx + 1}: {q.questionBn}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setEditingQuestion(q)}
-                        className="text-xs text-indigo-600 hover:underline flex items-center gap-1 cursor-pointer font-bold"
-                      >
-                        <Edit2 className="w-3 h-3" />
-                        <span>ব্যাখ্যা এডিট</span>
-                      </button>
+              {format.questions.filter((q) => !q.isDeleted).length === 0 ? (
+                <div className="text-center py-12 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl space-y-2">
+                  <HelpCircle className="w-10 h-10 text-slate-300 mx-auto" />
+                  <p className="text-sm font-bold text-slate-700 dark:text-slate-300">এখনও কোনো প্রশ্ন ও ব্যাখ্যা যুক্ত করা হয়নি</p>
+                  <p className="text-xs text-slate-500">প্রথমে প্রশ্ন যুক্ত করলে এখান থেকে প্রতিটি প্রশ্নের বিস্তারিত ব্যাখ্যা ও শর্টকাট সূত্র সম্পাদনা করতে পারবেন।</p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('questions')}
+                    className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>প্রশ্নসমূহ ট্যাবে যান</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {format.questions.filter((q) => !q.isDeleted).map((q, idx) => (
+                    <div key={q.id} className="p-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                          প্রশ্ন {idx + 1}: {q.questionBn}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setEditingQuestion(q)}
+                          className="text-xs text-indigo-600 hover:underline flex items-center gap-1 cursor-pointer font-bold shrink-0"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                          <span>ব্যাখ্যা এডিট</span>
+                        </button>
+                      </div>
+                      <div className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                        {q.explanationBn ? (
+                          <div>
+                            <p><strong>বিস্তারিত ব্যাখ্যা:</strong> {q.explanationBn}</p>
+                            {q.shortcutFormulaBn && <p className="mt-1 text-emerald-600 font-semibold"><strong>শর্টকাট সূত্র:</strong> {q.shortcutFormulaBn}</p>}
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 italic">এখনও কোনো ব্যাখ্যা যোগ করা হয়নি। &ldquo;ব্যাখ্যা এডিট&rdquo; এ চাপ দিয়ে যুক্ত করুন।</span>
+                        )}
+                      </div>
                     </div>
-                    <div className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                      {q.explanationBn ? (
-                        <div>
-                          <p><strong>বিস্তারিত ব্যাখ্যা:</strong> {q.explanationBn}</p>
-                          {q.shortcutFormulaBn && <p className="mt-1 text-emerald-600 font-semibold"><strong>শর্টকাট সূত্র:</strong> {q.shortcutFormulaBn}</p>}
-                        </div>
-                      ) : (
-                        <span className="text-slate-400 italic">এখনও কোনো ব্যাখ্যা যোগ করা হয়নি। "ব্যাখ্যা এডিট" এ চাপ দিয়ে যুক্ত করুন।</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -822,8 +926,13 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                             type="button"
                             onClick={async () => {
                               if (window.confirm('পরীক্ষাটি মুছবেন?')) {
-                                await universalFormatService.deleteExam(format.id, ex.id);
-                                loadFormat();
+                                try {
+                                  await universalFormatService.deleteExam(format.id, ex.id);
+                                  loadFormat(format.id);
+                                  showSuccess('পরীক্ষাটি মুছে ফেলা হয়েছে।');
+                                } catch (err: any) {
+                                  setErrorMsg(err?.message || 'পরীক্ষা মুছতে ত্রুটি।');
+                                }
                               }
                             }}
                             className="p-1 text-rose-500 hover:bg-rose-50 rounded-md cursor-pointer"
@@ -893,8 +1002,13 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                             type="button"
                             onClick={async () => {
                               if (window.confirm('ভিডিওটি মুছবেন?')) {
-                                await universalFormatService.deleteVideo(format.id, vid.id);
-                                loadFormat();
+                                try {
+                                  await universalFormatService.deleteVideo(format.id, vid.id);
+                                  loadFormat(format.id);
+                                  showSuccess('ভিডিওটি মুছে ফেলা হয়েছে।');
+                                } catch (err: any) {
+                                  setErrorMsg(err?.message || 'ভিডিও মুছতে ত্রুটি।');
+                                }
                               }
                             }}
                             className="p-1 text-rose-500 hover:bg-rose-50 rounded-md cursor-pointer"
@@ -960,8 +1074,13 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                             type="button"
                             onClick={async () => {
                               if (window.confirm('PDF মুছবেন?')) {
-                                await universalFormatService.deletePdf(format.id, pdf.id);
-                                loadFormat();
+                                try {
+                                  await universalFormatService.deletePdf(format.id, pdf.id);
+                                  loadFormat(format.id);
+                                  showSuccess('PDF মুছে ফেলা হয়েছে।');
+                                } catch (err: any) {
+                                  setErrorMsg(err?.message || 'PDF মুছতে ত্রুটি।');
+                                }
                               }
                             }}
                             className="p-1 text-rose-500 hover:bg-rose-50 rounded-md cursor-pointer"
@@ -1025,8 +1144,13 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                           type="button"
                           onClick={async () => {
                             if (window.confirm('ফাইলটি মুছবেন?')) {
-                              await universalFormatService.deleteFile(format.id, fil.id);
-                              loadFormat();
+                              try {
+                                await universalFormatService.deleteFile(format.id, fil.id);
+                                loadFormat(format.id);
+                                showSuccess('ফাইলটি মুছে ফেলা হয়েছে।');
+                              } catch (err: any) {
+                                setErrorMsg(err?.message || 'ফাইল মুছতে ত্রুটি।');
+                              }
                             }
                           }}
                           className="p-1 text-rose-500 hover:bg-rose-50 rounded-md cursor-pointer"
@@ -1301,7 +1425,12 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                           if (!prev) return prev;
                           const nextOpts = [...(prev.optionsBn || ['', '', '', ''])];
                           nextOpts[idx] = val;
-                          return { ...prev, optionsBn: nextOpts };
+                          const selectedIdx = typeof prev.correctIndex === 'number' ? prev.correctIndex : 0;
+                          return {
+                            ...prev,
+                            optionsBn: nextOpts,
+                            correctAnswerBn: selectedIdx === idx ? val : prev.correctAnswerBn,
+                          };
                         }),
                       elementRef: [qOpt0Ref, qOpt1Ref, qOpt2Ref, qOpt3Ref][idx],
                     })),
@@ -1337,36 +1466,60 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                 </div>
 
                 <div className="space-y-2">
-                  <label className="block font-bold">৪টি অপশন (MCQ)*</label>
-                  {(editingQuestion.optionsBn || ['', '', '', '']).map((opt, oIdx) => (
-                    <div key={oIdx} className="flex items-center gap-2">
-                      <span className="w-6 text-center font-bold text-slate-500">
-                        {['ক', 'খ', 'গ', 'ঘ'][oIdx] || oIdx + 1}
-                      </span>
-                      <input
-                        ref={[qOpt0Ref, qOpt1Ref, qOpt2Ref, qOpt3Ref][oIdx]}
-                        type="text"
-                        value={opt}
-                        onFocus={() => setActiveMathTarget(`opt${oIdx}`)}
-                        onChange={(e) => {
-                          const newOpts = [...(editingQuestion.optionsBn || ['', '', '', ''])];
-                          newOpts[oIdx] = e.target.value;
-                          setEditingQuestion({ ...editingQuestion, optionsBn: newOpts });
-                        }}
-                        placeholder={`অপশন ${['ক', 'খ', 'গ', 'ঘ'][oIdx]}`}
-                        className="font-math flex-1 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
-                        required
-                      />
-                      <input
-                        type="radio"
-                        name="correctOpt"
-                        checked={editingQuestion.correctAnswerBn === opt && opt !== ''}
-                        onChange={() => setEditingQuestion({ ...editingQuestion, correctAnswerBn: opt, correctIndex: oIdx })}
-                        title="সঠিক উত্তর হিসেবে চিহ্নিত করুন"
-                        className="w-4 h-4 text-emerald-600"
-                      />
-                    </div>
-                  ))}
+                  <label className="block font-bold">৪টি অপশন (MCQ)* — সঠিক উত্তরের রেডিও বাটনে টিক দিন</label>
+                  {(editingQuestion.optionsBn || ['', '', '', '']).map((opt, oIdx) => {
+                    const currentCorrectIdx =
+                      typeof editingQuestion.correctIndex === 'number'
+                        ? editingQuestion.correctIndex
+                        : Math.max(
+                            0,
+                            (editingQuestion.optionsBn || []).findIndex(
+                              (o) => o && o === editingQuestion.correctAnswerBn
+                            )
+                          );
+                    return (
+                      <div key={oIdx} className="flex items-center gap-2">
+                        <span className="w-6 text-center font-bold text-slate-500">
+                          {['ক', 'খ', 'গ', 'ঘ'][oIdx] || oIdx + 1}
+                        </span>
+                        <input
+                          ref={[qOpt0Ref, qOpt1Ref, qOpt2Ref, qOpt3Ref][oIdx]}
+                          type="text"
+                          value={opt}
+                          onFocus={() => setActiveMathTarget(`opt${oIdx}`)}
+                          onChange={(e) => {
+                            const nextVal = e.target.value;
+                            const newOpts = [...(editingQuestion.optionsBn || ['', '', '', ''])];
+                            newOpts[oIdx] = nextVal;
+                            setEditingQuestion({
+                              ...editingQuestion,
+                              optionsBn: newOpts,
+                              correctIndex: currentCorrectIdx,
+                              correctAnswerBn:
+                                currentCorrectIdx === oIdx ? nextVal : editingQuestion.correctAnswerBn,
+                            });
+                          }}
+                          placeholder={`অপশন ${['ক', 'খ', 'গ', 'ঘ'][oIdx]}`}
+                          className="font-math flex-1 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
+                          required
+                        />
+                        <input
+                          type="radio"
+                          name="correctOpt"
+                          checked={currentCorrectIdx === oIdx}
+                          onChange={() =>
+                            setEditingQuestion({
+                              ...editingQuestion,
+                              correctAnswerBn: opt,
+                              correctIndex: oIdx,
+                            })
+                          }
+                          title="সঠিক উত্তর হিসেবে চিহ্নিত করুন"
+                          className="w-4 h-4 text-emerald-600 cursor-pointer"
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div>

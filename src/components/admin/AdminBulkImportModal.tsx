@@ -95,7 +95,7 @@ export const AdminBulkImportModal: React.FC<AdminBulkImportModalProps> = ({
         'Explanation': 'ব্যবহার হ্রাস = (২৫ / ১২৫) * ১০০ = ২০%',
         'Difficulty': 'সহজ',
         'Question Number': 3,
-        'Source': 'HasibLearn মডেল প্র্যাকটিস প্রশ্ন ২০২৪',
+        'Source': 'Hasib Learn মডেল প্র্যাকটিস প্রশ্ন ২০২৪',
       },
       {
         'Exam Type': 'BCS',
@@ -301,7 +301,7 @@ export const AdminBulkImportModal: React.FC<AdminBulkImportModalProps> = ({
                 </div>
                 <ul className="list-disc list-inside space-y-1 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
                   <li>
-                    <strong>সিলেবাস ম্যাপিং:</strong> Subject, Chapter এবং Subtopic এর নাম HasibLearn কারিকুলামের সাথে মিলিয়ে লিখুন।
+                    <strong>সিলেবাস ম্যাপিং:</strong> Subject, Chapter এবং Subtopic এর নাম Hasib Learn কারিকুলামের সাথে মিলিয়ে লিখুন।
                   </li>
                   <li>
                     <strong>৪টি অপশন:</strong> প্রতিটি প্রশ্নের ৪টি অপশন (Option A, Option B, Option C, Option D) থাকা আবশ্যক।

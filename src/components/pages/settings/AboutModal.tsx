@@ -40,7 +40,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, appVers
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {globalConfig.appName} সম্পর্কে
+                {globalConfig.appName === 'HasibLearn' ? 'Hasib Learn' : globalConfig.appName} সম্পর্কে
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">আধুনিক এডটেক লার্নিং প্ল্যাটফর্ম</p>
             </div>
@@ -61,9 +61,9 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, appVers
               <HasibLearnLogo variant="icon" size="lg" animated glow />
             </div>
             <h4 className="text-base font-extrabold text-slate-900 dark:text-white font-english">
-              {globalConfig.appName === 'HasibLearn' ? (
+              {globalConfig.appName === 'HasibLearn' || globalConfig.appName === 'Hasib Learn' ? (
                 <>
-                  Hasib<span className="text-emerald-600 dark:text-emerald-400">Learn</span>
+                  Hasib <span className="text-emerald-600 dark:text-emerald-400">Learn</span>
                 </>
               ) : (
                 globalConfig.appName

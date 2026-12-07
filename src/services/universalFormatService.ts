@@ -287,7 +287,7 @@ class UniversalFormatService {
     this.notify();
 
     // Push to backend
-    this.saveFormatToBackend(newFormat);
+    await this.saveFormatToBackend(newFormat);
     return newFormat;
   }
 
@@ -310,7 +310,7 @@ class UniversalFormatService {
     this.notify();
 
     // Push to backend
-    this.saveFormatToBackend(updated);
+    await this.saveFormatToBackend(updated);
     return updated;
   }
 
@@ -464,7 +464,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
+    await this.saveFormatToBackend(format);
     return newQ;
   }
 
@@ -488,7 +488,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
+    await this.saveFormatToBackend(format);
     return format.questions[idx];
   }
 
@@ -506,8 +506,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
-    return true;
+    return await this.saveFormatToBackend(format);
   }
 
   public async restoreQuestion(formatId: string, questionId: string): Promise<boolean> {
@@ -521,8 +520,7 @@ class UniversalFormatService {
       format.updatedAt = new Date().toISOString();
       this.formats.set(formatId, format);
       this.notify();
-      this.saveFormatToBackend(format);
-      return true;
+      return await this.saveFormatToBackend(format);
     }
     return false;
   }
@@ -602,7 +600,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
+    await this.saveFormatToBackend(format);
     return newExam;
   }
 
@@ -626,7 +624,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
+    await this.saveFormatToBackend(format);
     return format.exams[idx];
   }
 
@@ -644,8 +642,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
-    return true;
+    return await this.saveFormatToBackend(format);
   }
 
   public async restoreExam(formatId: string, examId: string): Promise<boolean> {
@@ -659,8 +656,7 @@ class UniversalFormatService {
       format.updatedAt = new Date().toISOString();
       this.formats.set(formatId, format);
       this.notify();
-      this.saveFormatToBackend(format);
-      return true;
+      return await this.saveFormatToBackend(format);
     }
     return false;
   }
@@ -698,7 +694,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
+    await this.saveFormatToBackend(format);
     return newVideo;
   }
 
@@ -722,7 +718,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
+    await this.saveFormatToBackend(format);
     return format.videos[idx];
   }
 
@@ -740,8 +736,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
-    return true;
+    return await this.saveFormatToBackend(format);
   }
 
   public async restoreVideo(formatId: string, videoId: string): Promise<boolean> {
@@ -755,8 +750,7 @@ class UniversalFormatService {
       format.updatedAt = new Date().toISOString();
       this.formats.set(formatId, format);
       this.notify();
-      this.saveFormatToBackend(format);
-      return true;
+      return await this.saveFormatToBackend(format);
     }
     return false;
   }
@@ -794,7 +788,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
+    await this.saveFormatToBackend(format);
     return newPdf;
   }
 
@@ -818,7 +812,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
+    await this.saveFormatToBackend(format);
     return format.pdfs[idx];
   }
 
@@ -836,8 +830,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
-    return true;
+    return await this.saveFormatToBackend(format);
   }
 
   public async restorePdf(formatId: string, pdfId: string): Promise<boolean> {
@@ -851,8 +844,7 @@ class UniversalFormatService {
       format.updatedAt = new Date().toISOString();
       this.formats.set(formatId, format);
       this.notify();
-      this.saveFormatToBackend(format);
-      return true;
+      return await this.saveFormatToBackend(format);
     }
     return false;
   }
@@ -889,7 +881,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
+    await this.saveFormatToBackend(format);
     return newFile;
   }
 
@@ -913,7 +905,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
+    await this.saveFormatToBackend(format);
     return format.files[idx];
   }
 
@@ -931,8 +923,7 @@ class UniversalFormatService {
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
-    return true;
+    return await this.saveFormatToBackend(format);
   }
 
   public async restoreFile(formatId: string, fileId: string): Promise<boolean> {
@@ -946,8 +937,7 @@ class UniversalFormatService {
       format.updatedAt = new Date().toISOString();
       this.formats.set(formatId, format);
       this.notify();
-      this.saveFormatToBackend(format);
-      return true;
+      return await this.saveFormatToBackend(format);
     }
     return false;
   }
@@ -977,15 +967,17 @@ class UniversalFormatService {
         map.delete(id);
       }
     });
-    map.forEach((it) => reordered.push(it));
+    map.forEach((it) => {
+      it.order = reordered.length + 1;
+      reordered.push(it);
+    });
 
     format[itemType] = reordered as any;
     format.updatedAt = new Date().toISOString();
     this.formats.set(formatId, format);
     this.notify();
 
-    this.saveFormatToBackend(format);
-    return true;
+    return await this.saveFormatToBackend(format);
   }
 
   // ==========================================================================
@@ -1032,16 +1024,18 @@ class UniversalFormatService {
   // ==========================================================================
 
   private async saveFormatToBackend(format: UniversalFormatRecord): Promise<boolean> {
-    try {
-      const res = await safeApiFetch('/api/admin/universal-formats', {
-        method: 'POST',
-        body: JSON.stringify(format),
-      });
-      return Boolean(res?.ok);
-    } catch (e) {
-      console.warn('[UniversalFormatService] Backend save warning:', e);
-      return false;
+    const res = await safeApiFetch('/api/admin/universal-formats', {
+      method: 'POST',
+      body: JSON.stringify(format),
+    });
+    if (res && res.ok) {
+      return true;
     }
+    if (res && res.status >= 400) {
+      throw new Error(res.data?.error || 'সার্ভারে ফরম্যাট সংরক্ষণ ব্যর্থ হয়েছে। অনুগ্রহ করে অ্যাডমিন হিসেবে লগইন করুন।');
+    }
+    console.warn('[UniversalFormatService] Backend save skipped (offline or unreachable):', res?.data?.error || res?.status);
+    return false;
   }
 }
 

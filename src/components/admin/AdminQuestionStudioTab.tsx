@@ -434,7 +434,7 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
             </span>
           </div>
           <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">
-            HasibLearn প্রশ্ন ব্যাংক ও কনটেন্ট স্টুডিও
+            Hasib Learn প্রশ্ন ব্যাংক ও কনটেন্ট স্টুডিও
           </h2>
           <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1">
             KaTeX সমীকরণ সাপোর্ট, AI জেনারেটর অ্যাসিস্ট্যান্ট, ৪টি অপশন ও স্বয়ংক্রিয় কোয়ালিটি চেকার দিয়ে নির্ভুল প্রশ্ন তৈরি করুন।

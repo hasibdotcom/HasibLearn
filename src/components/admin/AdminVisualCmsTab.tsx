@@ -44,7 +44,7 @@ export const AdminVisualCmsTab: React.FC<AdminVisualCmsTabProps> = ({
   // Global Design State
   const [brandColor, setBrandColor] = useState('#2563EB');
   const [accentColor, setAccentColor] = useState('#10B981');
-  const [siteTitle, setSiteTitle] = useState('HasibLearn');
+  const [siteTitle, setSiteTitle] = useState('Hasib Learn');
   const [siteLogoUrl, setSiteLogoUrl] = useState('');
   const [fontChoice, setFontChoice] = useState('Noto Sans Bengali');
   const [saveToast, setSaveToast] = useState(false);

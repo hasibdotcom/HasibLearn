@@ -61,7 +61,7 @@ const DEFAULT_SECTIONS: VisualSectionItem[] = [
     id: 'sec_hero_01',
     type: 'hero',
     titleBn: 'ডিজিটাল শিক্ষা ও পরীক্ষা প্রস্তুতির বিশ্বস্ত প্ল্যাটফর্ম',
-    subtitleBn: 'HasibLearn e-Learning Academy',
+    subtitleBn: 'Hasib Learn e-Learning Academy',
     descriptionBn: 'বিসিএস, ব্যাংক জব, প্রাথমিক শিক্ষক নিয়োগ এবং এইচএসসি ও এসএসসির জন্য পূর্ণাঙ্গ ডিজিটাল একাডেমি।',
     imageUrl: 'https://images.unsplash.com/photo-1546410531-bb4caa6b424d?w=800&auto=format&fit=crop&q=80',
     buttonTextBn: 'আজই প্রস্তুতি শুরু করুন',
@@ -75,7 +75,7 @@ const DEFAULT_SECTIONS: VisualSectionItem[] = [
   {
     id: 'sec_features_02',
     type: 'features',
-    titleBn: 'কেন HasibLearn সেরা?',
+    titleBn: 'কেন Hasib Learn সেরা?',
     subtitleBn: 'আমাদের বিশেষত্ব',
     descriptionBn: 'অভিজ্ঞ শিক্ষক প্যানেল, লাইভ ইন্টারঅ্যাক্টিভ ক্লাস, এবং আনলিমিটেড মডেল টেস্ট।',
     buttonTextBn: 'বিস্তারিত দেখুন',

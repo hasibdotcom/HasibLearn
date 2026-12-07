@@ -22,6 +22,7 @@ import {
 import { ScreenType, UserProfile } from '../../types';
 import { authService } from '../../services/authService';
 import { navigationService } from '../../services/navigationService';
+import { otpHeadsUpService } from '../../services/otpHeadsUpService';
 import {
   cleanInvisibleChars,
   normalizeEmail,
@@ -225,7 +226,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     const cleanPhone = rawPhone ? normalizePhoneNumber(rawPhone) : '';
 
     if (!cleanEmail && !cleanPhone) {
-      setErrorMsg('Please enter an email address or a mobile number (or both).');
+      setErrorMsg('অনুগ্রহ করে আপনার ইমেইল ঠিকানা দিন (অথবা চাইলে মোবাইল নম্বর ব্যবহার করুন)।');
       triggerShake();
       emailRef.current?.focus();
       return;
@@ -438,6 +439,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       });
 
       setIsCompletingOtp(true);
+      otpHeadsUpService.dismissAll();
       clearDraftsByPrefix('auth_signup_');
       clearDraftsByPrefix('otp_signup_', 'session');
       setCreatedUser(result.user);
@@ -468,8 +470,32 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
   // Resend OTP
   const handleResendOtp = async () => {
-    const result = await authService.requestSignupOtp(submittedMethod, submittedIdentifier, password);
-    setStatusMsg(result.message || 'A new 6-digit verification code has been sent.');
+    if (inFlightOtpRequestRef.current || isCompletingOtp) return;
+    setErrorMsg('');
+    setStatusMsg('');
+
+    const resolvedChannel: 'email' | 'phone' = submittedMethod || (email ? 'email' : 'phone');
+    const targetId = submittedIdentifier || (resolvedChannel === 'email' ? email : phone);
+    if (!targetId) {
+      setStep('personal');
+      const msg = 'সাইন আপ তথ্য পাওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+      setErrorMsg(msg);
+      triggerShake();
+      throw new Error(msg);
+    }
+
+    inFlightOtpRequestRef.current = true;
+    try {
+      const result = await authService.requestSignupOtp(resolvedChannel, targetId, password);
+      setStatusMsg(result.message || 'A new 6-digit verification code has been sent.');
+    } catch (err: any) {
+      const msg = err?.message || 'Unable to resend OTP code. Please try again.';
+      setErrorMsg(msg);
+      triggerShake();
+      throw err;
+    } finally {
+      inFlightOtpRequestRef.current = false;
+    }
   };
 
   const handleCopyRoll = () => {
@@ -512,7 +538,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
             >
               <HasibLearnLogo variant="icon" size="sm" animated />
               <h1 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-1 font-english truncate">
-                Hasib<span className="hl-color-flow-text">Learn</span>
+                Hasib <span className="hl-color-flow-text">Learn</span>
               </h1>
             </button>
 
@@ -628,7 +654,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     Personal Information<span className="hl-color-flow-text">.</span>
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Enter your basic details to create your permanent HasibLearn account.
+                    Enter your basic details to create your permanent Hasib Learn account.
                   </p>
                 </div>
 
@@ -687,7 +713,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
                       <div className="min-w-0">
                         <label className="block text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate">
-                          Mobile Number
+                          Mobile Number <span className="font-normal text-slate-400 dark:text-slate-500">(Optional)</span>
                         </label>
                         <div className="relative group">
                           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
@@ -698,7 +724,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                             type="tel"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
-                            placeholder="01XXXXXXXXX"
+                            placeholder="01XXXXXXXXX (ঐচ্ছিক)"
                             autoComplete="tel"
                             className="w-full pl-8 sm:pl-9 pr-2.5 sm:pr-3 py-2.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-300"
                           />
@@ -706,7 +732,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                       </div>
                     </div>
                     <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-1">
-                      Provide email, mobile number, or both (one account per email or number).
+                      শুধু ইমেইল দিয়েই অ্যাকাউন্ট তৈরি করা যাবে — বর্তমান ফোন নম্বর দিলেও হবে, না দিলেও হবে।
                     </p>
                   </div>
 
@@ -972,7 +998,28 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
                 {/* Social Login Row */}
                 <div className="hl-stagger-enter" style={{ animationDelay: '360ms' }}>
-                  <SocialLoginRow className="mb-4" />
+                  <SocialLoginRow
+                    className="mb-4"
+                    mode="signup"
+                    disabled={isLoading || isCompletingOtp}
+                    onSuccess={({ user, isNewUser, rollNumber }) => {
+                      setErrorMsg('');
+                      clearDraftsByPrefix('auth_signup_');
+                      clearDraftsByPrefix('otp_signup_', 'session');
+                      if (isNewUser) {
+                        setCreatedUser(user);
+                        setAssignedRoll(rollNumber || user.rollNumber || '');
+                        setStatusMsg('Account created successfully!');
+                        setStep('success');
+                      } else {
+                        onSignUpSuccess(user);
+                      }
+                    }}
+                    onError={(msg) => {
+                      setErrorMsg(msg);
+                      triggerShake();
+                    }}
+                  />
                 </div>
 
                 {/* Switch to Sign In */}
@@ -1236,10 +1283,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-                Welcome, {name || 'Student'}!
+                Welcome, {createdUser?.name || name || 'Student'}!
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-5">
-                Your HasibLearn profile and permanent Roll Number have been created successfully.
+                Your Hasib Learn profile and permanent Roll Number have been created successfully.
               </p>
 
               {/* Permanent Student Roll Number Card */}

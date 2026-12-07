@@ -122,7 +122,7 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: question.subjectNameBn || 'HasibLearn প্রশ্নব্যাংক',
+          title: question.subjectNameBn || 'Hasib Learn প্রশ্নব্যাংক',
           text: shareText,
         });
         return;

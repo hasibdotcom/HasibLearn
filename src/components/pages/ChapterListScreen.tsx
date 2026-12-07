@@ -524,9 +524,12 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
         })}
 
           {filteredTopics.length === 0 && (
-            <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 my-4">
-              <p className="text-sm font-semibold text-slate-600">কোনো অধ্যায় খুঁজে পাওয়া যায়নি</p>
-              <p className="text-xs text-slate-400 mt-1">অন্য কি-ওয়ার্ড অনুসন্ধান করুন</p>
+            <div className="p-8 text-center bg-white rounded-2xl border border-emerald-100 my-4 space-y-1.5">
+              <Sparkles className="w-8 h-8 text-emerald-500 mx-auto" />
+              <p className="text-sm font-bold text-slate-700">শিগগিরই নতুন অধ্যায় ও প্রশ্ন যুক্ত হচ্ছে!</p>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+                আমাদের অভিজ্ঞ শিক্ষকমণ্ডলী এই বিষয়ের অধ্যায়ভিত্তিক প্রশ্ন ও সূত্র প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই এখানে পেয়ে যাবেন—অথবা অন্য কী-ওয়ার্ড দিয়ে খুঁজে দেখুন।
+              </p>
             </div>
           )}
         </div>

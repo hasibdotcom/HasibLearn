@@ -266,7 +266,7 @@ export const AdminTeachersTab: React.FC<AdminTeachersTabProps> = ({ currentUser 
             <span className="text-xs text-slate-500">মোট শিক্ষক: {teachers.length} জন</span>
           </div>
           <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">
-            HasibLearn শিক্ষক ও প্রশিক্ষক কন্ট্রোল সেন্টার
+            Hasib Learn শিক্ষক ও প্রশিক্ষক কন্ট্রোল সেন্টার
           </h2>
           <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1">
             অনলাইন লাইভ ক্লাস ও কোর্স পরিচালনা করা শিক্ষক, শিক্ষক আবেদন ও মেন্টরদের পরিচিতি ব্যবস্থাপনা।

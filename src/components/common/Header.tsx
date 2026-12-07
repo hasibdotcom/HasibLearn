@@ -110,14 +110,14 @@ export const Header: React.FC<HeaderProps> = ({
                 }
               }}
               className="flex items-center gap-2 cursor-pointer group shrink-0"
-              title={isEditModeActive ? 'হেডার ও লোগো এডিট করতে ক্লিক করুন' : 'HasibLearn হোম'}
+              title={isEditModeActive ? 'হেডার ও লোগো এডিট করতে ক্লিক করুন' : 'Hasib Learn হোম'}
             >
               {navConfig.logoVisible !== false && (
                 <HasibLearnLogo variant="icon" size="sm" animated />
               )}
               <div className="leading-tight">
-                <span className="font-extrabold text-base tracking-tight text-[#1F2937] dark:text-white font-english inline-flex items-baseline">
-                  {navConfig.appTitleEn ? (
+                <span className="font-extrabold text-base tracking-tight text-[#1F2937] dark:text-white font-english inline-flex items-baseline gap-1">
+                  {navConfig.appTitleEn && navConfig.appTitleEn.trim() !== 'HasibLearn' && navConfig.appTitleEn.trim() !== 'Hasib Learn' ? (
                     navConfig.appTitleEn
                   ) : (
                     <>

@@ -65,21 +65,33 @@ export const AdminUniversalFormatsTab: React.FC<AdminUniversalFormatsTabProps> =
 
   const handleMoveUp = async (idx: number) => {
     if (idx === 0) return;
-    const currentList = [...filteredFormats];
-    const temp = currentList[idx - 1];
-    currentList[idx - 1] = currentList[idx];
-    currentList[idx] = temp;
-    await universalFormatService.reorderFormats(currentList.map((f) => f.id));
+    const movingId = filteredFormats[idx]?.id;
+    const prevId = filteredFormats[idx - 1]?.id;
+    if (!movingId || !prevId) return;
+
+    const allIds = formats.map((f) => f.id);
+    const fullIdxA = allIds.indexOf(movingId);
+    const fullIdxB = allIds.indexOf(prevId);
+    if (fullIdxA === -1 || fullIdxB === -1) return;
+
+    [allIds[fullIdxA], allIds[fullIdxB]] = [allIds[fullIdxB], allIds[fullIdxA]];
+    await universalFormatService.reorderFormats(allIds);
     loadData();
   };
 
   const handleMoveDown = async (idx: number) => {
-    if (idx === filteredFormats.length - 1) return;
-    const currentList = [...filteredFormats];
-    const temp = currentList[idx + 1];
-    currentList[idx + 1] = currentList[idx];
-    currentList[idx] = temp;
-    await universalFormatService.reorderFormats(currentList.map((f) => f.id));
+    if (idx >= filteredFormats.length - 1) return;
+    const movingId = filteredFormats[idx]?.id;
+    const nextId = filteredFormats[idx + 1]?.id;
+    if (!movingId || !nextId) return;
+
+    const allIds = formats.map((f) => f.id);
+    const fullIdxA = allIds.indexOf(movingId);
+    const fullIdxB = allIds.indexOf(nextId);
+    if (fullIdxA === -1 || fullIdxB === -1) return;
+
+    [allIds[fullIdxA], allIds[fullIdxB]] = [allIds[fullIdxB], allIds[fullIdxA]];
+    await universalFormatService.reorderFormats(allIds);
     loadData();
   };
 
@@ -128,7 +140,7 @@ export const AdminUniversalFormatsTab: React.FC<AdminUniversalFormatsTabProps> =
             ইউনিভার্সাল ফরম্যাট ও কনটেন্ট ম্যানেজমেন্ট সিস্টেম
           </h2>
           <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-            HasibLearn-এর বিদ্যমান সকল ফরম্যাট ও ভবিষ্যতে তৈরি হওয়া নতুন ফরম্যাটের প্রশ্ন, ব্যাখ্যা, পরীক্ষা, ভিডিও এবং PDF লেকচার শিট এক কেন্দ্রীয় ড্যাশবোর্ড থেকে পরিচালনা করুন।
+            Hasib Learn-এর বিদ্যমান সকল ফরম্যাট ও ভবিষ্যতে তৈরি হওয়া নতুন ফরম্যাটের প্রশ্ন, ব্যাখ্যা, পরীক্ষা, ভিডিও এবং PDF লেকচার শিট এক কেন্দ্রীয় ড্যাশবোর্ড থেকে পরিচালনা করুন।
           </p>
         </div>
 

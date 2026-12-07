@@ -448,8 +448,8 @@ export const FavoriteFolderModelTestModal: React.FC<{
 
             <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
               {allAvailableQuestions.length === 0 ? (
-                <div className="text-center py-4 text-xs text-slate-500">
-                  এখনো প্রশ্নব্যাংকে সংযুক্ত করার মতো প্রশ্ন পাওয়া যায়নি।
+                <div className="text-center py-4 text-xs text-slate-600 leading-relaxed">
+                  শিগগিরই প্রশ্নব্যাংকে আরও নতুন ও মানসম্মত প্রশ্ন যুক্ত হচ্ছে! হতাশ হবেন না, খুব তাড়াতাড়ি এখানে পর্যাপ্ত প্রশ্ন পেয়ে যাবেন।
                 </div>
               ) : (
                 allAvailableQuestions.map((q) => {
@@ -822,12 +822,12 @@ export const CustomModelTestBuilderModal: React.FC<{
         </div>
 
         {matchingPool.length === 0 ? (
-          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 flex items-start gap-2.5">
+            <BookOpen className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
             <div>
-              <div className="font-bold">নির্বাচিত ফিল্টারে এখনো কোনো প্রশ্ন নেই</div>
-              <div className="text-[11px] text-amber-800 mt-0.5">
-                অনুগ্রহ করে বিষয়/অধ্যায় বা “সকল প্রশ্ন” ফিল্টার পরিবর্তন করে চেষ্টা করুন।
+              <div className="font-bold">শিগগিরই এই বিভাগে নতুন প্রশ্ন যুক্ত হচ্ছে!</div>
+              <div className="text-[11px] text-emerald-800 mt-0.5 leading-relaxed">
+                আমাদের শিক্ষকমণ্ডলী এই অংশের প্রশ্ন প্রস্তুত করছেন। হতাশ হবেন না—খুব শিগগিরই এখানে প্রশ্ন যুক্ত হবে। আপাতত বিষয়/অধ্যায় বা &ldquo;সকল প্রশ্ন&rdquo; ফিল্টার পরিবর্তন করে অনুশীলন করতে পারেন।
               </div>
             </div>
           </div>
@@ -965,7 +965,7 @@ export const CategoryModelTestModal: React.FC<{
             <div className="text-[11px] text-emerald-700">
               {hasQuestions
                 ? 'প্রশ্নসংখ্যা ও সময় নির্বাচন করে এখনই পরীক্ষা শুরু করুন'
-                : 'এই ক্যাটাগরিতে এখনো কোনো প্রশ্ন যুক্ত করা হয়নি'}
+                : 'শিগগিরই এই ক্যাটাগরিতে নতুন প্রশ্ন যুক্ত হচ্ছে'}
             </div>
           </div>
           <span className="px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-emerald-800 font-black text-sm tabular-nums">
@@ -974,13 +974,13 @@ export const CategoryModelTestModal: React.FC<{
         </div>
 
         {!hasQuestions ? (
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2.5">
-            <AlertCircle className="w-8 h-8 text-amber-500 mx-auto" />
-            <div className="text-xs font-bold text-slate-800">
-              এই বিভাগে এখনো কোনো প্রকাশিত প্রশ্ন নেই
+          <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-center space-y-2.5">
+            <BookOpen className="w-8 h-8 text-emerald-600 mx-auto" />
+            <div className="text-xs font-bold text-emerald-950">
+              শিগগিরই এই বিভাগে প্রশ্ন যুক্ত করা হবে!
             </div>
-            <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
-              নতুন প্রশ্ন যুক্ত হলে সাথে সাথেই এখান থেকে মডেল টেস্ট দিতে পারবেন।
+            <p className="text-[11px] text-emerald-800/90 max-w-sm mx-auto leading-relaxed">
+              আমাদের অভিজ্ঞ শিক্ষকমণ্ডলী এই বিষয়ের জন্য মানসম্মত ও আপডেটেড প্রশ্ন প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই নিয়মিত প্রশ্ন যুক্ত হলেই এখান থেকে মডেল টেস্ট দিতে পারবেন!
             </p>
             <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
               {category.hubScreen && onOpenFullHub && (
@@ -1219,14 +1219,16 @@ export const ChapterModelTestModal: React.FC<{
         </div>
 
         {chapterData.subjectQuestions.length === 0 ? (
-          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>এই বিষয়ের অধ্যায়গুলোতে এখনো কোনো প্রকাশিত প্রশ্ন যুক্ত করা হয়নি।</span>
+          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 flex items-start gap-2.5">
+            <BookOpen className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <span className="leading-relaxed">
+              শিগগিরই এই বিষয়ের অধ্যায়গুলোতে মানসম্মত নতুন প্রশ্ন যুক্ত হচ্ছে! আমাদের শিক্ষকমণ্ডলী দ্রুত প্রশ্ন প্রস্তুত করছেন, হতাশ হবেন না।
+            </span>
           </div>
         ) : effectivePool.length === 0 && selectedChapterIds.length > 0 ? (
-          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5">
+          <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-1.5">
             <div className="font-bold">
-              নির্বাচিত অধ্যায়ে এখনো টপিক-ট্যাগকৃত প্রশ্ন নেই (এই বিষয়ের মোট প্রশ্ন: {toBengaliDigits(chapterData.subjectQuestions.length)}টি)।
+              নির্বাচিত অধ্যায়ে খুব শিগগিরই আরও প্রশ্ন যুক্ত হবে (এই বিষয়ের মোট প্রশ্ন: {toBengaliDigits(chapterData.subjectQuestions.length)}টি)।
             </div>
             <button
               type="button"

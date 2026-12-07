@@ -807,11 +807,11 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
             </div>
 
             {examsList.length === 0 ? (
-              <div className="bg-white rounded-3xl p-10 text-center border border-emerald-100 shadow-xs">
-                <HelpCircle className="w-10 h-10 text-emerald-300 mx-auto mb-2" />
-                <h3 className="text-sm font-bold text-slate-800">কোনো নির্ধারিত পরীক্ষা পাওয়া যায়নি</h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  ফিল্টার পরিবর্তন করুন অথবা “মডেল টেস্ট” ট্যাব থেকে নিজের পরীক্ষা তৈরি করুন।
+              <div className="bg-white rounded-3xl p-10 text-center border border-emerald-100 shadow-xs space-y-2">
+                <HelpCircle className="w-10 h-10 text-emerald-400 mx-auto" />
+                <h3 className="text-sm font-bold text-slate-800">শিগগিরই নতুন নির্ধারিত পরীক্ষা ও প্রশ্ন যুক্ত হচ্ছে!</h3>
+                <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                  আমাদের অভিজ্ঞ শিক্ষকমণ্ডলী নতুন মডেল টেস্ট ও প্রশ্নপত্র প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই এখানে পরীক্ষা পেয়ে যাবেন—অথবা ফিল্টার পরিবর্তন করে &ldquo;মডেল টেস্ট&rdquo; ট্যাব থেকে নিজের পরীক্ষা তৈরি করুন।
                 </p>
               </div>
             ) : (

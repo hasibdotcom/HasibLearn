@@ -1,6 +1,6 @@
 {
 	"appId": "com.hasiblearn.ai",
-	"appName": "HasibLearn",
+	"appName": "Hasib Learn",
 	"webDir": "dist",
 	"server": {
 		"url": "https://hasiblearn.onrender.com",

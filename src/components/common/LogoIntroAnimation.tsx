@@ -8,7 +8,7 @@ interface LogoIntroAnimationProps {
 const STATUS_MESSAGES = [
   'Preparing your study workspace...',
   'Loading question banks & notes...',
-  'Welcome to HasibLearn',
+  'Welcome to Hasib Learn',
 ];
 
 const HASIB_LETTERS = ['H', 'a', 's', 'i', 'b'];
@@ -65,7 +65,7 @@ export const LogoIntroAnimation: React.FC<LogoIntroAnimationProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="HasibLearn Welcome Animation"
+      aria-label="Hasib Learn Welcome Animation"
       className="hl-intro-root fixed inset-0 z-[99999] flex flex-col items-center justify-between px-6 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+2rem)] pb-[calc(var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))+2rem)] select-none overflow-hidden text-white"
       style={{
         background:
@@ -169,7 +169,7 @@ export const LogoIntroAnimation: React.FC<LogoIntroAnimationProps> = ({
               <div className="relative w-full h-full rounded-[22px] overflow-hidden">
                 <img
                   src="/assets/branding/hasiblearn-logo-icon.png?v=20261205"
-                  alt="HasibLearn Official Logo"
+                  alt="Hasib Learn Official Logo"
                   width={128}
                   height={128}
                   className="relative z-10 w-full h-full object-contain"
@@ -318,7 +318,7 @@ export const LogoIntroAnimation: React.FC<LogoIntroAnimationProps> = ({
         {/* Crisp Split-Mask Brand Typography */}
         <div className="overflow-hidden px-3 pb-1">
           <h1
-            aria-label="HasibLearn"
+            aria-label="Hasib Learn"
             className="text-[36px] sm:text-[46px] md:text-[52px] font-extrabold font-english tracking-tight leading-none flex items-baseline justify-center"
           >
             <span aria-hidden="true" className="inline-flex">

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { authService } from '../../../services/authService';
+import { otpHeadsUpService } from '../../../services/otpHeadsUpService';
 import { normalizeLocalizedDigits } from '../../../utils/otpParser';
 import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
@@ -142,12 +143,20 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
     try {
       setIsLoading(true);
       const res = await authService.requestPhoneChangeOtp(clean);
+      clearOtpCodeDraft('');
       setSuccess(res.message || 'মোবাইলে ৬ সংখ্যার ওটিপি কোড পাঠানো হয়েছে');
       setStep('verify_otp');
       setResendTimer(60);
       setCanResend(false);
     } catch (err: any) {
-      setError(err?.message || 'ওটিপি পাঠাতে সমস্যা হয়েছে। পুনরায় চেষ্টা করুন।');
+      const msg = err?.message || 'ওটিপি পাঠাতে সমস্যা হয়েছে। পুনরায় চেষ্টা করুন।';
+      const waitMatch = msg.match(/(\d+)\s*(?:সেকেন্ড|seconds?)/i);
+      if (waitMatch) {
+        const secs = Math.min(60, Math.max(1, parseInt(waitMatch[1], 10)));
+        setResendTimer(secs);
+        setCanResend(false);
+      }
+      setError(msg);
     } finally {
       setIsLoading(false);
     }
@@ -198,6 +207,7 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
       setIsVerifyingOtp(true);
       const res = await authService.verifyPhoneChangeOtp(clean, cleanCode);
       setLockedOtpDigits(verifiedSnapshot);
+      otpHeadsUpService.dismissAll();
       clearStepDraft();
       clearNewPhoneDraft();
       clearOtpCodeDraft();

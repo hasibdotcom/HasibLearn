@@ -451,7 +451,7 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
               titleBn="পরীক্ষা কন্ট্রোল সেন্টার হেডার"
               type="text"
               initialData={{
-                titleBn: 'HasibLearn পরীক্ষা ও মডেল টেস্ট কন্ট্রোল সেন্টার',
+                titleBn: 'Hasib Learn পরীক্ষা ও মডেল টেস্ট কন্ট্রোল সেন্টার',
                 subtitleBn: 'সকল ক্যাটাগরির পরীক্ষা তৈরি, প্রশ্ন ব্যাংক থেকে লিংক, সময়সূচি ও লাইভ স্ট্যাটাস নিয়ন্ত্রণ করুন।',
                 icon: 'BookOpen',
               }}
@@ -459,7 +459,7 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
               <div>
                 <h2 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
                   <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 shrink-0" />
-                  <span className="truncate">HasibLearn পরীক্ষা ও মডেল টেস্ট কন্ট্রোল সেন্টার</span>
+                  <span className="truncate">Hasib Learn পরীক্ষা ও মডেল টেস্ট কন্ট্রোল সেন্টার</span>
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5 break-words">
                   সকল ক্যাটাগরির পরীক্ষা তৈরি, প্রশ্ন ব্যাংক থেকে লিংক, সময়সূচি ও লাইভ স্ট্যাটাস নিয়ন্ত্রণ করুন।

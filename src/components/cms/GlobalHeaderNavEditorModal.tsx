@@ -45,7 +45,7 @@ export interface HeaderNavConfig {
 
 export const DEFAULT_HEADER_NAV_CONFIG: HeaderNavConfig = {
   appTitleBn: 'হাসিব লার্ন',
-  appTitleEn: 'HasibLearn',
+  appTitleEn: 'Hasib Learn',
   appSubtitleBn: 'স্মার্ট প্রস্তুতি ও অনলাইন পরীক্ষা প্ল্যাটফর্ম',
   logoIcon: 'BookOpen',
   logoVisible: true,
@@ -54,7 +54,7 @@ export const DEFAULT_HEADER_NAV_CONFIG: HeaderNavConfig = {
   showNotifications: true,
   showSettings: true,
   showProfile: true,
-  footerTextBn: '© ২০২৬ HasibLearn. সর্বস্বত্ব সংরক্ষিত।',
+  footerTextBn: '© ২০২৬ Hasib Learn. সর্বস্বত্ব সংরক্ষিত।',
   navTabs: [
     { id: 'home', labelBn: 'হোম', icon: 'Home', visible: true },
     { id: 'qbank', labelBn: 'প্রশ্নব্যাংক', icon: 'Layers', visible: true },
@@ -222,7 +222,7 @@ export const GlobalHeaderNavEditorModal: React.FC<GlobalHeaderNavEditorModalProp
                   value={config.appTitleEn}
                   onChange={(e) => setConfig({ ...config, appTitleEn: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold font-english"
-                  placeholder="HasibLearn"
+                  placeholder="Hasib Learn"
                 />
               </div>
 

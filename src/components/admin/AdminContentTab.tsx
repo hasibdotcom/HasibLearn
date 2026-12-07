@@ -343,7 +343,7 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
             কনটেন্ট, বই, PDF ও ভিডিও ক্লাস কন্ট্রোল সেন্টার
           </h2>
           <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1">
-            HasibLearn-এর সিলেবাস ভিত্তিক বই, লেকচার শিট, হ্যান্ডনোট ও ভিডিও ক্লাস পরিচালনা করুন।
+            Hasib Learn-এর সিলেবাস ভিত্তিক বই, লেকচার শিট, হ্যান্ডনোট ও ভিডিও ক্লাস পরিচালনা করুন।
           </p>
         </div>
 
@@ -704,7 +704,7 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
                 সিলেবাস বিষয় ও টপিক কাঠামো
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                HasibLearn-এর সকল বিষয় (Subjects), টপিক (Topics) ও সাবটপিক (Subtopics) এর ম্যাপিং।
+                Hasib Learn-এর সকল বিষয় (Subjects), টপিক (Topics) ও সাবটপিক (Subtopics) এর ম্যাপিং।
               </p>
             </div>
             {onNavigateToHierarchy && (

@@ -163,8 +163,10 @@ export const ExamSectionDetailView: React.FC<ExamSectionDetailViewProps> = ({
           </div>
 
           {filteredItems.length === 0 && (
-            <div className="text-center py-12 px-4">
-              <p className="text-sm font-medium text-slate-500">কোনো বিষয় বা ক্যাটাগরি পাওয়া যায়নি।</p>
+            <div className="text-center py-12 px-4 space-y-1.5">
+              <Sparkles className="w-7 h-7 text-emerald-500 mx-auto" />
+              <p className="text-sm font-bold text-slate-700">শিগগিরই নতুন বিষয় ও প্রশ্ন যুক্ত হচ্ছে!</p>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">হতাশ হবেন না, আমাদের একাডেমিক টিম দ্রুত নতুন ক্যাটাগরি ও প্রশ্ন যুক্ত করছেন।</p>
             </div>
           )}
         </div>

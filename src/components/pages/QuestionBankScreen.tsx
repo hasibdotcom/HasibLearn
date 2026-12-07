@@ -290,7 +290,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
     const txt = `${rec.questionBn}${rec.correctAnswerTextBn ? `\nউত্তর: ${rec.correctAnswerTextBn}` : ''}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: rec.subjectNameBn || 'HasibLearn প্রশ্নব্যাংক', text: txt });
+        await navigator.share({ title: rec.subjectNameBn || 'Hasib Learn প্রশ্নব্যাংক', text: txt });
         return;
       } catch {}
     }
@@ -787,48 +787,44 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
             ))}
           </div>
         ) : filteredQuestions.length === 0 ? (
-          /* Luxury Empty State (Zero Fake Results) */
+          /* Encouraging Empty State (Zero Fake Results) */
           <section className="rounded-[22px] border border-[#E7EAF2] dark:border-[#24324D] bg-[#FFFFFF] dark:bg-[#131D33] p-8 sm:p-12 text-center space-y-5 shadow-[0_8px_28px_-12px_rgba(16,27,53,0.08)]">
             <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#477BFF]/15 to-[#49C6E5]/20 border border-[#477BFF]/25 text-[#5146C8] dark:text-[#49C6E5] flex items-center justify-center mx-auto">
-              <Search className="w-7 h-7" />
+              {allRecords.length === 0 ? <Sparkles className="w-7 h-7" /> : <Search className="w-7 h-7" />}
             </div>
             <div className="max-w-lg mx-auto space-y-2">
               <h2 className="text-base sm:text-lg font-bold text-[#17233D] dark:text-[#F1F5FB]">
-                কোনো প্রশ্ন পাওয়া যায়নি
+                {allRecords.length === 0
+                  ? 'শিগগিরই নতুন প্রশ্ন যুক্ত হচ্ছে!'
+                  : 'এই ফিল্টার বা সার্চে এখনো প্রশ্ন যুক্ত হয়নি'}
               </h2>
               <p className="text-xs sm:text-sm text-[#718096] dark:text-[#94A3B8] leading-relaxed">
-                দুঃখিত! আপনার অনুসন্ধানের সাথে মিলে এমন কোনো তথ্য পাওয়া যায়নি। আপনার সার্চের শব্দ পরিবর্তন করে আবার চেষ্টা করুন অথবা ফিল্টারগুলো সরিয়ে দেখুন।
+                {allRecords.length === 0
+                  ? 'আমাদের অভিজ্ঞ শিক্ষকমণ্ডলী ও একাডেমিক টিম প্রশ্নব্যাংকের জন্য মানসম্মত ও আপডেটেড প্রশ্ন প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই এখানে নিয়মিত প্রশ্ন ও বিস্তারিত সমাধান পেয়ে যাবেন!'
+                  : 'আপনার নির্বাচিত বিষয়, সাল বা অনুসন্ধানে এখনো প্রশ্ন যুক্ত হয়নি — তবে শিগগিরই নতুন প্রশ্ন যোগ করা হবে! অনুগ্রহ করে অন্য ফিল্টার চেষ্টা করুন অথবা ফিল্টারগুলো সরিয়ে দেখুন।'}
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  searchInputRef.current?.focus();
-                  setShowSuggestions(true);
-                }}
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-gradient-to-r from-[#5146C8] to-[#477BFF] text-white text-xs font-semibold cursor-pointer shadow-sm active:scale-[0.98] transition-transform"
-              >
-                সার্চ পুনরায় চেষ্টা করুন
-              </button>
-              <button
-                type="button"
-                onClick={clearAllFilters}
-                className="min-h-[44px] px-5 py-2 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#1A2540] text-xs font-semibold text-[#17233D] dark:text-[#E2E8F0] hover:border-[#477BFF] cursor-pointer"
-              >
-                Clear Filters
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch('');
-                  searchInputRef.current?.focus();
-                }}
-                className="min-h-[44px] px-5 py-2 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#FFFFFF] dark:bg-[#131D33] text-xs font-semibold text-[#718096] dark:text-[#94A3B8] hover:text-[#17233D] dark:hover:text-white cursor-pointer"
-              >
-                সার্চের শব্দ পরিবর্তন করুন
-              </button>
-            </div>
+            {allRecords.length > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    searchInputRef.current?.focus();
+                    setShowSuggestions(true);
+                  }}
+                  className="min-h-[44px] px-5 py-2 rounded-xl bg-gradient-to-r from-[#5146C8] to-[#477BFF] text-white text-xs font-semibold cursor-pointer shadow-sm active:scale-[0.98] transition-transform"
+                >
+                  সার্চ পুনরায় চেষ্টা করুন
+                </button>
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="min-h-[44px] px-5 py-2 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#1A2540] text-xs font-semibold text-[#17233D] dark:text-[#E2E8F0] hover:border-[#477BFF] cursor-pointer"
+                >
+                  ফিল্টার সরান
+                </button>
+              </div>
+            )}
           </section>
         ) : (
           <div

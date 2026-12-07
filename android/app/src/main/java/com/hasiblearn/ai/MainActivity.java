@@ -118,7 +118,7 @@ public class MainActivity extends BridgeActivity {
         overlay.addView(spinner, spinnerLp);
 
         TextView title = new TextView(this);
-        title.setText("HasibLearn");
+        title.setText("Hasib Learn");
         title.setTextColor(Color.parseColor("#FFFFFF"));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         title.setGravity(Gravity.CENTER);
@@ -522,8 +522,10 @@ public class MainActivity extends BridgeActivity {
                         Intent.CATEGORY_APP_EMAIL
                     );
                     emailIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(emailIntent);
-                    return;
+                    if (emailIntent.resolveActivity(getPackageManager()) != null) {
+                        startActivity(emailIntent);
+                        return;
+                    }
                 } catch (Exception ignored) {}
 
                 String[] emailPackages = new String[] {
@@ -561,8 +563,10 @@ public class MainActivity extends BridgeActivity {
                         Intent.CATEGORY_APP_MESSAGING
                     );
                     smsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(smsIntent);
-                    return;
+                    if (smsIntent.resolveActivity(getPackageManager()) != null) {
+                        startActivity(smsIntent);
+                        return;
+                    }
                 } catch (Exception ignored) {}
 
                 try {

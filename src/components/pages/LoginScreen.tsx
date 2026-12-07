@@ -13,6 +13,7 @@ import { ScreenType, UserProfile } from '../../types';
 import { authService } from '../../services/authService';
 import { navigationService } from '../../services/navigationService';
 import { isNativeApiBaseUrlMissing } from '../../services/apiConfig';
+import { otpHeadsUpService } from '../../services/otpHeadsUpService';
 import { normalizeIdentifier } from '../../utils/authValidation';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { GlassyOtpCard } from '../auth/GlassyOtpCard';
@@ -51,11 +52,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   );
 
   // Two-step mandatory OTP flow: Step 1 (Credentials) -> Step 2 (6-digit OTP)
-  const [step, setStep, clearStepDraft] = usePersistentDraft<'credentials' | 'otp'>(
-    'auth_login_step',
-    'credentials',
-    { storage: 'session' }
-  );
+  // Kept in React state so OTP step always has matching in-memory password for Resend OTP
+  const [step, setStep] = useState<'credentials' | 'otp'>('credentials');
   const [submittedIdentifier, setSubmittedIdentifier, clearSubmittedIdDraft] =
     usePersistentDraft<string>('auth_login_submitted_id', '', { storage: 'session' });
 
@@ -90,6 +88,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   }, [initialMessage]);
 
   useEffect(() => {
+    removeDraft('auth_login_step', 'session');
     removeDraft('auth_login_identifier', 'local');
     removeDraft('auth_login_pw', 'local');
     removeDraft('auth_login_pw', 'session');
@@ -210,7 +209,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     try {
       const user = await authService.verifyLoginOtp(submittedIdentifier, otpCode);
       setIsCompletingOtp(true);
-      clearStepDraft();
+      otpHeadsUpService.dismissAll();
       clearSubmittedIdDraft();
       clearIdentifierDraft('');
       setPassword('');
@@ -241,16 +240,33 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   };
 
   const handleResendOtp = async () => {
+    if (isLoading || isCompletingOtp || inFlightLoginRef.current) return;
     setErrorMsg('');
+    setSuccessMsg('');
+
+    const targetId = normalizeIdentifier(submittedIdentifier || identifier || '');
+    const activePassword = password || passwordInputRef.current?.value || '';
+
+    if (!targetId || !activePassword.trim()) {
+      setStep('credentials');
+      const msg = 'নতুন ওটিপি পাঠাতে অনুগ্রহ করে পাসওয়ার্ড দিয়ে পুনরায় চেষ্টা করুন।';
+      setErrorMsg(msg);
+      triggerShake();
+      throw new Error(msg);
+    }
+
+    inFlightLoginRef.current = true;
     try {
-      await authService.requestLoginOtp(submittedIdentifier, password);
-      const isEmail = submittedIdentifier.includes('@');
+      await authService.requestLoginOtp(targetId, activePassword);
+      const isEmail = targetId.includes('@');
       setSuccessMsg(
         `A new 6-digit verification code has been sent to your ${isEmail ? 'email address' : 'mobile number'}.`
       );
     } catch (err: any) {
       handleErrorDisplay(err, 'Unable to resend verification code. Please try again.');
       throw err;
+    } finally {
+      inFlightLoginRef.current = false;
     }
   };
 
@@ -279,7 +295,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           >
             <HasibLearnLogo variant="icon" size="sm" animated />
             <h1 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-1 font-english truncate">
-              Hasib<span className="hl-color-flow-text">Learn</span>
+              Hasib <span className="hl-color-flow-text">Learn</span>
             </h1>
           </button>
           <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-teal-700/85 dark:text-emerald-300/85 font-english tracking-wide">
@@ -442,7 +458,22 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 </div>
 
                 {/* Social Login Row */}
-                <SocialLoginRow className="mb-6" />
+                <SocialLoginRow
+                  className="mb-6"
+                  mode="login"
+                  disabled={isLoading || isCompletingOtp}
+                  onSuccess={({ user }) => {
+                    setErrorMsg('');
+                    setSuccessMsg('');
+                    clearDraftsByPrefix('auth_login_', 'session');
+                    onLoginSuccess(user);
+                  }}
+                  onError={(msg) => {
+                    setSuccessMsg('');
+                    setErrorMsg(msg);
+                    triggerShake();
+                  }}
+                />
 
                 {/* Switch to Sign Up */}
                 <div className="text-center">

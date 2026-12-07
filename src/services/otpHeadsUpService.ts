@@ -181,7 +181,7 @@ class OtpHeadsUpService {
       expiryText,
       securityNoticeText:
         'নিরাপত্তা বার্তা: এই ওটিপি কোডটি কাউকে জানাবেন না। আপনি অনুরোধ না করলে দ্রুত পাসওয়ার্ড পরিবর্তন করুন।',
-      footerText: `© ${new Date().getFullYear()} HasibLearn · বাংলাদেশের আধুনিক শিক্ষা প্ল্যাটফর্ম`,
+      footerText: `© ${new Date().getFullYear()} Hasib Learn · বাংলাদেশের আধুনিক শিক্ষা প্ল্যাটফর্ম`,
       createdAt: Date.now(),
       count: this.totalCount,
     };

@@ -411,7 +411,7 @@ export async function testApiConnection(targetUrl?: string): Promise<{
         success: true,
         latencyMs,
         message: `সার্ভার সক্রিয় (${latencyMs}ms)`,
-        appName: data.appName || 'HasibLearn',
+        appName: data.appName === 'HasibLearn' ? 'Hasib Learn' : (data.appName || 'Hasib Learn'),
       };
     } else {
       return {

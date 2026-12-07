@@ -1,1 +1,22 @@
-[]
+[
+  {
+    "id": "evt_1796653189144_x4dn",
+    "timestamp": "2026-12-07T14:19:49.144Z",
+    "category": "auth",
+    "severity": "warning",
+    "moduleName": "Authentication/OTP",
+    "messageBn": "POST /api/api/auth/social-login → HTTP 400",
+    "endpoint": "/api/api/auth/social-login",
+    "statusCode": 400
+  },
+  {
+    "id": "evt_1796653189119_t6xq",
+    "timestamp": "2026-12-07T14:19:49.119Z",
+    "category": "auth",
+    "severity": "critical",
+    "moduleName": "Authentication/OTP",
+    "messageBn": "GET /api/api/auth/oauth/linkedin/url → HTTP 503",
+    "endpoint": "/api/api/auth/oauth/linkedin/url",
+    "statusCode": 503
+  }
+]

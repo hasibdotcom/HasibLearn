@@ -852,12 +852,19 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
               </p>
             </div>
           ) : filteredQuestions.length === 0 ? (
-            <div className="bg-white dark:bg-[#131C31] rounded-2xl p-6 border border-slate-200 dark:border-[#27354F] text-center space-y-2">
-              <BookOpen className="w-9 h-9 text-blue-500 mx-auto" />
-              <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
+            <div className="bg-white dark:bg-[#131C31] rounded-2xl p-7 border border-emerald-100 dark:border-[#27354F] text-center space-y-2.5">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center">
+                {activeQuestions.length === 0 ? <Sparkles className="w-5.5 h-5.5" /> : <BookOpen className="w-5.5 h-5.5" />}
+              </div>
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
                 {activeQuestions.length === 0
-                  ? 'এই সেটে এখনো কোনো প্রশ্ন যুক্ত করা হয়নি'
+                  ? 'শিগগিরই এই সেটে নতুন প্রশ্ন যুক্ত হচ্ছে!'
                   : 'অনুসন্ধানের সাথে মিলে এমন কোনো প্রশ্ন পাওয়া যায়নি'}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+                {activeQuestions.length === 0
+                  ? 'আমাদের অভিজ্ঞ শিক্ষকমণ্ডলী ও একাডেমিক টিম এই সেটের জন্য মানসম্মত ও আপডেটেড প্রশ্ন প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই এখানে নিয়মিত প্রশ্ন ও বিস্তারিত ব্যাখ্যা যুক্ত করা হবে!'
+                  : 'অন্য কোনো শব্দ দিয়ে খুঁজে দেখুন অথবা সার্চ বক্স খালি করে সব প্রশ্ন দেখুন।'}
               </p>
               {isAdmin && activeQuestions.length === 0 && (
                 <button

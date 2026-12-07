@@ -559,13 +559,13 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
   if (questions.length === 0) {
     return (
       <div className="flex-1 flex items-center justify-center p-6 bg-slate-50 dark:bg-[#0B1120] min-h-screen">
-        <div className="text-center bg-white dark:bg-[#131C31] p-8 rounded-3xl shadow-md max-w-md border border-slate-200 dark:border-[#27354F]">
-          <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-3" />
+        <div className="text-center bg-white dark:bg-[#131C31] p-8 rounded-3xl shadow-md max-w-md border border-emerald-100 dark:border-[#27354F]">
+          <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-3" />
           <h2 className="text-base font-bold text-slate-800 dark:text-white mb-2">
-            কোনো প্রশ্ন পাওয়া যায়নি
+            শিগগিরই এই পরীক্ষার প্রশ্ন যুক্ত হচ্ছে!
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-            এই পরীক্ষার জন্য এখনো প্রশ্ন যুক্ত করা হয়নি।
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-5 leading-relaxed">
+            আমাদের অভিজ্ঞ শিক্ষকমণ্ডলী এই পরীক্ষার জন্য মানসম্মত ও আপডেটেড প্রশ্ন প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই এখানে প্রশ্ন যুক্ত করা হবে এবং আপনি অংশগ্রহণ করতে পারবেন!
           </p>
           <Button variant="primary" onClick={onCancelExam} size="sm">
             ফিরে যান

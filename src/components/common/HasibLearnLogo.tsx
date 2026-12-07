@@ -129,7 +129,7 @@ export const HasibLearnLogo: React.FC<HasibLearnLogoProps> = ({
           <div className={`relative w-full h-full ${currentIconDim.innerRounded} overflow-hidden`}>
             <img
               src={logoImageSrc}
-              alt="HasibLearn Logo"
+              alt="Hasib Learn Logo"
               width={currentIconDim.h}
               height={currentIconDim.h}
               className="relative z-10 w-full h-full object-contain"
@@ -332,7 +332,7 @@ export const HasibLearnLogo: React.FC<HasibLearnLogoProps> = ({
           <div className={`${currentTextSize.title} font-english leading-tight ${baseTextColor}`}>
             <span className="transition-colors duration-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-300">
               Hasib
-            </span>
+            </span>{' '}
             <span
               className={
                 animated
@@ -366,7 +366,7 @@ export const HasibLearnLogo: React.FC<HasibLearnLogoProps> = ({
         <div className={`${currentTextSize.title} font-english ${baseTextColor}`}>
           <span className="transition-colors duration-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-300">
             Hasib
-          </span>
+          </span>{' '}
           <span
             className={
               animated

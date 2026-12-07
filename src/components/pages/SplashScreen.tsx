@@ -13,11 +13,11 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onNavigate }) => {
   useEditablePage(
     {
       pageKey: 'splash',
-      pageTitleBn: 'HasibLearn হোম পেজ',
+      pageTitleBn: 'Hasib Learn হোম পেজ',
       pageType: 'onboarding',
     },
     {
-      pageTitleBn: 'HasibLearn হোম পেজ',
+      pageTitleBn: 'Hasib Learn হোম পেজ',
       pageType: 'onboarding',
     }
   );
@@ -173,7 +173,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onNavigate }) => {
 
       {/* Quiet Footer */}
       <footer className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-10 pt-4 pb-[calc(var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))+1.1rem)] border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-hind">
-        <span>© {new Date().getFullYear()} HasibLearn · শিক্ষা ও পরীক্ষার ডিজিটাল একাডেমি</span>
+        <span>© {new Date().getFullYear()} Hasib Learn · শিক্ষা ও পরীক্ষার ডিজিটাল একাডেমি</span>
         <div className="flex items-center gap-5">
           <button
             type="button"

@@ -42,7 +42,7 @@ export const AdminSecurityTab: React.FC<AdminSecurityTabProps> = ({ user }) => {
 
   const copyAllSecurityReport = async () => {
     const reportText = [
-      `=== HasibLearn Security & Audit Report ===`,
+      `=== Hasib Learn Security & Audit Report ===`,
       `Generated At: ${new Date().toLocaleString('bn-BD')}`,
       `Active Alerts: ${alerts.filter((a) => a.status === 'active').length}`,
       `Total Audit Logs: ${logs.length}`,
