@@ -1765,6 +1765,83 @@ html.dark .hl-color-flow-text {
   animation: hlStepPulse 2.2s ease-in-out infinite;
 }
 
+@keyframes hlAuthMoteRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.7);
+  }
+  25% {
+    opacity: 0.72;
+  }
+  75% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--hl-auth-drift, 14px), -64px, 0) scale(1.1);
+  }
+}
+
+@keyframes hlAuthTopBeam {
+  0% {
+    opacity: 0;
+    transform: translate3d(-110%, 0, 0);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(210%, 0, 0);
+  }
+}
+
+@keyframes hlAuthStepSlide {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.988);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes hlAuthAvatarPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.hl-auth-mote {
+  opacity: 0;
+  animation: hlAuthMoteRise var(--hl-auth-dur, 7.5s) ease-in-out var(--hl-auth-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.hl-auth-top-beam {
+  animation: hlAuthTopBeam 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.hl-auth-step-enter {
+  animation: hlAuthStepSlide 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+.hl-auth-avatar-pop {
+  animation: hlAuthAvatarPop 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
 html.hl-reduce-motion .hl-color-flow,
 html.hl-reduce-motion .hl-color-flow-male,
 html.hl-reduce-motion .hl-color-flow-female,
@@ -1774,7 +1851,11 @@ html.hl-reduce-motion .hl-card-aura-ring,
 html.hl-reduce-motion .hl-stagger-enter,
 html.hl-reduce-motion .hl-calendar-pop,
 html.hl-reduce-motion .hl-day-pop,
-html.hl-reduce-motion .hl-step-pulse {
+html.hl-reduce-motion .hl-step-pulse,
+html.hl-reduce-motion .hl-auth-mote,
+html.hl-reduce-motion .hl-auth-top-beam,
+html.hl-reduce-motion .hl-auth-step-enter,
+html.hl-reduce-motion .hl-auth-avatar-pop {
   animation: none !important;
   opacity: 1 !important;
   transform: none !important;

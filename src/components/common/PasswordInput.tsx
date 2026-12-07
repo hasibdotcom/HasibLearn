@@ -18,6 +18,8 @@ interface PasswordInputProps {
   id?: string;
   showAriaLabel?: string;
   hideAriaLabel?: string;
+  onFocus?: React.FocusEventHandler<HTMLInputElement>;
+  onBlur?: React.FocusEventHandler<HTMLInputElement>;
 }
 
 export const PasswordInput: React.FC<PasswordInputProps> = ({
@@ -37,9 +39,13 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
   id,
   showAriaLabel = 'Show password',
   hideAriaLabel = 'Hide password',
+  onFocus,
+  onBlur,
 }) => {
   const internalRef = useRef<HTMLInputElement>(null);
   const resolvedRef = externalRef || internalRef;
+  const onValueChangeRef = useRef(onValueChange);
+  onValueChangeRef.current = onValueChange;
 
   const [showPassword, setShowPassword] = useState(false);
   const preservedValueRef = useRef<string | null>(null);
@@ -75,7 +81,7 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
 
     if (el.value !== targetValue) {
       el.value = targetValue;
-      onValueChange(targetValue);
+      onValueChangeRef.current(targetValue);
     }
 
     if (document.activeElement === el && selection) {
@@ -87,7 +93,7 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
         // Ignore selection errors on unsupported input types
       }
     }
-  }, [showPassword, resolvedRef, onValueChange]);
+  }, [showPassword, resolvedRef]);
 
   const handleToggleVisibility = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -111,7 +117,7 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
     }
 
     if (typeof domValue === 'string' && domValue !== value) {
-      onValueChange(domValue);
+      onValueChangeRef.current(domValue);
     }
 
     setShowPassword((prev) => !prev);
@@ -134,8 +140,22 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
         type={inputType}
         style={inputStyle}
         value={value}
-        onChange={(e) => onValueChange(e.target.value)}
-        onCompositionEnd={(e) => onValueChange(e.currentTarget.value)}
+        onChange={(e) => onValueChangeRef.current(e.target.value)}
+        onInput={(e) => {
+          const domVal = e.currentTarget.value;
+          if (domVal !== value) {
+            onValueChangeRef.current(domVal);
+          }
+        }}
+        onCompositionEnd={(e) => onValueChangeRef.current(e.currentTarget.value)}
+        onFocus={onFocus}
+        onBlur={(e) => {
+          const domVal = e.currentTarget.value;
+          if (domVal.length > 0 && domVal !== value) {
+            onValueChangeRef.current(domVal);
+          }
+          onBlur?.(e);
+        }}
         placeholder={placeholder}
         autoComplete={autoComplete}
         autoCorrect="off"
@@ -143,6 +163,8 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
         spellCheck={false}
         data-lpignore="true"
         data-1p-ignore="true"
+        data-bwignore="true"
+        data-form-type="other"
         disabled={disabled}
         required={required}
         minLength={minLength}

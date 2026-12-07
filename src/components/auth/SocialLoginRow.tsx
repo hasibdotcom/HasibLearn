@@ -15,8 +15,8 @@ interface SocialLoginRowProps {
 }
 
 /**
- * 5 Social buttons in one row (Google, GitHub, Facebook, LinkedIn, Apple)
- * Styled in clean Porcelain-Sky / Midnight Sapphire glass with high contrast.
+ * 5 Social buttons in one compact row (Google, GitHub, Facebook, LinkedIn, Apple)
+ * Styled in clean Porcelain-Mint / Deep Teal glass with high contrast and crisp micro-motion.
  */
 export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({
   className = '',
@@ -55,11 +55,11 @@ export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({
   const isBusy = disabled || loadingProvider !== null;
 
   const buttonClass =
-    'h-12 sm:h-13 rounded-2xl bg-[#F8FAFC] dark:bg-[#092026]/80 hover:bg-emerald-50/90 dark:hover:bg-emerald-900/35 active:scale-95 border border-slate-200/90 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 shadow-[0_2px_10px_rgba(15,23,42,0.04)] hover:shadow-[0_6px_18px_rgba(16,185,129,0.14)] transition-all duration-200 flex items-center justify-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed';
+    'h-10 sm:h-11 rounded-xl bg-[#F8FAFC] dark:bg-[#092026]/85 hover:bg-emerald-50/90 dark:hover:bg-emerald-900/35 hover:-translate-y-0.5 active:scale-95 border border-slate-200/90 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 shadow-[0_2px_8px_rgba(15,23,42,0.04)] hover:shadow-[0_6px_16px_rgba(16,185,129,0.16)] transition-all duration-200 flex items-center justify-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed';
 
   return (
     <div className={`w-full flex flex-col items-center ${className}`}>
-      <div className="grid grid-cols-5 gap-2 sm:gap-3 w-full max-w-sm sm:max-w-md">
+      <div className="grid grid-cols-5 gap-2 w-full">
         {/* 1. Google */}
         <button
           type="button"
@@ -70,10 +70,10 @@ export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({
           className={buttonClass}
         >
           {loadingProvider === 'google' ? (
-            <Loader2 className="w-5 h-5 animate-spin text-emerald-600 dark:text-emerald-400" />
+            <Loader2 className="w-4 h-4 animate-spin text-emerald-600 dark:text-emerald-400" />
           ) : (
             <svg
-              className="w-5 h-5 sm:w-6 sm:h-6 group-hover:scale-110 transition-transform duration-200"
+              className="w-5 h-5 group-hover:scale-110 transition-transform duration-200"
               viewBox="0 0 24 24"
             >
               <path
@@ -106,10 +106,10 @@ export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({
           className={buttonClass}
         >
           {loadingProvider === 'github' ? (
-            <Loader2 className="w-5 h-5 animate-spin text-emerald-600 dark:text-emerald-400" />
+            <Loader2 className="w-4 h-4 animate-spin text-emerald-600 dark:text-emerald-400" />
           ) : (
             <svg
-              className="w-5 h-5 sm:w-6 sm:h-6 fill-slate-900 dark:fill-white group-hover:scale-110 transition-transform duration-200"
+              className="w-5 h-5 fill-slate-900 dark:fill-white group-hover:scale-110 transition-transform duration-200"
               viewBox="0 0 24 24"
             >
               <path
@@ -131,10 +131,10 @@ export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({
           className={buttonClass}
         >
           {loadingProvider === 'facebook' ? (
-            <Loader2 className="w-5 h-5 animate-spin text-emerald-600 dark:text-emerald-400" />
+            <Loader2 className="w-4 h-4 animate-spin text-emerald-600 dark:text-emerald-400" />
           ) : (
             <svg
-              className="w-5 h-5 sm:w-6 sm:h-6 fill-[#1877F2] group-hover:scale-110 transition-transform duration-200"
+              className="w-5 h-5 fill-[#1877F2] group-hover:scale-110 transition-transform duration-200"
               viewBox="0 0 24 24"
             >
               <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
@@ -152,10 +152,10 @@ export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({
           className={buttonClass}
         >
           {loadingProvider === 'linkedin' ? (
-            <Loader2 className="w-5 h-5 animate-spin text-emerald-600 dark:text-emerald-400" />
+            <Loader2 className="w-4 h-4 animate-spin text-emerald-600 dark:text-emerald-400" />
           ) : (
             <svg
-              className="w-5 h-5 sm:w-6 sm:h-6 fill-[#0A66C2] group-hover:scale-110 transition-transform duration-200"
+              className="w-5 h-5 fill-[#0A66C2] group-hover:scale-110 transition-transform duration-200"
               viewBox="0 0 24 24"
             >
               <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 8.76a1.63 1.63 0 1 0 0-3.26 1.63 1.63 0 0 0 0 3.26m1.4 9.74V9.93H5.06v8.57h2.8z" />
@@ -173,10 +173,10 @@ export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({
           className={buttonClass}
         >
           {loadingProvider === 'apple' ? (
-            <Loader2 className="w-5 h-5 animate-spin text-emerald-600 dark:text-emerald-400" />
+            <Loader2 className="w-4 h-4 animate-spin text-emerald-600 dark:text-emerald-400" />
           ) : (
             <svg
-              className="w-5 h-5 sm:w-6 sm:h-6 fill-slate-900 dark:fill-white group-hover:scale-110 transition-transform duration-200"
+              className="w-5 h-5 fill-slate-900 dark:fill-white group-hover:scale-110 transition-transform duration-200"
               viewBox="0 0 24 24"
             >
               <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.62-.75 1.04-1.8 1.01-2.87-.96.04-2.13.64-2.79 1.43-.58.68-1.1 1.76-1.04 2.81 1.07.08 2.2-.62 2.82-1.37z" />
@@ -188,7 +188,7 @@ export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({
       {inlineError && (
         <div
           role="alert"
-          className="mt-3 px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-500/35 shadow-sm flex items-start gap-2 text-xs font-medium text-rose-700 dark:text-rose-200 animate-in fade-in slide-in-from-top-1 duration-200 max-w-sm sm:max-w-md"
+          className="mt-2.5 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-500/35 shadow-sm flex items-start gap-2 text-xs font-medium text-rose-700 dark:text-rose-200 animate-in fade-in slide-in-from-top-1 duration-200 w-full"
         >
           <AlertCircle className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
           <span>{inlineError}</span>
