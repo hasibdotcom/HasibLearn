@@ -333,8 +333,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     setConfirmPassword(rawConfirm);
     setSubmittedIdentifier(cleanEmail);
 
-    // Ask browser permission for OS-level OTP notifications while inside user submit gesture
-    void otpHeadsUpService.requestNotificationPermissionSafely();
+    // Request OS-level notification permission inside user click gesture before OTP request
+    await otpHeadsUpService.requestNotificationPermissionSafely();
 
     inFlightOtpRequestRef.current = true;
     setIsLoading(true);
@@ -483,6 +483,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       triggerShake();
       throw new Error(msg);
     }
+
+    await otpHeadsUpService.requestNotificationPermissionSafely();
 
     inFlightOtpRequestRef.current = true;
     try {

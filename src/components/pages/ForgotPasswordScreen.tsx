@@ -186,6 +186,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
 
     if (identifier !== cleanId) setIdentifier(cleanId);
     setSubmittedIdentifier(cleanId);
+    await otpHeadsUpService.requestNotificationPermissionSafely();
     inFlightRef.current = true;
     setIsLoading(true);
 
@@ -232,6 +233,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
 
     setErrorMsg('');
     setStatusMsg('');
+    await otpHeadsUpService.requestNotificationPermissionSafely();
     inFlightRef.current = true;
     setIsResending(true);
 

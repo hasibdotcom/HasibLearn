@@ -6,6 +6,15 @@ export type OtpNotificationPurpose =
   | 'phone_change'
   | 'email_verify';
 
+export type OsNotificationStatus =
+  | 'native_granted'
+  | 'native_prompt'
+  | 'granted'
+  | 'default'
+  | 'denied'
+  | 'iframe_blocked'
+  | 'unsupported';
+
 export interface EmailOtpDeliveryMeta {
   channel?: 'email';
   purpose?: string;
@@ -40,7 +49,23 @@ export interface OtpHeadsUpNotificationItem {
   count: number;
 }
 
+interface NativeSystemBarBridge {
+  requestNotificationPermission?: () => void;
+  areNotificationsEnabled?: () => boolean;
+  showNotification?: (title: string, body: string, tag?: string) => void;
+  showNotificationWithAction?: (
+    title: string,
+    body: string,
+    tag?: string,
+    actionLabel?: string,
+    inboxUrl?: string
+  ) => void;
+  openEmailApp?: () => void;
+  openSmsApp?: () => void;
+}
+
 type Listener = (items: OtpHeadsUpNotificationItem[]) => void;
+type StatusListener = (status: OsNotificationStatus) => void;
 
 export const maskRecipientForDisplay = (recipient: string): string => {
   const clean = (recipient || '').trim();
@@ -126,13 +151,91 @@ export const getSafeInboxHref = (channel: 'email' | 'phone', recipientEmail: str
 class OtpHeadsUpService {
   private items: OtpHeadsUpNotificationItem[] = [];
   private listeners: Listener[] = [];
+  private statusListeners: StatusListener[] = [];
   private totalCount = 0;
+  private lastOsItem: OtpHeadsUpNotificationItem | null = null;
+  private focusSyncBound = false;
+
+  private getNativeBridge(): NativeSystemBarBridge | null {
+    if (typeof window === 'undefined') return null;
+    const bridge = (window as unknown as { HasibSystemBar?: NativeSystemBarBridge }).HasibSystemBar;
+    if (
+      bridge &&
+      (typeof bridge.showNotificationWithAction === 'function' ||
+        typeof bridge.showNotification === 'function' ||
+        typeof bridge.areNotificationsEnabled === 'function')
+    ) {
+      return bridge;
+    }
+    return null;
+  }
+
+  private isEmbeddedIframe(): boolean {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  }
+
+  private bindFocusStatusSync(): void {
+    if (this.focusSyncBound || typeof window === 'undefined') return;
+    this.focusSyncBound = true;
+    window.addEventListener('focus', () => {
+      const next = this.getOsNotificationStatus();
+      this.emitStatus(next);
+      if ((next === 'native_granted' || next === 'granted') && this.lastOsItem) {
+        void this.showOsLevelNotification(this.lastOsItem);
+      }
+    });
+  }
+
+  public getOsNotificationStatus(): OsNotificationStatus {
+    if (typeof window === 'undefined') return 'unsupported';
+
+    const bridge = this.getNativeBridge();
+    if (bridge) {
+      try {
+        if (typeof bridge.areNotificationsEnabled === 'function') {
+          return bridge.areNotificationsEnabled() ? 'native_granted' : 'native_prompt';
+        }
+        return 'native_granted';
+      } catch {
+        return 'native_prompt';
+      }
+    }
+
+    if (!('Notification' in window)) {
+      return 'unsupported';
+    }
+
+    const perm = window.Notification.permission;
+    if (perm === 'granted') {
+      return 'granted';
+    }
+
+    if (this.isEmbeddedIframe()) {
+      return 'iframe_blocked';
+    }
+
+    return perm;
+  }
 
   public subscribe(listener: Listener): () => void {
     this.listeners.push(listener);
     listener([...this.items]);
     return () => {
       this.listeners = this.listeners.filter((cb) => cb !== listener);
+    };
+  }
+
+  public subscribeStatus(listener: StatusListener): () => void {
+    this.bindFocusStatusSync();
+    this.statusListeners.push(listener);
+    listener(this.getOsNotificationStatus());
+    return () => {
+      this.statusListeners = this.statusListeners.filter((cb) => cb !== listener);
     };
   }
 
@@ -143,21 +246,79 @@ class OtpHeadsUpService {
     }
   }
 
+  private emitStatus(status?: OsNotificationStatus) {
+    const current = status || this.getOsNotificationStatus();
+    for (const listener of this.statusListeners) {
+      listener(current);
+    }
+  }
+
   /**
-   * Must be triggered on a user gesture (submit button click) so mobile/desktop browsers
-   * allow showing real system-tray OTP notifications when emails arrive.
+   * Must be triggered on a user gesture (submit / resend click) so mobile/desktop browsers
+   * and Android 13+ native shell grant permission to show outside-the-app OS notifications.
    */
-  public async requestNotificationPermissionSafely(): Promise<NotificationPermission | 'unsupported'> {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
+  public async requestNotificationPermissionSafely(): Promise<OsNotificationStatus> {
+    if (typeof window === 'undefined') return 'unsupported';
+    this.bindFocusStatusSync();
+
+    const bridge = this.getNativeBridge();
+    if (bridge) {
+      try {
+        if (typeof bridge.requestNotificationPermission === 'function') {
+          bridge.requestNotificationPermission();
+        }
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 260));
+      } catch {}
+      const nativeStatus = this.getOsNotificationStatus();
+      this.emitStatus(nativeStatus);
+      return nativeStatus;
+    }
+
+    if (!('Notification' in window)) {
+      this.emitStatus('unsupported');
       return 'unsupported';
     }
+
+    if (window.Notification.permission === 'granted') {
+      this.emitStatus('granted');
+      return 'granted';
+    }
+
+    if (window.Notification.permission === 'denied') {
+      this.emitStatus('denied');
+      return 'denied';
+    }
+
+    const insideIframe = this.isEmbeddedIframe();
     try {
-      if (window.Notification.permission === 'granted' || window.Notification.permission === 'denied') {
-        return window.Notification.permission;
+      const timeoutMs = insideIframe ? 1200 : 4000;
+      const result = await Promise.race([
+        window.Notification.requestPermission(),
+        new Promise<NotificationPermission>((resolve) =>
+          window.setTimeout(() => resolve(window.Notification.permission), timeoutMs)
+        ),
+      ]);
+
+      const nextStatus: OsNotificationStatus =
+        result === 'granted' ? 'granted' : insideIframe ? 'iframe_blocked' : result;
+      this.emitStatus(nextStatus);
+
+      if (nextStatus === 'granted' && this.lastOsItem) {
+        void this.showOsLevelNotification(this.lastOsItem);
       }
-      return await window.Notification.requestPermission();
+      return nextStatus;
     } catch {
-      return window.Notification?.permission || 'default';
+      const fallbackStatus: OsNotificationStatus = insideIframe
+        ? 'iframe_blocked'
+        : window.Notification?.permission || 'default';
+      this.emitStatus(fallbackStatus);
+      return fallbackStatus;
+    }
+  }
+
+  public retriggerOsNotification(): void {
+    if (this.lastOsItem) {
+      void this.showOsLevelNotification(this.lastOsItem);
     }
   }
 
@@ -200,46 +361,112 @@ class OtpHeadsUpService {
     }
   }
 
+  private async getOrRegisterServiceWorker(): Promise<ServiceWorkerRegistration | null> {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+      return null;
+    }
+
+    try {
+      let existing = await navigator.serviceWorker.getRegistration('/');
+      if (!existing && typeof navigator.serviceWorker.register === 'function') {
+        existing = await navigator.serviceWorker.register('/sw.js', {
+          scope: '/',
+          updateViaCache: 'none',
+        });
+      }
+
+      const readyReg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<ServiceWorkerRegistration | null>((resolve) =>
+          window.setTimeout(() => resolve(existing || null), 1800)
+        ),
+      ]);
+
+      return readyReg || existing || null;
+    } catch {
+      return null;
+    }
+  }
+
   private async showOsLevelNotification(item: OtpHeadsUpNotificationItem): Promise<void> {
     if (typeof window === 'undefined') return;
 
+    this.lastOsItem = item;
     const inboxUrl = getSafeInboxHref(item.channel, item.recipientEmail);
+    const actionLabel = item.channel === 'email' ? 'Open Inbox' : 'Open Messages';
+    const tag = `hasiblearn-otp-${item.purpose}`;
 
-    // Optional native Android WebView notification bridge if available
-    try {
-      const bridge = (window as unknown as {
-        HasibSystemBar?: {
-          showNotification?: (title: string, body: string, tag?: string) => void;
-        };
-      }).HasibSystemBar;
-      if (typeof bridge?.showNotification === 'function') {
-        bridge.showNotification(item.headingText, item.subtitleText, `hasiblearn-otp-${item.purpose}`);
-      }
-    } catch {}
+    // 1. Native Android APK Notification Channel (Appears outside app in phone notification shade & lockscreen)
+    const bridge = this.getNativeBridge();
+    if (bridge) {
+      try {
+        if (typeof bridge.showNotificationWithAction === 'function') {
+          bridge.showNotificationWithAction(
+            item.headingText,
+            item.subtitleText,
+            tag,
+            actionLabel,
+            inboxUrl
+          );
+          this.emitStatus();
+          return;
+        }
+        if (typeof bridge.showNotification === 'function') {
+          bridge.showNotification(item.headingText, item.subtitleText, tag);
+          this.emitStatus();
+          return;
+        }
+      } catch {}
+    }
 
+    // 2. Web / Mobile Chrome / PWA / Desktop OS Notification Drawer
     if (!('Notification' in window) || window.Notification.permission !== 'granted') {
+      this.emitStatus();
       return;
     }
 
     const title = `Hasib Learn · ${item.headingText}`;
-    const options: NotificationOptions & { vibrate?: number[] } = {
+    const baseOptions: NotificationOptions & {
+      vibrate?: number[];
+      renotify?: boolean;
+      actions?: Array<{ action: string; title: string }>;
+    } = {
       body: item.subtitleText,
       icon: '/assets/branding/hasiblearn-logo-icon-192.png',
       badge: '/assets/branding/hasiblearn-logo-icon-64.png',
-      tag: `hasiblearn-otp-${item.purpose}`,
-      vibrate: [100, 50, 100],
+      tag,
+      renotify: true,
+      silent: false,
+      vibrate: [120, 60, 120],
       data: { inboxUrl },
     };
 
     try {
-      if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
-        const reg = await Promise.race([
-          navigator.serviceWorker.ready,
-          new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 900)),
-        ]);
-        if (reg && typeof reg.showNotification === 'function') {
-          await reg.showNotification(title, options);
+      const reg = await this.getOrRegisterServiceWorker();
+      if (reg && typeof reg.showNotification === 'function') {
+        try {
+          await reg.showNotification(title, {
+            ...baseOptions,
+            actions: [{ action: 'open-inbox', title: actionLabel }],
+          } as NotificationOptions);
+          this.emitStatus('granted');
           return;
+        } catch {
+          try {
+            await reg.showNotification(title, baseOptions as NotificationOptions);
+            this.emitStatus('granted');
+            return;
+          } catch {
+            if (reg.active && typeof reg.active.postMessage === 'function') {
+              reg.active.postMessage({
+                type: 'SHOW_OTP_NOTIFICATION',
+                title,
+                options: baseOptions,
+              });
+              this.emitStatus('granted');
+              return;
+            }
+          }
         }
       }
     } catch {
@@ -247,9 +474,16 @@ class OtpHeadsUpService {
     }
 
     try {
-      new window.Notification(title, options);
+      const notif = new window.Notification(title, baseOptions);
+      notif.onclick = () => {
+        try {
+          window.focus();
+          notif.close();
+        } catch {}
+      };
+      this.emitStatus('granted');
     } catch {
-      // Ignore environments where window.Notification constructor is disallowed
+      // Ignore environments where window.Notification constructor is disallowed (e.g. Android WebView without SW)
     }
   }
 
@@ -292,6 +526,7 @@ class OtpHeadsUpService {
 
     this.items = [item, ...this.items].slice(0, 2);
     this.emit();
+    this.emitStatus();
     this.playSubtleChime();
     this.triggerMobileHaptics();
     void this.showOsLevelNotification(item);

@@ -18,6 +18,28 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  const payload = event.data;
+  if (!payload || payload.type !== 'SHOW_OTP_NOTIFICATION' || !payload.title) return;
+
+  const title = String(payload.title);
+  const options = payload.options && typeof payload.options === 'object' ? payload.options : {};
+
+  event.waitUntil(
+    (async () => {
+      try {
+        await self.registration.showNotification(title, options);
+      } catch (_) {
+        try {
+          const fallbackOptions = Object.assign({}, options);
+          delete fallbackOptions.actions;
+          await self.registration.showNotification(title, fallbackOptions);
+        } catch (_) {}
+      }
+    })()
+  );
+});
+
 self.addEventListener('notificationclick', (event) => {
   const notification = event.notification;
   const action = event.action;

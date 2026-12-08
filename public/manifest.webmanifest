@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "Hasib Learn",
+  "short_name": "Hasib Learn",
+  "description": "Modern education and exam preparation platform for students.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#059669",
+  "background_color": "#030711",
+  "icons": [
+    {
+      "src": "/assets/branding/hasiblearn-logo-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/branding/hasiblearn-logo-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

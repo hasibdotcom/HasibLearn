@@ -202,8 +202,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       return;
     }
 
-    // Request OS notification permission during submit gesture so OTP alerts appear in phone shade
-    void otpHeadsUpService.requestNotificationPermissionSafely();
+    // Request OS notification permission during submit gesture so OTP alerts appear outside app in phone shade
+    await otpHeadsUpService.requestNotificationPermissionSafely();
 
     inFlightLoginRef.current = true;
     setIsLoading(true);
@@ -288,6 +288,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       triggerShake();
       throw new Error(msg);
     }
+
+    await otpHeadsUpService.requestNotificationPermissionSafely();
 
     inFlightLoginRef.current = true;
     try {

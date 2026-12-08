@@ -2,7 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowRight,
   AlertCircle,
+  BellRing,
   CheckCircle2,
+  ExternalLink,
   Mail,
   Phone,
   ArrowLeft,
@@ -12,6 +14,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { HasibLearnLogo } from '../common/HasibLearnLogo';
 import { normalizeLocalizedDigits } from '../../utils/otpParser';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
+import { OsNotificationStatus, otpHeadsUpService } from '../../services/otpHeadsUpService';
 import {
   OtpVideoLockBadge,
   OtpVideoDigitBoxes,
@@ -80,7 +83,17 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
   const [isSuccessAnimated, setIsSuccessAnimated] = useState<boolean>(false);
   const [lockedDigits, setLockedDigits] = useState<string[] | null>(null);
   const [hasShaked, setHasShaked] = useState<boolean>(false);
+  const [osNotifStatus, setOsNotifStatus] = useState<OsNotificationStatus>(() =>
+    otpHeadsUpService.getOsNotificationStatus()
+  );
+  const [enablingOsNotif, setEnablingOsNotif] = useState<boolean>(false);
   const isEmail = identifier.includes('@');
+
+  useEffect(() => {
+    return otpHeadsUpService.subscribeStatus((next) => {
+      setOsNotifStatus(next);
+    });
+  }, []);
 
   useEffect(() => {
     if (errorMessage) {
@@ -286,6 +299,49 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                     ? 'If you don’t see it in your Inbox, please check your Spam or Junk folder.'
                     : 'Check your mobile SMS inbox for the 6-digit verification code.'}
                 </p>
+
+                {(osNotifStatus === 'default' || osNotifStatus === 'native_prompt') && (
+                  <button
+                    type="button"
+                    disabled={enablingOsNotif}
+                    onClick={async () => {
+                      setEnablingOsNotif(true);
+                      try {
+                        const next = await otpHeadsUpService.requestNotificationPermissionSafely();
+                        setOsNotifStatus(next);
+                        if (next === 'granted' || next === 'native_granted') {
+                          otpHeadsUpService.retriggerOsNotification();
+                        }
+                      } finally {
+                        setEnablingOsNotif(false);
+                      }
+                    }}
+                    className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 border border-emerald-200/80 dark:border-emerald-500/30 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    <BellRing className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {enablingOsNotif ? 'Enabling alerts...' : 'Show Alerts in Phone Notification Shade'}
+                    </span>
+                  </button>
+                )}
+
+                {osNotifStatus === 'iframe_blocked' && (
+                  <a
+                    href={typeof window !== 'undefined' ? window.location.href : '/'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 border border-emerald-200/80 dark:border-emerald-500/30 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
+                  >
+                    <span>Open Full Browser Tab for System Alerts</span>
+                    <ExternalLink className="w-3 h-3 shrink-0" />
+                  </a>
+                )}
+
+                {osNotifStatus === 'denied' && (
+                  <p className="mt-1.5 text-[10.5px] text-slate-400 dark:text-slate-500 leading-snug">
+                    System notifications are blocked. Allow Notifications in site/app settings to receive alerts outside the app.
+                  </p>
+                )}
               </div>
 
               {/* Feedback Alerts */}

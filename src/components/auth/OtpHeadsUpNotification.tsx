@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, ChevronUp, ExternalLink, X } from 'lucide-react';
+import { BellRing, ChevronDown, ChevronUp, ExternalLink, X } from 'lucide-react';
 import { HasibLearnLogo } from '../common/HasibLearnLogo';
 import {
   getSafeInboxHref,
+  OsNotificationStatus,
   OtpHeadsUpNotificationItem,
   otpHeadsUpService,
 } from '../../services/otpHeadsUpService';
@@ -12,20 +13,30 @@ const AUTO_DISMISS_MS = 45000;
 
 interface NotificationCardProps {
   item: OtpHeadsUpNotificationItem;
+  osStatus: OsNotificationStatus;
   isExpanded: boolean;
   onToggleExpand: () => void;
+  onEnableOsAlerts: () => Promise<void>;
   onDismiss: () => void;
 }
 
 const PhoneNotificationOtpCard: React.FC<NotificationCardProps> = ({
   item,
+  osStatus,
   isExpanded,
   onToggleExpand,
+  onEnableOsAlerts,
   onDismiss,
 }) => {
   const isEmail = item.channel === 'email';
   const inboxHref = getSafeInboxHref(item.channel, item.recipientEmail);
   const actionLabel = isEmail ? 'Open Inbox' : 'Open Messages';
+  const [requestingOs, setRequestingOs] = useState(false);
+
+  const standaloneUrl = typeof window !== 'undefined' ? window.location.href : '/';
+  const canPromptOs = osStatus === 'default' || osStatus === 'native_prompt';
+  const isIframeBlocked = osStatus === 'iframe_blocked';
+  const isDenied = osStatus === 'denied';
 
   const handleOpenInbox = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (typeof window === 'undefined') return;
@@ -46,6 +57,16 @@ const PhoneNotificationOtpCard: React.FC<NotificationCardProps> = ({
       e.preventDefault();
       bridge.openSmsApp();
       onDismiss();
+    }
+  };
+
+  const handleEnableOsClick = async () => {
+    if (requestingOs) return;
+    setRequestingOs(true);
+    try {
+      await onEnableOsAlerts();
+    } finally {
+      setRequestingOs(false);
     }
   };
 
@@ -146,8 +167,8 @@ const PhoneNotificationOtpCard: React.FC<NotificationCardProps> = ({
               )}
             </AnimatePresence>
 
-            {/* Screenshot-Matched Pill Action Row */}
-            <div className="mt-2.5 flex items-center gap-2">
+            {/* Action Row */}
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <a
                 href={inboxHref}
                 target="_blank"
@@ -159,6 +180,30 @@ const PhoneNotificationOtpCard: React.FC<NotificationCardProps> = ({
                 <ExternalLink className="w-3 h-3 opacity-70" />
               </a>
 
+              {canPromptOs && (
+                <button
+                  type="button"
+                  onClick={handleEnableOsClick}
+                  disabled={requestingOs}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 text-[12px] font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <BellRing className="w-3.5 h-3.5 shrink-0" />
+                  <span>{requestingOs ? 'Enabling...' : 'Enable Phone Shade Alerts'}</span>
+                </button>
+              )}
+
+              {isIframeBlocked && (
+                <a
+                  href={standaloneUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 text-[11.5px] font-semibold transition-colors cursor-pointer"
+                >
+                  <span>Open Full Tab for OS Alerts</span>
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                </a>
+              )}
+
               <button
                 type="button"
                 onClick={onDismiss}
@@ -167,6 +212,12 @@ const PhoneNotificationOtpCard: React.FC<NotificationCardProps> = ({
                 Dismiss
               </button>
             </div>
+
+            {isDenied && (
+              <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                System notifications are blocked. Allow Notifications in your browser or phone settings to see alerts outside the app.
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -176,17 +227,27 @@ const PhoneNotificationOtpCard: React.FC<NotificationCardProps> = ({
 
 export const OtpHeadsUpNotification: React.FC = () => {
   const [items, setItems] = useState<OtpHeadsUpNotificationItem[]>([]);
+  const [osStatus, setOsStatus] = useState<OsNotificationStatus>(() =>
+    otpHeadsUpService.getOsNotificationStatus()
+  );
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
 
   useEffect(() => {
-    return otpHeadsUpService.subscribe((nextItems) => {
+    const unsubItems = otpHeadsUpService.subscribe((nextItems) => {
       setItems(nextItems);
       if (nextItems.length === 0) {
         setExpandedId(null);
         setPinnedId(null);
       }
     });
+    const unsubStatus = otpHeadsUpService.subscribeStatus((nextStatus) => {
+      setOsStatus(nextStatus);
+    });
+    return () => {
+      unsubItems();
+      unsubStatus();
+    };
   }, []);
 
   useEffect(() => {
@@ -202,6 +263,14 @@ export const OtpHeadsUpNotification: React.FC = () => {
     return () => window.clearInterval(tick);
   }, [items, pinnedId]);
 
+  const handleEnableOsAlerts = async () => {
+    const status = await otpHeadsUpService.requestNotificationPermissionSafely();
+    setOsStatus(status);
+    if (status === 'granted' || status === 'native_granted') {
+      otpHeadsUpService.retriggerOsNotification();
+    }
+  };
+
   return (
     <div
       aria-label="Email OTP notifications"
@@ -214,7 +283,9 @@ export const OtpHeadsUpNotification: React.FC = () => {
             <PhoneNotificationOtpCard
               key={item.id}
               item={item}
+              osStatus={osStatus}
               isExpanded={expandedId === item.id}
+              onEnableOsAlerts={handleEnableOsAlerts}
               onToggleExpand={() => {
                 setExpandedId((prev) => {
                   const next = prev === item.id ? null : item.id;
