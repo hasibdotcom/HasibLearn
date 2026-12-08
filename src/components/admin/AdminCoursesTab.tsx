@@ -6,6 +6,7 @@ import {
   Edit2,
   Trash2,
   CheckCircle,
+  AlertTriangle,
   Eye,
   Star,
   Users,
@@ -46,6 +47,8 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
   const [scheduleBn, setScheduleBn] = useState('প্রতি শনি ও সোমবার রাত ৮:০০');
   const [status, setStatus] = useState<'draft' | 'published' | 'archived'>('published');
   const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [actionMsg, setActionMsg] = useState<{ text: string; isError?: boolean } | null>(null);
 
   const loadCourses = () => {
     setCourses(courseService.getAllCourses('admin'));
@@ -53,6 +56,8 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
 
   useEffect(() => {
     loadCourses();
+    const unsub = courseService.subscribe(loadCourses);
+    return () => unsub();
   }, []);
 
   const openCreateModal = () => {
@@ -85,51 +90,71 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
     setShowModal(true);
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!titleBn.trim()) {
       setFormError('কোর্সের শিরোনাম প্রদান করুন');
       return;
     }
     setFormError(null);
+    setSaving(true);
 
     const selectedSubject = subjectsData.find((s) => s.id === subjectId);
     const teacher = teachersData.find((t) => t.name === teacherNameBn) || teachersData[0];
 
-    if (editingCourse) {
-      courseService.updateCourse(editingCourse.id, {
-        titleBn: titleBn.trim(),
-        descriptionBn: descriptionBn.trim(),
-        teacherNameBn,
-        subjectId,
-        subjectNameBn: selectedSubject?.nameBn,
-        priceAmount: Number(priceAmount) || 0,
-        priceBn: priceAmount === 0 ? 'ফ্রি' : `৳ ${priceAmount}`,
-        isPremium,
-        thumbnailUrl: thumbnailUrl.trim() || editingCourse.thumbnailUrl,
-        scheduleBn,
-        status,
-      });
-    } else {
-      courseService.createCourse(
-        {
+    try {
+      if (editingCourse) {
+        await courseService.updateCourseAsync(editingCourse.id, {
           titleBn: titleBn.trim(),
           descriptionBn: descriptionBn.trim(),
+          teacherNameBn,
           subjectId,
           subjectNameBn: selectedSubject?.nameBn,
           priceAmount: Number(priceAmount) || 0,
           priceBn: priceAmount === 0 ? 'ফ্রি' : `৳ ${priceAmount}`,
           isPremium,
-          thumbnailUrl: thumbnailUrl.trim() || 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&auto=format&fit=crop&q=80',
+          thumbnailUrl: thumbnailUrl.trim() || editingCourse.thumbnailUrl,
           scheduleBn,
           status,
-        },
-        teacher
-      );
-    }
+        });
+        setActionMsg({ text: 'কোর্স সফলভাবে আপডেট ও সার্ভারে সংরক্ষণ হয়েছে।' });
+      } else {
+        await courseService.createCourseAsync(
+          {
+            titleBn: titleBn.trim(),
+            descriptionBn: descriptionBn.trim(),
+            subjectId,
+            subjectNameBn: selectedSubject?.nameBn,
+            priceAmount: Number(priceAmount) || 0,
+            priceBn: priceAmount === 0 ? 'ফ্রি' : `৳ ${priceAmount}`,
+            isPremium,
+            thumbnailUrl: thumbnailUrl.trim() || 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&auto=format&fit=crop&q=80',
+            scheduleBn,
+            status,
+          },
+          teacher
+        );
+        setActionMsg({ text: 'নতুন কোর্স সফলভাবে তৈরি ও সার্ভারে সংরক্ষণ হয়েছে।' });
+      }
 
-    setShowModal(false);
-    loadCourses();
+      setShowModal(false);
+      loadCourses();
+    } catch (err: any) {
+      setFormError(err?.message || 'সার্ভারে কোর্স সংরক্ষণ ব্যর্থ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteCourse = async (course: Course) => {
+    if (!window.confirm(`আপনি কি "${course.titleBn}" কোর্সটি স্থায়ীভাবে মুছে ফেলতে চান?`)) return;
+    try {
+      await courseService.deleteCourseAsync(course.id);
+      setActionMsg({ text: `"${course.titleBn}" কোর্সটি মুছে ফেলা হয়েছে।` });
+      loadCourses();
+    } catch (err: any) {
+      setActionMsg({ text: err?.message || 'কোর্স মুছতে ব্যর্থ হয়েছে।', isError: true });
+    }
   };
 
   const filteredCourses = courses.filter((c) => {
@@ -189,6 +214,28 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
           </div>
         </div>
       </div>
+
+      {actionMsg && (
+        <div
+          className={`p-3 rounded-2xl border text-xs font-bold flex items-center justify-between ${
+            actionMsg.isError
+              ? 'bg-rose-50 border-rose-200 text-rose-800'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {actionMsg.isError ? (
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            ) : (
+              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+            )}
+            <span>{actionMsg.text}</span>
+          </div>
+          <button type="button" onClick={() => setActionMsg(null)} className="px-2 text-xs cursor-pointer">
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Search and Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
@@ -303,6 +350,13 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                   <span>সম্পাদনা</span>
+                </button>
+                <button
+                  onClick={() => handleDeleteCourse(course)}
+                  className="flex items-center gap-1 px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                  title="কোর্স মুছুন"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -438,9 +492,10 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black shadow-md cursor-pointer"
+                  disabled={saving}
+                  className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black shadow-md cursor-pointer disabled:opacity-50"
                 >
-                  {editingCourse ? 'পরিবর্তন সংরক্ষণ করুন' : 'কোর্স তৈরি করুন'}
+                  {saving ? 'সংরক্ষণ হচ্ছে...' : editingCourse ? 'পরিবর্তন সংরক্ষণ করুন' : 'কোর্স তৈরি করুন'}
                 </button>
               </div>
             </form>

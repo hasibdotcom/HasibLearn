@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -63,6 +63,16 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
   const [enrolled, setEnrolled] = useState<boolean>(courseService.isEnrolled(courseId));
   const [showShareToast, setShowShareToast] = useState(false);
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
+  const [, setSyncTick] = useState(0);
+
+  useEffect(() => {
+    const unsub = courseService.subscribe(() => {
+      setEnrolled(courseService.isEnrolled(courseId));
+      setIsBookmarked(courseService.isBookmarked('course', courseId));
+      setSyncTick((t) => t + 1);
+    });
+    return () => unsub();
+  }, [courseId]);
 
   if (!course) {
     return (

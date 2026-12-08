@@ -44,9 +44,8 @@ export const AdminTrashTab: React.FC<AdminTrashTabProps> = ({ user }) => {
   const handleRestore = async (item: TrashItem) => {
     if (!user) return;
     try {
-      // If question, restore in question bank
       if (item.contentType === 'question' && item.originalData) {
-        questionBankService.addQuestion(
+        await questionBankService.addQuestionAsync(
           {
             ...item.originalData,
             status: 'draft', // restored as draft safely

@@ -36,7 +36,8 @@ class UniversalFormatService {
       if (
         event.type === 'content_version_changed' ||
         event.type === 'full_refresh' ||
-        (event.type === 'content_updated' && event.payload?.entity === 'universal_format')
+        (event.type === 'content_updated' &&
+          (event.payload?.entity === 'universal_format' || event.payload?.entity === 'universal_formats'))
       ) {
         this.syncWithBackend();
       }
@@ -242,6 +243,31 @@ class UniversalFormatService {
     return Array.from(this.trashFormats.values());
   }
 
+  private async commitFormatMutation<T>(
+    formatId: string,
+    mutator: (draft: UniversalFormatRecord) => T
+  ): Promise<T> {
+    const existing = this.formats.get(formatId);
+    if (!existing) throw new Error(`ফরম্যাট পাওয়া যায়নি (ID: ${formatId})`);
+
+    const previousSnapshot: UniversalFormatRecord = JSON.parse(JSON.stringify(existing));
+    const draft: UniversalFormatRecord = JSON.parse(JSON.stringify(existing));
+    const result = mutator(draft);
+    draft.updatedAt = new Date().toISOString();
+
+    this.formats.set(formatId, draft);
+    this.notify();
+
+    try {
+      await this.saveFormatToBackend(draft);
+      return result;
+    } catch (err) {
+      this.formats.set(formatId, previousSnapshot);
+      this.notify();
+      throw err;
+    }
+  }
+
   // ==========================================================================
   // FORMAT CRUD OPERATIONS
   // ==========================================================================
@@ -283,35 +309,32 @@ class UniversalFormatService {
       updatedBy: data.updatedBy || 'Admin',
     };
 
+    const previous = this.formats.get(id) ? JSON.parse(JSON.stringify(this.formats.get(id))) : null;
     this.formats.set(id, newFormat);
     this.notify();
 
-    // Push to backend
-    await this.saveFormatToBackend(newFormat);
-    return newFormat;
+    try {
+      await this.saveFormatToBackend(newFormat);
+      return this.formats.get(id) || newFormat;
+    } catch (err) {
+      if (previous) {
+        this.formats.set(id, previous);
+      } else {
+        this.formats.delete(id);
+      }
+      this.notify();
+      throw err;
+    }
   }
 
   public async updateFormat(
     id: string,
     updates: Partial<UniversalFormatRecord>
   ): Promise<UniversalFormatRecord> {
-    const existing = this.formats.get(id);
-    if (!existing) {
-      throw new Error(`ফরম্যাট পাওয়া যায়নি (ID: ${id})`);
-    }
-
-    const updated: UniversalFormatRecord = {
-      ...existing,
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    };
-
-    this.formats.set(id, updated);
-    this.notify();
-
-    // Push to backend
-    await this.saveFormatToBackend(updated);
-    return updated;
+    return this.commitFormatMutation(id, (draft) => {
+      Object.assign(draft, updates, { id });
+      return draft;
+    });
   }
 
   public async duplicateFormat(formatId: string): Promise<UniversalFormatRecord> {
@@ -329,7 +352,6 @@ class UniversalFormatService {
     cloned.createdAt = new Date().toISOString();
     cloned.updatedAt = new Date().toISOString();
 
-    // Re-id all questions, exams, videos, pdfs, files
     cloned.questions = cloned.questions.map((q, idx) => ({
       ...q,
       id: `q_${Date.now()}_${idx}`,
@@ -358,8 +380,14 @@ class UniversalFormatService {
 
     this.formats.set(newId, cloned);
     this.notify();
-    await this.saveFormatToBackend(cloned);
-    return cloned;
+    try {
+      await this.saveFormatToBackend(cloned);
+      return this.formats.get(newId) || cloned;
+    } catch (err) {
+      this.formats.delete(newId);
+      this.notify();
+      throw err;
+    }
   }
 
   public async deleteFormat(id: string, permanent = false): Promise<boolean> {
@@ -391,13 +419,24 @@ class UniversalFormatService {
     const inTrash = this.trashFormats.get(id);
     if (!inTrash) return false;
 
-    inTrash.isDeleted = false;
-    inTrash.updatedAt = new Date().toISOString();
+    const trashBackup: UniversalFormatRecord = JSON.parse(JSON.stringify(inTrash));
+    const restored: UniversalFormatRecord = {
+      ...trashBackup,
+      isDeleted: false,
+      updatedAt: new Date().toISOString(),
+    };
     this.trashFormats.delete(id);
-    this.formats.set(id, inTrash);
+    this.formats.set(id, restored);
     this.notify();
 
-    return await this.saveFormatToBackend(inTrash);
+    try {
+      return await this.saveFormatToBackend(restored);
+    } catch (err) {
+      this.formats.delete(id);
+      this.trashFormats.set(id, trashBackup);
+      this.notify();
+      throw err;
+    }
   }
 
   public async reorderFormats(orderedIds: string[]): Promise<boolean> {
@@ -429,43 +468,36 @@ class UniversalFormatService {
     formatId: string,
     question: Omit<FormatQuestionItem, 'id' | 'formatId' | 'createdAt' | 'updatedAt'> & { id?: string }
   ): Promise<FormatQuestionItem> {
-    const format = this.formats.get(formatId);
-    if (!format) throw new Error('ফরম্যাট খুঁজে পাওয়া যায়নি।');
-
-    const newQ: FormatQuestionItem = {
-      id: question.id || `q_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      formatId,
-      questionNumber: question.questionNumber || format.questions.length + 1,
-      questionBn: question.questionBn.trim(),
-      questionEn: question.questionEn?.trim() || '',
-      questionType: question.questionType || 'mcq',
-      optionsBn: question.optionsBn || ['', '', '', ''],
-      optionsEn: question.optionsEn || [],
-      correctAnswerBn: question.correctAnswerBn || question.optionsBn?.[0] || '',
-      correctIndex: typeof question.correctIndex === 'number' ? question.correctIndex : 0,
-      marks: Number(question.marks) || 1,
-      negativeMarks: typeof question.negativeMarks === 'number' ? question.negativeMarks : 0.25,
-      difficulty: question.difficulty || 'medium',
-      tags: question.tags || [],
-      explanationBn: question.explanationBn || '',
-      explanationEn: question.explanationEn || '',
-      shortcutFormulaBn: question.shortcutFormulaBn || '',
-      stepByStepSolutionBn: question.stepByStepSolutionBn || '',
-      imageUrl: question.imageUrl || '',
-      status: question.status || 'published',
-      order: question.order || format.questions.length + 1,
-      isDeleted: false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    format.questions.push(newQ);
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    await this.saveFormatToBackend(format);
-    return newQ;
+    return this.commitFormatMutation(formatId, (draft) => {
+      const newQ: FormatQuestionItem = {
+        id: question.id || `q_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        formatId,
+        questionNumber: question.questionNumber || draft.questions.length + 1,
+        questionBn: question.questionBn.trim(),
+        questionEn: question.questionEn?.trim() || '',
+        questionType: question.questionType || 'mcq',
+        optionsBn: question.optionsBn || ['', '', '', ''],
+        optionsEn: question.optionsEn || [],
+        correctAnswerBn: question.correctAnswerBn || question.optionsBn?.[0] || '',
+        correctIndex: typeof question.correctIndex === 'number' ? question.correctIndex : 0,
+        marks: Number(question.marks) || 1,
+        negativeMarks: typeof question.negativeMarks === 'number' ? question.negativeMarks : 0.25,
+        difficulty: question.difficulty || 'medium',
+        tags: question.tags || [],
+        explanationBn: question.explanationBn || '',
+        explanationEn: question.explanationEn || '',
+        shortcutFormulaBn: question.shortcutFormulaBn || '',
+        stepByStepSolutionBn: question.stepByStepSolutionBn || '',
+        imageUrl: question.imageUrl || '',
+        status: question.status || 'published',
+        order: question.order || draft.questions.length + 1,
+        isDeleted: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      draft.questions.push(newQ);
+      return newQ;
+    });
   }
 
   public async updateQuestion(
@@ -473,56 +505,42 @@ class UniversalFormatService {
     questionId: string,
     updates: Partial<FormatQuestionItem>
   ): Promise<FormatQuestionItem> {
-    const format = this.formats.get(formatId);
-    if (!format) throw new Error('ফরম্যাট খুঁজে পাওয়া যায়নি।');
-
-    const idx = format.questions.findIndex((q) => q.id === questionId);
-    if (idx === -1) throw new Error('প্রশ্নটি খুঁজে পাওয়া যায়নি।');
-
-    format.questions[idx] = {
-      ...format.questions[idx],
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    };
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    await this.saveFormatToBackend(format);
-    return format.questions[idx];
+    return this.commitFormatMutation(formatId, (draft) => {
+      const idx = draft.questions.findIndex((q) => q.id === questionId);
+      if (idx === -1) throw new Error('প্রশ্নটি খুঁজে পাওয়া যায়নি।');
+      draft.questions[idx] = {
+        ...draft.questions[idx],
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      };
+      return draft.questions[idx];
+    });
   }
 
   public async deleteQuestion(formatId: string, questionId: string, permanent = false): Promise<boolean> {
-    const format = this.formats.get(formatId);
-    if (!format) return false;
-
-    if (permanent) {
-      format.questions = format.questions.filter((q) => q.id !== questionId);
-    } else {
-      const q = format.questions.find((item) => item.id === questionId);
-      if (q) q.isDeleted = true;
-    }
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    return await this.saveFormatToBackend(format);
+    if (!this.formats.has(formatId)) return false;
+    return this.commitFormatMutation(formatId, (draft) => {
+      if (permanent) {
+        draft.questions = draft.questions.filter((q) => q.id !== questionId);
+      } else {
+        const q = draft.questions.find((item) => item.id === questionId);
+        if (q) q.isDeleted = true;
+      }
+      return true;
+    });
   }
 
   public async restoreQuestion(formatId: string, questionId: string): Promise<boolean> {
-    const format = this.formats.get(formatId);
-    if (!format) return false;
-
-    const q = format.questions.find((item) => item.id === questionId);
-    if (q) {
-      q.isDeleted = false;
-      q.updatedAt = new Date().toISOString();
-      format.updatedAt = new Date().toISOString();
-      this.formats.set(formatId, format);
-      this.notify();
-      return await this.saveFormatToBackend(format);
-    }
-    return false;
+    const existing = this.formats.get(formatId);
+    if (!existing || !existing.questions.some((item) => item.id === questionId)) return false;
+    return this.commitFormatMutation(formatId, (draft) => {
+      const q = draft.questions.find((item) => item.id === questionId);
+      if (q) {
+        q.isDeleted = false;
+        q.updatedAt = new Date().toISOString();
+      }
+      return true;
+    });
   }
 
   public async moveQuestion(
@@ -531,37 +549,49 @@ class UniversalFormatService {
     targetFormatId: string
   ): Promise<boolean> {
     if (!sourceFormatId || !targetFormatId || sourceFormatId === targetFormatId) return false;
-    const sourceFormat = this.formats.get(sourceFormatId);
-    const targetFormat = this.formats.get(targetFormatId);
-    if (!sourceFormat || !targetFormat) return false;
+    const sourceOrig = this.formats.get(sourceFormatId);
+    const targetOrig = this.formats.get(targetFormatId);
+    if (!sourceOrig || !targetOrig) return false;
 
-    const idx = sourceFormat.questions.findIndex((q) => q.id === questionId);
+    const sourceBackup: UniversalFormatRecord = JSON.parse(JSON.stringify(sourceOrig));
+    const targetBackup: UniversalFormatRecord = JSON.parse(JSON.stringify(targetOrig));
+    const sourceDraft: UniversalFormatRecord = JSON.parse(JSON.stringify(sourceOrig));
+    const targetDraft: UniversalFormatRecord = JSON.parse(JSON.stringify(targetOrig));
+
+    const idx = sourceDraft.questions.findIndex((q) => q.id === questionId);
     if (idx === -1) return false;
 
-    const [movingQ] = sourceFormat.questions.splice(idx, 1);
+    const [movingQ] = sourceDraft.questions.splice(idx, 1);
     const now = new Date().toISOString();
     const movedQuestion: FormatQuestionItem = {
       ...movingQ,
       formatId: targetFormatId,
-      order: targetFormat.questions.length + 1,
-      questionNumber: targetFormat.questions.length + 1,
+      order: targetDraft.questions.length + 1,
+      questionNumber: targetDraft.questions.length + 1,
       isDeleted: false,
       updatedAt: now,
     };
 
-    targetFormat.questions.push(movedQuestion);
-    sourceFormat.updatedAt = now;
-    targetFormat.updatedAt = now;
+    targetDraft.questions.push(movedQuestion);
+    sourceDraft.updatedAt = now;
+    targetDraft.updatedAt = now;
 
-    this.formats.set(sourceFormatId, sourceFormat);
-    this.formats.set(targetFormatId, targetFormat);
+    this.formats.set(sourceFormatId, sourceDraft);
+    this.formats.set(targetFormatId, targetDraft);
     this.notify();
 
-    await Promise.all([
-      this.saveFormatToBackend(sourceFormat),
-      this.saveFormatToBackend(targetFormat),
-    ]);
-    return true;
+    try {
+      await Promise.all([
+        this.saveFormatToBackend(sourceDraft),
+        this.saveFormatToBackend(targetDraft),
+      ]);
+      return true;
+    } catch (err) {
+      this.formats.set(sourceFormatId, sourceBackup);
+      this.formats.set(targetFormatId, targetBackup);
+      this.notify();
+      throw err;
+    }
   }
 
   // ==========================================================================
@@ -572,36 +602,29 @@ class UniversalFormatService {
     formatId: string,
     exam: Omit<FormatExamItem, 'id' | 'formatId' | 'createdAt' | 'updatedAt'> & { id?: string }
   ): Promise<FormatExamItem> {
-    const format = this.formats.get(formatId);
-    if (!format) throw new Error('ফরম্যাট খুঁজে পাওয়া যায়নি।');
-
-    const newExam: FormatExamItem = {
-      id: exam.id || `exam_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      formatId,
-      titleBn: exam.titleBn.trim(),
-      titleEn: exam.titleEn?.trim() || '',
-      examType: exam.examType || 'model_test',
-      durationMinutes: Number(exam.durationMinutes) || 45,
-      totalMarks: Number(exam.totalMarks) || 50,
-      passMarks: Number(exam.passMarks) || 20,
-      negativeMarkRatio: Number(exam.negativeMarkRatio) || 0.25,
-      questionIds: exam.questionIds || [],
-      instructionsBn: exam.instructionsBn || '',
-      accessLevel: exam.accessLevel || 'free',
-      status: exam.status || 'published',
-      order: exam.order || format.exams.length + 1,
-      isDeleted: false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    format.exams.push(newExam);
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    await this.saveFormatToBackend(format);
-    return newExam;
+    return this.commitFormatMutation(formatId, (draft) => {
+      const newExam: FormatExamItem = {
+        id: exam.id || `exam_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        formatId,
+        titleBn: exam.titleBn.trim(),
+        titleEn: exam.titleEn?.trim() || '',
+        examType: exam.examType || 'model_test',
+        durationMinutes: Number(exam.durationMinutes) || 45,
+        totalMarks: Number(exam.totalMarks) || 50,
+        passMarks: Number(exam.passMarks) || 20,
+        negativeMarkRatio: Number(exam.negativeMarkRatio) || 0.25,
+        questionIds: exam.questionIds || [],
+        instructionsBn: exam.instructionsBn || '',
+        accessLevel: exam.accessLevel || 'free',
+        status: exam.status || 'published',
+        order: exam.order || draft.exams.length + 1,
+        isDeleted: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      draft.exams.push(newExam);
+      return newExam;
+    });
   }
 
   public async updateExam(
@@ -609,56 +632,42 @@ class UniversalFormatService {
     examId: string,
     updates: Partial<FormatExamItem>
   ): Promise<FormatExamItem> {
-    const format = this.formats.get(formatId);
-    if (!format) throw new Error('ফরম্যাট খুঁজে পাওয়া যায়নি।');
-
-    const idx = format.exams.findIndex((e) => e.id === examId);
-    if (idx === -1) throw new Error('পরীক্ষাটি খুঁজে পাওয়া যায়নি।');
-
-    format.exams[idx] = {
-      ...format.exams[idx],
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    };
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    await this.saveFormatToBackend(format);
-    return format.exams[idx];
+    return this.commitFormatMutation(formatId, (draft) => {
+      const idx = draft.exams.findIndex((e) => e.id === examId);
+      if (idx === -1) throw new Error('পরীক্ষাটি খুঁজে পাওয়া যায়নি।');
+      draft.exams[idx] = {
+        ...draft.exams[idx],
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      };
+      return draft.exams[idx];
+    });
   }
 
   public async deleteExam(formatId: string, examId: string, permanent = false): Promise<boolean> {
-    const format = this.formats.get(formatId);
-    if (!format) return false;
-
-    if (permanent) {
-      format.exams = format.exams.filter((e) => e.id !== examId);
-    } else {
-      const item = format.exams.find((e) => e.id === examId);
-      if (item) item.isDeleted = true;
-    }
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    return await this.saveFormatToBackend(format);
+    if (!this.formats.has(formatId)) return false;
+    return this.commitFormatMutation(formatId, (draft) => {
+      if (permanent) {
+        draft.exams = draft.exams.filter((e) => e.id !== examId);
+      } else {
+        const item = draft.exams.find((e) => e.id === examId);
+        if (item) item.isDeleted = true;
+      }
+      return true;
+    });
   }
 
   public async restoreExam(formatId: string, examId: string): Promise<boolean> {
-    const format = this.formats.get(formatId);
-    if (!format) return false;
-
-    const item = format.exams.find((e) => e.id === examId);
-    if (item) {
-      item.isDeleted = false;
-      item.updatedAt = new Date().toISOString();
-      format.updatedAt = new Date().toISOString();
-      this.formats.set(formatId, format);
-      this.notify();
-      return await this.saveFormatToBackend(format);
-    }
-    return false;
+    const existing = this.formats.get(formatId);
+    if (!existing || !existing.exams.some((e) => e.id === examId)) return false;
+    return this.commitFormatMutation(formatId, (draft) => {
+      const item = draft.exams.find((e) => e.id === examId);
+      if (item) {
+        item.isDeleted = false;
+        item.updatedAt = new Date().toISOString();
+      }
+      return true;
+    });
   }
 
   // ==========================================================================
@@ -669,33 +678,26 @@ class UniversalFormatService {
     formatId: string,
     video: Omit<FormatVideoItem, 'id' | 'formatId' | 'createdAt' | 'updatedAt'> & { id?: string }
   ): Promise<FormatVideoItem> {
-    const format = this.formats.get(formatId);
-    if (!format) throw new Error('ফরম্যাট খুঁজে পাওয়া যায়নি।');
-
-    const newVideo: FormatVideoItem = {
-      id: video.id || `vid_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      formatId,
-      titleBn: video.titleBn.trim(),
-      titleEn: video.titleEn?.trim() || '',
-      descriptionBn: video.descriptionBn || '',
-      videoProvider: video.videoProvider || 'youtube',
-      videoUrl: video.videoUrl || '',
-      durationMinutes: Number(video.durationMinutes) || 30,
-      isFreePreview: Boolean(video.isFreePreview),
-      order: video.order || format.videos.length + 1,
-      status: video.status || 'published',
-      isDeleted: false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    format.videos.push(newVideo);
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    await this.saveFormatToBackend(format);
-    return newVideo;
+    return this.commitFormatMutation(formatId, (draft) => {
+      const newVideo: FormatVideoItem = {
+        id: video.id || `vid_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        formatId,
+        titleBn: video.titleBn.trim(),
+        titleEn: video.titleEn?.trim() || '',
+        descriptionBn: video.descriptionBn || '',
+        videoProvider: video.videoProvider || 'youtube',
+        videoUrl: video.videoUrl || '',
+        durationMinutes: Number(video.durationMinutes) || 30,
+        isFreePreview: Boolean(video.isFreePreview),
+        order: video.order || draft.videos.length + 1,
+        status: video.status || 'published',
+        isDeleted: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      draft.videos.push(newVideo);
+      return newVideo;
+    });
   }
 
   public async updateVideo(
@@ -703,56 +705,42 @@ class UniversalFormatService {
     videoId: string,
     updates: Partial<FormatVideoItem>
   ): Promise<FormatVideoItem> {
-    const format = this.formats.get(formatId);
-    if (!format) throw new Error('ফরম্যাট খুঁজে পাওয়া যায়নি।');
-
-    const idx = format.videos.findIndex((v) => v.id === videoId);
-    if (idx === -1) throw new Error('ভিডিও ক্লাস খুঁজে পাওয়া যায়নি।');
-
-    format.videos[idx] = {
-      ...format.videos[idx],
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    };
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    await this.saveFormatToBackend(format);
-    return format.videos[idx];
+    return this.commitFormatMutation(formatId, (draft) => {
+      const idx = draft.videos.findIndex((v) => v.id === videoId);
+      if (idx === -1) throw new Error('ভিডিও ক্লাস খুঁজে পাওয়া যায়নি।');
+      draft.videos[idx] = {
+        ...draft.videos[idx],
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      };
+      return draft.videos[idx];
+    });
   }
 
   public async deleteVideo(formatId: string, videoId: string, permanent = false): Promise<boolean> {
-    const format = this.formats.get(formatId);
-    if (!format) return false;
-
-    if (permanent) {
-      format.videos = format.videos.filter((v) => v.id !== videoId);
-    } else {
-      const item = format.videos.find((v) => v.id === videoId);
-      if (item) item.isDeleted = true;
-    }
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    return await this.saveFormatToBackend(format);
+    if (!this.formats.has(formatId)) return false;
+    return this.commitFormatMutation(formatId, (draft) => {
+      if (permanent) {
+        draft.videos = draft.videos.filter((v) => v.id !== videoId);
+      } else {
+        const item = draft.videos.find((v) => v.id === videoId);
+        if (item) item.isDeleted = true;
+      }
+      return true;
+    });
   }
 
   public async restoreVideo(formatId: string, videoId: string): Promise<boolean> {
-    const format = this.formats.get(formatId);
-    if (!format) return false;
-
-    const item = format.videos.find((v) => v.id === videoId);
-    if (item) {
-      item.isDeleted = false;
-      item.updatedAt = new Date().toISOString();
-      format.updatedAt = new Date().toISOString();
-      this.formats.set(formatId, format);
-      this.notify();
-      return await this.saveFormatToBackend(format);
-    }
-    return false;
+    const existing = this.formats.get(formatId);
+    if (!existing || !existing.videos.some((v) => v.id === videoId)) return false;
+    return this.commitFormatMutation(formatId, (draft) => {
+      const item = draft.videos.find((v) => v.id === videoId);
+      if (item) {
+        item.isDeleted = false;
+        item.updatedAt = new Date().toISOString();
+      }
+      return true;
+    });
   }
 
   // ==========================================================================
@@ -763,33 +751,26 @@ class UniversalFormatService {
     formatId: string,
     pdf: Omit<FormatPdfItem, 'id' | 'formatId' | 'createdAt' | 'updatedAt'> & { id?: string }
   ): Promise<FormatPdfItem> {
-    const format = this.formats.get(formatId);
-    if (!format) throw new Error('ফরম্যাট খুঁজে পাওয়া যায়নি।');
-
-    const newPdf: FormatPdfItem = {
-      id: pdf.id || `pdf_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      formatId,
-      titleBn: pdf.titleBn.trim(),
-      titleEn: pdf.titleEn?.trim() || '',
-      descriptionBn: pdf.descriptionBn || '',
-      pdfUrl: pdf.pdfUrl || '',
-      fileSize: pdf.fileSize || '৩.২ MB',
-      pagesCount: Number(pdf.pagesCount) || 10,
-      isPremium: Boolean(pdf.isPremium),
-      order: pdf.order || format.pdfs.length + 1,
-      status: pdf.status || 'published',
-      isDeleted: false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    format.pdfs.push(newPdf);
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    await this.saveFormatToBackend(format);
-    return newPdf;
+    return this.commitFormatMutation(formatId, (draft) => {
+      const newPdf: FormatPdfItem = {
+        id: pdf.id || `pdf_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        formatId,
+        titleBn: pdf.titleBn.trim(),
+        titleEn: pdf.titleEn?.trim() || '',
+        descriptionBn: pdf.descriptionBn || '',
+        pdfUrl: pdf.pdfUrl || '',
+        fileSize: pdf.fileSize || '৩.২ MB',
+        pagesCount: Number(pdf.pagesCount) || 10,
+        isPremium: Boolean(pdf.isPremium),
+        order: pdf.order || draft.pdfs.length + 1,
+        status: pdf.status || 'published',
+        isDeleted: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      draft.pdfs.push(newPdf);
+      return newPdf;
+    });
   }
 
   public async updatePdf(
@@ -797,56 +778,42 @@ class UniversalFormatService {
     pdfId: string,
     updates: Partial<FormatPdfItem>
   ): Promise<FormatPdfItem> {
-    const format = this.formats.get(formatId);
-    if (!format) throw new Error('ফরম্যাট খুঁজে পাওয়া যায়নি।');
-
-    const idx = format.pdfs.findIndex((p) => p.id === pdfId);
-    if (idx === -1) throw new Error('PDF শিট খুঁজে পাওয়া যায়নি।');
-
-    format.pdfs[idx] = {
-      ...format.pdfs[idx],
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    };
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    await this.saveFormatToBackend(format);
-    return format.pdfs[idx];
+    return this.commitFormatMutation(formatId, (draft) => {
+      const idx = draft.pdfs.findIndex((p) => p.id === pdfId);
+      if (idx === -1) throw new Error('PDF শিট খুঁজে পাওয়া যায়নি।');
+      draft.pdfs[idx] = {
+        ...draft.pdfs[idx],
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      };
+      return draft.pdfs[idx];
+    });
   }
 
   public async deletePdf(formatId: string, pdfId: string, permanent = false): Promise<boolean> {
-    const format = this.formats.get(formatId);
-    if (!format) return false;
-
-    if (permanent) {
-      format.pdfs = format.pdfs.filter((p) => p.id !== pdfId);
-    } else {
-      const item = format.pdfs.find((p) => p.id === pdfId);
-      if (item) item.isDeleted = true;
-    }
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    return await this.saveFormatToBackend(format);
+    if (!this.formats.has(formatId)) return false;
+    return this.commitFormatMutation(formatId, (draft) => {
+      if (permanent) {
+        draft.pdfs = draft.pdfs.filter((p) => p.id !== pdfId);
+      } else {
+        const item = draft.pdfs.find((p) => p.id === pdfId);
+        if (item) item.isDeleted = true;
+      }
+      return true;
+    });
   }
 
   public async restorePdf(formatId: string, pdfId: string): Promise<boolean> {
-    const format = this.formats.get(formatId);
-    if (!format) return false;
-
-    const item = format.pdfs.find((p) => p.id === pdfId);
-    if (item) {
-      item.isDeleted = false;
-      item.updatedAt = new Date().toISOString();
-      format.updatedAt = new Date().toISOString();
-      this.formats.set(formatId, format);
-      this.notify();
-      return await this.saveFormatToBackend(format);
-    }
-    return false;
+    const existing = this.formats.get(formatId);
+    if (!existing || !existing.pdfs.some((p) => p.id === pdfId)) return false;
+    return this.commitFormatMutation(formatId, (draft) => {
+      const item = draft.pdfs.find((p) => p.id === pdfId);
+      if (item) {
+        item.isDeleted = false;
+        item.updatedAt = new Date().toISOString();
+      }
+      return true;
+    });
   }
 
   // ==========================================================================
@@ -857,32 +824,25 @@ class UniversalFormatService {
     formatId: string,
     file: Omit<FormatFileItem, 'id' | 'formatId' | 'createdAt' | 'updatedAt'> & { id?: string }
   ): Promise<FormatFileItem> {
-    const format = this.formats.get(formatId);
-    if (!format) throw new Error('ফরম্যাট খুঁজে পাওয়া যায়নি।');
-
-    const newFile: FormatFileItem = {
-      id: file.id || `file_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      formatId,
-      fileName: file.fileName || 'document',
-      fileTitleBn: file.fileTitleBn.trim(),
-      fileType: file.fileType || 'pdf',
-      fileUrl: file.fileUrl || '',
-      fileSize: file.fileSize || '১.৫ MB',
-      descriptionBn: file.descriptionBn || '',
-      order: file.order || format.files.length + 1,
-      status: file.status || 'published',
-      isDeleted: false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    format.files.push(newFile);
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    await this.saveFormatToBackend(format);
-    return newFile;
+    return this.commitFormatMutation(formatId, (draft) => {
+      const newFile: FormatFileItem = {
+        id: file.id || `file_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        formatId,
+        fileName: file.fileName || 'document',
+        fileTitleBn: file.fileTitleBn.trim(),
+        fileType: file.fileType || 'pdf',
+        fileUrl: file.fileUrl || '',
+        fileSize: file.fileSize || '১.৫ MB',
+        descriptionBn: file.descriptionBn || '',
+        order: file.order || draft.files.length + 1,
+        status: file.status || 'published',
+        isDeleted: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      draft.files.push(newFile);
+      return newFile;
+    });
   }
 
   public async updateFile(
@@ -890,56 +850,42 @@ class UniversalFormatService {
     fileId: string,
     updates: Partial<FormatFileItem>
   ): Promise<FormatFileItem> {
-    const format = this.formats.get(formatId);
-    if (!format) throw new Error('ফরম্যাট খুঁজে পাওয়া যায়নি।');
-
-    const idx = format.files.findIndex((f) => f.id === fileId);
-    if (idx === -1) throw new Error('ফাইলটি খুঁজে পাওয়া যায়নি।');
-
-    format.files[idx] = {
-      ...format.files[idx],
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    };
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    await this.saveFormatToBackend(format);
-    return format.files[idx];
+    return this.commitFormatMutation(formatId, (draft) => {
+      const idx = draft.files.findIndex((f) => f.id === fileId);
+      if (idx === -1) throw new Error('ফাইলটি খুঁজে পাওয়া যায়নি।');
+      draft.files[idx] = {
+        ...draft.files[idx],
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      };
+      return draft.files[idx];
+    });
   }
 
   public async deleteFile(formatId: string, fileId: string, permanent = false): Promise<boolean> {
-    const format = this.formats.get(formatId);
-    if (!format) return false;
-
-    if (permanent) {
-      format.files = format.files.filter((f) => f.id !== fileId);
-    } else {
-      const item = format.files.find((f) => f.id === fileId);
-      if (item) item.isDeleted = true;
-    }
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    return await this.saveFormatToBackend(format);
+    if (!this.formats.has(formatId)) return false;
+    return this.commitFormatMutation(formatId, (draft) => {
+      if (permanent) {
+        draft.files = draft.files.filter((f) => f.id !== fileId);
+      } else {
+        const item = draft.files.find((f) => f.id === fileId);
+        if (item) item.isDeleted = true;
+      }
+      return true;
+    });
   }
 
   public async restoreFile(formatId: string, fileId: string): Promise<boolean> {
-    const format = this.formats.get(formatId);
-    if (!format) return false;
-
-    const item = format.files.find((f) => f.id === fileId);
-    if (item) {
-      item.isDeleted = false;
-      item.updatedAt = new Date().toISOString();
-      format.updatedAt = new Date().toISOString();
-      this.formats.set(formatId, format);
-      this.notify();
-      return await this.saveFormatToBackend(format);
-    }
-    return false;
+    const existing = this.formats.get(formatId);
+    if (!existing || !existing.files.some((f) => f.id === fileId)) return false;
+    return this.commitFormatMutation(formatId, (draft) => {
+      const item = draft.files.find((f) => f.id === fileId);
+      if (item) {
+        item.isDeleted = false;
+        item.updatedAt = new Date().toISOString();
+      }
+      return true;
+    });
   }
 
   // ==========================================================================
@@ -951,33 +897,29 @@ class UniversalFormatService {
     itemType: 'questions' | 'exams' | 'videos' | 'pdfs' | 'files',
     orderedIds: string[]
   ): Promise<boolean> {
-    const format = this.formats.get(formatId);
-    if (!format) return false;
+    const existing = this.formats.get(formatId);
+    if (!existing || !Array.isArray(existing[itemType])) return false;
 
-    const items = format[itemType] as any[];
-    if (!Array.isArray(items)) return false;
-
-    const map = new Map(items.map((i) => [i.id, i]));
-    const reordered: any[] = [];
-    orderedIds.forEach((id, idx) => {
-      const it = map.get(id);
-      if (it) {
-        it.order = idx + 1;
+    return this.commitFormatMutation(formatId, (draft) => {
+      const items = draft[itemType] as any[];
+      const map = new Map(items.map((i) => [i.id, i]));
+      const reordered: any[] = [];
+      orderedIds.forEach((id, idx) => {
+        const it = map.get(id);
+        if (it) {
+          it.order = idx + 1;
+          reordered.push(it);
+          map.delete(id);
+        }
+      });
+      map.forEach((it) => {
+        it.order = reordered.length + 1;
         reordered.push(it);
-        map.delete(id);
-      }
-    });
-    map.forEach((it) => {
-      it.order = reordered.length + 1;
-      reordered.push(it);
-    });
+      });
 
-    format[itemType] = reordered as any;
-    format.updatedAt = new Date().toISOString();
-    this.formats.set(formatId, format);
-    this.notify();
-
-    return await this.saveFormatToBackend(format);
+      draft[itemType] = reordered as any;
+      return true;
+    });
   }
 
   // ==========================================================================
@@ -1029,13 +971,16 @@ class UniversalFormatService {
       body: JSON.stringify(format),
     });
     if (res && res.ok) {
+      if (res.data?.format?.id) {
+        this.formats.set(res.data.format.id, res.data.format);
+        this.notify();
+      }
       return true;
     }
-    if (res && res.status >= 400) {
-      throw new Error(res.data?.error || 'সার্ভারে ফরম্যাট সংরক্ষণ ব্যর্থ হয়েছে। অনুগ্রহ করে অ্যাডমিন হিসেবে লগইন করুন।');
-    }
-    console.warn('[UniversalFormatService] Backend save skipped (offline or unreachable):', res?.data?.error || res?.status);
-    return false;
+    throw new Error(
+      res?.data?.error ||
+        'সার্ভারে ফরম্যাট সংরক্ষণ ব্যর্থ হয়েছে। ইন্টারনেট সংযোগ বা অ্যাডমিন লগইন যাচাই করুন।'
+    );
   }
 }
 

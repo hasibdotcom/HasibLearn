@@ -156,6 +156,7 @@ export function getApiUrl(endpoint: string): string {
 
 export interface ApiFetchOptions extends RequestInit {
   timeoutMs?: number;
+  _retriedAuth?: boolean;
 }
 
 export interface ApiResponse<T = any> {
@@ -167,8 +168,31 @@ export interface ApiResponse<T = any> {
 }
 
 /**
+ * Resolves the freshest active Bearer token for backend requests.
+ * Prefers a live Firebase ID token when auth.currentUser is signed in (auto-refreshed by SDK),
+ * and falls back to server-issued hlt_* token for Email-OTP sessions.
+ */
+export async function getActiveAuthToken(forceRefresh = false): Promise<string | null> {
+  try {
+    if (auth?.currentUser) {
+      const idToken = await auth.currentUser.getIdToken(forceRefresh);
+      if (idToken) return idToken;
+    }
+  } catch {}
+  if (!forceRefresh) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const storedToken = (localStorage.getItem('hasiblearn_auth_token') || '').trim();
+        if (storedToken) return storedToken;
+      }
+    } catch {}
+  }
+  return null;
+}
+
+/**
  * Safe fetch wrapper that handles network errors, cold-start timeouts, CORS failures,
- * missing native API base URL, and non-JSON responses with accurate diagnostic messages.
+ * missing native API base URL, 401 token refresh retry, and non-JSON responses.
  */
 export async function safeApiFetch(
   endpoint: string,
@@ -207,25 +231,9 @@ export async function safeApiFetch(
     headers.set('Accept', 'application/json');
   }
   if (!headers.has('Authorization')) {
-    let tokenAttached = false;
-    try {
-      if (typeof localStorage !== 'undefined') {
-        const storedToken = localStorage.getItem('hasiblearn_auth_token');
-        if (storedToken) {
-          headers.set('Authorization', `Bearer ${storedToken}`);
-          tokenAttached = true;
-        }
-      }
-    } catch {}
-    if (!tokenAttached) {
-      try {
-        if (auth?.currentUser) {
-          const idToken = await auth.currentUser.getIdToken();
-          if (idToken) {
-            headers.set('Authorization', `Bearer ${idToken}`);
-          }
-        }
-      } catch {}
+    const activeToken = await getActiveAuthToken(Boolean(options._retriedAuth));
+    if (activeToken) {
+      headers.set('Authorization', `Bearer ${activeToken}`);
     }
   }
 
@@ -252,6 +260,32 @@ export async function safeApiFetch(
     });
 
     clearTimeout(timeoutId);
+
+    // On 401 unauthorized: clear any stale server token and retry once if Firebase session can force-refresh
+    if (
+      response.status === 401 &&
+      !options._retriedAuth &&
+      !endpoint.includes('/api/auth/login') &&
+      !endpoint.includes('/api/auth/social-login')
+    ) {
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem('hasiblearn_auth_token');
+        }
+      } catch {}
+      if (auth?.currentUser) {
+        const refreshed = await getActiveAuthToken(true);
+        if (refreshed) {
+          const retryHeaders = new Headers(options.headers || {});
+          retryHeaders.set('Authorization', `Bearer ${refreshed}`);
+          return safeApiFetch(endpoint, {
+            ...options,
+            headers: retryHeaders,
+            _retriedAuth: true,
+          });
+        }
+      }
+    }
 
     const rawText = await response.text().catch(() => '');
     const contentType = (response.headers.get('content-type') || '').toLowerCase();

@@ -1,5 +1,115 @@
 [
   {
+    "id": "evt_1796726263966_11ml",
+    "timestamp": "2026-12-08T10:37:43.967Z",
+    "category": "api",
+    "severity": "critical",
+    "moduleName": "API Gateway",
+    "messageBn": "GET /api/api/app/live-sync → HTTP 500",
+    "endpoint": "/api/api/app/live-sync",
+    "statusCode": 500
+  },
+  {
+    "id": "evt_1796726263951_e5ob",
+    "timestamp": "2026-12-08T10:37:43.951Z",
+    "category": "api",
+    "severity": "critical",
+    "moduleName": "API Gateway",
+    "messageBn": "GET /api/api/notes-pdf → HTTP 500",
+    "endpoint": "/api/api/notes-pdf",
+    "statusCode": 500
+  },
+  {
+    "id": "evt_1796726263936_x70m",
+    "timestamp": "2026-12-08T10:37:43.936Z",
+    "category": "api",
+    "severity": "critical",
+    "moduleName": "API Gateway",
+    "messageBn": "GET /api/api/subscription-plans → HTTP 500",
+    "endpoint": "/api/api/subscription-plans",
+    "statusCode": 500
+  },
+  {
+    "id": "evt_1796726263920_7gak",
+    "timestamp": "2026-12-08T10:37:43.920Z",
+    "category": "api",
+    "severity": "critical",
+    "moduleName": "API Gateway",
+    "messageBn": "GET /api/api/teachers-directory → HTTP 500",
+    "endpoint": "/api/api/teachers-directory",
+    "statusCode": 500
+  },
+  {
+    "id": "evt_1796726263899_ojdk",
+    "timestamp": "2026-12-08T10:37:43.899Z",
+    "category": "api",
+    "severity": "critical",
+    "moduleName": "API Gateway",
+    "messageBn": "GET /api/api/home-content → HTTP 500",
+    "endpoint": "/api/api/home-content",
+    "statusCode": 500
+  },
+  {
+    "id": "evt_1796726263881_tu53",
+    "timestamp": "2026-12-08T10:37:43.881Z",
+    "category": "api",
+    "severity": "critical",
+    "moduleName": "API Gateway",
+    "messageBn": "GET /api/api/theme-engine → HTTP 500",
+    "endpoint": "/api/api/theme-engine",
+    "statusCode": 500
+  },
+  {
+    "id": "evt_1796726263861_1d53",
+    "timestamp": "2026-12-08T10:37:43.861Z",
+    "category": "api",
+    "severity": "critical",
+    "moduleName": "API Gateway",
+    "messageBn": "GET /api/api/app-control → HTTP 500",
+    "endpoint": "/api/api/app-control",
+    "statusCode": 500
+  },
+  {
+    "id": "evt_1796726263845_96ar",
+    "timestamp": "2026-12-08T10:37:43.845Z",
+    "category": "api",
+    "severity": "critical",
+    "moduleName": "API Gateway",
+    "messageBn": "GET /api/api/courses → HTTP 500",
+    "endpoint": "/api/api/courses",
+    "statusCode": 500
+  },
+  {
+    "id": "evt_1796726263829_7oeq",
+    "timestamp": "2026-12-08T10:37:43.829Z",
+    "category": "api",
+    "severity": "critical",
+    "moduleName": "API Gateway",
+    "messageBn": "GET /api/api/question-bank → HTTP 500",
+    "endpoint": "/api/api/question-bank",
+    "statusCode": 500
+  },
+  {
+    "id": "evt_1796726263810_f96f",
+    "timestamp": "2026-12-08T10:37:43.810Z",
+    "category": "api",
+    "severity": "critical",
+    "moduleName": "API Gateway",
+    "messageBn": "GET /api/api/hierarchy → HTTP 500",
+    "endpoint": "/api/api/hierarchy",
+    "statusCode": 500
+  },
+  {
+    "id": "evt_1796726263710_9855",
+    "timestamp": "2026-12-08T10:37:43.710Z",
+    "category": "api",
+    "severity": "critical",
+    "moduleName": "API Gateway",
+    "messageBn": "GET /api/api/app/live-sync → HTTP 500",
+    "endpoint": "/api/api/app/live-sync",
+    "statusCode": 500
+  },
+  {
     "id": "evt_1796653189144_x4dn",
     "timestamp": "2026-12-07T14:19:49.144Z",
     "category": "auth",

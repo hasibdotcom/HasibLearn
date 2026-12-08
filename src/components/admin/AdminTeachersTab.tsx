@@ -63,6 +63,7 @@ export const AdminTeachersTab: React.FC<AdminTeachersTabProps> = ({ currentUser 
 
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const loadData = () => {
     setTeachers(adminService.getAllTeachers());
@@ -199,9 +200,12 @@ export const AdminTeachersTab: React.FC<AdminTeachersTabProps> = ({ currentUser 
     setIsModalOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !currentUser) return;
+    setSaving(true);
+    setActionError('');
+    setActionSuccess('');
 
     try {
       const parsedSubjects = form.subjectsBn
@@ -210,36 +214,49 @@ export const AdminTeachersTab: React.FC<AdminTeachersTabProps> = ({ currentUser 
         .filter(Boolean);
 
       if (editingTeacher) {
-        adminService.updateTeacherProfile(editingTeacher.id, {
-          ...form,
-          subjectsBn: parsedSubjects,
-        });
-        setActionSuccess('শিক্ষকের প্রোফাইল সফলভাবে আপডেট হয়েছে।');
-      } else {
-        adminService.createTeacherProfile(
+        await adminService.updateTeacherAsync(
+          editingTeacher.id,
           {
             ...form,
             subjectsBn: parsedSubjects,
           },
-          currentUser.name,
-          currentUser.id
+          currentUser.id,
+          currentUser.name
         );
-        setActionSuccess('নতুন শিক্ষক প্রোফাইল সফলভাবে যুক্ত হয়েছে।');
+        setActionSuccess('শিক্ষকের প্রোফাইল সফলভাবে আপডেট ও সংরক্ষণ হয়েছে।');
+      } else {
+        await adminService.addTeacherAsync(
+          {
+            ...form,
+            subjectsBn: parsedSubjects,
+          },
+          currentUser.id,
+          currentUser.name
+        );
+        setActionSuccess('নতুন শিক্ষক প্রোফাইল সফলভাবে যুক্ত ও সংরক্ষণ হয়েছে।');
       }
       setIsModalOpen(false);
       loadData();
     } catch (err: any) {
-      setActionError(err.message || 'সংরক্ষণ ব্যর্থ হয়েছে।');
+      setActionError(err?.message || 'সংরক্ষণ ব্যর্থ হয়েছে।');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDelete = (id: string, name: string) => {
+  const handleDelete = async (id: string, name: string) => {
     if (!currentUser) return;
     if (!window.confirm(`আপনি কি "${name}" শিক্ষক প্রোফাইল মুছে ফেলতে চান?`)) return;
+    setActionError('');
+    setActionSuccess('');
 
-    adminService.deleteTeacherProfile(id, currentUser.name, currentUser.id);
-    setActionSuccess(`"${name}" প্রোফাইল মুছে ফেলা হয়েছে।`);
-    loadData();
+    try {
+      await adminService.deleteTeacherProfileAsync(id, currentUser.name, currentUser.id);
+      setActionSuccess(`"${name}" প্রোফাইল মুছে ফেলা হয়েছে।`);
+      loadData();
+    } catch (err: any) {
+      setActionError(err?.message || 'শিক্ষক প্রোফাইল মুছে ফেলা ব্যর্থ হয়েছে।');
+    }
   };
 
   const filteredTeachers = teachers.filter((t) => {
@@ -907,9 +924,10 @@ export const AdminTeachersTab: React.FC<AdminTeachersTabProps> = ({ currentUser 
                 </button>
                 <button
                   type="submit"
-                  className="w-full sm:w-auto px-5 py-2 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer text-center"
+                  disabled={saving}
+                  className="w-full sm:w-auto px-5 py-2 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer text-center disabled:opacity-50"
                 >
-                  সংরক্ষণ করুন
+                  {saving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
                 </button>
               </div>
             </form>

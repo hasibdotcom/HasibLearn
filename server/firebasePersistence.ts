@@ -371,23 +371,27 @@ export function createFirebasePersistenceAdapter(deps: FirebasePersistenceDeps) 
   // 2. FIRESTORE HELPERS FOR CMS, CONTENT, TOMBSTONES & LIVE SYNC
   // =========================================================================
 
-  async function writeDoc(collectionName: string, docId: string, data: Record<string, any>, merge = true): Promise<void> {
+  async function writeDoc(collectionName: string, docId: string, data: Record<string, any>, merge = true): Promise<boolean> {
     const fsDb = getAdminFirestore();
-    if (!fsDb) return;
+    if (!fsDb) return false;
     try {
       await fsDb.collection(collectionName).doc(docId).set(stripUndefinedDeep(data), { merge });
+      return true;
     } catch (err: any) {
       console.warn(`[HasibLearn Firestore] Write warning (${collectionName}/${docId}):`, err?.message);
+      return false;
     }
   }
 
-  async function deleteDoc(collectionName: string, docId: string): Promise<void> {
+  async function deleteDoc(collectionName: string, docId: string): Promise<boolean> {
     const fsDb = getAdminFirestore();
-    if (!fsDb) return;
+    if (!fsDb) return false;
     try {
       await fsDb.collection(collectionName).doc(docId).delete();
+      return true;
     } catch (err: any) {
       console.warn(`[HasibLearn Firestore] Delete warning (${collectionName}/${docId}):`, err?.message);
+      return false;
     }
   }
 
@@ -500,6 +504,16 @@ export function createFirebasePersistenceAdapter(deps: FirebasePersistenceDeps) 
     saveVersionConfigCache: (cfg: any) => void;
     saveSocialLinksCache?: (links: any[]) => void;
     saveGlobalConfigCache?: (cfg: any) => void;
+    saveHierarchyCache?: (state: any) => void;
+    saveQuestionBankCache?: (questions: any[]) => void;
+    saveCoursesCache?: (state: any) => void;
+    saveAppControlCache?: (cfg: any) => void;
+    saveThemeEngineCache?: (cfg: any) => void;
+    saveTeachersDirectoryCache?: (teachers: any[]) => void;
+    saveSubscriptionPlansCache?: (plans: any[]) => void;
+    saveHomeContentCache?: (cfg: any) => void;
+    saveJobSolutionCache?: (cfg: any) => void;
+    saveExamsStoreCache?: (exams: any[]) => void;
     getLiveState: () => { revision: number; contentVersion: string; history: any[] };
     setLiveState: (revision: number, contentVersion: string, history: any[]) => void;
     saveLiveSyncCache: () => void;
@@ -530,6 +544,17 @@ export function createFirebasePersistenceAdapter(deps: FirebasePersistenceDeps) 
           verDoc,
           socialLinksDoc,
           globalConfigDoc,
+          hierarchyDoc,
+          questionBankDocs,
+          coursesStateDoc,
+          coursesDocs,
+          appControlDoc,
+          themeEngineDoc,
+          teachersDocs,
+          subPlansDocs,
+          homeContentDoc,
+          jobSolutionDoc,
+          examsStoreDocs,
           syncMeta,
           syncEventsSnap,
         ] = await Promise.all([
@@ -547,6 +572,17 @@ export function createFirebasePersistenceAdapter(deps: FirebasePersistenceDeps) 
           readSingleDoc('appSettings', 'version_config'),
           readSingleDoc('appSettings', 'social_links'),
           readSingleDoc('appSettings', 'global_config'),
+          readSingleDoc('appSettings', 'hierarchy_state'),
+          readCollectionDocs('question_bank'),
+          readSingleDoc('appSettings', 'courses_state'),
+          readCollectionDocs('courses_store'),
+          readSingleDoc('appSettings', 'app_control_state'),
+          readSingleDoc('appSettings', 'theme_engine_state'),
+          readCollectionDocs('teachers_directory'),
+          readCollectionDocs('subscription_plans'),
+          readSingleDoc('appSettings', 'home_content_state'),
+          readSingleDoc('appSettings', 'job_solution_state'),
+          readCollectionDocs('exams'),
           readSingleDoc('appSettings', 'live_sync_meta'),
           fsDb.collection('live_sync_events').orderBy('revision', 'asc').limitToLast(MAX_LIVE_EVENTS).get().catch(() => null),
         ]);
@@ -643,6 +679,48 @@ export function createFirebasePersistenceAdapter(deps: FirebasePersistenceDeps) 
           targets.saveGlobalConfigCache(globalConfigDoc);
         }
 
+        if (hierarchyDoc && typeof hierarchyDoc === 'object' && targets.saveHierarchyCache) {
+          targets.saveHierarchyCache(hierarchyDoc);
+        }
+
+        if (questionBankDocs && questionBankDocs.length > 0 && targets.saveQuestionBankCache) {
+          targets.saveQuestionBankCache(questionBankDocs.map((x) => x.data).filter(Boolean));
+        }
+
+        if (coursesStateDoc && typeof coursesStateDoc === 'object' && targets.saveCoursesCache) {
+          targets.saveCoursesCache(coursesStateDoc);
+        } else if (coursesDocs && coursesDocs.length > 0 && targets.saveCoursesCache) {
+          targets.saveCoursesCache(coursesDocs.map((x) => x.data).filter(Boolean));
+        }
+
+        if (appControlDoc && typeof appControlDoc === 'object' && targets.saveAppControlCache) {
+          targets.saveAppControlCache(appControlDoc);
+        }
+
+        if (themeEngineDoc && typeof themeEngineDoc === 'object' && targets.saveThemeEngineCache) {
+          targets.saveThemeEngineCache(themeEngineDoc);
+        }
+
+        if (teachersDocs && teachersDocs.length > 0 && targets.saveTeachersDirectoryCache) {
+          targets.saveTeachersDirectoryCache(teachersDocs.map((x) => x.data).filter(Boolean));
+        }
+
+        if (subPlansDocs && subPlansDocs.length > 0 && targets.saveSubscriptionPlansCache) {
+          targets.saveSubscriptionPlansCache(subPlansDocs.map((x) => x.data).filter(Boolean));
+        }
+
+        if (homeContentDoc && typeof homeContentDoc === 'object' && targets.saveHomeContentCache) {
+          targets.saveHomeContentCache(homeContentDoc);
+        }
+
+        if (jobSolutionDoc && typeof jobSolutionDoc === 'object' && targets.saveJobSolutionCache) {
+          targets.saveJobSolutionCache(jobSolutionDoc);
+        }
+
+        if (examsStoreDocs && examsStoreDocs.length > 0 && targets.saveExamsStoreCache) {
+          targets.saveExamsStoreCache(examsStoreDocs.map((x) => x.data).filter(Boolean));
+        }
+
         const currentLive = targets.getLiveState();
         const cloudEvents =
           syncEventsSnap && Array.isArray(syncEventsSnap.docs)
@@ -670,11 +748,11 @@ export function createFirebasePersistenceAdapter(deps: FirebasePersistenceDeps) 
           targets.saveLiveSyncCache();
         }
 
+        hydratedOnce = true;
         console.info('[HasibLearn Firebase Sync] Hydrated persistent state from Firestore/Storage successfully.');
       } catch (err: any) {
-        console.warn('[HasibLearn Firebase Sync] Hydration warning (non-fatal):', err?.message);
-      } finally {
-        hydratedOnce = true;
+        console.warn('[HasibLearn Firebase Sync] Hydration warning (non-fatal, will retry):', err?.message);
+        hydrationPromise = null;
       }
     })();
 
@@ -899,6 +977,50 @@ export function createFirebasePersistenceAdapter(deps: FirebasePersistenceDeps) 
       ? eventsRaw.filter((e) => e && e.eventId).map((e) => ({ id: e.eventId, data: e }))
       : [];
     await migrateCollectionItems('live_sync_events', 'live_sync_events', eventsList);
+
+    // J2. Extended Admin Stores (Hierarchy, Question Bank, Courses, App Control, Theme Engine, Teachers, Plans, Home Content, Job Solution, Exams)
+    const hierarchyRaw = readJsonSafe('hierarchy_state.json');
+    if (hierarchyRaw && typeof hierarchyRaw === 'object') {
+      await migrateCollectionItems('hierarchy_state', 'appSettings', [{ id: 'hierarchy_state', data: hierarchyRaw }]);
+    }
+    const qbankRaw = readJsonSafe('question_bank.json');
+    if (Array.isArray(qbankRaw)) {
+      await migrateCollectionItems('question_bank', 'question_bank', qbankRaw.filter((q) => q && q.id).map((q) => ({ id: q.id, data: q })));
+    }
+    const coursesRaw = readJsonSafe('courses_store.json');
+    if (Array.isArray(coursesRaw)) {
+      await migrateCollectionItems('courses_store', 'courses_store', coursesRaw.filter((c) => c && c.id).map((c) => ({ id: c.id, data: c })));
+    } else if (coursesRaw && typeof coursesRaw === 'object') {
+      await migrateCollectionItems('courses_state', 'appSettings', [{ id: 'courses_state', data: coursesRaw }]);
+    }
+    const appControlRaw = readJsonSafe('app_control_state.json');
+    if (appControlRaw && typeof appControlRaw === 'object') {
+      await migrateCollectionItems('app_control_state', 'appSettings', [{ id: 'app_control_state', data: appControlRaw }]);
+    }
+    const themeEngineRaw = readJsonSafe('theme_engine_state.json');
+    if (themeEngineRaw && typeof themeEngineRaw === 'object') {
+      await migrateCollectionItems('theme_engine_state', 'appSettings', [{ id: 'theme_engine_state', data: themeEngineRaw }]);
+    }
+    const teachersRaw = readJsonSafe('teachers_directory.json');
+    if (Array.isArray(teachersRaw)) {
+      await migrateCollectionItems('teachers_directory', 'teachers_directory', teachersRaw.filter((t) => t && t.id).map((t) => ({ id: t.id, data: t })));
+    }
+    const plansRaw = readJsonSafe('subscription_plans.json');
+    if (Array.isArray(plansRaw)) {
+      await migrateCollectionItems('subscription_plans', 'subscription_plans', plansRaw.filter((p) => p && p.id).map((p) => ({ id: p.id, data: p })));
+    }
+    const homeContentRaw = readJsonSafe('home_content_state.json');
+    if (homeContentRaw && typeof homeContentRaw === 'object') {
+      await migrateCollectionItems('home_content_state', 'appSettings', [{ id: 'home_content_state', data: homeContentRaw }]);
+    }
+    const jobSolutionRaw = readJsonSafe('job_solution_state.json');
+    if (jobSolutionRaw && typeof jobSolutionRaw === 'object') {
+      await migrateCollectionItems('job_solution_state', 'appSettings', [{ id: 'job_solution_state', data: jobSolutionRaw }]);
+    }
+    const examsRaw = readJsonSafe('exams.json');
+    if (Array.isArray(examsRaw)) {
+      await migrateCollectionItems('exams', 'exams', examsRaw.filter((e) => e && e.id).map((e) => ({ id: e.id, data: e })));
+    }
 
     // K. Users & Roll Registry (Safe non-destructive backfill for any local-only records)
     const usersRaw = readJsonSafe('users.json');

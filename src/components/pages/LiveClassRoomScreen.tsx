@@ -61,6 +61,22 @@ export const LiveClassRoomScreen: React.FC<LiveClassRoomScreenProps> = ({
   const [activeTab, setActiveTab] = useState<'chat' | 'notes' | 'materials'>('chat');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    setCurrentLive(liveClass);
+    setIsReminderSet(Boolean(liveClass.isReminderSet));
+  }, [liveClass]);
+
+  useEffect(() => {
+    const unsub = courseService.subscribe(() => {
+      const fresh = courseService.getLiveClasses().find((l) => l.id === liveClass.id);
+      if (fresh) {
+        setCurrentLive(fresh);
+        setIsReminderSet(Boolean(fresh.isReminderSet));
+      }
+    });
+    return () => unsub();
+  }, [liveClass.id]);
+
   // Live countdown state for scheduled classes
   const [timeLeft, setTimeLeft] = useState<{ hours: number; minutes: number; seconds: number }>({
     hours: 1,

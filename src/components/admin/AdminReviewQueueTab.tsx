@@ -37,6 +37,8 @@ export const AdminReviewQueueTab: React.FC<AdminReviewQueueTabProps> = ({
   const [rejectFeedback, setRejectFeedback] = useState('');
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [actionSuccess, setActionSuccess] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const canReview = teamPermissionService.hasPermission(user, 'question_review');
 
@@ -56,54 +58,78 @@ export const AdminReviewQueueTab: React.FC<AdminReviewQueueTabProps> = ({
     return () => unsub();
   }, []);
 
-  const handleApprove = (q: MCQQuestion) => {
-    if (!user) return;
-    questionBankService.updateQuestion(q.id, {
-      status: 'published',
-      updatedAt: new Date().toISOString(),
-    });
+  const handleApprove = async (q: MCQQuestion) => {
+    if (!user || saving) return;
+    setSaving(true);
+    setActionError('');
+    setActionSuccess('');
+    try {
+      const updated = await questionBankService.updateQuestionAsync(q.id, {
+        status: 'published',
+        updatedAt: new Date().toISOString(),
+      });
+      if (!updated) {
+        throw new Error('প্রশ্নটি অনুমোদন ও সংরক্ষণ করা যায়নি।');
+      }
 
-    adminService.logAction(
-      user.id,
-      user.name,
-      'question_published',
-      'question',
-      q.id,
-      `পেন্ডিং প্রশ্ন রিভিউ করে অনুমোদন ও প্রকাশ করা হয়েছে: "${q.questionBn}"`,
-      q.questionBn
-    );
+      adminService.logAction(
+        user.id,
+        user.name,
+        'question_published',
+        'question',
+        q.id,
+        `পেন্ডিং প্রশ্ন রিভিউ করে অনুমোদন ও প্রকাশ করা হয়েছে: "${q.questionBn}"`,
+        q.questionBn
+      );
 
-    teamPermissionService.recordActivity(user, `Approved question: ${q.questionBn.slice(0, 30)}...`);
-    setActionSuccess(`প্রশ্নটি সফলভাবে অনুমোদন ও লাইভ প্রকাশ করা হয়েছে।`);
-    refreshList();
+      teamPermissionService.recordActivity(user, `Approved question: ${q.questionBn.slice(0, 30)}...`);
+      setActionSuccess(`প্রশ্নটি সফলভাবে অনুমোদন ও লাইভ প্রকাশ করা হয়েছে।`);
+      refreshList();
+    } catch (err: any) {
+      setActionError(err?.message || 'প্রশ্ন অনুমোদন সার্ভারে সংরক্ষণ করা যায়নি।');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleReject = () => {
-    if (!selectedQuestion || !user) return;
-    questionBankService.updateQuestion(selectedQuestion.id, {
-      status: 'rejected',
-      updatedAt: new Date().toISOString(),
-    });
+  const handleReject = async () => {
+    if (!selectedQuestion || !user || saving) return;
+    setSaving(true);
+    setActionError('');
+    setActionSuccess('');
+    try {
+      const updated = await questionBankService.updateQuestionAsync(selectedQuestion.id, {
+        status: 'rejected',
+        updatedAt: new Date().toISOString(),
+      });
+      if (!updated) {
+        throw new Error('প্রশ্ন প্রত্যাখ্যান সংরক্ষণ করা যায়নি।');
+      }
 
-    adminService.logAction(
-      user.id,
-      user.name,
-      'settings_updated',
-      'question',
-      selectedQuestion.id,
-      `প্রশ্ন প্রত্যাখ্যান করা হয়েছে। কারণ: ${rejectFeedback || 'তথ্য বা অপশনে অসঙ্গতি'}`,
-      selectedQuestion.questionBn
-    );
+      adminService.logAction(
+        user.id,
+        user.name,
+        'settings_updated',
+        'question',
+        selectedQuestion.id,
+        `প্রশ্ন প্রত্যাখ্যান করা হয়েছে। কারণ: ${rejectFeedback || 'তথ্য বা অপশনে অসঙ্গতি'}`,
+        selectedQuestion.questionBn
+      );
 
-    teamPermissionService.recordActivity(
-      user,
-      `Rejected question: ${selectedQuestion.questionBn.slice(0, 30)}...`
-    );
+      teamPermissionService.recordActivity(
+        user,
+        `Rejected question: ${selectedQuestion.questionBn.slice(0, 30)}...`
+      );
 
-    setRejectModalOpen(false);
-    setRejectFeedback('');
-    setActionSuccess(`প্রশ্নটি প্রত্যাখ্যান করে ফিডব্যাক সংরক্ষণ করা হয়েছে।`);
-    refreshList();
+      setRejectModalOpen(false);
+      setRejectFeedback('');
+      setActionSuccess(`প্রশ্নটি প্রত্যাখ্যান করে ফিডব্যাক সংরক্ষণ করা হয়েছে।`);
+      refreshList();
+    } catch (err: any) {
+      setActionError(err?.message || 'প্রশ্ন প্রত্যাখ্যান সার্ভারে সংরক্ষণ করা যায়নি।');
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (!canReview) {
@@ -156,6 +182,18 @@ export const AdminReviewQueueTab: React.FC<AdminReviewQueueTabProps> = ({
             <span>{actionSuccess}</span>
           </div>
           <button onClick={() => setActionSuccess('')} className="text-emerald-700 hover:text-emerald-900 cursor-pointer p-1">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {actionError && (
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-rose-800 dark:text-rose-200 text-xs flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{actionError}</span>
+          </div>
+          <button onClick={() => setActionError('')} className="text-rose-700 hover:text-rose-900 cursor-pointer p-1">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -339,19 +377,21 @@ export const AdminReviewQueueTab: React.FC<AdminReviewQueueTabProps> = ({
                   )}
 
                   <button
+                    disabled={saving}
                     onClick={() => setRejectModalOpen(true)}
-                    className="px-4 py-2 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-900 rounded-xl text-xs font-semibold hover:bg-rose-100 active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-900 rounded-xl text-xs font-semibold hover:bg-rose-100 active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <XCircle className="w-3.5 h-3.5" />
                     <span>প্রত্যাখ্যান করুন</span>
                   </button>
 
                   <button
+                    disabled={saving}
                     onClick={() => handleApprove(selectedQuestion)}
-                    className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <CheckCircle className="w-4 h-4" />
-                    <span>অনুমোদন ও প্রকাশ</span>
+                    <span>{saving ? 'সংরক্ষণ হচ্ছে...' : 'অনুমোদন ও প্রকাশ'}</span>
                   </button>
                 </div>
               </div>
@@ -385,16 +425,18 @@ export const AdminReviewQueueTab: React.FC<AdminReviewQueueTabProps> = ({
             />
             <div className="flex justify-end gap-2 pt-2">
               <button
+                disabled={saving}
                 onClick={() => setRejectModalOpen(false)}
-                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 বাতিল
               </button>
               <button
+                disabled={saving}
                 onClick={handleReject}
-                className="px-5 py-2 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+                className="px-5 py-2 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
               >
-                প্রত্যাখ্যান নিশ্চিত করুন
+                {saving ? 'সংরক্ষণ হচ্ছে...' : 'প্রত্যাখ্যান নিশ্চিত করুন'}
               </button>
             </div>
           </div>

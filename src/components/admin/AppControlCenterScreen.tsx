@@ -75,7 +75,8 @@ type ControlTab = 'builder' | 'themes' | 'animations' | 'history';
 
 export const AppControlCenterScreen: React.FC<AppControlCenterScreenProps> = ({ user, onNavigate }) => {
   const [activeTab, setActiveTab] = useState<ControlTab>('builder');
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ msg: string; isError?: boolean } | null>(null);
+  const [saving, setSaving] = useState(false);
 
   // Builder States (Draft mode)
   const [sections, setSections] = useState<DynamicSection[]>([]);
@@ -126,9 +127,9 @@ export const AppControlCenterScreen: React.FC<AppControlCenterScreenProps> = ({ 
 
   const [showPreviewModal, setShowPreviewModal] = useState(false);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+  const showToast = (msg: string, isError = false) => {
+    setToast({ msg, isError });
+    setTimeout(() => setToast(null), isError ? 4200 : 3000);
   };
 
   const refreshData = () => {
@@ -211,19 +212,20 @@ export const AppControlCenterScreen: React.FC<AppControlCenterScreenProps> = ({ 
     setShowSectionModal(true);
   };
 
-  const handleSaveSection = (e: React.FormEvent) => {
+  const handleSaveSection = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sectionForm.titleBn.trim()) {
-      showToast('সেকশনের শিরোনাম লিখুন');
+      showToast('সেকশনের শিরোনাম লিখুন', true);
       return;
     }
 
+    setSaving(true);
     try {
       if (editingSection) {
-        appControlService.updateSection(editingSection.id, sectionForm, user);
+        await appControlService.updateSectionAsync(editingSection.id, sectionForm, user);
         showToast('সেকশন আপডেট সম্পন্ন হয়েছে');
       } else {
-        appControlService.createSection(
+        await appControlService.createSectionAsync(
           {
             ...sectionForm,
             screenId: 'home',
@@ -237,31 +239,43 @@ export const AppControlCenterScreen: React.FC<AppControlCenterScreenProps> = ({ 
       setShowSectionModal(false);
       refreshData();
     } catch (err: any) {
-      showToast(err.message || 'ত্রুটি ঘটেছে');
+      showToast(err?.message || 'সেকশন সংরক্ষণ ব্যর্থ হয়েছে', true);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDeleteSection = (sec: DynamicSection) => {
+  const handleDeleteSection = async (sec: DynamicSection) => {
     const childCount = items.length;
     const confirmMsg = childCount > 0
       ? `সতর্কতা: "${sec.titleBn}" সেকশনের অধীনে ${childCount}টি আইটেম রয়েছে। এগুলো আর্কাইভে চলে যাবে। আপনি কি নিশ্চিত?`
       : `আপনি কি "${sec.titleBn}" সেকশনটি মুছে ফেলতে চান?`;
 
-    if (window.confirm(confirmMsg)) {
-      appControlService.deleteSection(sec.id, user);
+    if (!window.confirm(confirmMsg)) return;
+    setSaving(true);
+    try {
+      await appControlService.deleteSectionAsync(sec.id, user);
       showToast('সেকশন মুছে ফেলা হয়েছে');
       refreshData();
+    } catch (err: any) {
+      showToast(err?.message || 'সেকশন মুছতে ব্যর্থ হয়েছে', true);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleMoveSection = (index: number, direction: 'up' | 'down') => {
+  const handleMoveSection = async (index: number, direction: 'up' | 'down') => {
     const newIdx = direction === 'up' ? index - 1 : index + 1;
     if (newIdx < 0 || newIdx >= sections.length) return;
     const list = [...sections];
     const [moved] = list.splice(index, 1);
     list.splice(newIdx, 0, moved);
-    appControlService.reorderSections(list.map((s) => s.id), user);
-    refreshData();
+    try {
+      await appControlService.reorderSectionsAsync(list.map((s) => s.id), user);
+      refreshData();
+    } catch (err: any) {
+      showToast(err?.message || 'ক্রম পরিবর্তন ব্যর্থ হয়েছে', true);
+    }
   };
 
   // =========================================================================
@@ -299,19 +313,20 @@ export const AppControlCenterScreen: React.FC<AppControlCenterScreenProps> = ({ 
     setShowItemModal(true);
   };
 
-  const handleSaveItem = (e: React.FormEvent) => {
+  const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!itemForm.titleBn.trim()) {
-      showToast('আইটেমের নাম দিন');
+      showToast('আইটেমের নাম দিন', true);
       return;
     }
 
+    setSaving(true);
     try {
       if (editingItem) {
-        appControlService.updateItem(editingItem.id, itemForm, user);
+        await appControlService.updateItemAsync(editingItem.id, itemForm, user);
         showToast('আইটেম আপডেট হয়েছে');
       } else {
-        appControlService.createItem(
+        await appControlService.createItemAsync(
           {
             ...itemForm,
             sectionId: selectedSectionId,
@@ -327,45 +342,69 @@ export const AppControlCenterScreen: React.FC<AppControlCenterScreenProps> = ({ 
       setShowItemModal(false);
       refreshData();
     } catch (err: any) {
-      showToast(err.message || 'ত্রুটি ঘটেছে');
+      showToast(err?.message || 'আইটেম সংরক্ষণ ব্যর্থ হয়েছে', true);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDeleteItem = (item: DynamicItem) => {
-    if (window.confirm(`আপনি কি "${item.titleBn}" আইটেমটি মুছে ফেলতে চান?`)) {
-      appControlService.deleteItem(item.id, user);
+  const handleDeleteItem = async (item: DynamicItem) => {
+    if (!window.confirm(`আপনি কি "${item.titleBn}" আইটেমটি মুছে ফেলতে চান?`)) return;
+    setSaving(true);
+    try {
+      await appControlService.deleteItemAsync(item.id, user);
       showToast('আইটেম মুছে ফেলা হয়েছে');
       refreshData();
+    } catch (err: any) {
+      showToast(err?.message || 'আইটেম মুছতে ব্যর্থ হয়েছে', true);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleMoveItem = (index: number, direction: 'up' | 'down') => {
+  const handleMoveItem = async (index: number, direction: 'up' | 'down') => {
     const newIdx = direction === 'up' ? index - 1 : index + 1;
     if (newIdx < 0 || newIdx >= items.length) return;
     const list = [...items];
     const [moved] = list.splice(index, 1);
     list.splice(newIdx, 0, moved);
-    appControlService.reorderItems(list.map((i) => i.id), user);
-    refreshData();
+    try {
+      await appControlService.reorderItemsAsync(list.map((i) => i.id), user);
+      refreshData();
+    } catch (err: any) {
+      showToast(err?.message || 'আইটেম ক্রম পরিবর্তন ব্যর্থ হয়েছে', true);
+    }
   };
 
   // =========================================================================
   // PUBLISH & DISCARD
   // =========================================================================
 
-  const handlePublishAll = () => {
-    if (window.confirm('সকল ড্রাফট পরিবর্তন কি মূল অ্যাপে লাইভ প্রকাশ করতে চান?')) {
-      appControlService.publishChanges(user, 'অ্যাডমিন কন্ট্রোল সেন্টার থেকে লাইভ আপডেট');
+  const handlePublishAll = async () => {
+    if (!window.confirm('সকল ড্রাফট পরিবর্তন কি মূল অ্যাপে লাইভ প্রকাশ করতে চান?')) return;
+    setSaving(true);
+    try {
+      await appControlService.publishChangesAsync(user, 'অ্যাডমিন কন্ট্রোল সেন্টার থেকে লাইভ আপডেট');
       showToast('সকল পরিবর্তন সফলভাবে লাইভ প্রকাশ করা হয়েছে!');
       refreshData();
+    } catch (err: any) {
+      showToast(err?.message || 'পাবলিশ করতে ব্যর্থ হয়েছে', true);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDiscardDraft = () => {
-    if (window.confirm('আপনি কি ড্রাফটের পরিবর্তনগুলো বাতিল করে সর্বশেষ পাবলিশড অবস্থায় ফিরে যেতে চান?')) {
-      appControlService.discardDraft(user);
+  const handleDiscardDraft = async () => {
+    if (!window.confirm('আপনি কি ড্রাফটের পরিবর্তনগুলো বাতিল করে সর্বশেষ পাবলিশড অবস্থায় ফিরে যেতে চান?')) return;
+    setSaving(true);
+    try {
+      await appControlService.discardDraftAsync(user);
       showToast('ড্রাফট বাতিল করা হয়েছে');
       refreshData();
+    } catch (err: any) {
+      showToast(err?.message || 'ড্রাফট বাতিল ব্যর্থ হয়েছে', true);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -375,31 +414,55 @@ export const AppControlCenterScreen: React.FC<AppControlCenterScreenProps> = ({ 
 
   const activeThemeConfig = allThemes[selectedThemeSection] || themeEngineService.getTheme(selectedThemeSection);
 
-  const handleSelectPresetColor = (hex: string) => {
+  const handleSelectPresetColor = async (hex: string) => {
     setCustomHex(hex);
-    themeEngineService.updateSectionTheme(selectedThemeSection, hex, true, user);
-    showToast('থিম রঙ সফলভাবে আপডেট হয়েছে');
-    refreshData();
+    setSaving(true);
+    try {
+      await themeEngineService.updateSectionThemeAsync(selectedThemeSection, hex, true, user);
+      showToast('থিম রঙ সফলভাবে আপডেট ও সংরক্ষণ হয়েছে');
+      refreshData();
+    } catch (err: any) {
+      showToast(err?.message || 'থিম রঙ সংরক্ষণ ব্যর্থ হয়েছে', true);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleCustomHexSubmit = (e: React.FormEvent) => {
+  const handleCustomHexSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^#[0-9A-F]{6}$/i.test(customHex)) {
-      showToast('সঠিক হেক্স কোড দিন (যেমন: #059669)');
+      showToast('সঠিক হেক্স কোড দিন (যেমন: #059669)', true);
       return;
     }
-    themeEngineService.updateSectionTheme(selectedThemeSection, customHex, true, user);
-    showToast('কাস্টম থিম রঙ প্রয়োগ করা হয়েছে');
-    refreshData();
+    setSaving(true);
+    try {
+      await themeEngineService.updateSectionThemeAsync(selectedThemeSection, customHex, true, user);
+      showToast('কাস্টম থিম রঙ প্রয়োগ ও সংরক্ষণ করা হয়েছে');
+      refreshData();
+    } catch (err: any) {
+      showToast(err?.message || 'কাস্টম থিম সংরক্ষণ ব্যর্থ হয়েছে', true);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="space-y-4 max-w-7xl mx-auto px-2 sm:px-4 py-4 w-full font-hind text-slate-800 dark:text-slate-100">
       {/* Toast Alert */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl border border-slate-700 text-xs sm:text-sm font-bold flex items-center gap-2 animate-bounce">
-          <Sparkles className="w-4 h-4 text-emerald-400" />
-          <span>{toastMessage}</span>
+      {toast && (
+        <div
+          className={`fixed bottom-6 right-6 z-50 text-white px-4 py-2.5 rounded-2xl shadow-xl border text-xs sm:text-sm font-bold flex items-center gap-2 ${
+            toast.isError
+              ? 'bg-rose-600 border-rose-500'
+              : 'bg-slate-900 border-slate-700 animate-bounce'
+          }`}
+        >
+          {toast.isError ? (
+            <AlertCircle className="w-4 h-4 text-white shrink-0" />
+          ) : (
+            <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+          )}
+          <span>{toast.msg}</span>
         </div>
       )}
 
@@ -1041,14 +1104,21 @@ export const AppControlCenterScreen: React.FC<AppControlCenterScreenProps> = ({ 
                 {idx !== 0 && (
                   <button
                     type="button"
-                    onClick={() => {
-                      if (window.confirm(`আপনি কি নিশ্চিতভাবে ভার্সন v${ver.version}-এ ফিরে যেতে চান?`)) {
-                        appControlService.rollbackToVersion(ver.version, user);
+                    disabled={saving}
+                    onClick={async () => {
+                      if (!window.confirm(`আপনি কি নিশ্চিতভাবে ভার্সন v${ver.version}-এ ফিরে যেতে চান?`)) return;
+                      setSaving(true);
+                      try {
+                        await appControlService.rollbackToVersionAsync(ver.version, user);
                         showToast(`ভার্সন v${ver.version}-এ সফলভাবে রোলব্যাক করা হয়েছে`);
                         refreshData();
+                      } catch (err: any) {
+                        showToast(err?.message || 'রোলব্যাক ব্যর্থ হয়েছে', true);
+                      } finally {
+                        setSaving(false);
                       }
                     }}
-                    className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:border-emerald-500 text-slate-700 dark:text-slate-200 transition-all flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:border-emerald-500 text-slate-700 dark:text-slate-200 transition-all flex items-center gap-1.5 cursor-pointer self-start sm:self-auto disabled:opacity-50"
                   >
                     <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
                     <span>এই ভার্সন রিস্টোর করুন</span>
@@ -1159,9 +1229,10 @@ export const AppControlCenterScreen: React.FC<AppControlCenterScreenProps> = ({ 
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 shadow-xs"
+                  disabled={saving}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 shadow-xs disabled:opacity-50"
                 >
-                  সংরক্ষণ করুন
+                  {saving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
                 </button>
               </div>
             </form>
@@ -1289,9 +1360,10 @@ export const AppControlCenterScreen: React.FC<AppControlCenterScreenProps> = ({ 
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 shadow-xs"
+                  disabled={saving}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 shadow-xs disabled:opacity-50"
                 >
-                  সংরক্ষণ করুন
+                  {saving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
                 </button>
               </div>
             </form>

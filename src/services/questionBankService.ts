@@ -13,7 +13,9 @@ import {
 
 export type { QuestionFilter };
 import { hierarchyService } from './hierarchyService';
-import { firestoreService } from './firestoreService';
+import { safeApiFetch } from './apiConfig';
+import { authService } from './authService';
+import { liveUpdateService } from './liveUpdateService';
 import { CURATED_BCS_QUESTIONS } from '../data/curatedBcsQuestions';
 import { UNIVERSAL_EXAM_QUESTIONS } from '../data/universalQuestionBankData';
 
@@ -108,13 +110,130 @@ class QuestionBankService {
   private attempts: QuestionAttemptDoc[] = [];
   private listeners: (() => void)[] = [];
 
+  private syncInProgress: boolean = false;
+  private hasSyncedFromServer: boolean = false;
+
   constructor() {
     this.initService();
+    setTimeout(() => {
+      this.syncFromBackend().catch(() => {});
+    }, 0);
+    liveUpdateService.subscribeToContentUpdates((event) => {
+      if (
+        event.type === 'full_refresh' ||
+        event.type === 'content_version_changed' ||
+        (event.type === 'content_updated' && event.payload?.entity === 'question_bank')
+      ) {
+        this.syncFromBackend().catch(() => {});
+      }
+    });
+  }
+
+  private createSnapshot() {
+    return {
+      questions: this.questions.map((q) => ({ ...q })),
+      reports: this.reports.map((r) => ({ ...r })),
+      bookmarkedIds: new Set(this.bookmarkedIds),
+      attempts: this.attempts.map((a) => ({ ...a })),
+    };
+  }
+
+  private restoreSnapshot(snap: {
+    questions: MCQQuestion[];
+    reports: QuestionReport[];
+    bookmarkedIds: Set<string>;
+    attempts: QuestionAttemptDoc[];
+  }) {
+    this.questions = snap.questions;
+    this.reports = snap.reports;
+    this.bookmarkedIds = snap.bookmarkedIds;
+    this.attempts = snap.attempts;
+    this.recomputeHierarchyCounts();
+    this.saveState();
+  }
+
+  private recomputeHierarchyCounts() {
+    const countMap: Record<string, number> = {};
+    this.questions.forEach((q) => {
+      if (q.status === 'published') {
+        const uniqueSubs = Array.from(new Set([q.subtopicId, ...(q.subtopicIds || [])].filter(Boolean)));
+        uniqueSubs.forEach((stId) => {
+          countMap[stId] = (countMap[stId] || 0) + 1;
+        });
+      }
+    });
+    hierarchyService.setSubtopicQuestionCountsFromMap(countMap);
+  }
+
+  public async syncFromBackend(): Promise<MCQQuestion[]> {
+    if (this.syncInProgress) return this.questions;
+    this.syncInProgress = true;
+    try {
+      const user = authService.getCurrentUserSync();
+      const isPrivileged = Boolean(user && (authService.isVerifiedAdmin(user) || user.role === 'teacher'));
+      let res = await safeApiFetch(isPrivileged ? '/api/admin/question-bank' : '/api/question-bank', { timeoutMs: 8000 });
+      if (isPrivileged && !res.ok) {
+        res = await safeApiFetch('/api/question-bank', { timeoutMs: 8000 });
+      }
+      if (res.ok && res.data?.success && Array.isArray(res.data.questions)) {
+        this.questions = res.data.questions.map((q: Partial<MCQQuestion>) => this.normalizeQuestion(q));
+        if (Array.isArray(res.data.reports)) {
+          this.reports = res.data.reports;
+        }
+        this.hasSyncedFromServer = true;
+        this.recomputeHierarchyCounts();
+        this.saveState();
+      }
+    } catch {
+      // Keep local cache on offline error
+    } finally {
+      this.syncInProgress = false;
+    }
+    return this.questions;
+  }
+
+  private async upsertQuestionsToBackend(questions: MCQQuestion[]): Promise<MCQQuestion[]> {
+    if (!questions.length) return [];
+    const savedAll: MCQQuestion[] = [];
+    for (let i = 0; i < questions.length; i += 800) {
+      const chunk = questions.slice(i, i + 800);
+      const res = await safeApiFetch('/api/admin/question-bank', {
+        method: 'POST',
+        body: JSON.stringify({ questions: chunk }),
+      });
+      if (!res.ok || !res.data?.success) {
+        throw new Error(res.data?.error || 'প্রশ্ন সার্ভারে সংরক্ষণ করতে ব্যর্থ হয়েছে।');
+      }
+      if (Array.isArray(res.data.questions)) {
+        savedAll.push(...res.data.questions.map((q: Partial<MCQQuestion>) => this.normalizeQuestion(q)));
+      }
+    }
+    return savedAll;
+  }
+
+  private async updateQuestionOnBackend(id: string, updates: Partial<MCQQuestion>): Promise<MCQQuestion> {
+    const res = await safeApiFetch(`/api/admin/question-bank/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
+    if (!res.ok || !res.data?.success || !res.data?.question) {
+      throw new Error(res.data?.error || 'প্রশ্ন হালনাগাদ সার্ভারে সংরক্ষণ ব্যর্থ হয়েছে।');
+    }
+    return this.normalizeQuestion(res.data.question);
+  }
+
+  private async deleteQuestionOnBackend(id: string): Promise<void> {
+    const res = await safeApiFetch(`/api/admin/question-bank/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok || !res.data?.success) {
+      throw new Error(res.data?.error || 'প্রশ্ন সার্ভারে মুছতে ব্যর্থ হয়েছে।');
+    }
   }
 
   private initService() {
     try {
-      // Clear legacy question stores to ensure clean state with 0 questions
+      // Clear legacy question stores
       ['hasiblearn_questions_v4', 'hasiblearn_questions_v3', 'hasiblearn_questions_v2', 'hasiblearn_questions_v1', 'hasiblearn_db_questions'].forEach((k) => {
         try { localStorage.removeItem(k); } catch (_) {}
       });
@@ -123,20 +242,12 @@ class QuestionBankService {
       const savedRep = localStorage.getItem(STORAGE_KEYS.REPORTS);
       const savedBm = localStorage.getItem(STORAGE_KEYS.BOOKMARKS);
       const savedAtt = localStorage.getItem(STORAGE_KEYS.ATTEMPTS);
-      const purgedFlag = localStorage.getItem(STORAGE_KEYS.PURGED_FLAG);
 
       if (savedQ) {
         const parsed: MCQQuestion[] = JSON.parse(savedQ);
-        this.questions = parsed;
+        this.questions = Array.isArray(parsed) ? parsed : [];
       } else {
-        // Questions cleared as per user directive, ready for future input
         this.questions = [];
-        try {
-          localStorage.setItem(STORAGE_KEYS.QUESTIONS, JSON.stringify([]));
-          localStorage.setItem(STORAGE_KEYS.PURGED_FLAG, 'true');
-        } catch (_) {}
-        hierarchyService.resetAllQuestionCounts();
-        firestoreService.syncAllQuestions([]);
       }
 
       if (savedRep) {
@@ -164,8 +275,6 @@ class QuestionBankService {
       localStorage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(this.reports));
       localStorage.setItem(STORAGE_KEYS.BOOKMARKS, JSON.stringify(Array.from(this.bookmarkedIds)));
       localStorage.setItem(STORAGE_KEYS.ATTEMPTS, JSON.stringify(this.attempts));
-      // Sync to persistent firestore repository
-      firestoreService.syncAllQuestions(this.questions);
     } catch (e) {
       console.error('Error saving question bank state:', e);
     }
@@ -758,10 +867,11 @@ class QuestionBankService {
   public commitBulkQuestions(validQuestions: MCQQuestion[]): number {
     if (!validQuestions || validQuestions.length === 0) return 0;
 
+    const snap = this.createSnapshot();
     const normalizedBatch = validQuestions.map((q) => this.normalizeQuestion(q));
     this.questions.push(...normalizedBatch);
 
-    // Update subtopics questions count in hierarchyService
+    // Update subtopics questions count in hierarchyService locally (without firing N requests)
     const countBySubtopic: Record<string, number> = {};
     normalizedBatch.forEach((q) => {
       if (q.subtopicId) {
@@ -772,14 +882,51 @@ class QuestionBankService {
     Object.entries(countBySubtopic).forEach(([subId, added]) => {
       const sub = hierarchyService.getSubtopicById(subId);
       if (sub) {
-        hierarchyService.updateSubtopic(subId, {
-          questionsCount: (sub.questionsCount || 0) + added,
-        });
+        hierarchyService.updateSubtopic(
+          subId,
+          {
+            questionsCount: (sub.questionsCount || 0) + added,
+          },
+          true
+        );
       }
     });
 
     this.saveState();
+    this.upsertQuestionsToBackend(normalizedBatch)
+      .then((saved) => {
+        if (saved.length > 0) {
+          const savedMap = new Map(saved.map((q) => [q.id, q]));
+          this.questions = this.questions.map((q) => savedMap.get(q.id) || q);
+          this.saveState();
+        }
+      })
+      .catch(() => {
+        this.restoreSnapshot(snap);
+      });
     return normalizedBatch.length;
+  }
+
+  public async commitBulkQuestionsAsync(validQuestions: MCQQuestion[]): Promise<number> {
+    if (!validQuestions || validQuestions.length === 0) return 0;
+    const snap = this.createSnapshot();
+    const normalizedBatch = validQuestions.map((q) => this.normalizeQuestion(q));
+    this.questions.push(...normalizedBatch);
+    this.recomputeHierarchyCounts();
+    this.saveState();
+    try {
+      const saved = await this.upsertQuestionsToBackend(normalizedBatch);
+      if (saved.length > 0) {
+        const savedMap = new Map(saved.map((q) => [q.id, q]));
+        this.questions = this.questions.map((q) => savedMap.get(q.id) || q);
+        this.recomputeHierarchyCounts();
+        this.saveState();
+      }
+      return normalizedBatch.length;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public getAllQuestions(): MCQQuestion[] {
@@ -801,7 +948,7 @@ class QuestionBankService {
     creatorRole: UserRole = 'admin',
     creatorName: string = 'Admin Hasib'
   ): MCQQuestion {
-    // Teachers submit questions with pending_review status
+    const snap = this.createSnapshot();
     const status: QuestionStatus = creatorRole === 'teacher' ? 'pending_review' : questionData.status || 'published';
 
     const normalized = this.normalizeQuestion({
@@ -814,15 +961,60 @@ class QuestionBankService {
     });
 
     this.questions.unshift(normalized);
-
-    // Update subtopic question counts (across primary + extra subtopics) if published
-    if (status === 'published') {
-      const uniqueSubs = Array.from(new Set([normalized.subtopicId, ...(normalized.subtopicIds || [])].filter(Boolean)));
-      uniqueSubs.forEach((stId) => hierarchyService.updateSubtopicQuestionCount(stId, 1));
-    }
-
+    this.recomputeHierarchyCounts();
     this.saveState();
+
+    this.upsertQuestionsToBackend([normalized])
+      .then((saved) => {
+        if (saved[0]) {
+          const idx = this.questions.findIndex((q) => q.id === normalized.id);
+          if (idx !== -1) {
+            this.questions[idx] = saved[0];
+            this.recomputeHierarchyCounts();
+            this.saveState();
+          }
+        }
+      })
+      .catch(() => {
+        this.restoreSnapshot(snap);
+      });
+
     return normalized;
+  }
+
+  public async addQuestionAsync(
+    questionData: Partial<MCQQuestion>,
+    creatorRole: UserRole = 'admin',
+    creatorName: string = 'Admin Hasib'
+  ): Promise<MCQQuestion> {
+    const snap = this.createSnapshot();
+    const status: QuestionStatus = creatorRole === 'teacher' ? 'pending_review' : questionData.status || 'published';
+    const normalized = this.normalizeQuestion({
+      ...questionData,
+      status,
+      createdBy: questionData.createdBy || creatorName,
+      createdByRole: creatorRole,
+      createdAt: 'এখনই যুক্ত',
+      updatedAt: new Date().toISOString(),
+    });
+
+    this.questions.unshift(normalized);
+    this.recomputeHierarchyCounts();
+    this.saveState();
+    try {
+      const saved = await this.upsertQuestionsToBackend([normalized]);
+      if (saved[0]) {
+        const idx = this.questions.findIndex((q) => q.id === normalized.id);
+        if (idx !== -1) this.questions[idx] = saved[0];
+        this.recomputeHierarchyCounts();
+        this.saveState();
+        return saved[0];
+      }
+      return normalized;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public addMultipleQuestions(
@@ -830,79 +1022,177 @@ class QuestionBankService {
     roleOrStatus: UserRole | QuestionStatus = 'admin',
     creatorName: string = 'Admin Hasib'
   ): MCQQuestion[] {
+    const snap = this.createSnapshot();
     const isStatus = ['published', 'pending_review', 'draft', 'rejected', 'unpublished'].includes(roleOrStatus);
     const creatorRole: UserRole = isStatus ? 'admin' : (roleOrStatus as UserRole);
     const targetStatus: QuestionStatus | undefined = isStatus ? (roleOrStatus as QuestionStatus) : undefined;
+    const statusForItem = (q: Partial<MCQQuestion>): QuestionStatus =>
+      creatorRole === 'teacher' ? 'pending_review' : targetStatus || q.status || 'published';
 
-    const added: MCQQuestion[] = [];
-    for (const q of questionsList) {
-      added.push(
-        this.addQuestion(
-          {
-            ...q,
-            ...(targetStatus ? { status: targetStatus } : {}),
-          },
-          creatorRole,
-          creatorName
-        )
-      );
-    }
+    const added: MCQQuestion[] = questionsList.map((q) =>
+      this.normalizeQuestion({
+        ...q,
+        status: statusForItem(q),
+        createdBy: q.createdBy || creatorName,
+        createdByRole: creatorRole,
+        createdAt: 'এখনই যুক্ত',
+        updatedAt: new Date().toISOString(),
+      })
+    );
+    this.questions.unshift(...added);
+    this.recomputeHierarchyCounts();
+    this.saveState();
+
+    this.upsertQuestionsToBackend(added)
+      .then((saved) => {
+        if (saved.length > 0) {
+          const map = new Map(saved.map((item) => [item.id, item]));
+          this.questions = this.questions.map((item) => map.get(item.id) || item);
+          this.recomputeHierarchyCounts();
+          this.saveState();
+        }
+      })
+      .catch(() => {
+        this.restoreSnapshot(snap);
+      });
+
     return added;
+  }
+
+  public async addMultipleQuestionsAsync(
+    questionsList: Array<Partial<MCQQuestion>>,
+    roleOrStatus: UserRole | QuestionStatus = 'admin',
+    creatorName: string = 'Admin Hasib'
+  ): Promise<MCQQuestion[]> {
+    const snap = this.createSnapshot();
+    const isStatus = ['published', 'pending_review', 'draft', 'rejected', 'unpublished'].includes(roleOrStatus);
+    const creatorRole: UserRole = isStatus ? 'admin' : (roleOrStatus as UserRole);
+    const targetStatus: QuestionStatus | undefined = isStatus ? (roleOrStatus as QuestionStatus) : undefined;
+    const statusForItem = (q: Partial<MCQQuestion>): QuestionStatus =>
+      creatorRole === 'teacher' ? 'pending_review' : targetStatus || q.status || 'published';
+
+    const added: MCQQuestion[] = questionsList.map((q) =>
+      this.normalizeQuestion({
+        ...q,
+        status: statusForItem(q),
+        createdBy: q.createdBy || creatorName,
+        createdByRole: creatorRole,
+        createdAt: 'এখনই যুক্ত',
+        updatedAt: new Date().toISOString(),
+      })
+    );
+    this.questions.unshift(...added);
+    this.recomputeHierarchyCounts();
+    this.saveState();
+    try {
+      const saved = await this.upsertQuestionsToBackend(added);
+      if (saved.length > 0) {
+        const map = new Map(saved.map((item) => [item.id, item]));
+        this.questions = this.questions.map((item) => map.get(item.id) || item);
+        this.recomputeHierarchyCounts();
+        this.saveState();
+      }
+      return added;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public updateQuestion(id: string, updates: Partial<MCQQuestion>): MCQQuestion | undefined {
     const idx = this.questions.findIndex((q) => q.id === id);
     if (idx === -1) return undefined;
 
+    const snap = this.createSnapshot();
     const prevQ = this.questions[idx];
-    const oldStatus = prevQ.status;
-    const oldSubs = new Set([prevQ.subtopicId, ...(prevQ.subtopicIds || [])].filter(Boolean));
     const updated = this.normalizeQuestion({
       ...prevQ,
       ...updates,
       updatedAt: new Date().toISOString(),
     });
-    const newSubs = new Set([updated.subtopicId, ...(updated.subtopicIds || [])].filter(Boolean));
 
     this.questions[idx] = updated;
-
-    // Adjust subtopic counts cleanly across both old and new subtopic sets
-    if (oldStatus !== 'published' && updated.status === 'published') {
-      newSubs.forEach((stId) => hierarchyService.updateSubtopicQuestionCount(stId, 1));
-    } else if (oldStatus === 'published' && updated.status !== 'published') {
-      oldSubs.forEach((stId) => hierarchyService.updateSubtopicQuestionCount(stId, -1));
-    } else if (oldStatus === 'published' && updated.status === 'published') {
-      newSubs.forEach((stId) => {
-        if (!oldSubs.has(stId)) hierarchyService.updateSubtopicQuestionCount(stId, 1);
-      });
-      oldSubs.forEach((stId) => {
-        if (!newSubs.has(stId)) hierarchyService.updateSubtopicQuestionCount(stId, -1);
-      });
-    }
-
+    this.recomputeHierarchyCounts();
     this.saveState();
+
+    this.updateQuestionOnBackend(id, updated)
+      .then((serverQ) => {
+        const curIdx = this.questions.findIndex((q) => q.id === id);
+        if (curIdx !== -1) {
+          this.questions[curIdx] = serverQ;
+          this.recomputeHierarchyCounts();
+          this.saveState();
+        }
+      })
+      .catch(() => {
+        this.restoreSnapshot(snap);
+      });
+
     return updated;
+  }
+
+  public async updateQuestionAsync(id: string, updates: Partial<MCQQuestion>): Promise<MCQQuestion | undefined> {
+    const idx = this.questions.findIndex((q) => q.id === id);
+    if (idx === -1) throw new Error('প্রশ্নটি খুঁজে পাওয়া যায়নি।');
+    const snap = this.createSnapshot();
+    const updated = this.normalizeQuestion({
+      ...this.questions[idx],
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    });
+    this.questions[idx] = updated;
+    this.recomputeHierarchyCounts();
+    this.saveState();
+    try {
+      const serverQ = await this.updateQuestionOnBackend(id, updated);
+      const curIdx = this.questions.findIndex((q) => q.id === id);
+      if (curIdx !== -1) this.questions[curIdx] = serverQ;
+      this.recomputeHierarchyCounts();
+      this.saveState();
+      return serverQ;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public deleteQuestion(id: string): boolean {
     const q = this.questions.find((item) => item.id === id);
-    if (q) {
-      this.questions = this.questions.filter((item) => item.id !== id);
-      if (q.status === 'published') {
-        const uniqueSubs = Array.from(new Set([q.subtopicId, ...(q.subtopicIds || [])].filter(Boolean)));
-        uniqueSubs.forEach((stId) => hierarchyService.updateSubtopicQuestionCount(stId, -1));
-      }
-      this.bookmarkedIds.delete(id);
-      this.saveState();
+    if (!q) return false;
+    const snap = this.createSnapshot();
+    this.questions = this.questions.filter((item) => item.id !== id);
+    this.bookmarkedIds.delete(id);
+    this.recomputeHierarchyCounts();
+    this.saveState();
+
+    this.deleteQuestionOnBackend(id).catch(() => {
+      this.restoreSnapshot(snap);
+    });
+    return true;
+  }
+
+  public async deleteQuestionAsync(id: string): Promise<boolean> {
+    const q = this.questions.find((item) => item.id === id);
+    if (!q) return false;
+    const snap = this.createSnapshot();
+    this.questions = this.questions.filter((item) => item.id !== id);
+    this.bookmarkedIds.delete(id);
+    this.recomputeHierarchyCounts();
+    this.saveState();
+    try {
+      await this.deleteQuestionOnBackend(id);
       return true;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
     }
-    return false;
   }
 
   public duplicateQuestion(id: string): MCQQuestion | undefined {
     const original = this.getQuestionById(id);
     if (!original) return undefined;
 
+    const snap = this.createSnapshot();
     const duplicateData: Partial<MCQQuestion> = {
       ...original,
       id: `q_copy_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -916,7 +1206,35 @@ class QuestionBankService {
     const newQuestion = this.normalizeQuestion(duplicateData);
     this.questions.unshift(newQuestion);
     this.saveState();
+
+    this.upsertQuestionsToBackend([newQuestion]).catch(() => {
+      this.restoreSnapshot(snap);
+    });
     return newQuestion;
+  }
+
+  public async duplicateQuestionAsync(id: string): Promise<MCQQuestion | undefined> {
+    const original = this.getQuestionById(id);
+    if (!original) return undefined;
+    const snap = this.createSnapshot();
+    const newQuestion = this.normalizeQuestion({
+      ...original,
+      id: `q_copy_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      questionText: `${original.questionText} (কপি)`,
+      questionBn: `${original.questionText} (কপি)`,
+      status: 'draft',
+      createdAt: 'এখনই অনুলিপিকৃত',
+      updatedAt: new Date().toISOString(),
+    });
+    this.questions.unshift(newQuestion);
+    this.saveState();
+    try {
+      const saved = await this.upsertQuestionsToBackend([newQuestion]);
+      return saved[0] || newQuestion;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public publishQuestion(id: string): boolean {
@@ -927,6 +1245,10 @@ class QuestionBankService {
     return false;
   }
 
+  public async publishQuestionAsync(id: string): Promise<boolean> {
+    return Boolean(await this.updateQuestionAsync(id, { status: 'published' }));
+  }
+
   public unpublishQuestion(id: string): boolean {
     const q = this.getQuestionById(id);
     if (q) {
@@ -935,8 +1257,16 @@ class QuestionBankService {
     return false;
   }
 
+  public async unpublishQuestionAsync(id: string): Promise<boolean> {
+    return Boolean(await this.updateQuestionAsync(id, { status: 'unpublished' }));
+  }
+
   public approveQuestion(id: string): boolean {
     return this.publishQuestion(id);
+  }
+
+  public async approveQuestionAsync(id: string): Promise<boolean> {
+    return this.publishQuestionAsync(id);
   }
 
   public rejectQuestion(id: string, _reason?: string): boolean {
@@ -947,10 +1277,15 @@ class QuestionBankService {
     return false;
   }
 
+  public async rejectQuestionAsync(id: string, _reason?: string): Promise<boolean> {
+    return Boolean(await this.updateQuestionAsync(id, { status: 'rejected' }));
+  }
+
   public addQuestionsBatch(
     questions: Array<Partial<MCQQuestion>>,
     status: QuestionStatus = 'published'
   ): void {
+    const snap = this.createSnapshot();
     const normalized = questions.map((q) =>
       this.normalizeQuestion({
         ...q,
@@ -959,16 +1294,11 @@ class QuestionBankService {
     );
 
     this.questions.unshift(...normalized);
-
-    if (status === 'published') {
-      normalized.forEach((q) => {
-        if (q.subtopicId) {
-          hierarchyService.updateSubtopicQuestionCount(q.subtopicId, 1);
-        }
-      });
-    }
-
+    this.recomputeHierarchyCounts();
     this.saveState();
+    this.upsertQuestionsToBackend(normalized).catch(() => {
+      this.restoreSnapshot(snap);
+    });
   }
 
   // ===================== BOOKMARK MANAGEMENT =====================
@@ -1130,6 +1460,7 @@ class QuestionBankService {
     issueType: ReportIssueType;
     comment: string;
   }): QuestionReport {
+    const snap = this.createSnapshot();
     const newReport: QuestionReport = {
       id: `rep_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       questionId: report.questionId,
@@ -1144,7 +1475,55 @@ class QuestionBankService {
 
     this.reports.unshift(newReport);
     this.saveState();
+    safeApiFetch('/api/question-bank/reports', {
+      method: 'POST',
+      body: JSON.stringify(newReport),
+    }).catch(() => {
+      this.restoreSnapshot(snap);
+    });
     return newReport;
+  }
+
+  public async reportQuestionAsync(report: {
+    questionId: string;
+    questionText: string;
+    userId: string;
+    userName: string;
+    issueType: ReportIssueType;
+    comment: string;
+  }): Promise<QuestionReport> {
+    const snap = this.createSnapshot();
+    const newReport: QuestionReport = {
+      id: `rep_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      questionId: report.questionId,
+      questionText: report.questionText,
+      userId: report.userId,
+      userName: report.userName,
+      issueType: report.issueType,
+      comment: report.comment,
+      reportedAt: 'আজ',
+      status: 'pending',
+    };
+    this.reports.unshift(newReport);
+    this.saveState();
+    try {
+      const res = await safeApiFetch('/api/question-bank/reports', {
+        method: 'POST',
+        body: JSON.stringify(newReport),
+      });
+      if (!res.ok || !res.data?.success) {
+        throw new Error(res.data?.error || 'রিপোর্ট জমা দিতে ব্যর্থ হয়েছে।');
+      }
+      if (res.data.report) {
+        this.reports[0] = res.data.report;
+        this.saveState();
+        return res.data.report;
+      }
+      return newReport;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public getAllReports(): QuestionReport[] {
@@ -1157,11 +1536,48 @@ class QuestionBankService {
     adminNotes?: string
   ): void {
     const r = this.reports.find((item) => item.id === reportId);
-    if (r) {
-      r.status = status;
-      if (adminNotes) r.adminNotes = adminNotes;
-      if (status !== 'pending') r.resolvedAt = new Date().toISOString();
-      this.saveState();
+    if (!r) return;
+    const snap = this.createSnapshot();
+    r.status = status;
+    if (adminNotes) r.adminNotes = adminNotes;
+    if (status !== 'pending') r.resolvedAt = new Date().toISOString();
+    this.saveState();
+
+    safeApiFetch(`/api/admin/question-bank/reports/${encodeURIComponent(reportId)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status, adminNotes }),
+    })
+      .then((res) => {
+        if (!res.ok || !res.data?.success) throw new Error('Update failed');
+      })
+      .catch(() => {
+        this.restoreSnapshot(snap);
+      });
+  }
+
+  public async updateReportStatusAsync(
+    reportId: string,
+    status: 'pending' | 'resolved' | 'dismissed',
+    adminNotes?: string
+  ): Promise<void> {
+    const r = this.reports.find((item) => item.id === reportId);
+    if (!r) throw new Error('রিপোর্টটি পাওয়া যায়নি।');
+    const snap = this.createSnapshot();
+    r.status = status;
+    if (adminNotes) r.adminNotes = adminNotes;
+    if (status !== 'pending') r.resolvedAt = new Date().toISOString();
+    this.saveState();
+    try {
+      const res = await safeApiFetch(`/api/admin/question-bank/reports/${encodeURIComponent(reportId)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status, adminNotes }),
+      });
+      if (!res.ok || !res.data?.success) {
+        throw new Error(res.data?.error || 'রিপোর্ট স্ট্যাটাস সংরক্ষণ ব্যর্থ হয়েছে।');
+      }
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
     }
   }
 
@@ -1264,15 +1680,14 @@ class QuestionBankService {
     usersIntact: boolean;
     curriculumIntact: boolean;
   } {
+    const snap = this.createSnapshot();
     const previousCount = this.questions.length;
     this.questions = [];
     this.attempts = [];
     this.bookmarkedIds.clear();
 
-    // Reset subtopic counts across hierarchy without touching structure
-    hierarchyService.resetAllQuestionCounts();
+    this.recomputeHierarchyCounts();
 
-    // Clear question-specific storage keys
     try {
       localStorage.removeItem(STORAGE_KEYS.QUESTIONS);
       localStorage.removeItem('hasiblearn_questions_v3');
@@ -1286,11 +1701,14 @@ class QuestionBankService {
       console.warn('LocalStorage error during questions purge:', e);
     }
 
-    // Sync empty question array to firestore repository (only touches questions collection)
-    firestoreService.syncAllQuestions([]);
-
     this.saveState();
-    this.notify();
+    safeApiFetch('/api/admin/question-bank/purge', { method: 'POST' })
+      .then((res) => {
+        if (!res.ok || !res.data?.success) throw new Error('Purge failed');
+      })
+      .catch(() => {
+        this.restoreSnapshot(snap);
+      });
 
     return {
       success: true,
@@ -1301,15 +1719,47 @@ class QuestionBankService {
     };
   }
 
-  /**
-   * Seeds the Universal Competitive Exam Question Bank with curated, verified questions
-   * across BCS (10th-46th), Bank AD & Officer, Primary & NTRCA, Govt Jobs, and University Admission.
-   */
+  public async purgeLegacyAndOldQuestionsAsync(): Promise<{
+    success: boolean;
+    removedCount: number;
+    message: string;
+    usersIntact: boolean;
+    curriculumIntact: boolean;
+  }> {
+    const snap = this.createSnapshot();
+    const previousCount = this.questions.length;
+    this.questions = [];
+    this.attempts = [];
+    this.bookmarkedIds.clear();
+    this.recomputeHierarchyCounts();
+    this.saveState();
+    try {
+      const res = await safeApiFetch('/api/admin/question-bank/purge', { method: 'POST' });
+      if (!res.ok || !res.data?.success) {
+        throw new Error(res.data?.error || 'প্রশ্নব্যাংক খালি করতে ব্যর্থ হয়েছে।');
+      }
+      try {
+        localStorage.setItem(STORAGE_KEYS.PURGED_FLAG, 'true');
+      } catch {}
+      return {
+        success: true,
+        removedCount: res.data.removedCount ?? previousCount,
+        message: `পূর্বের ${res.data.removedCount ?? previousCount}টি প্রশ্ন সম্পূর্ণ নিরাপদে মুছে ফেলা হয়েছে। Users, Authentication এবং Curriculum সম্পূর্ণ অক্ষত রয়েছে।`,
+        usersIntact: true,
+        curriculumIntact: true,
+      };
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
+  }
+
   public seedUniversalQuestionBank(): {
     success: boolean;
     seededCount: number;
     message: string;
   } {
+    const snap = this.createSnapshot();
     const combinedSeed = [...UNIVERSAL_EXAM_QUESTIONS, ...CURATED_BCS_QUESTIONS];
     const uniqueMap = new Map<string, MCQQuestion>();
     combinedSeed.forEach((q) => {
@@ -1317,28 +1767,57 @@ class QuestionBankService {
       uniqueMap.set(norm.id, norm);
     });
 
-    this.questions = Array.from(uniqueMap.values());
+    const seededList = Array.from(uniqueMap.values());
+    this.questions = seededList;
     try {
       localStorage.setItem(STORAGE_KEYS.PURGED_FLAG, 'seeded');
     } catch (e) {
       console.warn('LocalStorage error during seed flag:', e);
     }
 
-    // Recalculate subtopic question counts in hierarchy
-    this.questions.forEach((q) => {
-      if (q.subtopicId && q.status === 'published') {
-        hierarchyService.updateSubtopicQuestionCount(q.subtopicId, 1);
-      }
-    });
-
+    this.recomputeHierarchyCounts();
     this.saveState();
-    this.notify();
+    this.upsertQuestionsToBackend(seededList).catch(() => {
+      this.restoreSnapshot(snap);
+    });
 
     return {
       success: true,
       seededCount: this.questions.length,
       message: `ইউনিভার্সাল কম্পিটিটিভ এক্সাম প্রশ্নব্যাংকের ${this.questions.length}টি প্রশ্ন সফলভাবে যুক্ত করা হয়েছে।`,
     };
+  }
+
+  public async seedUniversalQuestionBankAsync(): Promise<{
+    success: boolean;
+    seededCount: number;
+    message: string;
+  }> {
+    const snap = this.createSnapshot();
+    const combinedSeed = [...UNIVERSAL_EXAM_QUESTIONS, ...CURATED_BCS_QUESTIONS];
+    const uniqueMap = new Map<string, MCQQuestion>();
+    combinedSeed.forEach((q) => {
+      const norm = this.normalizeQuestion(q);
+      uniqueMap.set(norm.id, norm);
+    });
+    const seededList = Array.from(uniqueMap.values());
+    this.questions = seededList;
+    this.recomputeHierarchyCounts();
+    this.saveState();
+    try {
+      await this.upsertQuestionsToBackend(seededList);
+      try {
+        localStorage.setItem(STORAGE_KEYS.PURGED_FLAG, 'seeded');
+      } catch {}
+      return {
+        success: true,
+        seededCount: this.questions.length,
+        message: `ইউনিভার্সাল কম্পিটিটিভ এক্সাম প্রশ্নব্যাংকের ${this.questions.length}টি প্রশ্ন সফলভাবে সার্ভারে যুক্ত করা হয়েছে।`,
+      };
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   /**

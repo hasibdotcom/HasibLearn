@@ -15,7 +15,7 @@ interface SocialLoginRowProps {
 }
 
 /**
- * 5 Social buttons in one compact row (Google, GitHub, Facebook, LinkedIn, Apple)
+ * 5 Social buttons in one compact row (Google, GitHub, Facebook, Twitter/X, Apple)
  * Styled in clean Porcelain-Mint / Deep Teal glass with high contrast and crisp micro-motion.
  */
 export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({
@@ -55,7 +55,7 @@ export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({
   const isBusy = disabled || loadingProvider !== null;
 
   const buttonClass =
-    'h-10 sm:h-11 rounded-xl bg-[#F8FAFC] dark:bg-[#092026]/85 hover:bg-emerald-50/90 dark:hover:bg-emerald-900/35 hover:-translate-y-0.5 active:scale-95 border border-slate-200/90 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 shadow-[0_2px_8px_rgba(15,23,42,0.04)] hover:shadow-[0_6px_16px_rgba(16,185,129,0.16)] transition-all duration-200 flex items-center justify-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed';
+    'h-9 sm:h-10 rounded-xl bg-[#F8FAFC] dark:bg-[#092026]/85 hover:bg-emerald-50/90 dark:hover:bg-emerald-900/35 hover:-translate-y-0.5 active:scale-95 border border-slate-200/90 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 shadow-[0_2px_8px_rgba(15,23,42,0.04)] hover:shadow-[0_6px_16px_rgba(16,185,129,0.16)] transition-all duration-200 flex items-center justify-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed';
 
   return (
     <div className={`w-full flex flex-col items-center ${className}`}>
@@ -142,23 +142,23 @@ export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({
           )}
         </button>
 
-        {/* 4. LinkedIn */}
+        {/* 4. Twitter / X */}
         <button
           type="button"
           disabled={isBusy}
-          onClick={() => handleSocialClick('linkedin')}
-          aria-label="Continue with LinkedIn"
-          title="LinkedIn"
+          onClick={() => handleSocialClick('twitter')}
+          aria-label="Continue with Twitter"
+          title="Twitter (X)"
           className={buttonClass}
         >
-          {loadingProvider === 'linkedin' ? (
+          {loadingProvider === 'twitter' ? (
             <Loader2 className="w-4 h-4 animate-spin text-emerald-600 dark:text-emerald-400" />
           ) : (
             <svg
-              className="w-5 h-5 fill-[#0A66C2] group-hover:scale-110 transition-transform duration-200"
+              className="w-[18px] h-[18px] fill-[#1DA1F2] dark:fill-sky-400 group-hover:scale-110 transition-transform duration-200"
               viewBox="0 0 24 24"
             >
-              <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 8.76a1.63 1.63 0 1 0 0-3.26 1.63 1.63 0 0 0 0 3.26m1.4 9.74V9.93H5.06v8.57h2.8z" />
+              <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z" />
             </svg>
           )}
         </button>

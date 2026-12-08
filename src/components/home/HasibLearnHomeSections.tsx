@@ -99,10 +99,16 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
   const [, setFormatSyncTick] = useState(0);
 
   useEffect(() => {
-    const unsub = universalFormatService.subscribe(() => {
+    const unsubFormats = universalFormatService.subscribe(() => {
       setFormatSyncTick((v) => v + 1);
     });
-    return () => unsub();
+    const unsubCms = cmsService.subscribe(() => {
+      setFormatSyncTick((v) => v + 1);
+    });
+    return () => {
+      unsubFormats();
+      unsubCms();
+    };
   }, []);
 
   const getDynamicJobQuestionCountLabel = (cardId: string): string => {

@@ -90,6 +90,21 @@ export const ClassDetailScreen: React.FC<ClassDetailScreenProps> = ({
     courseService.isBookmarked('class', classItem.id)
   );
   const [isCompleted, setIsCompleted] = useState(classItem.isCompleted || false);
+  const [, setSyncTick] = useState(0);
+
+  useEffect(() => {
+    const unsub = courseService.subscribe(() => {
+      const updated = courseService
+        .getClassesByCourse(classItem.courseId)
+        .find((c) => c.id === classItem.id);
+      if (updated) {
+        setIsCompleted(Boolean(updated.isCompleted));
+      }
+      setIsBookmarked(courseService.isBookmarked('class', classItem.id));
+      setSyncTick((t) => t + 1);
+    });
+    return () => unsub();
+  }, [classItem.id, classItem.courseId]);
 
   // Active Tab: 'materials' | 'quiz' | 'questions' | 'discussion'
   const [activeTab, setActiveTab] = useState<'materials' | 'quiz' | 'questions' | 'discussion'>('materials');

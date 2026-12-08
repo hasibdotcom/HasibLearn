@@ -25,6 +25,13 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({ currentUser }) =
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedOrder, setSelectedOrder] = useState<CourseOrder | null>(null);
+  const [reasonModal, setReasonModal] = useState<{
+    orderId: string;
+    action: 'reject' | 'refund';
+    title: string;
+    placeholder: string;
+  } | null>(null);
+  const [reasonText, setReasonText] = useState('');
 
   const loadOrders = () => {
     setOrders(commerceOrderService.getAllOrders());
@@ -51,17 +58,35 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({ currentUser }) =
   };
 
   const handleReject = (orderId: string) => {
-    const reason = prompt('অর্ডার বাতিলের কারণ লিখুন:');
-    if (reason) {
-      commerceOrderService.rejectOrder(orderId, currentUser?.id || 'admin_hl', reason);
-    }
+    setReasonText('');
+    setReasonModal({
+      orderId,
+      action: 'reject',
+      title: 'অর্ডার বাতিলের কারণ লিখুন',
+      placeholder: 'পেমেন্ট যাচাইয়ে অসংগতির কারণ উল্লেখ করুন...',
+    });
   };
 
   const handleRefund = (orderId: string) => {
-    const reason = prompt('রিফান্ডের কারণ লিখুন:');
-    if (reason) {
-      commerceOrderService.refundOrder(orderId, currentUser?.id || 'admin_hl', reason);
+    setReasonText('');
+    setReasonModal({
+      orderId,
+      action: 'refund',
+      title: 'রিফান্ডের কারণ লিখুন',
+      placeholder: 'রিফান্ড প্রদানের কারণ লিখুন...',
+    });
+  };
+
+  const handleSubmitReasonModal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reasonModal || !reasonText.trim()) return;
+    if (reasonModal.action === 'reject') {
+      commerceOrderService.rejectOrder(reasonModal.orderId, currentUser?.id || 'admin_hl', reasonText.trim());
+    } else {
+      commerceOrderService.refundOrder(reasonModal.orderId, currentUser?.id || 'admin_hl', reasonText.trim());
     }
+    setReasonModal(null);
+    setReasonText('');
   };
 
   const filteredOrders = orders.filter((o) => {
@@ -272,6 +297,40 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({ currentUser }) =
           </table>
         </div>
       </div>
+      {reasonModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSubmitReasonModal}
+            className="bg-white rounded-3xl border border-slate-200 shadow-xl w-full max-w-md p-5 space-y-4"
+          >
+            <h3 className="text-base font-black text-slate-900">{reasonModal.title}</h3>
+            <textarea
+              value={reasonText}
+              onChange={(e) => setReasonText(e.target.value)}
+              placeholder={reasonModal.placeholder}
+              rows={3}
+              required
+              className="w-full p-3 rounded-2xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500"
+            />
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReasonModal(null)}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+              >
+                বাতিল
+              </button>
+              <button
+                type="submit"
+                disabled={!reasonText.trim()}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+              >
+                নিশ্চিত করুন
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

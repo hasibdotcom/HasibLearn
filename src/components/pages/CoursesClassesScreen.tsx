@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   BookOpen,
   CheckCircle,
@@ -59,6 +59,17 @@ export const CoursesClassesScreen: React.FC<CoursesClassesScreenProps> = ({
   const [pricingFilter, setPricingFilter] = useState<'all' | 'free' | 'premium'>('all');
   const [showFilters, setShowFilters] = useState(false);
 
+  const [syncTick, setSyncTick] = useState(0);
+
+  useEffect(() => {
+    const unsubCourses = courseService.subscribe(() => setSyncTick((t) => t + 1));
+    const unsubHierarchy = hierarchyService.subscribe(() => setSyncTick((t) => t + 1));
+    return () => {
+      unsubCourses();
+      unsubHierarchy();
+    };
+  }, []);
+
   // Data sources
   const subjects = hierarchyService.getSubjects();
   const topics = selectedSubject !== 'all' ? hierarchyService.getTopics(selectedSubject) : [];
@@ -76,7 +87,7 @@ export const CoursesClassesScreen: React.FC<CoursesClassesScreenProps> = ({
       isPremium: pricingFilter === 'all' ? 'all' : pricingFilter === 'premium',
       search: searchQuery,
     });
-  }, [selectedCategory, selectedSubject, selectedTopic, selectedSubtopic, selectedTeacher, pricingFilter, searchQuery]);
+  }, [selectedCategory, selectedSubject, selectedTopic, selectedSubtopic, selectedTeacher, pricingFilter, searchQuery, syncTick]);
 
   // Recorded Classes
   const recordedClasses = useMemo(() => {
@@ -94,22 +105,22 @@ export const CoursesClassesScreen: React.FC<CoursesClassesScreenProps> = ({
       clsList = clsList.filter((c) => c.titleBn.toLowerCase().includes(q) || c.teacherNameBn.toLowerCase().includes(q));
     }
     return clsList;
-  }, [selectedSubject, selectedTeacher, searchQuery]);
+  }, [selectedSubject, selectedTeacher, searchQuery, syncTick]);
 
   // Live Classes
   const liveClasses = useMemo(() => {
     return courseService.getLiveClasses();
-  }, []);
+  }, [syncTick]);
 
   // Enrolled Courses
   const myEnrolledCourses = useMemo(() => {
     return courseService.getEnrolledCourses(user?.id || 'usr_hasib_01');
-  }, [user]);
+  }, [user, syncTick]);
 
   // Continue Learning Class
   const continueLearning = useMemo(() => {
     return courseService.getContinueLearning(user?.id || 'usr_hasib_01');
-  }, [user]);
+  }, [user, syncTick]);
 
   return (
     <div className="min-h-screen bg-slate-50 pb-28">

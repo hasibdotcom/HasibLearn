@@ -14,6 +14,7 @@ import {
   ArrowDown,
   ArrowRightLeft,
   CheckCircle2,
+  AlertTriangle,
   X,
   Search,
   Shield,
@@ -102,7 +103,7 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
   const [selectedPaperFilter, setSelectedPaperFilter] = useState<string>('all');
   const [serviceTick, setServiceTick] = useState(0);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<{ msg: string; isError?: boolean } | null>(null);
 
   // Format Create/Edit Modal (Category / Year / Paper)
   const [formatModal, setFormatModal] = useState<{
@@ -156,9 +157,9 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
     bcsPreliminaryService.getCachedReadingProgress()
   );
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2800);
+  const showToast = (msg: string, isError = false) => {
+    setToastMessage({ msg, isError });
+    setTimeout(() => setToastMessage(null), 3200);
   };
 
   useEffect(() => {
@@ -171,10 +172,15 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
 
   const handleManualSync = async () => {
     setIsSyncing(true);
-    await universalFormatService.syncWithBackend();
-    setServiceTick((t) => t + 1);
-    setIsSyncing(false);
-    showToast('সার্ভার ডাটাবেস থেকে সব তথ্য হালনাগাদ হয়েছে');
+    try {
+      await universalFormatService.syncWithBackend();
+      setServiceTick((t) => t + 1);
+      showToast('সার্ভার ডাটাবেস থেকে সব তথ্য হালনাগাদ হয়েছে');
+    } catch (err: any) {
+      showToast(err?.message || 'সার্ভার সিঙ্ক ব্যর্থ হয়েছে', true);
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   const allJobFormats = useMemo(() => {
@@ -364,25 +370,33 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
       }
       setFormatModal({ open: false, kind: 'category', editing: null });
     } catch (err: any) {
-      showToast(err?.message || 'সংরক্ষণ ব্যর্থ হয়েছে');
+      showToast(err?.message || 'সংরক্ষণ ব্যর্থ হয়েছে', true);
     } finally {
       setSavingFormat(false);
     }
   };
 
   const handleToggleLock = async (fmt: UniversalFormatRecord) => {
-    const nextAccess: UniversalAccessLevel =
-      fmt.accessLevel === 'locked' || fmt.accessLevel === 'premium' ? 'free' : 'locked';
-    await universalFormatService.updateFormat(fmt.id, { accessLevel: nextAccess });
-    showToast(nextAccess === 'locked' ? 'লক করা হয়েছে' : 'আনলক (ফ্রি) করা হয়েছে');
+    try {
+      const nextAccess: UniversalAccessLevel =
+        fmt.accessLevel === 'locked' || fmt.accessLevel === 'premium' ? 'free' : 'locked';
+      await universalFormatService.updateFormat(fmt.id, { accessLevel: nextAccess });
+      showToast(nextAccess === 'locked' ? 'লক করা হয়েছে' : 'আনলক (ফ্রি) করা হয়েছে');
+    } catch (err: any) {
+      showToast(err?.message || 'অ্যাক্সেস আপডেট ব্যর্থ হয়েছে', true);
+    }
   };
 
   const handleDeleteFormat = async (fmt: UniversalFormatRecord) => {
-    const ok = await universalFormatService.deleteFormat(fmt.id, true);
-    if (ok) {
-      showToast(`"${fmt.titleBn}" স্থায়ীভাবে মুছে ফেলা হয়েছে`);
-    } else {
-      showToast('মুছে ফেলা ব্যর্থ হয়েছে');
+    try {
+      const ok = await universalFormatService.deleteFormat(fmt.id, true);
+      if (ok) {
+        showToast(`"${fmt.titleBn}" স্থায়ীভাবে মুছে ফেলা হয়েছে`);
+      } else {
+        showToast('মুছে ফেলা ব্যর্থ হয়েছে', true);
+      }
+    } catch (err: any) {
+      showToast(err?.message || 'মুছে ফেলা ব্যর্থ হয়েছে', true);
     }
   };
 
@@ -396,8 +410,12 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
     const copy = [...list];
     const [item] = copy.splice(idx, 1);
     copy.splice(target, 0, item);
-    await universalFormatService.reorderFormats(copy.map((f) => f.id));
-    showToast('ক্রম আপডেট করা হয়েছে');
+    try {
+      await universalFormatService.reorderFormats(copy.map((f) => f.id));
+      showToast('ক্রম আপডেট করা হয়েছে');
+    } catch (err: any) {
+      showToast(err?.message || 'ক্রম আপডেট ব্যর্থ হয়েছে', true);
+    }
   };
 
   // ============================================================================
@@ -479,7 +497,7 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
       }
       setQuestionModal({ open: false, formatId: '', editing: null });
     } catch (err: any) {
-      showToast(err?.message || 'প্রশ্ন সংরক্ষণ ব্যর্থ হয়েছে');
+      showToast(err?.message || 'প্রশ্ন সংরক্ষণ ব্যর্থ হয়েছে', true);
     } finally {
       setSavingQuestion(false);
     }
@@ -492,7 +510,7 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
       setQImageUrl(res.url);
       showToast('ছবি সফলভাবে আপলোড হয়েছে');
     } catch (err: any) {
-      showToast(err?.message || 'ছবি আপলোড ব্যর্থ হয়েছে');
+      showToast(err?.message || 'ছবি আপলোড ব্যর্থ হয়েছে', true);
     } finally {
       setUploadingImage(false);
     }
@@ -509,27 +527,35 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
     const copy = [...active];
     const [item] = copy.splice(idx, 1);
     copy.splice(target, 0, item);
-    await universalFormatService.reorderSubItems(
-      fmt.id,
-      'questions',
-      copy.map((q) => q.id)
-    );
-    showToast('প্রশ্নের ক্রম আপডেট হয়েছে');
+    try {
+      await universalFormatService.reorderSubItems(
+        fmt.id,
+        'questions',
+        copy.map((q) => q.id)
+      );
+      showToast('প্রশ্নের ক্রম আপডেট হয়েছে');
+    } catch (err: any) {
+      showToast(err?.message || 'প্রশ্নের ক্রম আপডেট ব্যর্থ হয়েছে', true);
+    }
   };
 
   const handleMoveQuestionConfirm = async () => {
     if (!moveSource || !moveTargetFormatId) return;
-    const ok = await universalFormatService.moveQuestion(
-      moveSource.formatId,
-      moveSource.questionId,
-      moveTargetFormatId
-    );
-    if (ok) {
-      setMoveSource(null);
-      setMoveTargetFormatId('');
-      showToast('প্রশ্নটি সফলভাবে স্থানান্তর করা হয়েছে');
-    } else {
-      showToast('স্থানান্তর ব্যর্থ হয়েছে');
+    try {
+      const ok = await universalFormatService.moveQuestion(
+        moveSource.formatId,
+        moveSource.questionId,
+        moveTargetFormatId
+      );
+      if (ok) {
+        setMoveSource(null);
+        setMoveTargetFormatId('');
+        showToast('প্রশ্নটি সফলভাবে স্থানান্তর করা হয়েছে');
+      } else {
+        showToast('স্থানান্তর ব্যর্থ হয়েছে', true);
+      }
+    } catch (err: any) {
+      showToast(err?.message || 'স্থানান্তর ব্যর্থ হয়েছে', true);
     }
   };
 
@@ -958,8 +984,12 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
                       <button
                         type="button"
                         onClick={async () => {
-                          await universalFormatService.deleteQuestion(fmt.id, q.id, true);
-                          showToast('প্রশ্নটি মুছে ফেলা হয়েছে');
+                          try {
+                            await universalFormatService.deleteQuestion(fmt.id, q.id, true);
+                            showToast('প্রশ্নটি মুছে ফেলা হয়েছে');
+                          } catch (err: any) {
+                            showToast(err?.message || 'প্রশ্ন মুছে ফেলা ব্যর্থ হয়েছে', true);
+                          }
                         }}
                         className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 cursor-pointer"
                         title="মুছুন"
@@ -1440,9 +1470,17 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
       />
 
       {toastMessage && (
-        <div className="fixed bottom-16 right-5 z-[95] bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span>{toastMessage}</span>
+        <div
+          className={`fixed bottom-16 right-5 z-[95] px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg flex items-center gap-2 ${
+            toastMessage.isError ? 'bg-rose-700 text-white' : 'bg-slate-900 text-white'
+          }`}
+        >
+          {toastMessage.isError ? (
+            <AlertTriangle className="w-4 h-4 text-rose-200 shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          )}
+          <span>{toastMessage.msg}</span>
         </div>
       )}
     </div>

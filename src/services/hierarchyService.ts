@@ -5,6 +5,8 @@ import {
   MATH_DIVISIONS,
   MathDivisionType,
 } from '../data/mathCurriculumData';
+import { safeApiFetch } from './apiConfig';
+import { liveUpdateService } from './liveUpdateService';
 
 const STORAGE_KEYS = {
   SUBJECTS: 'hasiblearn_subjects_v3',
@@ -1475,9 +1477,85 @@ export class HierarchyService {
   private topics: Topic[] = [];
   private subtopics: Subtopic[] = [];
   private listeners: (() => void)[] = [];
+  private syncInProgress = false;
 
   constructor() {
     this.loadFromStorage();
+    setTimeout(() => {
+      this.syncFromBackend().catch(() => {});
+    }, 0);
+    liveUpdateService.subscribeToContentUpdates((event) => {
+      if (
+        event.type === 'content_version_changed' ||
+        event.type === 'full_refresh' ||
+        (event.type === 'content_updated' && event.payload?.entity === 'hierarchy')
+      ) {
+        this.syncFromBackend().catch(() => {});
+      }
+    });
+  }
+
+  private createSnapshot() {
+    return {
+      subjects: JSON.parse(JSON.stringify(this.subjects)) as Subject[],
+      topics: JSON.parse(JSON.stringify(this.topics)) as Topic[],
+      subtopics: JSON.parse(JSON.stringify(this.subtopics)) as Subtopic[],
+    };
+  }
+
+  private restoreSnapshot(snapshot: {
+    subjects: Subject[];
+    topics: Topic[];
+    subtopics: Subtopic[];
+  }): void {
+    this.subjects = snapshot.subjects;
+    this.topics = snapshot.topics;
+    this.subtopics = snapshot.subtopics;
+    this.recalculateCounts();
+    this.saveToStorage();
+  }
+
+  public async syncFromBackend(): Promise<void> {
+    if (this.syncInProgress) return;
+    this.syncInProgress = true;
+    try {
+      const res = await safeApiFetch('/api/hierarchy', { timeoutMs: 4500 });
+      if (res.ok && res.data?.success && res.data.initialized) {
+        if (Array.isArray(res.data.subjects)) this.subjects = res.data.subjects;
+        if (Array.isArray(res.data.topics)) this.topics = res.data.topics;
+        if (Array.isArray(res.data.subtopics)) this.subtopics = res.data.subtopics;
+        this.recalculateCounts();
+        this.saveToStorage();
+      }
+    } catch {
+      // keep cached hierarchy
+    } finally {
+      this.syncInProgress = false;
+    }
+  }
+
+  private async persistHierarchyToBackend(snapshot: {
+    subjects: Subject[];
+    topics: Topic[];
+    subtopics: Subtopic[];
+  }): Promise<void> {
+    const res = await safeApiFetch('/api/admin/hierarchy', {
+      method: 'PUT',
+      body: JSON.stringify({
+        subjects: this.subjects,
+        topics: this.topics,
+        subtopics: this.subtopics,
+      }),
+    });
+    if (!res.ok || !res.data?.success) {
+      this.restoreSnapshot(snapshot);
+      throw new Error(res.data?.error || 'সিলেবাস ও বিষয় পরিবর্তন সার্ভারে সংরক্ষণ ব্যর্থ হয়েছে।');
+    }
+    if (Array.isArray(res.data.subjects)) this.subjects = res.data.subjects;
+    if (Array.isArray(res.data.topics)) this.topics = res.data.topics;
+    if (Array.isArray(res.data.subtopics)) this.subtopics = res.data.subtopics;
+    this.recalculateCounts();
+    this.saveToStorage();
   }
 
   private normalizeText(text: string): string {
@@ -1637,6 +1715,7 @@ export class HierarchyService {
     category: 'academic' | 'admission' | 'job' | 'skills' | 'other';
     popular?: boolean;
   }): Subject {
+    const snapshot = this.createSnapshot();
     const maxOrder = this.subjects.reduce((max, s) => Math.max(max, s.order || 0), 0);
     const newSubject: Subject = {
       id: `sub_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -1658,49 +1737,137 @@ export class HierarchyService {
 
     this.subjects.push(newSubject);
     this.saveToStorage();
+    this.persistHierarchyToBackend(snapshot).catch(() => {});
+    return newSubject;
+  }
+
+  public async createSubjectAsync(data: {
+    nameBn: string;
+    nameEn: string;
+    descriptionBn: string;
+    icon?: string;
+    color?: string;
+    imageUrl?: string;
+    category: 'academic' | 'admission' | 'job' | 'skills' | 'other';
+    popular?: boolean;
+  }): Promise<Subject> {
+    const snapshot = this.createSnapshot();
+    const maxOrder = this.subjects.reduce((max, s) => Math.max(max, s.order || 0), 0);
+    const newSubject: Subject = {
+      id: `sub_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      nameBn: data.nameBn.trim(),
+      nameEn: data.nameEn.trim(),
+      descriptionBn: data.descriptionBn.trim(),
+      icon: data.icon || 'BookOpen',
+      color: data.color || 'bg-blue-600',
+      imageUrl: data.imageUrl,
+      order: maxOrder + 1,
+      isEnabled: true,
+      topicsCount: 0,
+      questionsCount: 0,
+      totalStudents: 100,
+      category: data.category,
+      popular: !!data.popular,
+      chaptersCount: 0,
+    };
+    this.subjects.push(newSubject);
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
     return newSubject;
   }
 
   public updateSubject(id: string, data: Partial<Subject>): Subject | undefined {
     const idx = this.subjects.findIndex((s) => s.id === id);
     if (idx === -1) return undefined;
+    const snapshot = this.createSnapshot();
     this.subjects[idx] = { ...this.subjects[idx], ...data };
     this.recalculateCounts();
     this.saveToStorage();
+    this.persistHierarchyToBackend(snapshot).catch(() => {});
     return this.subjects[idx];
+  }
+
+  public async updateSubjectAsync(id: string, data: Partial<Subject>): Promise<Subject> {
+    const idx = this.subjects.findIndex((s) => s.id === id);
+    if (idx === -1) throw new Error('বিষয় খুঁজে পাওয়া যায়নি।');
+    const snapshot = this.createSnapshot();
+    this.subjects[idx] = { ...this.subjects[idx], ...data };
+    this.recalculateCounts();
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
+    return this.subjects.find((s) => s.id === id) || this.subjects[idx];
   }
 
   public deleteSubject(id: string): boolean {
     const initialLen = this.subjects.length;
+    const snapshot = this.createSnapshot();
     this.subjects = this.subjects.filter((s) => s.id !== id);
     if (this.subjects.length < initialLen) {
-      // Cascade delete topics & subtopics
       const topicIdsToDelete = this.topics.filter((t) => t.subjectId === id).map((t) => t.id);
       this.topics = this.topics.filter((t) => t.subjectId !== id);
       this.subtopics = this.subtopics.filter((st) => !topicIdsToDelete.includes(st.topicId));
       this.saveToStorage();
+      this.persistHierarchyToBackend(snapshot).catch(() => {});
       return true;
     }
     return false;
   }
 
+  public async deleteSubjectAsync(id: string): Promise<boolean> {
+    const initialLen = this.subjects.length;
+    const snapshot = this.createSnapshot();
+    this.subjects = this.subjects.filter((s) => s.id !== id);
+    if (this.subjects.length >= initialLen) return false;
+    const topicIdsToDelete = this.topics.filter((t) => t.subjectId === id).map((t) => t.id);
+    this.topics = this.topics.filter((t) => t.subjectId !== id);
+    this.subtopics = this.subtopics.filter((st) => !topicIdsToDelete.includes(st.topicId));
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
+    return true;
+  }
+
   public toggleSubjectStatus(id: string): boolean {
     const s = this.subjects.find((item) => item.id === id);
     if (s) {
+      const snapshot = this.createSnapshot();
       s.isEnabled = !s.isEnabled;
       this.recalculateCounts();
       this.saveToStorage();
+      this.persistHierarchyToBackend(snapshot).catch(() => {});
       return s.isEnabled;
     }
     return false;
   }
 
+  public async toggleSubjectStatusAsync(id: string): Promise<boolean> {
+    const s = this.subjects.find((item) => item.id === id);
+    if (!s) throw new Error('বিষয় খুঁজে পাওয়া যায়নি।');
+    const snapshot = this.createSnapshot();
+    s.isEnabled = !s.isEnabled;
+    this.recalculateCounts();
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
+    return s.isEnabled;
+  }
+
   public reorderSubjects(orderedIds: string[]) {
+    const snapshot = this.createSnapshot();
     orderedIds.forEach((id, idx) => {
       const s = this.subjects.find((item) => item.id === id);
       if (s) s.order = idx + 1;
     });
     this.saveToStorage();
+    this.persistHierarchyToBackend(snapshot).catch(() => {});
+  }
+
+  public async reorderSubjectsAsync(orderedIds: string[]): Promise<void> {
+    const snapshot = this.createSnapshot();
+    orderedIds.forEach((id, idx) => {
+      const s = this.subjects.find((item) => item.id === id);
+      if (s) s.order = idx + 1;
+    });
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
   }
 
   // ================= TOPIC CRUD & DIVISIONS =================
@@ -1777,6 +1944,7 @@ export class HierarchyService {
     division?: 'পাটি গণিত' | 'বীজগণিত' | 'জ্যামিতি' | string;
     branchBn?: string;
   }): Topic {
+    const snapshot = this.createSnapshot();
     const existing = this.topics.filter((t) => t.subjectId === data.subjectId);
     const maxOrder = existing.reduce((max, t) => Math.max(max, t.order || 0), 0);
 
@@ -1797,48 +1965,133 @@ export class HierarchyService {
     this.topics.push(newTopic);
     this.recalculateCounts();
     this.saveToStorage();
+    this.persistHierarchyToBackend(snapshot).catch(() => {});
+    return newTopic;
+  }
+
+  public async createTopicAsync(data: {
+    subjectId: string;
+    nameBn: string;
+    nameEn?: string;
+    descriptionBn?: string;
+    division?: 'পাটি গণিত' | 'বীজগণিত' | 'জ্যামিতি' | string;
+    branchBn?: string;
+  }): Promise<Topic> {
+    const snapshot = this.createSnapshot();
+    const existing = this.topics.filter((t) => t.subjectId === data.subjectId);
+    const maxOrder = existing.reduce((max, t) => Math.max(max, t.order || 0), 0);
+
+    const newTopic: Topic = {
+      id: `top_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      subjectId: data.subjectId,
+      nameBn: data.nameBn.trim(),
+      nameEn: data.nameEn?.trim(),
+      descriptionBn: data.descriptionBn?.trim(),
+      order: maxOrder + 1,
+      isEnabled: true,
+      subtopicsCount: 0,
+      questionsCount: 0,
+      division: data.division,
+      branchBn: data.branchBn || data.division,
+    };
+
+    this.topics.push(newTopic);
+    this.recalculateCounts();
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
     return newTopic;
   }
 
   public updateTopic(id: string, data: Partial<Topic>): Topic | undefined {
     const idx = this.topics.findIndex((t) => t.id === id);
     if (idx === -1) return undefined;
+    const snapshot = this.createSnapshot();
     this.topics[idx] = { ...this.topics[idx], ...data };
     this.recalculateCounts();
     this.saveToStorage();
+    this.persistHierarchyToBackend(snapshot).catch(() => {});
     return this.topics[idx];
+  }
+
+  public async updateTopicAsync(id: string, data: Partial<Topic>): Promise<Topic> {
+    const idx = this.topics.findIndex((t) => t.id === id);
+    if (idx === -1) throw new Error('অধ্যায় খুঁজে পাওয়া যায়নি।');
+    const snapshot = this.createSnapshot();
+    this.topics[idx] = { ...this.topics[idx], ...data };
+    this.recalculateCounts();
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
+    return this.topics.find((t) => t.id === id) || this.topics[idx];
   }
 
   public deleteTopic(id: string): boolean {
     const initialLen = this.topics.length;
+    const snapshot = this.createSnapshot();
     this.topics = this.topics.filter((t) => t.id !== id);
     if (this.topics.length < initialLen) {
-      // Cascade delete subtopics
       this.subtopics = this.subtopics.filter((st) => st.topicId !== id);
       this.recalculateCounts();
       this.saveToStorage();
+      this.persistHierarchyToBackend(snapshot).catch(() => {});
       return true;
     }
     return false;
   }
 
+  public async deleteTopicAsync(id: string): Promise<boolean> {
+    const initialLen = this.topics.length;
+    const snapshot = this.createSnapshot();
+    this.topics = this.topics.filter((t) => t.id !== id);
+    if (this.topics.length >= initialLen) return false;
+    this.subtopics = this.subtopics.filter((st) => st.topicId !== id);
+    this.recalculateCounts();
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
+    return true;
+  }
+
   public toggleTopicStatus(id: string): boolean {
     const t = this.topics.find((item) => item.id === id);
     if (t) {
+      const snapshot = this.createSnapshot();
       t.isEnabled = !t.isEnabled;
       this.recalculateCounts();
       this.saveToStorage();
+      this.persistHierarchyToBackend(snapshot).catch(() => {});
       return t.isEnabled;
     }
     return false;
   }
 
+  public async toggleTopicStatusAsync(id: string): Promise<boolean> {
+    const t = this.topics.find((item) => item.id === id);
+    if (!t) throw new Error('অধ্যায় খুঁজে পাওয়া যায়নি।');
+    const snapshot = this.createSnapshot();
+    t.isEnabled = !t.isEnabled;
+    this.recalculateCounts();
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
+    return t.isEnabled;
+  }
+
   public reorderTopics(subjectId: string, orderedIds: string[]) {
+    const snapshot = this.createSnapshot();
     orderedIds.forEach((id, idx) => {
       const t = this.topics.find((item) => item.id === id && item.subjectId === subjectId);
       if (t) t.order = idx + 1;
     });
     this.saveToStorage();
+    this.persistHierarchyToBackend(snapshot).catch(() => {});
+  }
+
+  public async reorderTopicsAsync(subjectId: string, orderedIds: string[]): Promise<void> {
+    const snapshot = this.createSnapshot();
+    orderedIds.forEach((id, idx) => {
+      const t = this.topics.find((item) => item.id === id && item.subjectId === subjectId);
+      if (t) t.order = idx + 1;
+    });
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
   }
 
   // ================= SUBTOPIC CRUD =================
@@ -1887,6 +2140,7 @@ export class HierarchyService {
     division?: 'পাটি গণিত' | 'বীজগণিত' | 'জ্যামিতি' | string;
     partBn?: string;
   }): Subtopic {
+    const snapshot = this.createSnapshot();
     const parentTopic = this.getTopicById(data.topicId);
     const subjectId = data.subjectId || parentTopic?.subjectId || 'math';
     const division = data.division || parentTopic?.division;
@@ -1913,46 +2167,140 @@ export class HierarchyService {
     this.subtopics.push(newSubtopic);
     this.recalculateCounts();
     this.saveToStorage();
+    this.persistHierarchyToBackend(snapshot).catch(() => {});
     return newSubtopic;
   }
 
-  public updateSubtopic(id: string, data: Partial<Subtopic>): Subtopic | undefined {
+  public async createSubtopicAsync(data: {
+    topicId: string;
+    subjectId?: string;
+    nameBn: string;
+    nameEn?: string;
+    descriptionBn?: string;
+    division?: 'পাটি গণিত' | 'বীজগণিত' | 'জ্যামিতি' | string;
+    partBn?: string;
+  }): Promise<Subtopic> {
+    const snapshot = this.createSnapshot();
+    const parentTopic = this.getTopicById(data.topicId);
+    const subjectId = data.subjectId || parentTopic?.subjectId || 'math';
+    const division = data.division || parentTopic?.division;
+    const existing = this.subtopics.filter((st) => st.topicId === data.topicId);
+    const maxOrder = existing.reduce((max, st) => Math.max(max, st.order || 0), 0);
+
+    const newSubtopic: Subtopic = {
+      id: `subtop_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      topicId: data.topicId,
+      subjectId,
+      nameBn: data.nameBn.trim(),
+      nameEn: data.nameEn?.trim(),
+      descriptionBn: data.descriptionBn?.trim(),
+      order: maxOrder + 1,
+      isEnabled: true,
+      questionsCount: 0,
+      notesCount: 0,
+      classesCount: 0,
+      examsCount: 0,
+      division,
+      partBn: data.partBn,
+    };
+
+    this.subtopics.push(newSubtopic);
+    this.recalculateCounts();
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
+    return newSubtopic;
+  }
+
+  public updateSubtopic(id: string, data: Partial<Subtopic>, skipRemote: boolean = false): Subtopic | undefined {
     const idx = this.subtopics.findIndex((st) => st.id === id);
     if (idx === -1) return undefined;
+    const snapshot = this.createSnapshot();
     this.subtopics[idx] = { ...this.subtopics[idx], ...data };
     this.recalculateCounts();
     this.saveToStorage();
+    if (!skipRemote) {
+      this.persistHierarchyToBackend(snapshot).catch(() => {});
+    }
     return this.subtopics[idx];
+  }
+
+  public async updateSubtopicAsync(id: string, data: Partial<Subtopic>): Promise<Subtopic> {
+    const idx = this.subtopics.findIndex((st) => st.id === id);
+    if (idx === -1) throw new Error('সাবটপিক খুঁজে পাওয়া যায়নি।');
+    const snapshot = this.createSnapshot();
+    this.subtopics[idx] = { ...this.subtopics[idx], ...data };
+    this.recalculateCounts();
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
+    return this.subtopics.find((st) => st.id === id) || this.subtopics[idx];
   }
 
   public deleteSubtopic(id: string): boolean {
     const initialLen = this.subtopics.length;
+    const snapshot = this.createSnapshot();
     this.subtopics = this.subtopics.filter((st) => st.id !== id);
     if (this.subtopics.length < initialLen) {
       this.recalculateCounts();
       this.saveToStorage();
+      this.persistHierarchyToBackend(snapshot).catch(() => {});
       return true;
     }
     return false;
   }
 
+  public async deleteSubtopicAsync(id: string): Promise<boolean> {
+    const initialLen = this.subtopics.length;
+    const snapshot = this.createSnapshot();
+    this.subtopics = this.subtopics.filter((st) => st.id !== id);
+    if (this.subtopics.length >= initialLen) return false;
+    this.recalculateCounts();
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
+    return true;
+  }
+
   public toggleSubtopicStatus(id: string): boolean {
     const st = this.subtopics.find((item) => item.id === id);
     if (st) {
+      const snapshot = this.createSnapshot();
       st.isEnabled = !st.isEnabled;
       this.recalculateCounts();
       this.saveToStorage();
+      this.persistHierarchyToBackend(snapshot).catch(() => {});
       return st.isEnabled;
     }
     return false;
   }
 
+  public async toggleSubtopicStatusAsync(id: string): Promise<boolean> {
+    const st = this.subtopics.find((item) => item.id === id);
+    if (!st) throw new Error('সাবটপিক খুঁজে পাওয়া যায়নি।');
+    const snapshot = this.createSnapshot();
+    st.isEnabled = !st.isEnabled;
+    this.recalculateCounts();
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
+    return st.isEnabled;
+  }
+
   public reorderSubtopics(topicId: string, orderedIds: string[]) {
+    const snapshot = this.createSnapshot();
     orderedIds.forEach((id, idx) => {
       const st = this.subtopics.find((item) => item.id === id && item.topicId === topicId);
       if (st) st.order = idx + 1;
     });
     this.saveToStorage();
+    this.persistHierarchyToBackend(snapshot).catch(() => {});
+  }
+
+  public async reorderSubtopicsAsync(topicId: string, orderedIds: string[]): Promise<void> {
+    const snapshot = this.createSnapshot();
+    orderedIds.forEach((id, idx) => {
+      const st = this.subtopics.find((item) => item.id === id && item.topicId === topicId);
+      if (st) st.order = idx + 1;
+    });
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
   }
 
   public updateSubtopicQuestionCount(subtopicId: string, delta: number) {
@@ -1962,6 +2310,14 @@ export class HierarchyService {
       this.recalculateCounts();
       this.saveToStorage();
     }
+  }
+
+  public setSubtopicQuestionCountsFromMap(countsBySubtopic: Record<string, number>) {
+    this.subtopics.forEach((st) => {
+      st.questionsCount = countsBySubtopic[st.id] || 0;
+    });
+    this.recalculateCounts();
+    this.saveToStorage();
   }
 
   public resetAllQuestionCounts() {
@@ -1974,11 +2330,23 @@ export class HierarchyService {
 
   // Reset to factory defaults helper
   public resetToDefaults() {
+    const snapshot = this.createSnapshot();
     this.subjects = [...initialSubjects];
     this.topics = [...initialTopics];
     this.subtopics = [...initialSubtopics];
     this.recalculateCounts();
     this.saveToStorage();
+    this.persistHierarchyToBackend(snapshot).catch(() => {});
+  }
+
+  public async resetToDefaultsAsync(): Promise<void> {
+    const snapshot = this.createSnapshot();
+    this.subjects = [...initialSubjects];
+    this.topics = [...initialTopics];
+    this.subtopics = [...initialSubtopics];
+    this.recalculateCounts();
+    this.saveToStorage();
+    await this.persistHierarchyToBackend(snapshot);
   }
 }
 

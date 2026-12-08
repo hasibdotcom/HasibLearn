@@ -12,6 +12,8 @@ import { examsData } from '../data/mockData';
 import { questionBankService } from './questionBankService';
 import { hierarchyService } from './hierarchyService';
 import { getApiUrl, safeApiFetch } from './apiConfig';
+import { liveUpdateService } from './liveUpdateService';
+import { authService } from './authService';
 
 const EXAMS_STORAGE_KEY = 'hasiblearn_exams_v2';
 const SUBMISSIONS_STORAGE_KEY = 'hasiblearn_exam_submissions_v2';
@@ -47,6 +49,38 @@ class ExamService {
   constructor() {
     this.initExams();
     this.initSubmissions();
+    setTimeout(() => {
+      this.syncForCurrentUser().catch(() => {});
+    }, 0);
+    liveUpdateService.subscribeToContentUpdates((event) => {
+      if (
+        event.type === 'full_refresh' ||
+        event.type === 'content_version_changed' ||
+        (event.type === 'content_updated' && event.payload?.entity === 'exams')
+      ) {
+        this.syncForCurrentUser().catch(() => {});
+      }
+    });
+  }
+
+  private async syncForCurrentUser(): Promise<void> {
+    const user = authService.getCurrentUserSync();
+    if (user && authService.isVerifiedAdmin(user)) {
+      await this.syncAdminExamsFromBackend();
+    } else if (user?.role === 'teacher') {
+      await this.syncTeacherExamsFromBackend(user.uid || user.id);
+    } else {
+      await this.syncPublishedExamsFromBackend();
+    }
+  }
+
+  private createExamsSnapshot(): Exam[] {
+    return this.exams.map((e) => ({ ...e }));
+  }
+
+  private restoreExamsSnapshot(snapshot: Exam[]) {
+    this.exams = snapshot;
+    this.saveExams();
   }
 
   private static readonly LEGACY_SEED_EXAM_IDS = new Set([
@@ -160,10 +194,14 @@ class ExamService {
     try {
       const { ok, data } = await safeApiFetch('/api/exams/published');
       if (ok && data?.success && Array.isArray(data.exams)) {
-        const map = new Map<string, Exam>();
-        this.exams.forEach((e) => map.set(e.id, e));
-        data.exams.forEach((be: Exam) => map.set(be.id, { ...map.get(be.id), ...be }));
-        this.exams = Array.from(map.values());
+        const localStudentExams = this.exams.filter(
+          (e) => e.category === 'custom_exam' || e.creatorRole === 'student'
+        );
+        const serverIds = new Set(data.exams.map((e: Exam) => e.id));
+        this.exams = [
+          ...data.exams,
+          ...localStudentExams.filter((e) => !serverIds.has(e.id)),
+        ];
         this.saveExams();
       }
     } catch {}
@@ -174,10 +212,14 @@ class ExamService {
     try {
       const { ok, data } = await safeApiFetch('/api/teacher/exams');
       if (ok && data?.success && Array.isArray(data.exams)) {
-        const map = new Map<string, Exam>();
-        this.exams.forEach((e) => map.set(e.id, e));
-        data.exams.forEach((be: Exam) => map.set(be.id, { ...map.get(be.id), ...be }));
-        this.exams = Array.from(map.values());
+        const localStudentExams = this.exams.filter(
+          (e) => e.category === 'custom_exam' || e.creatorRole === 'student'
+        );
+        const serverIds = new Set(data.exams.map((e: Exam) => e.id));
+        this.exams = [
+          ...data.exams,
+          ...localStudentExams.filter((e) => !serverIds.has(e.id)),
+        ];
         this.saveExams();
         return data.exams.filter((e: Exam) => e.createdBy === teacherUid);
       }
@@ -189,10 +231,14 @@ class ExamService {
     try {
       const { ok, data } = await safeApiFetch('/api/admin/exams');
       if (ok && data?.success && Array.isArray(data.exams)) {
-        const map = new Map<string, Exam>();
-        this.exams.forEach((e) => map.set(e.id, e));
-        data.exams.forEach((be: Exam) => map.set(be.id, { ...map.get(be.id), ...be }));
-        this.exams = Array.from(map.values());
+        const localStudentExams = this.exams.filter(
+          (e) => e.category === 'custom_exam' || e.creatorRole === 'student'
+        );
+        const serverIds = new Set(data.exams.map((e: Exam) => e.id));
+        this.exams = [
+          ...data.exams,
+          ...localStudentExams.filter((e) => !serverIds.has(e.id)),
+        ];
         this.saveExams();
       }
     } catch {}
@@ -204,39 +250,18 @@ class ExamService {
     action: 'approve' | 'reject' | 'publish' | 'unpublish' | 'toggle_direct_publish',
     options?: { adminReviewNote?: string; directPublishAllowed?: boolean }
   ): Promise<Exam | undefined> {
-    try {
-      const { ok, data } = await safeApiFetch(`/api/admin/exams/${encodeURIComponent(examId)}/review`, {
-        method: 'POST',
-        body: JSON.stringify({ action, ...options }),
-      });
-      if (ok && data?.success && data?.exam) {
-        const idx = this.exams.findIndex((e) => e.id === examId);
-        if (idx !== -1) this.exams[idx] = { ...this.exams[idx], ...data.exam };
-        else this.exams.unshift(data.exam);
-        this.saveExams();
-        return data.exam;
-      }
-    } catch {}
-
-    const exam = this.exams.find((e) => e.id === examId);
-    if (!exam) return undefined;
-    const nowIso = new Date().toISOString();
-    if (action === 'approve' || action === 'publish') {
-      exam.approvalStatus = 'approved';
-      exam.status = 'published';
-      exam.approvedAt = nowIso;
-    } else if (action === 'reject') {
-      exam.approvalStatus = 'rejected';
-      exam.status = 'draft';
-      exam.adminReviewNote = options?.adminReviewNote || 'অ্যাডমিন কর্তৃক প্রত্যাখ্যাত হয়েছে।';
-    } else if (action === 'unpublish') {
-      exam.status = 'draft';
-    } else if (action === 'toggle_direct_publish') {
-      exam.directPublishAllowed = options?.directPublishAllowed ?? !exam.directPublishAllowed;
+    const { ok, data } = await safeApiFetch(`/api/admin/exams/${encodeURIComponent(examId)}/review`, {
+      method: 'POST',
+      body: JSON.stringify({ action, ...options }),
+    });
+    if (!ok || !data?.success || !data?.exam) {
+      throw new Error(data?.error || 'পরীক্ষা রিভিউ সার্ভারে সংরক্ষণ ব্যর্থ হয়েছে।');
     }
-    exam.updatedAt = nowIso;
+    const idx = this.exams.findIndex((e) => e.id === examId);
+    if (idx !== -1) this.exams[idx] = { ...this.exams[idx], ...data.exam };
+    else this.exams.unshift(data.exam);
     this.saveExams();
-    return exam;
+    return data.exam;
   }
 
   public async fetchExamResultsAsync(examId: string): Promise<ExamSubmission[]> {
@@ -455,6 +480,7 @@ class ExamService {
       questions: resolvedQuestions,
     };
 
+    const snap = this.createExamsSnapshot();
     this.exams.unshift(newExam);
     this.saveExams();
 
@@ -464,24 +490,164 @@ class ExamService {
         body: JSON.stringify(newExam),
       })
         .then(({ ok, data }) => {
-          if (ok && data?.success && data?.exam) {
-            const idx = this.exams.findIndex((e) => e.id === newExam.id);
-            if (idx !== -1) {
-              this.exams[idx] = { ...this.exams[idx], ...data.exam };
-              this.saveExams();
-            }
+          if (!ok || !data?.success || !data?.exam) {
+            throw new Error(data?.error || 'পরীক্ষা সার্ভারে সংরক্ষণ ব্যর্থ হয়েছে।');
+          }
+          const idx = this.exams.findIndex((e) => e.id === newExam.id);
+          if (idx !== -1) {
+            this.exams[idx] = { ...this.exams[idx], ...data.exam };
+            this.saveExams();
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          this.restoreExamsSnapshot(snap);
+        });
     }
 
     return newExam;
+  }
+
+  public async createExamAsync(
+    examInput: Partial<Exam> & {
+      selectionMode?: 'manual' | 'automatic';
+      autoDifficulty?: string;
+    },
+    creatorRole: UserRole = 'admin',
+    creatorId: string = 'admin_hasib',
+    options?: { creatorName?: string; directPublishAllowed?: boolean }
+  ): Promise<Exam> {
+    const snap = this.createExamsSnapshot();
+    const created = this.createExamInternal(examInput, creatorRole, creatorId, options);
+    this.exams.unshift(created);
+    this.saveExams();
+    if (creatorRole === 'teacher' || creatorRole === 'admin') {
+      try {
+        const { ok, data } = await safeApiFetch('/api/teacher/exams', {
+          method: 'POST',
+          body: JSON.stringify(created),
+        });
+        if (!ok || !data?.success || !data?.exam) {
+          throw new Error(data?.error || 'পরীক্ষা সার্ভারে তৈরি করতে ব্যর্থ হয়েছে।');
+        }
+        const idx = this.exams.findIndex((e) => e.id === created.id);
+        if (idx !== -1) {
+          this.exams[idx] = { ...this.exams[idx], ...data.exam };
+          this.saveExams();
+          return this.exams[idx];
+        }
+        return data.exam;
+      } catch (err) {
+        this.restoreExamsSnapshot(snap);
+        throw err;
+      }
+    }
+    return created;
+  }
+
+  private createExamInternal(
+    examInput: Partial<Exam> & {
+      selectionMode?: 'manual' | 'automatic';
+      autoDifficulty?: string;
+    },
+    creatorRole: UserRole = 'admin',
+    creatorId: string = 'admin_hasib',
+    options?: { creatorName?: string; directPublishAllowed?: boolean }
+  ): Exam {
+    const isStudent = creatorRole === 'student';
+    const isTeacher = creatorRole === 'teacher';
+    const directAllowed = creatorRole === 'admin' || Boolean(options?.directPublishAllowed || examInput.directPublishAllowed);
+    const status: ExamStatus = isStudent
+      ? 'published'
+      : isTeacher && !directAllowed
+        ? 'draft'
+        : (examInput.status || (creatorRole === 'admin' ? 'published' : 'draft'));
+    const approvalStatus: Exam['approvalStatus'] =
+      creatorRole === 'admin' || directAllowed ? 'approved' : (isTeacher ? 'pending_approval' : 'approved');
+
+    let resolvedQuestions: MCQQuestion[] = [];
+    if (examInput.questions && examInput.questions.length > 0) {
+      resolvedQuestions = [...examInput.questions];
+    } else if (examInput.selectionMode === 'manual' && examInput.questionIds && examInput.questionIds.length > 0) {
+      for (const qId of examInput.questionIds) {
+        const q = questionBankService.getQuestionById(qId);
+        if (q && q.status === 'published') resolvedQuestions.push(q);
+      }
+    } else {
+      const pool = questionBankService.getQuestions({
+        subjectId: examInput.subjectId === 'all' ? undefined : examInput.subjectId,
+        topicId: examInput.topicId === 'all' ? undefined : examInput.topicId,
+        subtopicId: examInput.subtopicId === 'all' ? undefined : examInput.subtopicId,
+        difficulty: (examInput.autoDifficulty === 'all' ? undefined : (examInput.autoDifficulty as any)),
+        status: 'published',
+      });
+      let selected = [...pool];
+      if (examInput.randomizeQuestions !== false) selected = selected.sort(() => Math.random() - 0.5);
+      const count = examInput.totalQuestions || examInput.questionCount || 10;
+      resolvedQuestions = selected.slice(0, count);
+      if (resolvedQuestions.length === 0) resolvedQuestions = questionBankService.getRandomQuestions(count);
+    }
+
+    const durationMins = examInput.durationMinutes || Math.max(5, Math.ceil(resolvedQuestions.length * 1.2));
+    const totalQ = resolvedQuestions.length;
+    const marksPerQ = examInput.marksPerQuestion || 1;
+    const totalMarks = totalQ * marksPerQ;
+    const passMarks = examInput.passMarks || examInput.passingMarks || Math.ceil(totalMarks * 0.5);
+    const negativeMark = examInput.negativeMark !== undefined ? examInput.negativeMark : (examInput.negativeMarking ?? 0.25);
+    const nowIso = new Date().toISOString();
+
+    return {
+      id: `exam_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      titleBn: examInput.titleBn || 'নতুন পরীক্ষা',
+      descriptionBn: examInput.descriptionBn || 'Hasib Learn পরীক্ষার মডেল টেস্ট',
+      category: examInput.category || 'model_test',
+      subjectId: examInput.subjectId,
+      subjectNameBn: examInput.subjectNameBn || hierarchyService.getSubjectById(examInput.subjectId || '')?.nameBn,
+      topicId: examInput.topicId,
+      topicNameBn: examInput.topicNameBn || hierarchyService.getTopicById(examInput.topicId || '')?.nameBn,
+      subtopicId: examInput.subtopicId,
+      subtopicNameBn: examInput.subtopicNameBn || hierarchyService.getSubtopicById(examInput.subtopicId || '')?.nameBn,
+      chapterId: examInput.chapterId,
+      chapterNameBn: examInput.chapterNameBn,
+      questionIds: resolvedQuestions.map((q) => q.id),
+      questionCount: totalQ,
+      durationMinutes: durationMins,
+      durationSeconds: durationMins * 60,
+      totalQuestions: totalQ,
+      totalMarks,
+      marksPerQuestion: marksPerQ,
+      negativeMark,
+      negativeMarking: negativeMark,
+      passMarks,
+      passingMarks: passMarks,
+      startAt: examInput.startAt,
+      endAt: examInput.endAt,
+      randomizeQuestions: examInput.randomizeQuestions ?? true,
+      randomizeOptions: examInput.randomizeOptions ?? false,
+      instructionsBn: examInput.instructionsBn || [
+        `প্রতিটি প্রশ্নের সঠিক উত্তরের জন্য ${marksPerQ} নম্বর এবং ভুল উত্তরের জন্য ${negativeMark} নম্বর নেগেটিভ মার্কিং হবে।`,
+        'টাইমার শেষ হলে পরীক্ষা স্বয়ংক্রিয়ভাবে জমা হয়ে যাবে।',
+      ],
+      status,
+      approvalStatus,
+      directPublishAllowed: directAllowed,
+      creatorRole,
+      creatorName: options?.creatorName,
+      leaderboardEnabled: examInput.leaderboardEnabled ?? true,
+      isTodayQuiz: examInput.isTodayQuiz ?? false,
+      isPremium: examInput.isPremium ?? false,
+      tagBn: examInput.tagBn,
+      createdBy: creatorId,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      questions: resolvedQuestions,
+    };
   }
 
   public updateExam(id: string, updates: Partial<Exam>): Exam | undefined {
     const idx = this.exams.findIndex((e) => e.id === id);
     if (idx === -1) return undefined;
 
+    const snap = this.createExamsSnapshot();
     const existing = this.exams[idx];
     const updated: Exam = {
       ...existing,
@@ -492,11 +658,49 @@ class ExamService {
     this.exams[idx] = updated;
     this.saveExams();
 
-    safeApiFetch(`/api/teacher/exams/${encodeURIComponent(id)}`, {
-      method: 'PUT',
-      body: JSON.stringify(updates),
-    }).catch(() => {});
+    if (existing.category !== 'custom_exam' && existing.creatorRole !== 'student') {
+      safeApiFetch(`/api/teacher/exams/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates),
+      })
+        .then(({ ok, data }) => {
+          if (!ok || !data?.success) throw new Error('Update failed');
+        })
+        .catch(() => {
+          this.restoreExamsSnapshot(snap);
+        });
+    }
 
+    return updated;
+  }
+
+  public async updateExamAsync(id: string, updates: Partial<Exam>): Promise<Exam> {
+    const idx = this.exams.findIndex((e) => e.id === id);
+    if (idx === -1) throw new Error('পরীক্ষাটি খুঁজে পাওয়া যায়নি।');
+    const snap = this.createExamsSnapshot();
+    const existing = this.exams[idx];
+    const updated: Exam = { ...existing, ...updates, updatedAt: new Date().toISOString() };
+    this.exams[idx] = updated;
+    this.saveExams();
+    if (existing.category !== 'custom_exam' && existing.creatorRole !== 'student') {
+      try {
+        const { ok, data } = await safeApiFetch(`/api/teacher/exams/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          body: JSON.stringify(updates),
+        });
+        if (!ok || !data?.success) {
+          throw new Error(data?.error || 'পরীক্ষা আপডেট সার্ভারে সংরক্ষণ ব্যর্থ হয়েছে।');
+        }
+        if (data.exam) {
+          this.exams[idx] = { ...updated, ...data.exam };
+          this.saveExams();
+          return this.exams[idx];
+        }
+      } catch (err) {
+        this.restoreExamsSnapshot(snap);
+        throw err;
+      }
+    }
     return updated;
   }
 
@@ -504,6 +708,7 @@ class ExamService {
     const existing = this.exams.find((e) => e.id === id);
     if (!existing) return undefined;
 
+    const snap = this.createExamsSnapshot();
     const cloned: Exam = {
       ...existing,
       id: `exam_dup_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`,
@@ -515,35 +720,123 @@ class ExamService {
 
     this.exams.unshift(cloned);
     this.saveExams();
+
+    if (cloned.category !== 'custom_exam' && cloned.creatorRole !== 'student') {
+      safeApiFetch('/api/teacher/exams', {
+        method: 'POST',
+        body: JSON.stringify(cloned),
+      })
+        .then(({ ok, data }) => {
+          if (!ok || !data?.success) throw new Error('Duplicate failed');
+        })
+        .catch(() => {
+          this.restoreExamsSnapshot(snap);
+        });
+    }
+    return cloned;
+  }
+
+  public async duplicateExamAsync(id: string): Promise<Exam> {
+    const existing = this.exams.find((e) => e.id === id);
+    if (!existing) throw new Error('পরীক্ষাটি খুঁজে পাওয়া যায়নি।');
+    const snap = this.createExamsSnapshot();
+    const cloned: Exam = {
+      ...existing,
+      id: `exam_dup_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`,
+      titleBn: `${existing.titleBn} (কপি)`,
+      status: 'draft',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.exams.unshift(cloned);
+    this.saveExams();
+    if (cloned.category !== 'custom_exam' && cloned.creatorRole !== 'student') {
+      try {
+        const { ok, data } = await safeApiFetch('/api/teacher/exams', {
+          method: 'POST',
+          body: JSON.stringify(cloned),
+        });
+        if (!ok || !data?.success) {
+          throw new Error(data?.error || 'পরীক্ষা কপি সার্ভারে সংরক্ষণ ব্যর্থ হয়েছে।');
+        }
+        return data.exam || cloned;
+      } catch (err) {
+        this.restoreExamsSnapshot(snap);
+        throw err;
+      }
+    }
     return cloned;
   }
 
   public changeExamStatus(id: string, status: ExamStatus): boolean {
     const exam = this.exams.find((e) => e.id === id);
     if (!exam) return false;
+    const snap = this.createExamsSnapshot();
     exam.status = status;
     exam.updatedAt = new Date().toISOString();
     this.saveExams();
 
-    safeApiFetch(`/api/teacher/exams/${encodeURIComponent(id)}`, {
-      method: 'PUT',
-      body: JSON.stringify({ status }),
-    }).catch(() => {});
+    if (exam.category !== 'custom_exam' && exam.creatorRole !== 'student') {
+      safeApiFetch(`/api/teacher/exams/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      })
+        .then(({ ok, data }) => {
+          if (!ok || !data?.success) throw new Error('Status update failed');
+        })
+        .catch(() => {
+          this.restoreExamsSnapshot(snap);
+        });
+    }
 
     return true;
   }
 
+  public async changeExamStatusAsync(id: string, status: ExamStatus): Promise<boolean> {
+    await this.updateExamAsync(id, { status });
+    return true;
+  }
+
   public deleteExam(id: string): boolean {
-    const initialLen = this.exams.length;
+    const target = this.exams.find((e) => e.id === id);
+    if (!target) return false;
+    const snap = this.createExamsSnapshot();
     this.exams = this.exams.filter((e) => e.id !== id);
-    if (this.exams.length !== initialLen) {
-      this.saveExams();
+    this.saveExams();
+    if (target.category !== 'custom_exam' && target.creatorRole !== 'student') {
       safeApiFetch(`/api/teacher/exams/${encodeURIComponent(id)}`, {
         method: 'DELETE',
-      }).catch(() => {});
-      return true;
+      })
+        .then(({ ok, data }) => {
+          if (!ok || !data?.success) throw new Error('Delete failed');
+        })
+        .catch(() => {
+          this.restoreExamsSnapshot(snap);
+        });
     }
-    return false;
+    return true;
+  }
+
+  public async deleteExamAsync(id: string): Promise<boolean> {
+    const target = this.exams.find((e) => e.id === id);
+    if (!target) return false;
+    const snap = this.createExamsSnapshot();
+    this.exams = this.exams.filter((e) => e.id !== id);
+    this.saveExams();
+    if (target.category !== 'custom_exam' && target.creatorRole !== 'student') {
+      try {
+        const { ok, data } = await safeApiFetch(`/api/teacher/exams/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+        });
+        if (!ok || !data?.success) {
+          throw new Error(data?.error || 'পরীক্ষাটি সার্ভার থেকে মুছতে ব্যর্থ হয়েছে।');
+        }
+      } catch (err) {
+        this.restoreExamsSnapshot(snap);
+        throw err;
+      }
+    }
+    return true;
   }
 
   public async createChapterExam(

@@ -27,7 +27,7 @@ import { contentService } from '../../services/contentService';
 import { hierarchyService } from '../../services/hierarchyService';
 import { courseService } from '../../services/courseService';
 import { teamPermissionService } from '../../services/teamPermissionService';
-import { getApiUrl, safeApiFetch } from '../../services/apiConfig';
+import { getApiUrl, safeApiFetch, getActiveAuthToken } from '../../services/apiConfig';
 import { PremiumSelect } from '../common/PremiumSelect';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 
@@ -89,6 +89,7 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
   const [actionError, setActionError] = useState('');
   const [isUploadingPdf, setIsUploadingPdf] = useState(false);
   const [isSavingNote, setIsSavingNote] = useState(false);
+  const [isSavingClass, setIsSavingClass] = useState(false);
 
   const loadAllContent = () => {
     setNotes(contentService.getAllNotes());
@@ -99,8 +100,12 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
   useEffect(() => {
     loadAllContent();
     const unsubContent = contentService.subscribe(loadAllContent);
+    const unsubCourse = courseService.subscribe(loadAllContent);
+    const unsubHierarchy = hierarchyService.subscribe(loadAllContent);
     return () => {
       unsubContent();
+      unsubCourse();
+      unsubHierarchy();
     };
   }, []);
 
@@ -177,31 +182,14 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
       const subjectName = selectedSubObj ? selectedSubObj.nameBn : noteForm.subjectNameBn;
       const noteId = editingNote?.id || `book_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
 
-      // Persist through authenticated Admin Notes PDF API first so access control & live sync stay intact
-      const backendRes = await safeApiFetch('/api/admin/notes-pdf', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: noteId,
-          ...noteForm,
-          subjectNameBn: subjectName,
-          isLocked: Boolean(noteForm.isPremium),
-          status: 'published',
-        }),
-      });
-
-      if (!backendRes.ok) {
-        throw new Error(backendRes.data?.error || 'সার্ভারে সংরক্ষণ ব্যর্থ হয়েছে।');
-      }
-
       if (editingNote) {
-        contentService.updateNote(editingNote.id, {
+        await contentService.updateNoteAsync(editingNote.id, {
           ...noteForm,
           subjectNameBn: subjectName,
         });
         setActionSuccess(`"${noteForm.titleBn}" সফলভাবে আপডেট ও লাইভ সিঙ্ক করা হয়েছে।`);
       } else {
-        contentService.createNote(
+        await contentService.createNoteAsync(
           {
             id: noteId,
             ...noteForm,
@@ -216,7 +204,7 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
       setIsNoteModalOpen(false);
       loadAllContent();
     } catch (err: any) {
-      setActionError(err.message || 'সংরক্ষণ ব্যর্থ হয়েছে।');
+      setActionError(err?.message || 'সংরক্ষণ ব্যর্থ হয়েছে।');
     } finally {
       setIsSavingNote(false);
     }
@@ -224,18 +212,14 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
 
   const handleDeleteNote = async (id: string, title: string) => {
     if (!window.confirm(`আপনি কি "${title}" মুছে ফেলতে চান?`)) return;
+    setActionError('');
+    setActionSuccess('');
     try {
-      const backendRes = await safeApiFetch(`/api/admin/notes-pdf/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-      });
-      if (!backendRes.ok) {
-        throw new Error(backendRes.data?.error || 'সার্ভার থেকে মুছতে সমস্যা হয়েছে।');
-      }
-      contentService.deleteNote(id);
+      await contentService.deleteNoteAsync(id);
       setActionSuccess(`"${title}" মুছে ফেলা হয়েছে।`);
       loadAllContent();
     } catch (err: any) {
-      setActionError(err.message || 'মুছতে সমস্যা হয়েছে।');
+      setActionError(err?.message || 'মুছতে সমস্যা হয়েছে।');
     }
   };
 
@@ -254,16 +238,20 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
     setIsClassModalOpen(true);
   };
 
-  const handleSaveClass = (e: React.FormEvent) => {
+  const handleSaveClass = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSavingClass) return;
     if (!classForm.titleBn.trim() || !classForm.courseId) {
       setActionError('ক্লাসের শিরোনাম ও কোর্স নির্বাচন আবশ্যক।');
       return;
     }
 
+    setIsSavingClass(true);
+    setActionError('');
+    setActionSuccess('');
     try {
       if (editingClass) {
-        contentService.updateClass(editingClass.id, {
+        await contentService.updateClassAsync(editingClass.id, {
           titleBn: classForm.titleBn,
           descriptionBn: classForm.descriptionBn,
           durationMinutes: Number(classForm.durationMinutes),
@@ -271,9 +259,9 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
           videoUrl: classForm.videoUrl,
           isPremium: !classForm.isFreePreview,
         });
-        setActionSuccess('ভিডিও ক্লাস আপডেট হয়েছে।');
+        setActionSuccess('ভিডিও ক্লাস আপডেট ও সার্ভারে সংরক্ষণ হয়েছে।');
       } else {
-        contentService.addClass({
+        await contentService.addClassAsync({
           courseId: classForm.courseId,
           titleBn: classForm.titleBn,
           descriptionBn: classForm.descriptionBn,
@@ -282,20 +270,28 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
           videoUrl: classForm.videoUrl,
           isPremium: !classForm.isFreePreview,
         });
-        setActionSuccess('নতুন ভিডিও ক্লাস যুক্ত হয়েছে।');
+        setActionSuccess('নতুন ভিডিও ক্লাস যুক্ত ও সার্ভারে সংরক্ষণ হয়েছে।');
       }
       setIsClassModalOpen(false);
       loadAllContent();
     } catch (err: any) {
-      setActionError(err.message || 'ক্লাস সংরক্ষণ ব্যর্থ হয়েছে।');
+      setActionError(err?.message || 'ক্লাস সংরক্ষণ ব্যর্থ হয়েছে।');
+    } finally {
+      setIsSavingClass(false);
     }
   };
 
-  const handleDeleteClass = (id: string, title: string) => {
+  const handleDeleteClass = async (id: string, title: string) => {
     if (!window.confirm(`আপনি কি "${title}" ভিডিও ক্লাসটি মুছে ফেলতে চান?`)) return;
-    contentService.deleteClass(id);
-    setActionSuccess(`"${title}" ভিডিও ক্লাস মুছে ফেলা হয়েছে।`);
-    loadAllContent();
+    setActionError('');
+    setActionSuccess('');
+    try {
+      await contentService.deleteClassAsync(id);
+      setActionSuccess(`"${title}" ভিডিও ক্লাস মুছে ফেলা হয়েছে।`);
+      loadAllContent();
+    } catch (err: any) {
+      setActionError(err?.message || 'ভিডিও ক্লাস মুছে ফেলা ব্যর্থ হয়েছে।');
+    }
   };
 
   // Filtering
@@ -1149,9 +1145,10 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold cursor-pointer shadow-xs"
+                  disabled={isSavingClass}
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold cursor-pointer shadow-xs disabled:opacity-50"
                 >
-                  সংরক্ষণ করুন
+                  {isSavingClass ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
                 </button>
               </div>
             </form>
@@ -1197,7 +1194,7 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
                     type="button"
                     onClick={async () => {
                       try {
-                        const token = localStorage.getItem('hasiblearn_auth_token');
+                        const token = await getActiveAuthToken();
                         const res = await fetch(getApiUrl(readingNote.pdfDownloadUrl!), {
                           headers: token ? { Authorization: `Bearer ${token}` } : {},
                         });

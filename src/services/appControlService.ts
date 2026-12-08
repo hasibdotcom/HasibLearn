@@ -13,6 +13,8 @@
 
 import { UserProfile } from '../types';
 import { isSuperAdmin } from './authService';
+import { safeApiFetch } from './apiConfig';
+import { liveUpdateService } from './liveUpdateService';
 
 export type ComponentVisibility = 'published' | 'draft' | 'hidden' | 'archived';
 export type LayoutPreset = 'two_col_grid' | 'three_col_grid' | 'vertical_list' | 'compact_cards' | 'banner';
@@ -360,9 +362,135 @@ class AppControlService {
 
   private history: AppControlVersion[] = [];
   private listeners: Array<() => void> = [];
+  private syncInProgress = false;
 
   constructor() {
     this.loadState();
+    setTimeout(() => {
+      this.syncFromBackend().catch(() => {});
+    }, 0);
+    liveUpdateService.subscribeToContentUpdates((event) => {
+      if (
+        event.type === 'content_version_changed' ||
+        event.type === 'full_refresh' ||
+        (event.type === 'content_updated' && event.payload?.entity === 'app_control')
+      ) {
+        this.syncFromBackend().catch(() => {});
+      }
+    });
+  }
+
+  private createSnapshot() {
+    return {
+      publishedSections: JSON.parse(JSON.stringify(this.publishedSections)) as DynamicSection[],
+      publishedItems: JSON.parse(JSON.stringify(this.publishedItems)) as DynamicItem[],
+      publishedBanners: JSON.parse(JSON.stringify(this.publishedBanners)) as DynamicBanner[],
+      draftSections: JSON.parse(JSON.stringify(this.draftSections)) as DynamicSection[],
+      draftItems: JSON.parse(JSON.stringify(this.draftItems)) as DynamicItem[],
+      draftBanners: JSON.parse(JSON.stringify(this.draftBanners)) as DynamicBanner[],
+      history: JSON.parse(JSON.stringify(this.history)) as AppControlVersion[],
+    };
+  }
+
+  private restoreSnapshot(snap: {
+    publishedSections: DynamicSection[];
+    publishedItems: DynamicItem[];
+    publishedBanners: DynamicBanner[];
+    draftSections: DynamicSection[];
+    draftItems: DynamicItem[];
+    draftBanners: DynamicBanner[];
+    history: AppControlVersion[];
+  }) {
+    this.publishedSections = snap.publishedSections;
+    this.publishedItems = snap.publishedItems;
+    this.publishedBanners = snap.publishedBanners;
+    this.draftSections = snap.draftSections;
+    this.draftItems = snap.draftItems;
+    this.draftBanners = snap.draftBanners;
+    this.history = snap.history;
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PUBLISHED_SECTIONS, JSON.stringify(this.publishedSections));
+        localStorage.setItem(STORAGE_KEYS.PUBLISHED_ITEMS, JSON.stringify(this.publishedItems));
+        localStorage.setItem(STORAGE_KEYS.PUBLISHED_BANNERS, JSON.stringify(this.publishedBanners));
+        localStorage.setItem(STORAGE_KEYS.DRAFT_SECTIONS, JSON.stringify(this.draftSections));
+        localStorage.setItem(STORAGE_KEYS.DRAFT_ITEMS, JSON.stringify(this.draftItems));
+        localStorage.setItem(STORAGE_KEYS.DRAFT_BANNERS, JSON.stringify(this.draftBanners));
+        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(this.history));
+      } catch {}
+    }
+    this.notifyListeners();
+  }
+
+  public async syncFromBackend(): Promise<void> {
+    if (this.syncInProgress) return;
+    this.syncInProgress = true;
+    try {
+      const res = await safeApiFetch('/api/app-control', { timeoutMs: 4500 });
+      if (res.ok && res.data?.success && res.data.initialized) {
+        if (Array.isArray(res.data.publishedSections)) this.publishedSections = res.data.publishedSections;
+        if (Array.isArray(res.data.publishedItems)) this.publishedItems = res.data.publishedItems;
+        if (Array.isArray(res.data.publishedBanners)) this.publishedBanners = res.data.publishedBanners;
+
+        if (Array.isArray(res.data.draftSections)) {
+          this.draftSections = res.data.draftSections;
+        } else {
+          this.draftSections = JSON.parse(JSON.stringify(this.publishedSections));
+        }
+
+        if (Array.isArray(res.data.draftItems)) {
+          this.draftItems = res.data.draftItems;
+        } else {
+          this.draftItems = JSON.parse(JSON.stringify(this.publishedItems));
+        }
+
+        if (Array.isArray(res.data.draftBanners)) {
+          this.draftBanners = res.data.draftBanners;
+        } else {
+          this.draftBanners = JSON.parse(JSON.stringify(this.publishedBanners));
+        }
+
+        if (Array.isArray(res.data.history)) {
+          this.history = res.data.history;
+        }
+
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(STORAGE_KEYS.PUBLISHED_SECTIONS, JSON.stringify(this.publishedSections));
+            localStorage.setItem(STORAGE_KEYS.PUBLISHED_ITEMS, JSON.stringify(this.publishedItems));
+            localStorage.setItem(STORAGE_KEYS.PUBLISHED_BANNERS, JSON.stringify(this.publishedBanners));
+            localStorage.setItem(STORAGE_KEYS.DRAFT_SECTIONS, JSON.stringify(this.draftSections));
+            localStorage.setItem(STORAGE_KEYS.DRAFT_ITEMS, JSON.stringify(this.draftItems));
+            localStorage.setItem(STORAGE_KEYS.DRAFT_BANNERS, JSON.stringify(this.draftBanners));
+            localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(this.history));
+          } catch {}
+        }
+        this.notifyListeners();
+      }
+    } catch {
+      // retain cached config
+    } finally {
+      this.syncInProgress = false;
+    }
+  }
+
+  private async persistToBackend(snapshot: ReturnType<AppControlService['createSnapshot']>): Promise<void> {
+    const res = await safeApiFetch('/api/admin/app-control', {
+      method: 'PUT',
+      body: JSON.stringify({
+        publishedSections: this.publishedSections,
+        publishedItems: this.publishedItems,
+        publishedBanners: this.publishedBanners,
+        draftSections: this.draftSections,
+        draftItems: this.draftItems,
+        draftBanners: this.draftBanners,
+        history: this.history,
+      }),
+    });
+    if (!res.ok || !res.data?.success) {
+      this.restoreSnapshot(snapshot);
+      throw new Error(res.data?.error || 'অ্যাপ কন্ট্রোল কনফিগারেশন সার্ভারে সংরক্ষণ ব্যর্থ হয়েছে।');
+    }
   }
 
   private loadState() {
@@ -545,6 +673,7 @@ class AppControlService {
     user: UserProfile | null
   ): DynamicSection {
     this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
     const newSection: DynamicSection = {
       ...sectionData,
       id: `sec_${Date.now()}`,
@@ -554,6 +683,26 @@ class AppControlService {
     };
     this.draftSections.push(newSection);
     this.saveDraft();
+    this.persistToBackend(snapshot).catch(() => {});
+    return newSection;
+  }
+
+  public async createSectionAsync(
+    sectionData: Omit<DynamicSection, 'id' | 'createdAt' | 'updatedAt'>,
+    user: UserProfile | null
+  ): Promise<DynamicSection> {
+    this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
+    const newSection: DynamicSection = {
+      ...sectionData,
+      id: `sec_${Date.now()}`,
+      order: this.draftSections.length + 1,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.draftSections.push(newSection);
+    this.saveDraft();
+    await this.persistToBackend(snapshot);
     return newSection;
   }
 
@@ -565,31 +714,72 @@ class AppControlService {
     this.assertAdmin(user);
     const idx = this.draftSections.findIndex((s) => s.id === id);
     if (idx === -1) throw new Error('সেকশন খুঁজে পাওয়া যায়নি');
+    const snapshot = this.createSnapshot();
     this.draftSections[idx] = {
       ...this.draftSections[idx],
       ...updates,
       updatedAt: new Date().toISOString(),
     };
     this.saveDraft();
+    this.persistToBackend(snapshot).catch(() => {});
     return this.draftSections[idx];
+  }
+
+  public async updateSectionAsync(
+    id: string,
+    updates: Partial<DynamicSection>,
+    user: UserProfile | null
+  ): Promise<DynamicSection> {
+    this.assertAdmin(user);
+    const idx = this.draftSections.findIndex((s) => s.id === id);
+    if (idx === -1) throw new Error('সেকশন খুঁজে পাওয়া যায়নি');
+    const snapshot = this.createSnapshot();
+    this.draftSections[idx] = {
+      ...this.draftSections[idx],
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+    this.saveDraft();
+    await this.persistToBackend(snapshot);
+    return this.draftSections.find((s) => s.id === id) || this.draftSections[idx];
   }
 
   public deleteSection(id: string, user: UserProfile | null): { success: boolean; childCount: number } {
     this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
     const childItems = this.draftItems.filter((i) => i.sectionId === id);
     if (childItems.length > 0) {
-      // Soft-archive children
       childItems.forEach((child) => {
         child.visibility = 'archived';
       });
     }
     this.draftSections = this.draftSections.filter((s) => s.id !== id);
     this.saveDraft();
+    this.persistToBackend(snapshot).catch(() => {});
+    return { success: true, childCount: childItems.length };
+  }
+
+  public async deleteSectionAsync(
+    id: string,
+    user: UserProfile | null
+  ): Promise<{ success: boolean; childCount: number }> {
+    this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
+    const childItems = this.draftItems.filter((i) => i.sectionId === id);
+    if (childItems.length > 0) {
+      childItems.forEach((child) => {
+        child.visibility = 'archived';
+      });
+    }
+    this.draftSections = this.draftSections.filter((s) => s.id !== id);
+    this.saveDraft();
+    await this.persistToBackend(snapshot);
     return { success: true, childCount: childItems.length };
   }
 
   public reorderSections(orderedIds: string[], user: UserProfile | null): void {
     this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
     orderedIds.forEach((id, index) => {
       const s = this.draftSections.find((sec) => sec.id === id);
       if (s) {
@@ -598,6 +788,21 @@ class AppControlService {
       }
     });
     this.saveDraft();
+    this.persistToBackend(snapshot).catch(() => {});
+  }
+
+  public async reorderSectionsAsync(orderedIds: string[], user: UserProfile | null): Promise<void> {
+    this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
+    orderedIds.forEach((id, index) => {
+      const s = this.draftSections.find((sec) => sec.id === id);
+      if (s) {
+        s.order = index + 1;
+        s.updatedAt = new Date().toISOString();
+      }
+    });
+    this.saveDraft();
+    await this.persistToBackend(snapshot);
   }
 
   public createItem(
@@ -605,10 +810,11 @@ class AppControlService {
     user: UserProfile | null
   ): DynamicItem {
     this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
     const newItem: DynamicItem = {
       ...itemData,
       id: `item_${Date.now()}`,
-      questionCount: 0, // Strict authentic: 0
+      questionCount: 0,
       questionCountBn: 'মোট প্রশ্ন : ০ টি',
       order: this.draftItems.filter((i) => i.sectionId === itemData.sectionId).length + 1,
       createdAt: new Date().toISOString(),
@@ -616,6 +822,28 @@ class AppControlService {
     };
     this.draftItems.push(newItem);
     this.saveDraft();
+    this.persistToBackend(snapshot).catch(() => {});
+    return newItem;
+  }
+
+  public async createItemAsync(
+    itemData: Omit<DynamicItem, 'id' | 'createdAt' | 'updatedAt'>,
+    user: UserProfile | null
+  ): Promise<DynamicItem> {
+    this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
+    const newItem: DynamicItem = {
+      ...itemData,
+      id: `item_${Date.now()}`,
+      questionCount: 0,
+      questionCountBn: 'মোট প্রশ্ন : ০ টি',
+      order: this.draftItems.filter((i) => i.sectionId === itemData.sectionId).length + 1,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.draftItems.push(newItem);
+    this.saveDraft();
+    await this.persistToBackend(snapshot);
     return newItem;
   }
 
@@ -627,25 +855,61 @@ class AppControlService {
     this.assertAdmin(user);
     const idx = this.draftItems.findIndex((i) => i.id === id);
     if (idx === -1) throw new Error('আইটেম খুঁজে পাওয়া যায়নি');
+    const snapshot = this.createSnapshot();
     this.draftItems[idx] = {
       ...this.draftItems[idx],
       ...updates,
       updatedAt: new Date().toISOString(),
     };
     this.saveDraft();
+    this.persistToBackend(snapshot).catch(() => {});
     return this.draftItems[idx];
+  }
+
+  public async updateItemAsync(
+    id: string,
+    updates: Partial<DynamicItem>,
+    user: UserProfile | null
+  ): Promise<DynamicItem> {
+    this.assertAdmin(user);
+    const idx = this.draftItems.findIndex((i) => i.id === id);
+    if (idx === -1) throw new Error('আইটেম খুঁজে পাওয়া যায়নি');
+    const snapshot = this.createSnapshot();
+    this.draftItems[idx] = {
+      ...this.draftItems[idx],
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+    this.saveDraft();
+    await this.persistToBackend(snapshot);
+    return this.draftItems.find((i) => i.id === id) || this.draftItems[idx];
   }
 
   public deleteItem(id: string, user: UserProfile | null): boolean {
     this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
     const before = this.draftItems.length;
     this.draftItems = this.draftItems.filter((i) => i.id !== id);
+    if (this.draftItems.length >= before) return false;
     this.saveDraft();
-    return this.draftItems.length < before;
+    this.persistToBackend(snapshot).catch(() => {});
+    return true;
+  }
+
+  public async deleteItemAsync(id: string, user: UserProfile | null): Promise<boolean> {
+    this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
+    const before = this.draftItems.length;
+    this.draftItems = this.draftItems.filter((i) => i.id !== id);
+    if (this.draftItems.length >= before) return false;
+    this.saveDraft();
+    await this.persistToBackend(snapshot);
+    return true;
   }
 
   public reorderItems(orderedIds: string[], user: UserProfile | null): void {
     this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
     orderedIds.forEach((id, index) => {
       const itm = this.draftItems.find((i) => i.id === id);
       if (itm) {
@@ -654,6 +918,21 @@ class AppControlService {
       }
     });
     this.saveDraft();
+    this.persistToBackend(snapshot).catch(() => {});
+  }
+
+  public async reorderItemsAsync(orderedIds: string[], user: UserProfile | null): Promise<void> {
+    this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
+    orderedIds.forEach((id, index) => {
+      const itm = this.draftItems.find((i) => i.id === id);
+      if (itm) {
+        itm.order = index + 1;
+        itm.updatedAt = new Date().toISOString();
+      }
+    });
+    this.saveDraft();
+    await this.persistToBackend(snapshot);
   }
 
   // =========================================================================
@@ -676,6 +955,7 @@ class AppControlService {
    */
   public publishChanges(user: UserProfile | null, summary?: string): void {
     this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
     this.publishedSections = JSON.parse(JSON.stringify(this.draftSections));
     this.publishedItems = JSON.parse(JSON.stringify(this.draftItems));
     this.publishedBanners = JSON.parse(JSON.stringify(this.draftBanners));
@@ -684,6 +964,21 @@ class AppControlService {
       user?.email || 'Admin',
       summary || 'অ্যাডমিন কন্ট্রোল সেন্টার থেকে লাইভ পরিবর্তন প্রকাশ করা হয়েছে'
     );
+    this.persistToBackend(snapshot).catch(() => {});
+  }
+
+  public async publishChangesAsync(user: UserProfile | null, summary?: string): Promise<void> {
+    this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
+    this.publishedSections = JSON.parse(JSON.stringify(this.draftSections));
+    this.publishedItems = JSON.parse(JSON.stringify(this.draftItems));
+    this.publishedBanners = JSON.parse(JSON.stringify(this.draftBanners));
+
+    this.savePublished(
+      user?.email || 'Admin',
+      summary || 'অ্যাডমিন কন্ট্রোল সেন্টার থেকে লাইভ পরিবর্তন প্রকাশ করা হয়েছে'
+    );
+    await this.persistToBackend(snapshot);
   }
 
   /**
@@ -691,10 +986,22 @@ class AppControlService {
    */
   public discardDraft(user: UserProfile | null): void {
     this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
     this.draftSections = JSON.parse(JSON.stringify(this.publishedSections));
     this.draftItems = JSON.parse(JSON.stringify(this.publishedItems));
     this.draftBanners = JSON.parse(JSON.stringify(this.publishedBanners));
     this.saveDraft();
+    this.persistToBackend(snapshot).catch(() => {});
+  }
+
+  public async discardDraftAsync(user: UserProfile | null): Promise<void> {
+    this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
+    this.draftSections = JSON.parse(JSON.stringify(this.publishedSections));
+    this.draftItems = JSON.parse(JSON.stringify(this.publishedItems));
+    this.draftBanners = JSON.parse(JSON.stringify(this.publishedBanners));
+    this.saveDraft();
+    await this.persistToBackend(snapshot);
   }
 
   public getHistory(): AppControlVersion[] {
@@ -708,6 +1015,7 @@ class AppControlService {
     this.assertAdmin(user);
     const target = this.history.find((h) => h.version === versionNumber);
     if (!target) return false;
+    const snapshot = this.createSnapshot();
 
     this.publishedSections = JSON.parse(JSON.stringify(target.sections));
     this.publishedItems = JSON.parse(JSON.stringify(target.items));
@@ -719,6 +1027,27 @@ class AppControlService {
 
     this.saveDraft();
     this.savePublished(user?.email || 'Admin', `ভার্সন #${versionNumber}-এ রোলব্যাক সম্পন্ন`);
+    this.persistToBackend(snapshot).catch(() => {});
+    return true;
+  }
+
+  public async rollbackToVersionAsync(versionNumber: number, user: UserProfile | null): Promise<boolean> {
+    this.assertAdmin(user);
+    const target = this.history.find((h) => h.version === versionNumber);
+    if (!target) return false;
+    const snapshot = this.createSnapshot();
+
+    this.publishedSections = JSON.parse(JSON.stringify(target.sections));
+    this.publishedItems = JSON.parse(JSON.stringify(target.items));
+    this.publishedBanners = JSON.parse(JSON.stringify(target.banners));
+
+    this.draftSections = JSON.parse(JSON.stringify(target.sections));
+    this.draftItems = JSON.parse(JSON.stringify(target.items));
+    this.draftBanners = JSON.parse(JSON.stringify(target.banners));
+
+    this.saveDraft();
+    this.savePublished(user?.email || 'Admin', `ভার্সন #${versionNumber}-এ রোলব্যাক সম্পন্ন`);
+    await this.persistToBackend(snapshot);
     return true;
   }
 }

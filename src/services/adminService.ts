@@ -24,8 +24,9 @@ import { teacherApplicationService } from './teacherApplicationService';
 import { contentService } from './contentService';
 import { authService, isSuperAdmin } from './authService';
 import { safeApiFetch } from './apiConfig';
+import { liveUpdateService } from './liveUpdateService';
 import { isFirebaseConfigured, db } from './firebase';
-import { doc, updateDoc, collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 
 const STORAGE_KEYS = {
   SETTINGS: 'hasiblearn_app_settings_v1',
@@ -90,6 +91,51 @@ class AdminService {
 
   constructor() {
     this.loadState();
+    setTimeout(() => {
+      this.syncTeachersFromBackend().catch(() => {});
+      this.syncPublicSettingsFromBackend().catch(() => {});
+    }, 0);
+    liveUpdateService.subscribeToContentUpdates((event) => {
+      if (event.type === 'content_updated' && event.payload?.entity === 'teachers_directory') {
+        this.syncTeachersFromBackend().catch(() => {});
+      } else if (event.type === 'content_updated' && event.payload?.entity === 'users') {
+        const user = authService.getCurrentUserSync();
+        if (user && authService.isVerifiedAdmin(user)) {
+          this.syncUsersFromBackend().catch(() => {});
+        }
+      } else if (event.type === 'content_updated' && event.payload?.entity === 'app_settings') {
+        this.syncPublicSettingsFromBackend().catch(() => {});
+      } else if (event.type === 'full_refresh' || event.type === 'content_version_changed') {
+        this.syncTeachersFromBackend().catch(() => {});
+        this.syncPublicSettingsFromBackend().catch(() => {});
+        const user = authService.getCurrentUserSync();
+        if (user && authService.isVerifiedAdmin(user)) {
+          this.syncUsersFromBackend().catch(() => {});
+        }
+      }
+    });
+  }
+
+  public async syncTeachersFromBackend(): Promise<TeacherProfile[]> {
+    try {
+      const { ok, data } = await safeApiFetch('/api/teachers-directory', { timeoutMs: 5000 });
+      if (ok && data?.success && data.initialized && Array.isArray(data.teachers)) {
+        this.teachers = data.teachers;
+        this.saveState();
+      }
+    } catch {}
+    return [...this.teachers];
+  }
+
+  public async syncPublicSettingsFromBackend(): Promise<AppSettings> {
+    try {
+      const { ok, data } = await safeApiFetch('/api/app/public-settings', { timeoutMs: 5000 });
+      if (ok && data?.success && data.settings) {
+        this.settings = { ...this.settings, ...data.settings };
+        this.saveState();
+      }
+    } catch {}
+    return { ...this.settings };
   }
 
   private loadState() {
@@ -478,21 +524,29 @@ class AdminService {
   ): boolean {
     const student = this.getStudentById(userId);
     if (!student) return false;
+    const prevSnapshot = this.students.map((s) => ({ ...s }));
     student.status = status as any;
     student.isSuspended = status === 'suspended';
     this.saveState();
 
-    if (isFirebaseConfigured && db) {
-      try {
-        updateDoc(doc(db, 'users', userId), {
-          status: status,
-          isSuspended: status === 'suspended',
-          updatedAt: new Date().toISOString(),
-        }).catch((err) => console.warn('Firestore user status update:', err));
-      } catch (e) {
-        console.warn('Firestore updateDoc error:', e);
-      }
-    }
+    safeApiFetch(`/api/admin/users/${encodeURIComponent(userId)}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    })
+      .then(({ ok, data }) => {
+        if (!ok || !data?.success) throw new Error('Status update failed');
+        if (data.user) {
+          const idx = this.students.findIndex((s) => s.id === userId || s.uid === userId);
+          if (idx !== -1) {
+            this.students[idx] = { ...this.students[idx], ...data.user };
+            this.saveState();
+          }
+        }
+      })
+      .catch(() => {
+        this.students = prevSnapshot;
+        this.saveState();
+      });
 
     this.logAction(
       adminId,
@@ -506,9 +560,52 @@ class AdminService {
     return true;
   }
 
+  public async updateUserStatusAsync(
+    userId: string,
+    status: 'active' | 'suspended' | 'pending' | string,
+    adminName: string,
+    adminId: string
+  ): Promise<UserProfile> {
+    const student = this.getStudentById(userId);
+    if (!student) throw new Error('ব্যবহারকারী পাওয়া যায়নি।');
+    const prevSnapshot = this.students.map((s) => ({ ...s }));
+    student.status = status as any;
+    student.isSuspended = status === 'suspended';
+    this.saveState();
+    try {
+      const { ok, data } = await safeApiFetch(`/api/admin/users/${encodeURIComponent(userId)}/status`, {
+        method: 'POST',
+        body: JSON.stringify({ status }),
+      });
+      if (!ok || !data?.success) {
+        throw new Error(data?.error || 'ব্যবহারকারীর স্ট্যাটাস আপডেট ব্যর্থ হয়েছে।');
+      }
+      if (data.user) {
+        const idx = this.students.findIndex((s) => s.id === userId || s.uid === userId);
+        if (idx !== -1) this.students[idx] = { ...this.students[idx], ...data.user };
+      }
+      this.saveState();
+      this.logAction(
+        adminId,
+        adminName,
+        'user_status_changed',
+        'user',
+        userId,
+        `শিক্ষার্থীর একাউন্ট স্ট্যাটাস "${status}" করা হয়েছে।`,
+        student.name
+      );
+      return data.user || student;
+    } catch (err) {
+      this.students = prevSnapshot;
+      this.saveState();
+      throw err;
+    }
+  }
+
   public toggleUserSuspension(userId: string, adminId: string, adminName: string): boolean {
     const student = this.getStudentById(userId);
     if (!student) return false;
+    const prevSnapshot = this.students.map((s) => ({ ...s }));
     const isNowSuspended = student.status !== 'suspended';
     student.status = isNowSuspended ? 'suspended' : 'active';
     student.isSuspended = isNowSuspended;
@@ -517,19 +614,14 @@ class AdminService {
     safeApiFetch(`/api/admin/users/${encodeURIComponent(userId)}/status`, {
       method: 'POST',
       body: JSON.stringify({ status: student.status }),
-    }).catch(() => {});
-
-    if (isFirebaseConfigured && db) {
-      try {
-        updateDoc(doc(db, 'users', userId), {
-          status: student.status,
-          isSuspended: isNowSuspended,
-          updatedAt: new Date().toISOString(),
-        }).catch((err) => console.warn('Firestore user suspend sync:', err));
-      } catch (e) {
-        console.warn('Firestore updateDoc error:', e);
-      }
-    }
+    })
+      .then(({ ok, data }) => {
+        if (!ok || !data?.success) throw new Error('Status update failed');
+      })
+      .catch(() => {
+        this.students = prevSnapshot;
+        this.saveState();
+      });
 
     this.logAction(
       adminId,
@@ -545,9 +637,18 @@ class AdminService {
     return isNowSuspended;
   }
 
+  public async toggleUserSuspensionAsync(userId: string, adminId: string, adminName: string): Promise<boolean> {
+    const student = this.getStudentById(userId);
+    if (!student) throw new Error('ব্যবহারকারী পাওয়া যায়নি।');
+    const isNowSuspended = student.status !== 'suspended';
+    await this.updateUserStatusAsync(userId, isNowSuspended ? 'suspended' : 'active', adminName, adminId);
+    return isNowSuspended;
+  }
+
   public updateUserRole(userId: string, newRole: UserRole, adminId: string, adminName: string): boolean {
     const student = this.getStudentById(userId);
     if (!student) return false;
+    const prevSnapshot = this.students.map((s) => ({ ...s }));
     const prevRole = student.role;
     student.role = newRole;
     if (newRole === 'teacher') student.teacherStatus = 'active';
@@ -557,7 +658,14 @@ class AdminService {
     safeApiFetch(`/api/admin/users/${encodeURIComponent(userId)}/role`, {
       method: 'POST',
       body: JSON.stringify({ role: newRole }),
-    }).catch(() => {});
+    })
+      .then(({ ok, data }) => {
+        if (!ok || !data?.success) throw new Error('Role update failed');
+      })
+      .catch(() => {
+        this.students = prevSnapshot;
+        this.saveState();
+      });
 
     this.logAction(
       adminId,
@@ -571,6 +679,45 @@ class AdminService {
     return true;
   }
 
+  public async updateUserRoleAsync(userId: string, newRole: UserRole, adminId: string, adminName: string): Promise<UserProfile> {
+    const student = this.getStudentById(userId);
+    if (!student) throw new Error('ব্যবহারকারী পাওয়া যায়নি।');
+    const prevSnapshot = this.students.map((s) => ({ ...s }));
+    const prevRole = student.role;
+    student.role = newRole;
+    if (newRole === 'teacher') student.teacherStatus = 'active';
+    if (prevRole === 'teacher' && newRole === 'student') student.teacherStatus = 'revoked';
+    this.saveState();
+    try {
+      const { ok, data } = await safeApiFetch(`/api/admin/users/${encodeURIComponent(userId)}/role`, {
+        method: 'POST',
+        body: JSON.stringify({ role: newRole }),
+      });
+      if (!ok || !data?.success) {
+        throw new Error(data?.error || 'ব্যবহারকারীর ভূমিকা পরিবর্তন ব্যর্থ হয়েছে।');
+      }
+      if (data.user) {
+        const idx = this.students.findIndex((s) => s.id === userId || s.uid === userId);
+        if (idx !== -1) this.students[idx] = { ...this.students[idx], ...data.user };
+      }
+      this.saveState();
+      this.logAction(
+        adminId,
+        adminName,
+        'user_role_changed',
+        'user',
+        userId,
+        `ব্যবহারকারীর ভূমিকা পরিবর্তন করা হয়েছে: ${prevRole} ➔ ${newRole}`,
+        student.name
+      );
+      return data.user || student;
+    } catch (err) {
+      this.students = prevSnapshot;
+      this.saveState();
+      throw err;
+    }
+  }
+
   // --- Teacher Management ---
   public getAllTeachers(): TeacherProfile[] {
     return [...this.teachers];
@@ -581,6 +728,7 @@ class AdminService {
     adminId: string,
     adminName: string
   ): TeacherProfile {
+    const prevSnapshot = this.teachers.map((t) => ({ ...t }));
     const newTeacher: TeacherProfile = {
       titleBn: '',
       institutionBn: '',
@@ -603,6 +751,22 @@ class AdminService {
     this.teachers.unshift(newTeacher);
     this.saveState();
 
+    safeApiFetch('/api/admin/teachers-directory', {
+      method: 'POST',
+      body: JSON.stringify(newTeacher),
+    })
+      .then(({ ok, data }) => {
+        if (!ok || !data?.success) throw new Error('Add teacher failed');
+        if (Array.isArray(data.teachers)) {
+          this.teachers = data.teachers;
+          this.saveState();
+        }
+      })
+      .catch(() => {
+        this.teachers = prevSnapshot;
+        this.saveState();
+      });
+
     this.logAction(
       adminId,
       adminName,
@@ -613,6 +777,60 @@ class AdminService {
       newTeacher.name
     );
     return newTeacher;
+  }
+
+  public async addTeacherAsync(
+    teacherData: Partial<TeacherProfile> & { name: string; titleBn?: string },
+    adminId: string,
+    adminName: string
+  ): Promise<TeacherProfile> {
+    const prevSnapshot = this.teachers.map((t) => ({ ...t }));
+    const newTeacher: TeacherProfile = {
+      titleBn: '',
+      institutionBn: '',
+      bioBn: '',
+      avatarUrl: '',
+      email: '',
+      phone: '',
+      specializationBn: '',
+      subjectsBn: [],
+      ...teacherData,
+      id: `t_${Date.now()}`,
+      name: teacherData.name,
+      rating: teacherData.rating ?? 5.0,
+      reviewCount: teacherData.reviewCount ?? 0,
+      studentCount: teacherData.studentCount ?? 0,
+      coursesCount: teacherData.coursesCount ?? 0,
+      classesCount: teacherData.classesCount ?? 0,
+      isVerified: teacherData.isVerified ?? true,
+    };
+    this.teachers.unshift(newTeacher);
+    this.saveState();
+    try {
+      const { ok, data } = await safeApiFetch('/api/admin/teachers-directory', {
+        method: 'POST',
+        body: JSON.stringify(newTeacher),
+      });
+      if (!ok || !data?.success) {
+        throw new Error(data?.error || 'শিক্ষক সংরক্ষণ ব্যর্থ হয়েছে।');
+      }
+      if (Array.isArray(data.teachers)) this.teachers = data.teachers;
+      this.saveState();
+      this.logAction(
+        adminId,
+        adminName,
+        'teacher_added',
+        'teacher',
+        newTeacher.id,
+        `নতুন শিক্ষক যুক্ত করা হয়েছে: ${newTeacher.name} (${newTeacher.institutionBn || 'Hasib Learn'})`,
+        newTeacher.name
+      );
+      return data.teacher || newTeacher;
+    } catch (err) {
+      this.teachers = prevSnapshot;
+      this.saveState();
+      throw err;
+    }
   }
 
   public createTeacherProfile(
@@ -631,8 +849,25 @@ class AdminService {
   ): TeacherProfile {
     const idx = this.teachers.findIndex((t) => t.id === id);
     if (idx === -1) throw new Error('Teacher not found');
+    const prevSnapshot = this.teachers.map((t) => ({ ...t }));
     this.teachers[idx] = { ...this.teachers[idx], ...updates };
     this.saveState();
+
+    safeApiFetch(`/api/admin/teachers-directory/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    })
+      .then(({ ok, data }) => {
+        if (!ok || !data?.success) throw new Error('Update teacher failed');
+        if (Array.isArray(data.teachers)) {
+          this.teachers = data.teachers;
+          this.saveState();
+        }
+      })
+      .catch(() => {
+        this.teachers = prevSnapshot;
+        this.saveState();
+      });
 
     this.logAction(
       adminId,
@@ -644,6 +879,44 @@ class AdminService {
       this.teachers[idx].name
     );
     return this.teachers[idx];
+  }
+
+  public async updateTeacherAsync(
+    id: string,
+    updates: Partial<TeacherProfile>,
+    adminId: string,
+    adminName: string
+  ): Promise<TeacherProfile> {
+    const idx = this.teachers.findIndex((t) => t.id === id);
+    if (idx === -1) throw new Error('শিক্ষক খুঁজে পাওয়া যায়নি।');
+    const prevSnapshot = this.teachers.map((t) => ({ ...t }));
+    this.teachers[idx] = { ...this.teachers[idx], ...updates };
+    this.saveState();
+    try {
+      const { ok, data } = await safeApiFetch(`/api/admin/teachers-directory/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates),
+      });
+      if (!ok || !data?.success) {
+        throw new Error(data?.error || 'শিক্ষকের তথ্য হালনাগাদ ব্যর্থ হয়েছে।');
+      }
+      if (Array.isArray(data.teachers)) this.teachers = data.teachers;
+      this.saveState();
+      this.logAction(
+        adminId,
+        adminName,
+        'settings_updated',
+        'teacher',
+        id,
+        `শিক্ষকের প্রোফাইল ও তথ্য হালনাগাদ করা হয়েছে।`,
+        this.teachers[idx]?.name
+      );
+      return data.teacher || this.teachers[idx];
+    } catch (err) {
+      this.teachers = prevSnapshot;
+      this.saveState();
+      throw err;
+    }
   }
 
   public updateTeacherProfile(
@@ -658,9 +931,21 @@ class AdminService {
   public deleteTeacherProfile(id: string, adminName?: string, adminId?: string): boolean {
     const idx = this.teachers.findIndex((t) => t.id === id);
     if (idx === -1) return false;
+    const prevSnapshot = this.teachers.map((t) => ({ ...t }));
     const removedName = this.teachers[idx].name;
     this.teachers.splice(idx, 1);
     this.saveState();
+
+    safeApiFetch(`/api/admin/teachers-directory/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+      .then(({ ok, data }) => {
+        if (!ok || !data?.success) throw new Error('Delete teacher failed');
+      })
+      .catch(() => {
+        this.teachers = prevSnapshot;
+        this.saveState();
+      });
 
     this.logAction(
       adminId || 'admin',
@@ -672,6 +957,37 @@ class AdminService {
       removedName
     );
     return true;
+  }
+
+  public async deleteTeacherProfileAsync(id: string, adminName?: string, adminId?: string): Promise<boolean> {
+    const idx = this.teachers.findIndex((t) => t.id === id);
+    if (idx === -1) return false;
+    const prevSnapshot = this.teachers.map((t) => ({ ...t }));
+    const removedName = this.teachers[idx].name;
+    this.teachers.splice(idx, 1);
+    this.saveState();
+    try {
+      const { ok, data } = await safeApiFetch(`/api/admin/teachers-directory/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      if (!ok || !data?.success) {
+        throw new Error(data?.error || 'শিক্ষক মুছতে ব্যর্থ হয়েছে।');
+      }
+      this.logAction(
+        adminId || 'admin',
+        adminName || 'Admin',
+        'settings_updated',
+        'teacher',
+        id,
+        `শিক্ষক প্রোফাইল মুছে ফেলা হয়েছে: ${removedName}`,
+        removedName
+      );
+      return true;
+    } catch (err) {
+      this.teachers = prevSnapshot;
+      this.saveState();
+      throw err;
+    }
   }
 
   // --- Content Reports Management ---
@@ -721,8 +1037,25 @@ class AdminService {
     adminId: string,
     adminName: string
   ): AppSettings {
+    const prevSettings = { ...this.settings };
     this.settings = { ...this.settings, ...newSettings };
     this.saveState();
+
+    safeApiFetch('/api/admin/settings', {
+      method: 'PUT',
+      body: JSON.stringify(this.settings),
+    })
+      .then(({ ok, data }) => {
+        if (!ok || !data?.success) throw new Error('Settings update failed');
+        if (data.settings) {
+          this.settings = { ...this.settings, ...data.settings };
+          this.saveState();
+        }
+      })
+      .catch(() => {
+        this.settings = prevSettings;
+        this.saveState();
+      });
 
     this.logAction(
       adminId,

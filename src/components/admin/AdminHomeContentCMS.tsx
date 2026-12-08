@@ -14,6 +14,7 @@ import {
   ArrowUp,
   ArrowDown,
   CheckCircle2,
+  AlertCircle,
   X,
   Sparkles,
   Shield,
@@ -61,7 +62,8 @@ export const AdminHomeContentCMS: React.FC<AdminHomeContentCMSProps> = ({ user }
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState('');
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ msg: string; isError?: boolean } | null>(null);
+  const [saving, setSaving] = useState(false);
 
   // Modal States
   const [showCategoryModal, setShowCategoryModal] = useState(false);
@@ -91,9 +93,9 @@ export const AdminHomeContentCMS: React.FC<AdminHomeContentCMSProps> = ({ user }
     isLocked: false,
   });
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2800);
+  const showToast = (msg: string, isError = false) => {
+    setToast({ msg, isError });
+    setTimeout(() => setToast(null), isError ? 4200 : 2800);
   };
 
   const loadData = () => {
@@ -117,6 +119,8 @@ export const AdminHomeContentCMS: React.FC<AdminHomeContentCMSProps> = ({ user }
 
   useEffect(() => {
     loadData();
+    const unsub = homeContentService.subscribe(loadData);
+    return () => unsub();
   }, [selectedSection]);
 
   useEffect(() => {
@@ -143,108 +147,140 @@ export const AdminHomeContentCMS: React.FC<AdminHomeContentCMSProps> = ({ user }
   }
 
   // Handle Category Actions
-  const handleSaveCategory = (e: React.FormEvent) => {
+  const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!categoryForm.titleBn.trim()) {
-      showToast('ক্যাটাগরির নাম দিন');
+      showToast('ক্যাটাগরির নাম দিন', true);
       return;
     }
+    setSaving(true);
     try {
       if (editingCategory) {
-        homeContentService.updateCategory(editingCategory.id, categoryForm, user);
-        showToast('ক্যাটাগরি আপডেট হয়েছে');
+        await homeContentService.updateCategoryAsync(editingCategory.id, categoryForm, user);
+        showToast('ক্যাটাগরি আপডেট ও সার্ভারে সংরক্ষণ হয়েছে');
       } else {
-        homeContentService.createCategory(
+        await homeContentService.createCategoryAsync(
           {
             ...categoryForm,
             sectionType: selectedSection,
           },
           user
         );
-        showToast('নতুন ক্যাটাগরি তৈরি হয়েছে');
+        showToast('নতুন ক্যাটাগরি তৈরি ও সার্ভারে সংরক্ষণ হয়েছে');
       }
       setShowCategoryModal(false);
       setEditingCategory(null);
       loadData();
     } catch (err: any) {
-      showToast(err.message || 'ত্রুটি হয়েছে');
+      showToast(err?.message || 'সার্ভারে সংরক্ষণ ব্যর্থ হয়েছে', true);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDeleteCategory = (id: string, name: string) => {
-    if (window.confirm(`আপনি কি নিশ্চিতভাবে "${name}" ক্যাটাগরি মুছে ফেলতে চান? এর সকল সাব-আইটেম মুছে যাবে।`)) {
-      homeContentService.deleteCategory(id, user);
+  const handleDeleteCategory = async (id: string, name: string) => {
+    if (!window.confirm(`আপনি কি নিশ্চিতভাবে "${name}" ক্যাটাগরি মুছে ফেলতে চান? এর সকল সাব-আইটেম মুছে যাবে।`)) return;
+    setSaving(true);
+    try {
+      await homeContentService.deleteCategoryAsync(id, user);
       showToast('ক্যাটাগরি মুছে ফেলা হয়েছে');
       loadData();
+    } catch (err: any) {
+      showToast(err?.message || 'ক্যাটাগরি মুছতে ব্যর্থ হয়েছে', true);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleMoveCategory = (index: number, direction: 'up' | 'down') => {
+  const handleMoveCategory = async (index: number, direction: 'up' | 'down') => {
     const newIdx = direction === 'up' ? index - 1 : index + 1;
     if (newIdx < 0 || newIdx >= categories.length) return;
     const reordered = [...categories];
     const [moved] = reordered.splice(index, 1);
     reordered.splice(newIdx, 0, moved);
-    homeContentService.reorderCategories(reordered.map((c) => c.id), user);
-    showToast('ক্রম পরিবর্তন করা হয়েছে');
-    loadData();
+    try {
+      await homeContentService.reorderCategoriesAsync(reordered.map((c) => c.id), user);
+      showToast('ক্রম পরিবর্তন ও সংরক্ষণ করা হয়েছে');
+      loadData();
+    } catch (err: any) {
+      showToast(err?.message || 'ক্রম পরিবর্তন ব্যর্থ হয়েছে', true);
+    }
   };
 
   // Handle Tab Item Actions
-  const handleSaveItem = (e: React.FormEvent) => {
+  const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCategory) return;
     if (!itemForm.titleBn.trim()) {
-      showToast('আইটেমের নাম দিন');
+      showToast('আইটেমের নাম দিন', true);
       return;
     }
+    setSaving(true);
     try {
       if (editingItem) {
-        homeContentService.updateTabItem(editingItem.id, itemForm, user);
-        showToast('আইটেম আপডেট হয়েছে');
+        await homeContentService.updateTabItemAsync(editingItem.id, itemForm, user);
+        showToast('আইটেম আপডেট ও সংরক্ষণ হয়েছে');
       } else {
-        homeContentService.createTabItem(
+        await homeContentService.createTabItemAsync(
           {
             ...itemForm,
             categoryId: selectedCategory.id,
           },
           user
         );
-        showToast('নতুন আইটেম যোগ হয়েছে');
+        showToast('নতুন আইটেম যোগ ও সংরক্ষণ হয়েছে');
       }
       setShowItemModal(false);
       setEditingItem(null);
       loadData();
     } catch (err: any) {
-      showToast(err.message || 'ত্রুটি হয়েছে');
+      showToast(err?.message || 'আইটেম সংরক্ষণ ব্যর্থ হয়েছে', true);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDeleteItem = (id: string, name: string) => {
-    if (window.confirm(`আপনি কি "${name}" মুছে ফেলতে চান?`)) {
-      homeContentService.deleteTabItem(id, user);
+  const handleDeleteItem = async (id: string, name: string) => {
+    if (!window.confirm(`আপনি কি "${name}" মুছে ফেলতে চান?`)) return;
+    setSaving(true);
+    try {
+      await homeContentService.deleteTabItemAsync(id, user);
       showToast('আইটেম মুছে ফেলা হয়েছে');
       loadData();
+    } catch (err: any) {
+      showToast(err?.message || 'আইটেম মুছতে ব্যর্থ হয়েছে', true);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleMoveItem = (items: HubTabItem[], index: number, direction: 'up' | 'down') => {
+  const handleMoveItem = async (items: HubTabItem[], index: number, direction: 'up' | 'down') => {
     const newIdx = direction === 'up' ? index - 1 : index + 1;
     if (newIdx < 0 || newIdx >= items.length) return;
     const reordered = [...items];
     const [moved] = reordered.splice(index, 1);
     reordered.splice(newIdx, 0, moved);
-    homeContentService.reorderTabItems(reordered.map((i) => i.id), user);
-    showToast('আইটেমের ক্রম পরিবর্তন হয়েছে');
-    loadData();
+    try {
+      await homeContentService.reorderTabItemsAsync(reordered.map((i) => i.id), user);
+      showToast('আইটেমের ক্রম পরিবর্তন হয়েছে');
+      loadData();
+    } catch (err: any) {
+      showToast(err?.message || 'আইটেমের ক্রম পরিবর্তন ব্যর্থ হয়েছে', true);
+    }
   };
 
   // Handle Reset to Authoritative Defaults
-  const handleResetDefaults = () => {
-    if (window.confirm('সকল হোম সেকশন ডেটা ও ক্যাটাগরি ডিফল্ট অবস্থায় ফিরিয়ে নিতে চান?')) {
-      homeContentService.resetToDefaults(user);
+  const handleResetDefaults = async () => {
+    if (!window.confirm('সকল হোম সেকশন ডেটা ও ক্যাটাগরি ডিফল্ট অবস্থায় ফিরিয়ে নিতে চান?')) return;
+    setSaving(true);
+    try {
+      await homeContentService.resetToDefaultsAsync(user);
       showToast('ডিফল্ট ডেটা সফলভাবে পুনরুদ্ধার হয়েছে');
       loadData();
+    } catch (err: any) {
+      showToast(err?.message || 'ডিফল্ট রিস্টোর ব্যর্থ হয়েছে', true);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -772,9 +808,10 @@ export const AdminHomeContentCMS: React.FC<AdminHomeContentCMSProps> = ({ user }
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+                disabled={saving}
+                className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
               >
-                সংরক্ষণ করুন
+                {saving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
               </button>
             </div>
           </form>
@@ -880,19 +917,28 @@ export const AdminHomeContentCMS: React.FC<AdminHomeContentCMSProps> = ({ user }
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+                disabled={saving}
+                className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
               >
-                সংরক্ষণ করুন
+                {saving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
               </button>
             </div>
           </form>
       </AdaptiveModalPortal>
 
       {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-16 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg flex items-center gap-2 animate-in fade-in">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span>{toastMessage}</span>
+      {toast && (
+        <div
+          className={`fixed bottom-16 right-5 z-50 px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg flex items-center gap-2 animate-in fade-in text-white ${
+            toast.isError ? 'bg-rose-600 border border-rose-500' : 'bg-slate-900 border border-slate-700'
+          }`}
+        >
+          {toast.isError ? (
+            <AlertCircle className="w-4 h-4 text-white shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          )}
+          <span>{toast.msg}</span>
         </div>
       )}
     </div>

@@ -73,6 +73,7 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
   const [reportOpen, setReportOpen] = useState(false);
+  const [reportSubmitting, setReportSubmitting] = useState(false);
   const [reportIssue, setReportIssue] = useState<ReportIssueType>('wrong_answer');
   const [reportComment, setReportComment, clearReportDraft] = usePersistentDraft<string>(
     reportKey,
@@ -134,19 +135,27 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
     } catch {}
   };
 
-  const handleReportSubmit = (e: React.FormEvent) => {
+  const handleReportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    questionBankService.reportQuestion({
-      questionId: question.sourceId || question.id,
-      questionText: question.questionBn,
-      userId: user?.id || 'guest',
-      userName: user?.name || 'শিক্ষার্থী',
-      issueType: reportIssue,
-      comment: reportComment,
-    });
-    setReportOpen(false);
-    clearReportDraft('');
-    onToast('রিপোর্ট জমা হয়েছে, ধন্যবাদ!');
+    if (reportSubmitting) return;
+    setReportSubmitting(true);
+    try {
+      await questionBankService.reportQuestionAsync({
+        questionId: question.sourceId || question.id,
+        questionText: question.questionBn,
+        userId: user?.id || 'guest',
+        userName: user?.name || 'শিক্ষার্থী',
+        issueType: reportIssue,
+        comment: reportComment,
+      });
+      setReportOpen(false);
+      clearReportDraft('');
+      onToast('রিপোর্ট জমা হয়েছে, ধন্যবাদ!');
+    } catch (err: any) {
+      onToast(err?.message || 'রিপোর্ট পাঠাতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+    } finally {
+      setReportSubmitting(false);
+    }
   };
 
   const metaItems = [
@@ -463,16 +472,18 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
             <div className="flex justify-end gap-2">
               <button
                 type="button"
+                disabled={reportSubmitting}
                 onClick={() => setReportOpen(false)}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 cursor-pointer"
+                className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 cursor-pointer disabled:opacity-50"
               >
                 বাতিল
               </button>
               <button
                 type="submit"
-                className="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer"
+                disabled={reportSubmitting}
+                className="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
               >
-                রিপোর্ট পাঠান
+                {reportSubmitting ? 'পাঠানো হচ্ছে...' : 'রিপোর্ট পাঠান'}
               </button>
             </div>
           </form>

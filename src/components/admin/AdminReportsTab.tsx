@@ -36,6 +36,8 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [actionSuccess, setActionSuccess] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState(false);
 
   const canResolve = teamPermissionService.hasPermission(user, 'report_resolve');
@@ -90,23 +92,32 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({
     return () => unsub();
   }, []);
 
-  const handleUpdateReportStatus = (
+  const handleUpdateReportStatus = async (
     reportId: string,
     status: 'pending' | 'resolved' | 'dismissed' | 'reviewed'
   ) => {
-    if (!user) return;
-    questionBankService.updateReportStatus(reportId, status as any, user.name || 'Admin');
-    adminService.logAction(
-      user.id,
-      user.name,
-      'settings_updated',
-      'settings',
-      reportId,
-      `প্রশ্নের রিপোর্ট স্ট্যাটাস "${status}" করা হয়েছে।`,
-      'Question Report'
-    );
-    setActionSuccess(`রিপোর্টটি সফলভাবে "${status}" হিসেবে চিহ্নিত করা হয়েছে।`);
-    loadData();
+    if (!user || updatingId) return;
+    setUpdatingId(reportId);
+    setActionError('');
+    setActionSuccess('');
+    try {
+      await questionBankService.updateReportStatusAsync(reportId, status as any, user.name || 'Admin');
+      adminService.logAction(
+        user.id,
+        user.name,
+        'settings_updated',
+        'settings',
+        reportId,
+        `প্রশ্নের রিপোর্ট স্ট্যাটাস "${status}" করা হয়েছে।`,
+        'Question Report'
+      );
+      setActionSuccess(`রিপোর্টটি সফলভাবে "${status}" হিসেবে চিহ্নিত করা হয়েছে।`);
+      loadData();
+    } catch (err: any) {
+      setActionError(err?.message || 'রিপোর্ট স্ট্যাটাস সার্ভারে আপডেট করতে সমস্যা হয়েছে।');
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
   const pendingCount = reports.filter((r) => r.status === 'pending').length;
@@ -216,6 +227,18 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({
         </div>
       )}
 
+      {actionError && (
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-rose-800 dark:text-rose-200 text-xs flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{actionError}</span>
+          </div>
+          <button onClick={() => setActionError('')} className="text-rose-700 hover:text-rose-900 cursor-pointer p-1">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Filter Toolbar */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xs flex flex-col sm:flex-row gap-2.5 sm:gap-3">
         <div className="relative flex-1">
@@ -308,18 +331,20 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({
 
                   {canResolve && rep.status !== 'resolved' && (
                     <button
+                      disabled={updatingId === rep.id}
                       onClick={() => handleUpdateReportStatus(rep.id, 'resolved')}
-                      className="w-full sm:w-auto px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full sm:w-auto px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <Check className="w-3.5 h-3.5 shrink-0" />
-                      <span>সমাধান হিসেবে মার্ক করুন</span>
+                      <span>{updatingId === rep.id ? 'আপডেট হচ্ছে...' : 'সমাধান হিসেবে মার্ক করুন'}</span>
                     </button>
                   )}
 
                   {canResolve && rep.status !== 'dismissed' && (
                     <button
+                      disabled={updatingId === rep.id}
                       onClick={() => handleUpdateReportStatus(rep.id, 'dismissed')}
-                      className="w-full sm:w-auto px-3 py-1.5 bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-xs font-semibold hover:bg-slate-300 cursor-pointer text-center"
+                      className="w-full sm:w-auto px-3 py-1.5 bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-xs font-semibold hover:bg-slate-300 cursor-pointer text-center disabled:opacity-50"
                     >
                       বাতিল (Dismiss)
                     </button>

@@ -13,8 +13,9 @@ import {
   BookmarkItem,
   MCQQuestion,
 } from '../types';
-import { teachersData, sampleMCQs } from '../data/mockData';
-import { hierarchyService } from './hierarchyService';
+import { teachersData } from '../data/mockData';
+import { safeApiFetch } from './apiConfig';
+import { liveUpdateService } from './liveUpdateService';
 
 const STORAGE_KEYS = {
   COURSES: 'hasiblearn_courses_v3',
@@ -60,9 +61,113 @@ class CourseService {
   private classProgressMap: Record<string, ClassProgress> = {};
   private bookmarks: BookmarkItem[] = [];
   private quizResults: ClassQuizResult[] = [];
+  private listeners: (() => void)[] = [];
+  private syncInProgress = false;
 
   constructor() {
     this.loadFromStorage();
+    setTimeout(() => {
+      this.syncFromBackend().catch(() => {});
+    }, 0);
+    liveUpdateService.subscribeToContentUpdates((event) => {
+      if (
+        event.type === 'content_version_changed' ||
+        event.type === 'full_refresh' ||
+        (event.type === 'content_updated' && event.payload?.entity === 'courses')
+      ) {
+        this.syncFromBackend().catch(() => {});
+      }
+    });
+  }
+
+  public subscribe(listener: () => void): () => void {
+    this.listeners.push(listener);
+    return () => {
+      this.listeners = this.listeners.filter((l) => l !== listener);
+    };
+  }
+
+  private notify(): void {
+    this.listeners.forEach((l) => {
+      try {
+        l();
+      } catch {}
+    });
+  }
+
+  private createStateSnapshot() {
+    return {
+      courses: JSON.parse(JSON.stringify(this.courses)) as Course[],
+      classes: JSON.parse(JSON.stringify(this.classes)) as ClassItem[],
+      liveClasses: JSON.parse(JSON.stringify(this.liveClasses)) as LiveClassItem[],
+    };
+  }
+
+  private restoreSnapshot(snapshot: {
+    courses: Course[];
+    classes: ClassItem[];
+    liveClasses: LiveClassItem[];
+  }): void {
+    this.courses = snapshot.courses;
+    this.classes = snapshot.classes;
+    this.liveClasses = snapshot.liveClasses;
+    this.saveToStorage();
+  }
+
+  public async syncFromBackend(): Promise<Course[]> {
+    if (this.syncInProgress) return this.courses;
+    this.syncInProgress = true;
+    try {
+      const res = await safeApiFetch('/api/courses', { timeoutMs: 4500 });
+      if (res.ok && res.data?.success && res.data.initialized) {
+        if (Array.isArray(res.data.courses)) {
+          this.courses = res.data.courses.filter(
+            (c: Course) => c?.id && !CourseService.LEGACY_SEED_COURSE_IDS.has(c.id)
+          );
+        }
+        if (Array.isArray(res.data.classes)) {
+          this.classes = res.data.classes;
+        }
+        if (Array.isArray(res.data.liveClasses)) {
+          this.liveClasses = res.data.liveClasses;
+        }
+        this.saveToStorage();
+      }
+    } catch {
+      // Offline fallback retains cached state
+    } finally {
+      this.syncInProgress = false;
+    }
+    return this.courses;
+  }
+
+  private async persistCoursesStateToBackend(snapshot: {
+    courses: Course[];
+    classes: ClassItem[];
+    liveClasses: LiveClassItem[];
+  }): Promise<void> {
+    const res = await safeApiFetch('/api/admin/courses', {
+      method: 'PUT',
+      body: JSON.stringify({
+        courses: this.courses,
+        classes: this.classes,
+        liveClasses: this.liveClasses,
+      }),
+    });
+    if (!res.ok || !res.data?.success) {
+      this.restoreSnapshot(snapshot);
+      throw new Error(res.data?.error || 'কোর্স ও ক্লাসের পরিবর্তন সার্ভারে সংরক্ষণ ব্যর্থ হয়েছে।');
+    }
+    if (Array.isArray(res.data.courses)) {
+      this.courses = res.data.courses;
+    }
+    if (Array.isArray(res.data.classes)) {
+      this.classes = res.data.classes;
+    }
+    if (Array.isArray(res.data.liveClasses)) {
+      this.liveClasses = res.data.liveClasses;
+    }
+    this.saveToStorage();
   }
 
   private static readonly LEGACY_SEED_COURSE_IDS = new Set([
@@ -139,6 +244,7 @@ class CourseService {
     } catch (err) {
       console.error('Error saving course state:', err);
     }
+    this.notify();
   }
 
   // ==================== COURSE METHODS ====================
@@ -444,6 +550,7 @@ class CourseService {
   }
 
   public scheduleLiveClass(data: Omit<LiveClassItem, 'id' | 'attendeeCount'>): LiveClassItem {
+    const snapshot = this.createStateSnapshot();
     const newLive: LiveClassItem = {
       ...data,
       id: `live_${Date.now()}`,
@@ -451,6 +558,20 @@ class CourseService {
     };
     this.liveClasses.unshift(newLive);
     this.saveToStorage();
+    this.persistCoursesStateToBackend(snapshot).catch(() => {});
+    return newLive;
+  }
+
+  public async scheduleLiveClassAsync(data: Omit<LiveClassItem, 'id' | 'attendeeCount'>): Promise<LiveClassItem> {
+    const snapshot = this.createStateSnapshot();
+    const newLive: LiveClassItem = {
+      ...data,
+      id: `live_${Date.now()}`,
+      attendeeCount: 1,
+    };
+    this.liveClasses.unshift(newLive);
+    this.saveToStorage();
+    await this.persistCoursesStateToBackend(snapshot);
     return newLive;
   }
 
@@ -459,11 +580,28 @@ class CourseService {
     status: 'scheduled' | 'live' | 'completed' | 'cancelled',
     recordingUrl?: string
   ): boolean {
+    const snapshot = this.createStateSnapshot();
     const item = this.liveClasses.find((l) => l.id === id);
     if (!item) return false;
     item.status = status;
     if (recordingUrl) item.recordingUrl = recordingUrl;
     this.saveToStorage();
+    this.persistCoursesStateToBackend(snapshot).catch(() => {});
+    return true;
+  }
+
+  public async updateLiveClassStatusAsync(
+    id: string,
+    status: 'scheduled' | 'live' | 'completed' | 'cancelled',
+    recordingUrl?: string
+  ): Promise<boolean> {
+    const snapshot = this.createStateSnapshot();
+    const item = this.liveClasses.find((l) => l.id === id);
+    if (!item) return false;
+    item.status = status;
+    if (recordingUrl) item.recordingUrl = recordingUrl;
+    this.saveToStorage();
+    await this.persistCoursesStateToBackend(snapshot);
     return true;
   }
 
@@ -589,8 +727,9 @@ class CourseService {
     return this.classes.filter((c) => c.teacherId === teacherId);
   }
 
-  public createCourse(data: Partial<Course>, teacher: TeacherProfile): Course {
-    const newCourse: Course = {
+  private buildNewCourse(data: Partial<Course>, teacher: TeacherProfile): Course {
+    const status = data.status || 'published';
+    const course: Course & { isPublished?: boolean } = {
       id: `crs_${Date.now()}`,
       titleBn: data.titleBn || 'নতুন কোর্স',
       titleEn: data.titleEn || 'New Course',
@@ -624,39 +763,91 @@ class CourseService {
       classes: [],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      status: 'published',
+      status,
+      isPublished: status === 'published',
     };
+    return course;
+  }
 
+  public createCourse(data: Partial<Course>, teacher: TeacherProfile): Course {
+    const snapshot = this.createStateSnapshot();
+    const newCourse = this.buildNewCourse(data, teacher);
     this.courses.unshift(newCourse);
     this.saveToStorage();
+    this.persistCoursesStateToBackend(snapshot).catch(() => {});
+    return newCourse;
+  }
+
+  public async createCourseAsync(data: Partial<Course>, teacher: TeacherProfile): Promise<Course> {
+    const snapshot = this.createStateSnapshot();
+    const newCourse = this.buildNewCourse(data, teacher);
+    this.courses.unshift(newCourse);
+    this.saveToStorage();
+    await this.persistCoursesStateToBackend(snapshot);
     return newCourse;
   }
 
   public updateCourse(courseId: string, updates: Partial<Course>): Course | undefined {
     const idx = this.courses.findIndex((c) => c.id === courseId);
     if (idx === -1) return undefined;
+    const snapshot = this.createStateSnapshot();
+    const nextStatus = updates.status || this.courses[idx].status || 'published';
     this.courses[idx] = {
       ...this.courses[idx],
       ...updates,
+      status: nextStatus,
+      isPublished: nextStatus === 'published',
       updatedAt: new Date().toISOString(),
-    };
+    } as Course;
     this.saveToStorage();
+    this.persistCoursesStateToBackend(snapshot).catch(() => {});
     return this.courses[idx];
+  }
+
+  public async updateCourseAsync(courseId: string, updates: Partial<Course>): Promise<Course> {
+    const idx = this.courses.findIndex((c) => c.id === courseId);
+    if (idx === -1) throw new Error('কোর্সটি খুঁজে পাওয়া যায়নি।');
+    const snapshot = this.createStateSnapshot();
+    const nextStatus = updates.status || this.courses[idx].status || 'published';
+    this.courses[idx] = {
+      ...this.courses[idx],
+      ...updates,
+      status: nextStatus,
+      isPublished: nextStatus === 'published',
+      updatedAt: new Date().toISOString(),
+    } as Course;
+    this.saveToStorage();
+    await this.persistCoursesStateToBackend(snapshot);
+    return this.courses.find((c) => c.id === courseId) || this.courses[idx];
   }
 
   public deleteCourse(courseId: string): boolean {
     const initialLen = this.courses.length;
+    const snapshot = this.createStateSnapshot();
     this.courses = this.courses.filter((c) => c.id !== courseId);
     this.classes = this.classes.filter((cl) => cl.courseId !== courseId);
+    if (this.courses.length >= initialLen) return false;
     this.saveToStorage();
-    return this.courses.length < initialLen;
+    this.persistCoursesStateToBackend(snapshot).catch(() => {});
+    return true;
   }
 
-  public addClassToCourse(data: Partial<ClassItem> & { courseId: string; titleBn: string }): ClassItem {
+  public async deleteCourseAsync(courseId: string): Promise<boolean> {
+    const initialLen = this.courses.length;
+    const snapshot = this.createStateSnapshot();
+    this.courses = this.courses.filter((c) => c.id !== courseId);
+    this.classes = this.classes.filter((cl) => cl.courseId !== courseId);
+    if (this.courses.length >= initialLen) return false;
+    this.saveToStorage();
+    await this.persistCoursesStateToBackend(snapshot);
+    return true;
+  }
+
+  private buildNewClass(data: Partial<ClassItem> & { courseId: string; titleBn: string }): ClassItem {
     const course = this.courses.find((c) => c.id === data.courseId);
     const order = (this.classes.filter((cl) => cl.courseId === data.courseId).length || 0) + 1;
 
-    const newClass: ClassItem = {
+    return {
       id: `cls_${Date.now()}`,
       courseId: data.courseId,
       order,
@@ -686,39 +877,90 @@ class CourseService {
       isCompleted: false,
       isPremium: course?.isPremium || false,
     };
+  }
 
+  public addClassToCourse(data: Partial<ClassItem> & { courseId: string; titleBn: string }): ClassItem {
+    const snapshot = this.createStateSnapshot();
+    const newClass = this.buildNewClass(data);
     this.classes.push(newClass);
+    const course = this.courses.find((c) => c.id === data.courseId);
     if (course) {
       course.totalClasses = (course.totalClasses || 0) + 1;
       course.classes = this.classes.filter((c) => c.courseId === course.id);
     }
     this.saveToStorage();
+    this.persistCoursesStateToBackend(snapshot).catch(() => {});
+    return newClass;
+  }
+
+  public async addClassToCourseAsync(
+    data: Partial<ClassItem> & { courseId: string; titleBn: string }
+  ): Promise<ClassItem> {
+    const snapshot = this.createStateSnapshot();
+    const newClass = this.buildNewClass(data);
+    this.classes.push(newClass);
+    const course = this.courses.find((c) => c.id === data.courseId);
+    if (course) {
+      course.totalClasses = (course.totalClasses || 0) + 1;
+      course.classes = this.classes.filter((c) => c.courseId === course.id);
+    }
+    this.saveToStorage();
+    await this.persistCoursesStateToBackend(snapshot);
     return newClass;
   }
 
   public updateClass(classId: string, updates: Partial<ClassItem>): ClassItem | undefined {
     const idx = this.classes.findIndex((c) => c.id === classId);
     if (idx === -1) return undefined;
+    const snapshot = this.createStateSnapshot();
     this.classes[idx] = { ...this.classes[idx], ...updates };
     this.saveToStorage();
+    this.persistCoursesStateToBackend(snapshot).catch(() => {});
     return this.classes[idx];
+  }
+
+  public async updateClassAsync(classId: string, updates: Partial<ClassItem>): Promise<ClassItem> {
+    const idx = this.classes.findIndex((c) => c.id === classId);
+    if (idx === -1) throw new Error('ক্লাসটি খুঁজে পাওয়া যায়নি।');
+    const snapshot = this.createStateSnapshot();
+    this.classes[idx] = { ...this.classes[idx], ...updates };
+    this.saveToStorage();
+    await this.persistCoursesStateToBackend(snapshot);
+    return this.classes.find((c) => c.id === classId) || this.classes[idx];
   }
 
   public deleteClass(classId: string): boolean {
     const target = this.classes.find((c) => c.id === classId);
     if (!target) return false;
+    const snapshot = this.createStateSnapshot();
     this.classes = this.classes.filter((c) => c.id !== classId);
     const course = this.courses.find((c) => c.id === target.courseId);
     if (course) {
       course.totalClasses = Math.max(0, (course.totalClasses || 1) - 1);
     }
     this.saveToStorage();
+    this.persistCoursesStateToBackend(snapshot).catch(() => {});
+    return true;
+  }
+
+  public async deleteClassAsync(classId: string): Promise<boolean> {
+    const target = this.classes.find((c) => c.id === classId);
+    if (!target) return false;
+    const snapshot = this.createStateSnapshot();
+    this.classes = this.classes.filter((c) => c.id !== classId);
+    const course = this.courses.find((c) => c.id === target.courseId);
+    if (course) {
+      course.totalClasses = Math.max(0, (course.totalClasses || 1) - 1);
+    }
+    this.saveToStorage();
+    await this.persistCoursesStateToBackend(snapshot);
     return true;
   }
 
   public postTeacherAnnouncement(courseId: string, teacherId: string, titleBn: string, messageBn: string): void {
     const course = this.courses.find((c) => c.id === courseId);
     if (!course) return;
+    const snapshot = this.createStateSnapshot();
     if (!course.announcements) course.announcements = [];
     course.announcements.unshift({
       id: `an_${Date.now()}`,
@@ -727,6 +969,27 @@ class CourseService {
       messageBn,
     });
     this.saveToStorage();
+    this.persistCoursesStateToBackend(snapshot).catch(() => {});
+  }
+
+  public async postTeacherAnnouncementAsync(
+    courseId: string,
+    teacherId: string,
+    titleBn: string,
+    messageBn: string
+  ): Promise<void> {
+    const course = this.courses.find((c) => c.id === courseId);
+    if (!course) throw new Error('কোর্সটি খুঁজে পাওয়া যায়নি।');
+    const snapshot = this.createStateSnapshot();
+    if (!course.announcements) course.announcements = [];
+    course.announcements.unshift({
+      id: `an_${Date.now()}`,
+      date: 'আজকে',
+      titleBn,
+      messageBn,
+    });
+    this.saveToStorage();
+    await this.persistCoursesStateToBackend(snapshot);
   }
 }
 

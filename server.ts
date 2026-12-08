@@ -232,13 +232,7 @@ export interface StoredOtpRateLimit {
   updatedAt: string;
 }
 
-const OTP_SERVER_PEPPER =
-  process.env.OTP_SERVER_PEPPER || crypto.randomBytes(32).toString('hex');
-if (process.env.NODE_ENV === 'production' && !process.env.OTP_SERVER_PEPPER) {
-  console.warn(
-    '[HasibLearn Security Notice] OTP_SERVER_PEPPER is not set in Render environment; using an ephemeral per-boot signing key. Set OTP_SERVER_PEPPER in Render Environment Variables to keep user sessions and OTPs valid across restarts.'
-  );
-}
+// Server pepper is initialized right after DATA_DIR is resolved so generated keys persist across restarts.
 
 
 // Phone, Email, and Identifier Normalizers with Bulletproof Mobile/IME Support
@@ -382,6 +376,30 @@ function atomicWriteFileSync(filePath: string, data: string): void {
     fs.writeFileSync(filePath, data, 'utf8');
   }
 }
+
+const SERVER_PEPPER_FILE = path.join(DATA_DIR, '.server_pepper');
+
+function resolvePersistentServerPepper(): string {
+  const envPepper = (process.env.OTP_SERVER_PEPPER || '').trim();
+  if (envPepper) return envPepper;
+  try {
+    if (fs.existsSync(SERVER_PEPPER_FILE)) {
+      const existing = fs.readFileSync(SERVER_PEPPER_FILE, 'utf8').trim();
+      if (existing.length >= 32) {
+        return existing;
+      }
+    }
+  } catch {}
+  const generated = crypto.randomBytes(32).toString('hex');
+  try {
+    fs.writeFileSync(SERVER_PEPPER_FILE, generated, { encoding: 'utf8', mode: 0o600 });
+  } catch (err: any) {
+    console.warn('[HasibLearn Security Notice] Could not persist .server_pepper:', err?.message);
+  }
+  return generated;
+}
+
+const OTP_SERVER_PEPPER = resolvePersistentServerPepper();
 
 const enterpriseSecurityState = createEnterpriseSecurityState(DATA_DIR, atomicWriteFileSync);
 
@@ -7602,6 +7620,11 @@ app.post('/api/admin/users/:uid/role', requireAdmin, async (req: AuthenticatedRe
       metadata: { previousRole, newRole: role },
     });
 
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'users', action: 'role_updated', uid: targetUid, role },
+    });
+
     return res.json({
       success: true,
       user: sanitizeUserForResponse(saved),
@@ -7646,6 +7669,10 @@ app.post('/api/admin/users/:uid/status', requireAdmin, async (req: Authenticated
       targetName: saved.name || targetUid,
       detailsBn: `${saved.name || targetUid} অ্যাকাউন্ট ${status === 'suspended' ? 'স্থগিত' : 'সক্রিয়'} করা হয়েছে।`,
     });
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'users', action: 'status_updated', uid: targetUid, status },
+    });
     return res.json({ success: true, user: sanitizeUserForResponse(saved) });
   } catch {
     return res.status(500).json({ error: 'অ্যাকাউন্ট স্ট্যাটাস পরিবর্তন করতে সমস্যা হয়েছে।' });
@@ -7687,6 +7714,10 @@ app.delete('/api/admin/users/:uid', requireAdmin, async (req: AuthenticatedReque
       targetId: targetUid,
       targetName: removedName,
       detailsBn: `অ্যাডমিন কর্তৃক অ্যাকাউন্ট (${removedName}) মুছে ফেলা হয়েছে।`,
+    });
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'users', action: 'deleted', uid: targetUid },
     });
     return res.json({
       success: true,
@@ -7979,6 +8010,11 @@ app.post('/api/admin/teacher-applications/:id/approve', requireAdmin, async (req
       detailsBn: `শিক্ষক আবেদন অনুমোদিত হয়েছে: ${targetApp.applicantName} (${targetApp.subjectsBn})`,
     });
 
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'teacher_applications', action: 'approved', id: appId, uid: targetApp.userId },
+    });
+
     return res.json({ success: true, application: updatedApp });
   } catch {
     return res.status(500).json({ error: 'আবেদন অনুমোদন করতে সমস্যা হয়েছে।' });
@@ -8022,6 +8058,11 @@ app.post('/api/admin/teacher-applications/:id/reject', requireAdmin, async (req:
       targetName: targetApp.applicantName,
       detailsBn: `শিক্ষক আবেদন প্রত্যাখ্যান করা হয়েছে: ${targetApp.applicantName}`,
       metadata: { reason: updatedApp.adminFeedbackBn },
+    });
+
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'teacher_applications', action: 'rejected', id: appId },
     });
 
     return res.json({ success: true, application: updatedApp });
@@ -8087,6 +8128,11 @@ app.post('/api/admin/teachers/:uid/permission', requireAdmin, async (req: Authen
       detailsBn,
     });
 
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'teachers', action, uid: targetUid },
+    });
+
     return res.json({ success: true, user: sanitizeUserForResponse(saved), message: detailsBn });
   } catch {
     return res.status(500).json({ error: 'শিক্ষক অনুমতি পরিবর্তন করতে সমস্যা হয়েছে।' });
@@ -8098,6 +8144,7 @@ app.post('/api/admin/teachers/:uid/permission', requireAdmin, async (req: Authen
 // ============================================================================
 app.get('/api/exams/published', async (_req, res) => {
   try {
+    await ensureFirebaseHydrated();
     const all = await listAllRoleExamsMerged();
     const visible = all.filter(
       (e) =>
@@ -8112,6 +8159,7 @@ app.get('/api/exams/published', async (_req, res) => {
 
 app.get('/api/teacher/exams', requireTeacherOrAdmin, async (req: AuthenticatedRequest, res) => {
   try {
+    await ensureFirebaseHydrated();
     const all = await listAllRoleExamsMerged();
     const exams = req.auth!.isAdmin
       ? all
@@ -8189,6 +8237,11 @@ app.post('/api/teacher/exams', requireTeacherOrAdmin, async (req: AuthenticatedR
       detailsBn: auth.isAdmin
         ? `অ্যাডমিন নতুন পরীক্ষা তৈরি করেছেন: ${newExam.titleBn}`
         : `শিক্ষক (${newExam.creatorName}) নতুন পরীক্ষা অনুমোদনের জন্য জমা দিয়েছেন: ${newExam.titleBn}`,
+    });
+
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'exams', action: 'created', examId: newExam.id },
     });
 
     return res.json({ success: true, exam: newExam });
@@ -8270,6 +8323,11 @@ app.put('/api/teacher/exams/:id', requireTeacherOrAdmin, async (req: Authenticat
       detailsBn: `পরীক্ষা আপডেট করা হয়েছে: ${updatedExam.titleBn}`,
     });
 
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'exams', action: 'updated', examId },
+    });
+
     return res.json({ success: true, exam: updatedExam });
   } catch {
     return res.status(500).json({ error: 'পরীক্ষা আপডেট করতে সমস্যা হয়েছে।' });
@@ -8307,6 +8365,11 @@ app.delete('/api/teacher/exams/:id', requireTeacherOrAdmin, async (req: Authenti
       targetId: examId,
       targetName: existing.titleBn,
       detailsBn: `পরীক্ষা মুছে ফেলা হয়েছে: ${existing.titleBn}`,
+    });
+
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'exams', action: 'deleted', examId },
     });
 
     return res.json({ success: true, message: 'পরীক্ষাটি মুছে ফেলা হয়েছে।' });
@@ -8351,6 +8414,7 @@ app.get('/api/teacher/exams/:id/results', requireTeacherOrAdmin, async (req: Aut
 
 app.get('/api/admin/exams', requireAdmin, async (_req: AuthenticatedRequest, res) => {
   try {
+    await ensureFirebaseHydrated();
     const exams = await listAllRoleExamsMerged();
     return res.json({ success: true, exams });
   } catch {
@@ -8416,6 +8480,11 @@ app.post('/api/admin/exams/:id/review', requireAdmin, async (req: AuthenticatedR
       targetId: examId,
       targetName: existing.titleBn,
       detailsBn,
+    });
+
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'exams', action, examId },
     });
 
     return res.json({ success: true, exam: updated, message: detailsBn });
@@ -12697,7 +12766,7 @@ async function resolveOrProvisionSocialUser(params: {
 // 1. Firebase-backed Social Login / Signup (Google, GitHub, Facebook, Apple)
 app.post('/api/auth/social-login', async (req, res) => {
   try {
-    const { idToken, provider } = req.body || {};
+    const { idToken, provider, displayName, photoURL } = req.body || {};
     if (!idToken || typeof idToken !== 'string') {
       return res.status(400).json({
         success: false,
@@ -12728,11 +12797,14 @@ app.post('/api/auth/social-login', async (req, res) => {
         ? provider.trim().toLowerCase()
         : String(decoded?.firebase?.sign_in_provider || 'google').toLowerCase();
 
+    const safeBodyName = typeof displayName === 'string' ? displayName.trim().slice(0, 120) : '';
+    const safeBodyPhoto = typeof photoURL === 'string' && /^https?:\/\//i.test(photoURL.trim()) ? photoURL.trim().slice(0, 500) : '';
+
     const result = await resolveOrProvisionSocialUser({
       uidHint: decoded.uid,
       email: decoded.email || '',
-      name: decoded.name || '',
-      photoURL: decoded.picture || '',
+      name: decoded.name || safeBodyName || '',
+      photoURL: decoded.picture || safeBodyPhoto || '',
       provider: cleanProvider,
     });
 
@@ -14125,6 +14197,314 @@ function saveAppVersionConfig(config: AppVersionConfig): void {
   }
 }
 
+// =========================================================================
+// 🔄 UNIVERSAL ADMIN REAL-TIME PERSISTENCE & LIVE SYNC API ENGINE
+// Hierarchy, Question Bank, Courses/Classes/Live Classes, App Control Center,
+// Theme Engine, Home Content & Job Solution, Teachers Directory, Subscription Plans
+// =========================================================================
+
+function writeJsonStrict(filePath: string, data: any): void {
+  atomicWriteFileSync(filePath, JSON.stringify(data, null, 2));
+}
+
+function readJsonFileSafe<T>(filePath: string, fallback: T): T {
+  try {
+    if (fs.existsSync(filePath)) {
+      return JSON.parse(fs.readFileSync(filePath, 'utf-8')) as T;
+    }
+  } catch {}
+  return fallback;
+}
+
+// --- Store Files ---
+const HIERARCHY_FILE = path.join(DATA_DIR, 'hierarchy_state.json');
+const QUESTION_BANK_FILE = path.join(DATA_DIR, 'question_bank.json');
+const QUESTION_REPORTS_FILE = path.join(DATA_DIR, 'question_reports.json');
+const COURSES_STATE_FILE = path.join(DATA_DIR, 'courses_store.json');
+const APP_CONTROL_FILE = path.join(DATA_DIR, 'app_control_state.json');
+const THEME_ENGINE_FILE = path.join(DATA_DIR, 'theme_engine_state.json');
+const HOME_CONTENT_FILE = path.join(DATA_DIR, 'home_content_state.json');
+const JOB_SOLUTION_FILE = path.join(DATA_DIR, 'job_solution_state.json');
+const TEACHERS_DIR_FILE = path.join(DATA_DIR, 'teachers_directory.json');
+const SUB_PLANS_FILE = path.join(DATA_DIR, 'subscription_plans.json');
+
+// --- In-memory caches hydrated lazily from disk & Firestore ---
+let hierarchyStateCache: {
+  initialized: boolean;
+  subjects: any[];
+  topics: any[];
+  subtopics: any[];
+  updatedAt?: string;
+  updatedBy?: string;
+} = readJsonFileSafe(HIERARCHY_FILE, {
+  initialized: false,
+  subjects: [],
+  topics: [],
+  subtopics: [],
+});
+
+let questionBankCache: any[] = (() => {
+  const raw = readJsonFileSafe<any>(QUESTION_BANK_FILE, null);
+  if (Array.isArray(raw)) return raw;
+  if (raw && Array.isArray(raw.questions)) return raw.questions;
+  return [];
+})();
+
+let questionBankMetaCache: { purgedFlag?: boolean; updatedAt?: string } = {
+  purgedFlag: fs.existsSync(QUESTION_BANK_FILE) && questionBankCache.length === 0,
+};
+
+let questionReportsCache: any[] = readJsonFileSafe<any[]>(QUESTION_REPORTS_FILE, []);
+
+let coursesStateCache: {
+  initialized: boolean;
+  courses: any[];
+  classes: any[];
+  liveClasses: any[];
+  updatedAt?: string;
+  updatedBy?: string;
+} = (() => {
+  const raw = readJsonFileSafe<any>(COURSES_STATE_FILE, null);
+  if (raw && !Array.isArray(raw) && typeof raw === 'object') {
+    return {
+      initialized: raw.initialized !== false && Boolean(raw.courses?.length || raw.classes?.length || raw.liveClasses?.length || raw.initialized),
+      courses: Array.isArray(raw.courses) ? raw.courses : [],
+      classes: Array.isArray(raw.classes) ? raw.classes : [],
+      liveClasses: Array.isArray(raw.liveClasses) ? raw.liveClasses : [],
+      updatedAt: raw.updatedAt,
+      updatedBy: raw.updatedBy,
+    };
+  }
+  if (Array.isArray(raw)) {
+    return { initialized: raw.length > 0, courses: raw, classes: [], liveClasses: [] };
+  }
+  return { initialized: false, courses: [], classes: [], liveClasses: [] };
+})();
+
+let appControlStateCache: {
+  initialized: boolean;
+  publishedSections: any[];
+  publishedItems: any[];
+  publishedBanners: any[];
+  draftSections: any[];
+  draftItems: any[];
+  draftBanners: any[];
+  history: any[];
+  updatedAt?: string;
+  updatedBy?: string;
+} = readJsonFileSafe(APP_CONTROL_FILE, {
+  initialized: false,
+  publishedSections: [],
+  publishedItems: [],
+  publishedBanners: [],
+  draftSections: [],
+  draftItems: [],
+  draftBanners: [],
+  history: [],
+});
+
+let themeEngineStateCache: {
+  initialized: boolean;
+  themes: Record<string, any> | any[];
+  tokens: Record<string, any> | any[] | null;
+  history: any[];
+  updatedAt?: string;
+  updatedBy?: string;
+} = readJsonFileSafe(THEME_ENGINE_FILE, {
+  initialized: false,
+  themes: {},
+  tokens: null,
+  history: [],
+});
+
+let homeContentStateCache: {
+  initialized: boolean;
+  categories: any[];
+  tabItems: any[];
+  updatedAt?: string;
+  updatedBy?: string;
+} = readJsonFileSafe(HOME_CONTENT_FILE, {
+  initialized: false,
+  categories: [],
+  tabItems: [],
+});
+
+let jobSolutionStateCache: {
+  initialized: boolean;
+  categories: any[];
+  subjects: any[];
+  years: any[];
+  papers: any[];
+  questions: any[];
+  modelTests: any[];
+  updatedAt?: string;
+  updatedBy?: string;
+} = readJsonFileSafe(JOB_SOLUTION_FILE, {
+  initialized: false,
+  categories: [],
+  subjects: [],
+  years: [],
+  papers: [],
+  questions: [],
+  modelTests: [],
+});
+
+let teachersDirectoryCache: any[] = readJsonFileSafe<any[]>(TEACHERS_DIR_FILE, []);
+let teachersDirectoryInitialized = fs.existsSync(TEACHERS_DIR_FILE) && teachersDirectoryCache.length > 0;
+
+let subscriptionPlansCache: any[] = readJsonFileSafe<any[]>(SUB_PLANS_FILE, []);
+let subscriptionPlansInitialized = fs.existsSync(SUB_PLANS_FILE) && subscriptionPlansCache.length > 0;
+
+// --- Cloud hydration hooks wired into ensureFirebaseHydrated ---
+function hydrateHierarchyFromCloud(doc: any): void {
+  if (!doc || typeof doc !== 'object') return;
+  if (Array.isArray(doc.subjects) || Array.isArray(doc.topics) || Array.isArray(doc.subtopics)) {
+    hierarchyStateCache = {
+      initialized: true,
+      subjects: Array.isArray(doc.subjects) ? doc.subjects : [],
+      topics: Array.isArray(doc.topics) ? doc.topics : [],
+      subtopics: Array.isArray(doc.subtopics) ? doc.subtopics : [],
+      updatedAt: doc.updatedAt,
+      updatedBy: doc.updatedBy,
+    };
+    try {
+      writeJsonStrict(HIERARCHY_FILE, hierarchyStateCache);
+    } catch {}
+  }
+}
+
+function hydrateQuestionBankFromCloud(docs: any[]): void {
+  if (!Array.isArray(docs) || docs.length === 0) return;
+  questionBankCache = docs.filter((q) => q && q.id);
+  questionBankMetaCache.purgedFlag = false;
+  try {
+    writeJsonStrict(QUESTION_BANK_FILE, questionBankCache);
+  } catch {}
+}
+
+function hydrateCoursesFromCloud(raw: any): void {
+  if (!raw) return;
+  if (Array.isArray(raw)) {
+    coursesStateCache = {
+      ...coursesStateCache,
+      initialized: raw.length > 0,
+      courses: raw.filter(Boolean),
+    };
+  } else if (typeof raw === 'object') {
+    coursesStateCache = {
+      initialized: true,
+      courses: Array.isArray(raw.courses) ? raw.courses : coursesStateCache.courses,
+      classes: Array.isArray(raw.classes) ? raw.classes : coursesStateCache.classes,
+      liveClasses: Array.isArray(raw.liveClasses) ? raw.liveClasses : coursesStateCache.liveClasses,
+      updatedAt: raw.updatedAt,
+      updatedBy: raw.updatedBy,
+    };
+  }
+  try {
+    writeJsonStrict(COURSES_STATE_FILE, coursesStateCache);
+  } catch {}
+}
+
+function hydrateAppControlFromCloud(doc: any): void {
+  if (!doc || typeof doc !== 'object') return;
+  appControlStateCache = {
+    initialized: true,
+    publishedSections: Array.isArray(doc.publishedSections) ? doc.publishedSections : [],
+    publishedItems: Array.isArray(doc.publishedItems) ? doc.publishedItems : [],
+    publishedBanners: Array.isArray(doc.publishedBanners) ? doc.publishedBanners : [],
+    draftSections: Array.isArray(doc.draftSections) ? doc.draftSections : [],
+    draftItems: Array.isArray(doc.draftItems) ? doc.draftItems : [],
+    draftBanners: Array.isArray(doc.draftBanners) ? doc.draftBanners : [],
+    history: Array.isArray(doc.history) ? doc.history : [],
+    updatedAt: doc.updatedAt,
+    updatedBy: doc.updatedBy,
+  };
+  try {
+    writeJsonStrict(APP_CONTROL_FILE, appControlStateCache);
+  } catch {}
+}
+
+function hydrateThemeEngineFromCloud(doc: any): void {
+  if (!doc || typeof doc !== 'object') return;
+  themeEngineStateCache = {
+    initialized: true,
+    themes:
+      Array.isArray(doc.themes) || (doc.themes && typeof doc.themes === 'object')
+        ? doc.themes
+        : {},
+    tokens:
+      doc.tokens && typeof doc.tokens === 'object'
+        ? doc.tokens
+        : null,
+    history: Array.isArray(doc.history) ? doc.history : [],
+    updatedAt: doc.updatedAt,
+    updatedBy: doc.updatedBy,
+  };
+  try {
+    writeJsonStrict(THEME_ENGINE_FILE, themeEngineStateCache);
+  } catch {}
+}
+
+function hydrateTeachersDirectoryFromCloud(docs: any[]): void {
+  if (!Array.isArray(docs) || docs.length === 0) return;
+  teachersDirectoryCache = docs.filter((t) => t && t.id);
+  teachersDirectoryInitialized = true;
+  try {
+    writeJsonStrict(TEACHERS_DIR_FILE, teachersDirectoryCache);
+  } catch {}
+}
+
+function hydrateSubscriptionPlansFromCloud(docs: any[]): void {
+  if (!Array.isArray(docs) || docs.length === 0) return;
+  subscriptionPlansCache = docs.filter((p) => p && p.id);
+  subscriptionPlansInitialized = true;
+  try {
+    writeJsonStrict(SUB_PLANS_FILE, subscriptionPlansCache);
+  } catch {}
+}
+
+function hydrateHomeContentFromCloud(doc: any): void {
+  if (!doc || typeof doc !== 'object') return;
+  homeContentStateCache = {
+    initialized: true,
+    categories: Array.isArray(doc.categories) ? doc.categories : [],
+    tabItems: Array.isArray(doc.tabItems) ? doc.tabItems : [],
+    updatedAt: doc.updatedAt,
+    updatedBy: doc.updatedBy,
+  };
+  try {
+    writeJsonStrict(HOME_CONTENT_FILE, homeContentStateCache);
+  } catch {}
+}
+
+function hydrateJobSolutionFromCloud(doc: any): void {
+  if (!doc || typeof doc !== 'object') return;
+  jobSolutionStateCache = {
+    initialized: true,
+    categories: Array.isArray(doc.categories) ? doc.categories : [],
+    subjects: Array.isArray(doc.subjects) ? doc.subjects : [],
+    years: Array.isArray(doc.years) ? doc.years : [],
+    papers: Array.isArray(doc.papers) ? doc.papers : [],
+    questions: Array.isArray(doc.questions) ? doc.questions : [],
+    modelTests: Array.isArray(doc.modelTests) ? doc.modelTests : [],
+    updatedAt: doc.updatedAt,
+    updatedBy: doc.updatedBy,
+  };
+  try {
+    writeJsonStrict(JOB_SOLUTION_FILE, jobSolutionStateCache);
+  } catch {}
+}
+
+function hydrateExamsStoreFromCloud(docs: any[]): void {
+  if (!Array.isArray(docs) || docs.length === 0) return;
+  docs.forEach((e) => {
+    if (e && e.id) {
+      roleManagedExamsStore.set(e.id, e);
+    }
+  });
+  persistRoleManagedExams();
+}
+
 async function ensureFirebaseHydrated(): Promise<void> {
   await firebasePersistence.hydrateStores({
     cmsPageConfigsStore,
@@ -14149,6 +14529,16 @@ async function ensureFirebaseHydrated(): Promise<void> {
     saveVersionConfigCache: saveAppVersionConfig,
     saveSocialLinksCache: saveSocialLinksToDisk,
     saveGlobalConfigCache: saveGlobalConfigToDisk,
+    saveHierarchyCache: hydrateHierarchyFromCloud,
+    saveQuestionBankCache: hydrateQuestionBankFromCloud,
+    saveCoursesCache: hydrateCoursesFromCloud,
+    saveAppControlCache: hydrateAppControlFromCloud,
+    saveThemeEngineCache: hydrateThemeEngineFromCloud,
+    saveTeachersDirectoryCache: hydrateTeachersDirectoryFromCloud,
+    saveSubscriptionPlansCache: hydrateSubscriptionPlansFromCloud,
+    saveHomeContentCache: hydrateHomeContentFromCloud,
+    saveJobSolutionCache: hydrateJobSolutionFromCloud,
+    saveExamsStoreCache: hydrateExamsStoreFromCloud,
     getLiveState: () => ({
       revision: lastContentRevision,
       contentVersion: lastContentVersionHash,
@@ -14722,6 +15112,816 @@ async function startServer() {
     },
     enterpriseSecurityState
   );
+
+  // =========================================================================
+  // 🔄 UNIVERSAL ADMIN REAL-TIME PERSISTENCE & LIVE SYNC API ROUTES
+  // =========================================================================
+
+  // --- 1. HIERARCHY (SUBJECTS / TOPICS / SUBTOPICS) ---
+  app.get('/api/hierarchy', async (_req, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      return res.json({
+        success: true,
+        initialized: hierarchyStateCache.initialized,
+        subjects: hierarchyStateCache.subjects,
+        topics: hierarchyStateCache.topics,
+        subtopics: hierarchyStateCache.subtopics,
+        updatedAt: hierarchyStateCache.updatedAt || null,
+      });
+    } catch {
+      return res.status(500).json({ error: 'সিলেবাস ও বিষয় তালিকা লোড করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.put('/api/admin/hierarchy', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const { subjects, topics, subtopics } = req.body || {};
+      if (!Array.isArray(subjects) || !Array.isArray(topics) || !Array.isArray(subtopics)) {
+        return res.status(400).json({ error: 'সঠিক বিষয়ের তালিকা (subjects, topics, subtopics) আবশ্যক।' });
+      }
+      const nextState = {
+        initialized: true,
+        subjects,
+        topics,
+        subtopics,
+        updatedAt: new Date().toISOString(),
+        updatedBy: req.auth!.email || req.auth!.uid,
+      };
+      writeJsonStrict(HIERARCHY_FILE, nextState);
+      hierarchyStateCache = nextState;
+      await firebasePersistence.writeDoc('appSettings', 'hierarchy_state', nextState, false);
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'hierarchy', updatedAt: nextState.updatedAt },
+      });
+
+      return res.json({ success: true, ...nextState });
+    } catch {
+      return res.status(500).json({ error: 'সিলেবাস ও বিষয় তালিকা সংরক্ষণ করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  // --- 2. QUESTION BANK & REPORTS ---
+  app.get('/api/question-bank', async (req, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const auth = await getAuthContext(req);
+      const isPrivileged = Boolean(auth && (auth.isAdmin || auth.role === 'teacher'));
+      const includeAll = isPrivileged && req.query.includeAll === '1';
+      const questions = includeAll
+        ? questionBankCache
+        : questionBankCache.filter((q) => q && (q.status || 'published') === 'published' && !q.isDeleted);
+      return res.json({
+        success: true,
+        questions,
+        reports: isPrivileged ? questionReportsCache : [],
+        purgedFlag: Boolean(questionBankMetaCache.purgedFlag),
+        totalCount: questions.length,
+      });
+    } catch {
+      return res.status(500).json({ error: 'প্রশ্নব্যাংক লোড করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.get('/api/admin/question-bank', requireTeacherOrAdmin, async (_req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      return res.json({
+        success: true,
+        questions: questionBankCache,
+        reports: questionReportsCache,
+        purgedFlag: Boolean(questionBankMetaCache.purgedFlag),
+      });
+    } catch {
+      return res.status(500).json({ error: 'অ্যাডমিন প্রশ্নব্যাংক লোড করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.post('/api/admin/question-bank', requireTeacherOrAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const auth = req.auth!;
+      const body = req.body || {};
+      const incomingList: any[] = Array.isArray(body.questions)
+        ? body.questions
+        : body.question && typeof body.question === 'object'
+          ? [body.question]
+          : body.id && body.questionText
+            ? [body]
+            : [];
+
+      if (incomingList.length === 0) {
+        return res.status(400).json({ error: 'সংরক্ষণের জন্য অন্তত একটি প্রশ্ন প্রদান করুন।' });
+      }
+      if (incomingList.length > 1000) {
+        return res.status(400).json({ error: 'একসাথে সর্বোচ্চ ১,০০০টি প্রশ্ন সংরক্ষণ করা যাবে।' });
+      }
+
+      const nowIso = new Date().toISOString();
+      const map = new Map<string, any>(questionBankCache.filter((q) => q?.id).map((q) => [q.id, q]));
+      const savedQuestions: any[] = [];
+
+      for (const raw of incomingList) {
+        if (!raw || typeof raw !== 'object') continue;
+        const id = String(raw.id || `q_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`).trim();
+        const existing = map.get(id);
+        if (existing && !auth.isAdmin && existing.createdByUid && existing.createdByUid !== auth.uid) {
+          return res.status(403).json({ error: 'অন্য শিক্ষকের প্রশ্ন সম্পাদনা করার অনুমতি নেই।' });
+        }
+        const safeItem = {
+          ...raw,
+          id,
+          createdByUid: existing?.createdByUid || auth.uid,
+          createdBy: raw.createdBy || existing?.createdBy || auth.email || 'Admin',
+          createdByRole: existing?.createdByRole || (auth.isAdmin ? 'admin' : 'teacher'),
+          status: auth.isAdmin ? raw.status || existing?.status || 'published' : 'pending_review',
+          updatedAt: nowIso,
+        };
+        map.set(id, safeItem);
+        savedQuestions.push(safeItem);
+      }
+
+      const nextList = Array.from(map.values());
+      writeJsonStrict(QUESTION_BANK_FILE, nextList);
+      questionBankCache = nextList;
+      questionBankMetaCache.purgedFlag = false;
+
+      const fsDb = getAdminFirestore();
+      if (fsDb) {
+        for (let i = 0; i < savedQuestions.length; i += 350) {
+          const chunk = savedQuestions.slice(i, i + 350);
+          const batch = fsDb.batch();
+          chunk.forEach((q) => {
+            batch.set(fsDb.collection('question_bank').doc(q.id), q, { merge: true });
+          });
+          await batch.commit().catch(() => {});
+        }
+      }
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'question_bank', action: 'upsert', count: savedQuestions.length },
+      });
+
+      return res.json({
+        success: true,
+        questions: savedQuestions,
+        totalCount: nextList.length,
+      });
+    } catch {
+      return res.status(500).json({ error: 'প্রশ্ন সংরক্ষণ করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.put('/api/admin/question-bank/:id', requireTeacherOrAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const auth = req.auth!;
+      const qId = req.params.id;
+      const idx = questionBankCache.findIndex((q) => q && q.id === qId);
+      if (idx === -1) {
+        return res.status(404).json({ error: 'প্রশ্নটি খুঁজে পাওয়া যায়নি।' });
+      }
+      const existing = questionBankCache[idx];
+      if (!auth.isAdmin && existing.createdByUid && existing.createdByUid !== auth.uid) {
+        return res.status(403).json({ error: 'অন্য শিক্ষকের প্রশ্ন আপডেট করার অনুমতি নেই।' });
+      }
+      const body = req.body || {};
+      const nextStatus = auth.isAdmin ? body.status || existing.status : existing.status === 'published' ? 'published' : 'pending_review';
+      const updated = {
+        ...existing,
+        ...body,
+        id: qId,
+        status: nextStatus,
+        updatedAt: new Date().toISOString(),
+      };
+      const nextList = [...questionBankCache];
+      nextList[idx] = updated;
+      writeJsonStrict(QUESTION_BANK_FILE, nextList);
+      questionBankCache = nextList;
+      await firebasePersistence.writeDoc('question_bank', qId, updated, true);
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'question_bank', action: 'update', id: qId },
+      });
+
+      return res.json({ success: true, question: updated });
+    } catch {
+      return res.status(500).json({ error: 'প্রশ্ন আপডেট করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.delete('/api/admin/question-bank/:id', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const qId = req.params.id;
+      const nextList = questionBankCache.filter((q) => q && q.id !== qId);
+      writeJsonStrict(QUESTION_BANK_FILE, nextList);
+      questionBankCache = nextList;
+      await firebasePersistence.deleteDoc('question_bank', qId);
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'question_bank', action: 'delete', id: qId },
+      });
+
+      return res.json({ success: true, deletedId: qId });
+    } catch {
+      return res.status(500).json({ error: 'প্রশ্ন মুছতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.post('/api/admin/question-bank/purge', requireAdmin, async (_req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const removedCount = questionBankCache.length;
+      writeJsonStrict(QUESTION_BANK_FILE, []);
+      questionBankCache = [];
+      questionBankMetaCache.purgedFlag = true;
+
+      const fsDb = getAdminFirestore();
+      if (fsDb) {
+        try {
+          const snap = await fsDb.collection('question_bank').get();
+          for (let i = 0; i < snap.docs.length; i += 350) {
+            const batch = fsDb.batch();
+            snap.docs.slice(i, i + 350).forEach((d) => batch.delete(d.ref));
+            await batch.commit();
+          }
+        } catch {}
+      }
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'question_bank', action: 'purge', removedCount },
+      });
+
+      return res.json({ success: true, removedCount });
+    } catch {
+      return res.status(500).json({ error: 'প্রশ্নব্যাংক খালি করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.post('/api/question-bank/reports', requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const body = req.body || {};
+      if (!body.questionId || !body.comment) {
+        return res.status(400).json({ error: 'প্রশ্ন আইডি এবং বিবরণ আবশ্যক।' });
+      }
+      const report = {
+        id: body.id || `rep_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+        questionId: String(body.questionId),
+        questionText: String(body.questionText || '').slice(0, 500),
+        userId: req.auth!.uid,
+        userName: String(body.userName || req.auth!.email || 'শিক্ষার্থী'),
+        issueType: body.issueType || 'wrong_answer',
+        comment: String(body.comment).slice(0, 1000),
+        reportedAt: body.reportedAt || 'আজ',
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      };
+      const nextReports = [report, ...questionReportsCache].slice(0, 500);
+      writeJsonStrict(QUESTION_REPORTS_FILE, nextReports);
+      questionReportsCache = nextReports;
+      await firebasePersistence.writeDoc('question_reports', report.id, report, true);
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'question_bank', action: 'report_created', id: report.id },
+      });
+
+      return res.json({ success: true, report });
+    } catch {
+      return res.status(500).json({ error: 'রিপোর্ট জমা দিতে সমস্যা হয়েছে।' });
+    }
+  });
+
+  app.put('/api/admin/question-bank/reports/:id', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const repId = req.params.id;
+      const { status, adminNotes } = req.body || {};
+      if (!['pending', 'resolved', 'dismissed'].includes(status)) {
+        return res.status(400).json({ error: 'সঠিক রিপোর্ট স্ট্যাটাস দিন।' });
+      }
+      const idx = questionReportsCache.findIndex((r) => r && r.id === repId);
+      if (idx === -1) {
+        return res.status(404).json({ error: 'রিপোর্টটি পাওয়া যায়নি।' });
+      }
+      const updated = {
+        ...questionReportsCache[idx],
+        status,
+        ...(adminNotes ? { adminNotes } : {}),
+        resolvedAt: status !== 'pending' ? new Date().toISOString() : undefined,
+      };
+      const nextReports = [...questionReportsCache];
+      nextReports[idx] = updated;
+      writeJsonStrict(QUESTION_REPORTS_FILE, nextReports);
+      questionReportsCache = nextReports;
+      await firebasePersistence.writeDoc('question_reports', repId, updated, true);
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'question_bank', action: 'report_updated', id: repId },
+      });
+
+      return res.json({ success: true, report: updated });
+    } catch {
+      return res.status(500).json({ error: 'রিপোর্ট আপডেট করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  // --- 3. COURSES, CLASSES & LIVE CLASSES ---
+  app.get('/api/courses', async (req, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const auth = await getAuthContext(req);
+      const isPrivileged = Boolean(auth && (auth.isAdmin || auth.role === 'teacher'));
+      const courses = isPrivileged
+        ? coursesStateCache.courses
+        : coursesStateCache.courses.filter((c) => c && c.isPublished !== false);
+      return res.json({
+        success: true,
+        initialized: coursesStateCache.initialized,
+        courses,
+        classes: coursesStateCache.classes,
+        liveClasses: coursesStateCache.liveClasses,
+        updatedAt: coursesStateCache.updatedAt || null,
+      });
+    } catch {
+      return res.status(500).json({ error: 'কোর্স ও ক্লাস লোড করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.put('/api/admin/courses', requireTeacherOrAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const body = req.body || {};
+      const nextState = {
+        initialized: true,
+        courses: Array.isArray(body.courses) ? body.courses : coursesStateCache.courses,
+        classes: Array.isArray(body.classes) ? body.classes : coursesStateCache.classes,
+        liveClasses: Array.isArray(body.liveClasses) ? body.liveClasses : coursesStateCache.liveClasses,
+        updatedAt: new Date().toISOString(),
+        updatedBy: req.auth!.email || req.auth!.uid,
+      };
+      writeJsonStrict(COURSES_STATE_FILE, nextState);
+      coursesStateCache = nextState;
+      await firebasePersistence.writeDoc('appSettings', 'courses_state', nextState, false);
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'courses', updatedAt: nextState.updatedAt },
+      });
+
+      return res.json({ success: true, ...nextState });
+    } catch {
+      return res.status(500).json({ error: 'কোর্স ও ক্লাস সংরক্ষণ করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  // --- 4. APP CONTROL CENTER ---
+  app.get('/api/app-control', async (req, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const auth = await getAuthContext(req);
+      const isAdmin = Boolean(auth && auth.isAdmin);
+      return res.json({
+        success: true,
+        initialized: appControlStateCache.initialized,
+        publishedSections: appControlStateCache.publishedSections,
+        publishedItems: appControlStateCache.publishedItems,
+        publishedBanners: appControlStateCache.publishedBanners,
+        ...(isAdmin
+          ? {
+              draftSections: appControlStateCache.draftSections,
+              draftItems: appControlStateCache.draftItems,
+              draftBanners: appControlStateCache.draftBanners,
+              history: appControlStateCache.history,
+            }
+          : {}),
+        updatedAt: appControlStateCache.updatedAt || null,
+      });
+    } catch {
+      return res.status(500).json({ error: 'অ্যাপ কন্ট্রোল কনফিগারেশন লোড করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.put('/api/admin/app-control', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const body = req.body || {};
+      const nextState = {
+        initialized: true,
+        publishedSections: Array.isArray(body.publishedSections) ? body.publishedSections : appControlStateCache.publishedSections,
+        publishedItems: Array.isArray(body.publishedItems) ? body.publishedItems : appControlStateCache.publishedItems,
+        publishedBanners: Array.isArray(body.publishedBanners) ? body.publishedBanners : appControlStateCache.publishedBanners,
+        draftSections: Array.isArray(body.draftSections) ? body.draftSections : appControlStateCache.draftSections,
+        draftItems: Array.isArray(body.draftItems) ? body.draftItems : appControlStateCache.draftItems,
+        draftBanners: Array.isArray(body.draftBanners) ? body.draftBanners : appControlStateCache.draftBanners,
+        history: Array.isArray(body.history) ? body.history.slice(0, 30) : appControlStateCache.history,
+        updatedAt: new Date().toISOString(),
+        updatedBy: req.auth!.email || req.auth!.uid,
+      };
+      writeJsonStrict(APP_CONTROL_FILE, nextState);
+      appControlStateCache = nextState;
+      await firebasePersistence.writeDoc('appSettings', 'app_control_state', nextState, false);
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'app_control', updatedAt: nextState.updatedAt },
+      });
+
+      return res.json({ success: true, ...nextState });
+    } catch {
+      return res.status(500).json({ error: 'অ্যাপ কন্ট্রোল কনফিগারেশন সংরক্ষণ করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  // --- 5. THEME ENGINE ---
+  app.get('/api/theme-engine', async (req, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const auth = await getAuthContext(req);
+      const isAdmin = Boolean(auth && auth.isAdmin);
+      return res.json({
+        success: true,
+        initialized: themeEngineStateCache.initialized,
+        themes: themeEngineStateCache.themes,
+        tokens: themeEngineStateCache.tokens,
+        ...(isAdmin ? { history: themeEngineStateCache.history } : {}),
+        updatedAt: themeEngineStateCache.updatedAt || null,
+      });
+    } catch {
+      return res.status(500).json({ error: 'থিম ইঞ্জিন লোড করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.put('/api/admin/theme-engine', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const body = req.body || {};
+      const nextThemes =
+        Array.isArray(body.themes) || (body.themes && typeof body.themes === 'object')
+          ? body.themes
+          : themeEngineStateCache.themes;
+      const nextTokens =
+        body.tokens && typeof body.tokens === 'object'
+          ? body.tokens
+          : themeEngineStateCache.tokens;
+      const nextState = {
+        initialized: true,
+        themes: nextThemes,
+        tokens: nextTokens,
+        history: Array.isArray(body.history) ? body.history.slice(0, 30) : themeEngineStateCache.history,
+        updatedAt: new Date().toISOString(),
+        updatedBy: req.auth!.email || req.auth!.uid,
+      };
+      writeJsonStrict(THEME_ENGINE_FILE, nextState);
+      themeEngineStateCache = nextState;
+      await firebasePersistence.writeDoc('appSettings', 'theme_engine_state', nextState, false);
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'theme_engine', updatedAt: nextState.updatedAt },
+      });
+
+      return res.json({ success: true, ...nextState });
+    } catch {
+      return res.status(500).json({ error: 'থিম ইঞ্জিন সংরক্ষণ করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  // --- 6. HOME CONTENT & JOB SOLUTION CMS ---
+  app.get('/api/home-content', async (_req, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      return res.json({
+        success: true,
+        homeContent: homeContentStateCache,
+        jobSolution: jobSolutionStateCache,
+      });
+    } catch {
+      return res.status(500).json({ error: 'হোম কনটেন্ট ও জব সলিউশন লোড করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.put('/api/admin/home-content', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const body = req.body || {};
+      const nowIso = new Date().toISOString();
+      const actor = req.auth!.email || req.auth!.uid;
+
+      if (body.homeContent && typeof body.homeContent === 'object') {
+        const nextHome = {
+          initialized: true,
+          categories: Array.isArray(body.homeContent.categories) ? body.homeContent.categories : homeContentStateCache.categories,
+          tabItems: Array.isArray(body.homeContent.tabItems) ? body.homeContent.tabItems : homeContentStateCache.tabItems,
+          updatedAt: nowIso,
+          updatedBy: actor,
+        };
+        writeJsonStrict(HOME_CONTENT_FILE, nextHome);
+        homeContentStateCache = nextHome;
+        await firebasePersistence.writeDoc('appSettings', 'home_content_state', nextHome, false);
+      }
+
+      if (body.jobSolution && typeof body.jobSolution === 'object') {
+        const js = body.jobSolution;
+        const nextJob = {
+          initialized: true,
+          categories: Array.isArray(js.categories) ? js.categories : jobSolutionStateCache.categories,
+          subjects: Array.isArray(js.subjects) ? js.subjects : jobSolutionStateCache.subjects,
+          years: Array.isArray(js.years) ? js.years : jobSolutionStateCache.years,
+          papers: Array.isArray(js.papers) ? js.papers : jobSolutionStateCache.papers,
+          questions: Array.isArray(js.questions) ? js.questions : jobSolutionStateCache.questions,
+          modelTests: Array.isArray(js.modelTests) ? js.modelTests : jobSolutionStateCache.modelTests,
+          updatedAt: nowIso,
+          updatedBy: actor,
+        };
+        writeJsonStrict(JOB_SOLUTION_FILE, nextJob);
+        jobSolutionStateCache = nextJob;
+        await firebasePersistence.writeDoc('appSettings', 'job_solution_state', nextJob, false);
+      }
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'home_content', updatedAt: nowIso },
+      });
+
+      return res.json({
+        success: true,
+        homeContent: homeContentStateCache,
+        jobSolution: jobSolutionStateCache,
+      });
+    } catch {
+      return res.status(500).json({ error: 'হোম কনটেন্ট ও জব সলিউশন সংরক্ষণ করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  // --- 7. TEACHERS DIRECTORY ---
+  app.get('/api/teachers-directory', async (_req, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      return res.json({
+        success: true,
+        initialized: teachersDirectoryInitialized,
+        teachers: teachersDirectoryCache,
+      });
+    } catch {
+      return res.status(500).json({ error: 'শিক্ষক ডিরেক্টরি লোড করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.put('/api/admin/teachers-directory', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const { teachers } = req.body || {};
+      if (!Array.isArray(teachers)) {
+        return res.status(400).json({ error: 'সঠিক শিক্ষক তালিকা প্রদান করুন।' });
+      }
+      writeJsonStrict(TEACHERS_DIR_FILE, teachers);
+      teachersDirectoryCache = teachers;
+      teachersDirectoryInitialized = true;
+      await Promise.all(
+        teachers
+          .filter((t) => t && t.id)
+          .map((t) => firebasePersistence.writeDoc('teachers_directory', String(t.id), t, true))
+      );
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'teachers_directory', action: 'sync' },
+      });
+
+      return res.json({ success: true, teachers: teachersDirectoryCache });
+    } catch {
+      return res.status(500).json({ error: 'শিক্ষক ডিরেক্টরি সংরক্ষণ করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.post('/api/admin/teachers-directory', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const body = req.body || {};
+      const resolvedName = String(body.name || body.nameBn || '').trim();
+      if (!resolvedName) {
+        return res.status(400).json({ error: 'শিক্ষকের নাম আবশ্যক।' });
+      }
+      const id = String(body.id || `t_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`).trim();
+      const saved = {
+        ...body,
+        id,
+        name: body.name || resolvedName,
+        nameBn: body.nameBn || resolvedName,
+        updatedAt: new Date().toISOString(),
+        updatedBy: req.auth!.email || req.auth!.uid,
+      };
+      const idx = teachersDirectoryCache.findIndex((t) => t && t.id === id);
+      const next = [...teachersDirectoryCache];
+      if (idx >= 0) next[idx] = saved;
+      else next.unshift(saved);
+
+      writeJsonStrict(TEACHERS_DIR_FILE, next);
+      teachersDirectoryCache = next;
+      teachersDirectoryInitialized = true;
+      await firebasePersistence.writeDoc('teachers_directory', id, saved, true);
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'teachers_directory', action: 'upsert', id },
+      });
+
+      return res.json({ success: true, teacher: saved, teachers: next });
+    } catch {
+      return res.status(500).json({ error: 'শিক্ষক সংরক্ষণ করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.put('/api/admin/teachers-directory/:id', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const id = req.params.id;
+      const idx = teachersDirectoryCache.findIndex((t) => t && t.id === id);
+      if (idx === -1) {
+        return res.status(404).json({ error: 'শিক্ষক খুঁজে পাওয়া যায়নি।' });
+      }
+      const updated = {
+        ...teachersDirectoryCache[idx],
+        ...(req.body || {}),
+        id,
+        updatedAt: new Date().toISOString(),
+      };
+      const next = [...teachersDirectoryCache];
+      next[idx] = updated;
+      writeJsonStrict(TEACHERS_DIR_FILE, next);
+      teachersDirectoryCache = next;
+      await firebasePersistence.writeDoc('teachers_directory', id, updated, true);
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'teachers_directory', action: 'update', id },
+      });
+
+      return res.json({ success: true, teacher: updated, teachers: next });
+    } catch {
+      return res.status(500).json({ error: 'শিক্ষকের তথ্য আপডেট করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.delete('/api/admin/teachers-directory/:id', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const id = req.params.id;
+      const next = teachersDirectoryCache.filter((t) => t && t.id !== id);
+      writeJsonStrict(TEACHERS_DIR_FILE, next);
+      teachersDirectoryCache = next;
+      teachersDirectoryInitialized = true;
+      await firebasePersistence.deleteDoc('teachers_directory', id);
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'teachers_directory', action: 'delete', id },
+      });
+
+      return res.json({ success: true, deletedId: id, teachers: next });
+    } catch {
+      return res.status(500).json({ error: 'শিক্ষক মুছতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  // --- 8. SUBSCRIPTION PLANS ---
+  app.get('/api/subscription-plans', async (_req, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      return res.json({
+        success: true,
+        initialized: subscriptionPlansInitialized,
+        plans: subscriptionPlansCache,
+      });
+    } catch {
+      return res.status(500).json({ error: 'সাবস্ক্রিপশন প্ল্যান লোড করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.put('/api/admin/subscription-plans', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const { plans } = req.body || {};
+      if (!Array.isArray(plans)) {
+        return res.status(400).json({ error: 'সঠিক প্ল্যান তালিকা প্রদান করুন।' });
+      }
+      writeJsonStrict(SUB_PLANS_FILE, plans);
+      subscriptionPlansCache = plans;
+      subscriptionPlansInitialized = true;
+      await Promise.all(
+        plans
+          .filter((p) => p && p.id)
+          .map((p) => firebasePersistence.writeDoc('subscription_plans', String(p.id), p, true))
+      );
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'subscription_plans', action: 'sync' },
+      });
+
+      return res.json({ success: true, plans: subscriptionPlansCache });
+    } catch {
+      return res.status(500).json({ error: 'সাবস্ক্রিপশন প্ল্যান সংরক্ষণ করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.post('/api/admin/subscription-plans', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const body = req.body || {};
+      if (!body.nameBn || !String(body.nameBn).trim()) {
+        return res.status(400).json({ error: 'প্ল্যানের নাম আবশ্যক।' });
+      }
+      const id = String(body.id || `plan_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`).trim();
+      const saved = {
+        ...body,
+        id,
+        updatedAt: new Date().toISOString(),
+        updatedBy: req.auth!.email || req.auth!.uid,
+      };
+      const idx = subscriptionPlansCache.findIndex((p) => p && p.id === id);
+      const next = [...subscriptionPlansCache];
+      if (idx >= 0) next[idx] = saved;
+      else next.push(saved);
+
+      writeJsonStrict(SUB_PLANS_FILE, next);
+      subscriptionPlansCache = next;
+      subscriptionPlansInitialized = true;
+      await firebasePersistence.writeDoc('subscription_plans', id, saved, true);
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'subscription_plans', action: 'upsert', id },
+      });
+
+      return res.json({ success: true, plan: saved, plans: next });
+    } catch {
+      return res.status(500).json({ error: 'সাবস্ক্রিপশন প্ল্যান সংরক্ষণ করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.put('/api/admin/subscription-plans/:id', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const id = req.params.id;
+      const idx = subscriptionPlansCache.findIndex((p) => p && p.id === id);
+      if (idx === -1) {
+        return res.status(404).json({ error: 'সাবস্ক্রিপশন প্ল্যান পাওয়া যায়নি।' });
+      }
+      const updated = {
+        ...subscriptionPlansCache[idx],
+        ...(req.body || {}),
+        id,
+        updatedAt: new Date().toISOString(),
+      };
+      const next = [...subscriptionPlansCache];
+      next[idx] = updated;
+      writeJsonStrict(SUB_PLANS_FILE, next);
+      subscriptionPlansCache = next;
+      await firebasePersistence.writeDoc('subscription_plans', id, updated, true);
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'subscription_plans', action: 'update', id },
+      });
+
+      return res.json({ success: true, plan: updated, plans: next });
+    } catch {
+      return res.status(500).json({ error: 'সাবস্ক্রিপশন প্ল্যান আপডেট করতে ব্যর্থ হয়েছে।' });
+    }
+  });
+
+  app.delete('/api/admin/subscription-plans/:id', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    try {
+      await ensureFirebaseHydrated();
+      const id = req.params.id;
+      const next = subscriptionPlansCache.filter((p) => p && p.id !== id);
+      writeJsonStrict(SUB_PLANS_FILE, next);
+      subscriptionPlansCache = next;
+      subscriptionPlansInitialized = true;
+      await firebasePersistence.deleteDoc('subscription_plans', id);
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'subscription_plans', action: 'delete', id },
+      });
+
+      return res.json({ success: true, deletedId: id, plans: next });
+    } catch {
+      return res.status(500).json({ error: 'সাবস্ক্রিপশন প্ল্যান মুছতে ব্যর্থ হয়েছে।' });
+    }
+  });
 
   // 404 Catch-All for undefined /api/* routes so API clients NEVER receive HTML index.html
   app.all('/api/*', (req, res) => {

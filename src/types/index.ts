@@ -76,6 +76,8 @@ export interface UserProfile {
     | 'github.com'
     | 'facebook'
     | 'facebook.com'
+    | 'twitter'
+    | 'twitter.com'
     | 'linkedin'
     | 'apple'
     | 'apple.com'

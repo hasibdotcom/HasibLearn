@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { AppSettings, BackupSnapshotMeta, UserProfile } from '../../types';
 import { adminService } from '../../services/adminService';
-import { getApiUrl } from '../../services/apiConfig';
+import { getApiUrl, getActiveAuthToken } from '../../services/apiConfig';
 import { AdminOrdersTab } from './AdminOrdersTab';
 import { AdminCertificatesTab } from './AdminCertificatesTab';
 
@@ -86,8 +86,7 @@ export const AdminAppSettingsTab: React.FC<AdminAppSettingsTabProps> = ({ user, 
   const handleDownloadBackup = async (backupId: string) => {
     setFeedback({});
     try {
-      const token =
-        typeof localStorage !== 'undefined' ? localStorage.getItem('hasiblearn_auth_token') : null;
+      const token = await getActiveAuthToken();
       const res = await fetch(getApiUrl(`/api/admin/backups/${encodeURIComponent(backupId)}/download`), {
         method: 'GET',
         headers: {

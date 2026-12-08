@@ -183,13 +183,13 @@ export const AdminBulkImportModal: React.FC<AdminBulkImportModalProps> = ({
 
     setCommitLoading(true);
     try {
-      const importedCount = questionBankService.commitBulkQuestions(validationResult.validQuestions);
+      const importedCount = await questionBankService.commitBulkQuestionsAsync(validationResult.validQuestions);
       onSuccess(importedCount);
       handleReset();
       onClose();
     } catch (err: any) {
       console.error('Commit error:', err);
-      setErrorMessage('ডাটাবেজে যুক্ত করতে সমস্যা হয়েছে: ' + err.message);
+      setErrorMessage('ডাটাবেজে যুক্ত করতে সমস্যা হয়েছে: ' + (err?.message || 'সার্ভার ত্রুটি'));
     } finally {
       setCommitLoading(false);
     }

@@ -72,6 +72,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
   // Role Modal
   const [roleModalUser, setRoleModalUser] = useState<UserProfile | null>(null);
   const [selectedNewRole, setSelectedNewRole] = useState<UserRole>('student');
+  const [savingRole, setSavingRole] = useState(false);
 
   // Bulk Import Modal
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -141,23 +142,33 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
     }
   };
 
-  const handleToggleStatus = (targetUser: UserProfile) => {
+  const handleToggleStatus = async (targetUser: UserProfile) => {
     if (!currentUser) return;
     if (targetUser.id === currentUser.id) {
       setActionError('আপনি নিজের অ্যাকাউন্ট স্থগিত করতে পারবেন না।');
       return;
     }
-    const isNowSuspended = adminService.toggleUserSuspension(targetUser.id, currentUser.id, currentUser.name);
-    setActionSuccess(
-      `${targetUser.name}-এর অ্যাকাউন্ট ${isNowSuspended ? 'স্থগিত (Suspended)' : 'পুনরায় সক্রিয় (Reactivated)'} করা হয়েছে।`
-    );
-    loadData();
-    if (viewingUser && viewingUser.id === targetUser.id) {
-      setViewingUser({ ...viewingUser, status: isNowSuspended ? 'suspended' : 'active', isSuspended: isNowSuspended });
+    setActionError('');
+    setActionSuccess('');
+    try {
+      const isNowSuspended = await adminService.toggleUserSuspensionAsync(
+        targetUser.uid || targetUser.id,
+        currentUser.id,
+        currentUser.name
+      );
+      setActionSuccess(
+        `${targetUser.name}-এর অ্যাকাউন্ট ${isNowSuspended ? 'স্থগিত (Suspended)' : 'পুনরায় সক্রিয় (Reactivated)'} করা হয়েছে।`
+      );
+      loadData();
+      if (viewingUser && viewingUser.id === targetUser.id) {
+        setViewingUser({ ...viewingUser, status: isNowSuspended ? 'suspended' : 'active', isSuspended: isNowSuspended });
+      }
+    } catch (err: any) {
+      setActionError(err?.message || 'অ্যাকাউন্ট স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে।');
     }
   };
 
-  const handleRoleChangeSubmit = (e: React.FormEvent) => {
+  const handleRoleChangeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!roleModalUser || !currentUser) return;
     if (!isAdminActor) {
@@ -168,10 +179,24 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
       setActionError('শুধুমাত্র Primary Owner নতুন অ্যাডমিন রোল বরাদ্দ করতে পারেন।');
       return;
     }
-    adminService.updateUserRole(roleModalUser.id, selectedNewRole, currentUser.id, currentUser.name);
-    setActionSuccess(`${roleModalUser.name}-এর ভূমিকা "${selectedNewRole}" করা হয়েছে।`);
-    setRoleModalUser(null);
-    loadData();
+    setSavingRole(true);
+    setActionError('');
+    setActionSuccess('');
+    try {
+      await adminService.updateUserRoleAsync(
+        roleModalUser.uid || roleModalUser.id,
+        selectedNewRole,
+        currentUser.id,
+        currentUser.name
+      );
+      setActionSuccess(`${roleModalUser.name}-এর ভূমিকা "${selectedNewRole}" করা হয়েছে।`);
+      setRoleModalUser(null);
+      loadData();
+    } catch (err: any) {
+      setActionError(err?.message || 'ভূমিকা পরিবর্তন ব্যর্থ হয়েছে।');
+    } finally {
+      setSavingRole(false);
+    }
   };
 
   const filteredUsers = useMemo(() => {
@@ -1044,8 +1069,12 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
                 <button type="button" onClick={() => setRoleModalUser(null)} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer">
                   বাতিল
                 </button>
-                <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">
-                  সংরক্ষণ করুন
+                <button
+                  type="submit"
+                  disabled={savingRole}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {savingRole ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
                 </button>
               </div>
             </form>

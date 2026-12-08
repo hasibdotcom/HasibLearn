@@ -469,18 +469,23 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     label: opt,
   }));
 
+  const genderOptions = [
+    { value: 'পুরুষ', label: 'ছেলে' },
+    { value: 'মহিলা', label: 'মেয়ে' },
+  ];
+
   return (
     <WaterDropletsBackground>
-      {/* Main Compact Frosted Glass Container with Animated Color Aura */}
-      <div className="relative w-full max-w-[460px] mx-auto animate-auth-card">
+      {/* Compact Single-Viewport Frosted Card with Animated Color Aura */}
+      <div className="relative w-full max-w-[440px] mx-auto animate-auth-card">
         {/* Soft Animated Color-Flow Rim Aura */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-[2px] rounded-[26px] hl-color-flow opacity-35 dark:opacity-50 blur-[10px] hl-card-aura-ring"
+          className="pointer-events-none absolute -inset-[2px] rounded-[24px] hl-color-flow opacity-35 dark:opacity-50 blur-[10px] hl-card-aura-ring"
         />
 
         <div
-          className={`relative w-full rounded-3xl bg-white/96 dark:bg-[#07181E]/92 backdrop-blur-2xl border border-emerald-100/90 dark:border-emerald-400/25 shadow-[0_20px_56px_-16px_rgba(5,150,105,0.16),0_6px_20px_-8px_rgba(15,23,42,0.06)] dark:shadow-[0_24px_56px_-15px_rgba(0,0,0,0.85),0_0_40px_rgba(16,185,129,0.22)] overflow-hidden transition-all duration-300 font-english ${
+          className={`hl-auth-card-frame relative w-full rounded-[22px] bg-white/96 dark:bg-[#07181E]/92 backdrop-blur-2xl border border-emerald-100/90 dark:border-emerald-400/25 shadow-[0_18px_50px_-14px_rgba(5,150,105,0.16),0_6px_18px_-6px_rgba(15,23,42,0.06)] dark:shadow-[0_22px_50px_-14px_rgba(0,0,0,0.85),0_0_38px_rgba(16,185,129,0.22)] overflow-hidden font-english ${
             hasShaked ? 'animate-shake' : ''
           }`}
         >
@@ -492,8 +497,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
             <div className="hl-auth-top-beam w-1/2 h-full bg-gradient-to-r from-transparent via-emerald-400 to-transparent" />
           </div>
 
-          {/* Compact Top Brand Header */}
-          <div className="flex items-center justify-between gap-2 border-b border-emerald-100/80 dark:border-emerald-400/15 px-4 sm:px-5 py-2.5 bg-gradient-to-r from-[#F2FBF8] via-white to-[#ECFDF5] dark:from-[#0A252B]/80 dark:via-[#07181E]/80 dark:to-[#0A252B]/80">
+          {/* Slim Brand Header + Inline 2-Step Indicator */}
+          <div className="flex items-center justify-between gap-2 border-b border-emerald-100/80 dark:border-emerald-400/15 px-3.5 sm:px-4 py-2 bg-gradient-to-r from-[#F2FBF8] via-white to-[#ECFDF5] dark:from-[#0A252B]/80 dark:via-[#07181E]/80 dark:to-[#0A252B]/80">
             <button
               type="button"
               disabled={isCompletingOtp}
@@ -505,33 +510,26 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                 }
                 onNavigate('splash');
               }}
-              className="flex items-center gap-2 min-w-0 group cursor-pointer text-left disabled:opacity-70 disabled:cursor-not-allowed"
+              className="flex items-center gap-1.5 min-w-0 group cursor-pointer text-left disabled:opacity-70 disabled:cursor-not-allowed"
               title="Back to Home"
             >
               <HasibLearnLogo variant="icon" size="sm" animated />
-              <h1 className="text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-1 font-english truncate">
+              <h1 className="text-sm sm:text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-1 font-english truncate">
                 Hasib <span className="hl-color-flow-text">Learn</span>
               </h1>
             </button>
 
-            <span className="shrink-0 whitespace-nowrap text-[11px] font-bold hl-color-flow-text font-english tracking-wide">
-              Student Registration
-            </span>
-          </div>
-
-          {/* Compact 2-Step Indicator: 1 Personal -> 2 Verify OTP */}
-          {step !== 'success' && (
-            <div className="px-4 sm:px-5 py-2 bg-[#F4FBF8] dark:bg-[#05141A]/70 border-b border-emerald-100/70 dark:border-emerald-400/15">
-              <div className="flex items-center justify-between text-[10.5px] font-medium">
-                <div
-                  className={`flex items-center gap-1.5 transition-colors duration-300 shrink-0 ${
+            {step !== 'success' ? (
+              <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-semibold">
+                <span
+                  className={`inline-flex items-center gap-1 ${
                     step === 'personal'
                       ? 'text-emerald-700 dark:text-emerald-300 font-bold'
                       : 'text-emerald-600 dark:text-emerald-400'
                   }`}
                 >
                   <span
-                    className={`w-4.5 h-4.5 rounded-full flex items-center justify-center text-[10px] shrink-0 transition-all duration-300 ${
+                    className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] ${
                       step === 'personal'
                         ? 'hl-color-flow hl-step-pulse text-white font-black'
                         : 'bg-emerald-100 dark:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300'
@@ -539,77 +537,81 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   >
                     1
                   </span>
-                  <span className="whitespace-nowrap">Personal</span>
-                </div>
+                  <span>Details</span>
+                </span>
 
                 {SIGNUP_OTP_ENABLED && (
                   <>
-                    <div className="h-1 flex-1 mx-3 min-w-[20px] rounded-full bg-slate-200 dark:bg-emerald-500/20 overflow-hidden relative">
-                      <div
-                        className="h-full hl-color-flow rounded-full transition-all duration-500 ease-out"
-                        style={{
-                          width: step === 'otp' ? '100%' : '0%',
-                        }}
+                    <span className="w-4 h-[2px] rounded-full bg-slate-200 dark:bg-emerald-500/25 overflow-hidden">
+                      <span
+                        className="block h-full hl-color-flow transition-all duration-500"
+                        style={{ width: step === 'otp' ? '100%' : '0%' }}
                       />
-                    </div>
-
-                    <div
-                      className={`flex items-center gap-1.5 transition-colors duration-300 shrink-0 ${
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 ${
                         step === 'otp'
                           ? 'text-emerald-700 dark:text-emerald-300 font-bold'
                           : 'text-slate-400 dark:text-slate-500'
                       }`}
                     >
                       <span
-                        className={`w-4.5 h-4.5 rounded-full flex items-center justify-center text-[10px] shrink-0 transition-all duration-300 ${
+                        className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] ${
                           step === 'otp'
                             ? 'hl-color-flow hl-step-pulse text-white font-black'
-                            : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-500'
+                            : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
                         }`}
                       >
                         2
                       </span>
-                      <span className="whitespace-nowrap">Verify OTP</span>
-                    </div>
+                      <span>OTP</span>
+                    </span>
                   </>
                 )}
               </div>
-            </div>
-          )}
+            ) : (
+              <span className="shrink-0 whitespace-nowrap text-[10.5px] font-bold hl-color-flow-text font-english">
+                Account Ready
+              </span>
+            )}
+          </div>
 
-          {/* Compact Content Body */}
-          <div className="p-3.5 sm:p-5 flex flex-col justify-center">
+          {/* Balanced Content Body — All controls visible cleanly without clipping */}
+          <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col justify-center">
             {/* STEP 1: Personal Information & Preparation Selection */}
             {step === 'personal' && (
               <div className="w-full hl-auth-step-enter">
-                <div className="mb-2.5 hl-stagger-enter" style={{ animationDelay: '20ms' }}>
-                  <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
+                <div
+                  className="mb-1.5 flex items-baseline justify-between gap-2 hl-stagger-enter"
+                  style={{ animationDelay: '15ms' }}
+                >
+                  <h2 className="text-base sm:text-[17px] font-extrabold text-slate-900 dark:text-white tracking-tight leading-none">
                     Create Account<span className="hl-color-flow-text">.</span>
                   </h2>
-                  <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Enter your details to create your permanent Hasib Learn account.
-                  </p>
+                  <span className="text-[10.5px] text-slate-400 dark:text-slate-500 truncate">
+                    Student Registration
+                  </span>
                 </div>
 
                 {errorMsg && (
-                  <div className="mb-2.5 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/35 text-rose-700 dark:text-rose-200 text-xs flex items-start gap-2 animate-in fade-in slide-in-from-top-1 duration-200">
-                    <AlertCircle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
-                    <span>{errorMsg}</span>
+                  <div className="mb-2 px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/35 text-rose-700 dark:text-rose-200 text-[11.5px] flex items-start gap-2 animate-in fade-in slide-in-from-top-1 duration-200">
+                    <AlertCircle className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
+                    <span className="leading-snug">{errorMsg}</span>
                   </div>
                 )}
 
-                <form noValidate onSubmit={handleSignUpSubmit} className="space-y-2.5">
+                <form noValidate onSubmit={handleSignUpSubmit} className="space-y-1.5 sm:space-y-2">
                   {/* 1. Full Name */}
-                  <div className="hl-stagger-enter" style={{ animationDelay: '55ms' }}>
+                  <div className="hl-stagger-enter" style={{ animationDelay: '40ms' }}>
                     <label
                       htmlFor="hl-signup-name"
-                      className="block text-[11.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                      className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-0.5 leading-tight"
                     >
                       Full Name <span className="text-emerald-600 dark:text-emerald-400">*</span>
                     </label>
                     <div className="relative group">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
-                        <User className="w-4 h-4" />
+                        <User className="w-3.5 h-3.5" />
                       </div>
                       <input
                         ref={nameRef}
@@ -630,22 +632,22 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         placeholder="e.g. Hasibul Hasan"
                         autoComplete="name"
                         required
-                        className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-200"
+                        className="w-full pl-8.5 pr-3 py-1.5 sm:py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                       />
                     </div>
                   </div>
 
                   {/* 2. Email Address */}
-                  <div className="hl-stagger-enter" style={{ animationDelay: '90ms' }}>
+                  <div className="hl-stagger-enter" style={{ animationDelay: '70ms' }}>
                     <label
                       htmlFor="hl-signup-email"
-                      className="block text-[11.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                      className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-0.5 leading-tight"
                     >
                       Email Address <span className="text-emerald-600 dark:text-emerald-400">*</span>
                     </label>
                     <div className="relative group">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
-                        <Mail className="w-4 h-4" />
+                        <Mail className="w-3.5 h-3.5" />
                       </div>
                       <input
                         ref={emailRef}
@@ -674,131 +676,87 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         data-bwignore="true"
                         data-form-type="other"
                         required
-                        className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-200"
+                        className="w-full pl-8.5 pr-3 py-1.5 sm:py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                       />
                     </div>
                   </div>
 
-                  {/* 3. Gender Toggle + Compact Inline Avatar Strip */}
-                  <div className="hl-stagger-enter space-y-1.5" style={{ animationDelay: '125ms' }}>
-                    <label className="block text-[11.5px] font-semibold text-slate-700 dark:text-slate-300">
-                      Gender <span className="text-emerald-600 dark:text-emerald-400">*</span>
-                    </label>
-                    <div
-                      role="radiogroup"
-                      aria-label="Gender"
-                      className={`relative h-[40px] p-1 rounded-xl border grid grid-cols-2 items-center overflow-hidden transition-all duration-300 ${
-                        gender === 'পুরুষ'
-                          ? 'bg-emerald-50/80 dark:bg-[#062226] border-emerald-400/70 dark:border-emerald-400/50 shadow-[0_3px_12px_-3px_rgba(16,185,129,0.28)]'
-                          : gender === 'মহিলা'
-                          ? 'bg-indigo-50/80 dark:bg-[#141236] border-indigo-400/70 dark:border-violet-400/50 shadow-[0_3px_12px_-3px_rgba(139,92,246,0.3)]'
-                          : 'bg-[#F8FAFC] dark:bg-[#05141A]/90 border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/60'
-                      }`}
-                    >
-                      <div
-                        aria-hidden="true"
-                        className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                          gender === 'পুরুষ'
-                            ? 'translate-x-0 opacity-100 hl-color-flow-male shadow-[0_3px_10px_rgba(16,185,129,0.4)]'
-                            : gender === 'মহিলা'
-                            ? 'translate-x-full opacity-100 hl-color-flow-female shadow-[0_3px_10px_rgba(139,92,246,0.4)]'
-                            : 'translate-x-0 opacity-0 scale-90'
-                        }`}
-                      />
-
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={gender === 'পুরুষ'}
-                        onClick={() => {
-                          syncPendingFieldsFromDom();
-                          setGender('পুরুষ');
-                        }}
-                        className={`relative z-10 h-full rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
-                          gender === 'পুরুষ'
-                            ? 'text-white scale-[1.02]'
-                            : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-300'
-                        }`}
-                      >
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full transition-all duration-200 ${
-                            gender === 'পুরুষ' ? 'bg-emerald-200 scale-125' : 'bg-emerald-400/60'
-                          }`}
-                        />
-                        <span>Male</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={gender === 'মহিলা'}
-                        onClick={() => {
-                          syncPendingFieldsFromDom();
-                          setGender('মহিলা');
-                        }}
-                        className={`relative z-10 h-full rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
-                          gender === 'মহিলা'
-                            ? 'text-white scale-[1.02]'
-                            : 'text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-violet-300'
-                        }`}
-                      >
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full transition-all duration-200 ${
-                            gender === 'মহিলা' ? 'bg-pink-200 scale-125' : 'bg-violet-400/60'
-                          }`}
-                        />
-                        <span>Female</span>
-                      </button>
-                    </div>
-
-                    {gender && (
-                      <div className="hl-auth-avatar-pop flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-50/90 via-teal-50/70 to-emerald-50/80 dark:from-[#082228]/90 dark:via-[#0B2A30]/90 dark:to-[#071D23]/90 border border-emerald-200/80 dark:border-emerald-400/25">
-                        <img
-                          src={getDefaultAvatarForUser(gender, name || email || gender)}
-                          alt={
-                            gender === 'মহিলা'
-                              ? 'ছাত্রীর ডিফল্ট প্রোফাইল ছবি'
-                              : 'ছাত্রের ডিফল্ট প্রোফাইল ছবি'
+                  {/* 3. Side-by-side: Preparation Topic (LEFT) + Closed Gender Selector (RIGHT) + Inline Avatar Thumbnail */}
+                  <div className="hl-stagger-enter space-y-1.5" style={{ animationDelay: '100ms' }}>
+                    <div className="flex items-end gap-2">
+                      {/* LEFT: কোন বিষয়ে প্রিপারেশন নিবেন */}
+                      <div className="flex-1 min-w-0">
+                        <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-0.5 leading-tight truncate">
+                          কোন বিষয়ে প্রিপারেশন নিবেন{' '}
+                          <span className="text-emerald-600 dark:text-emerald-400">*</span>
+                        </label>
+                        <AutoPositionSelect
+                          value={targetExam}
+                          onChange={(val) => {
+                            syncPendingFieldsFromDom();
+                            setTargetExam(val);
+                          }}
+                          options={selectOptions}
+                          leftIcon={
+                            <GraduationCap className="w-3.5 h-3.5 text-emerald-600/80 dark:text-emerald-400" />
                           }
-                          className="w-8 h-8 rounded-lg object-cover border border-emerald-500 dark:border-emerald-400 shrink-0 bg-[#04241B]"
+                          dropdownTheme="auto"
+                          className="w-full h-[36px] sm:h-[38px] px-2.5 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 focus:border-emerald-600 dark:focus:border-emerald-400 text-[12.5px] sm:text-[13px] text-slate-900 dark:text-white focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all"
+                          ariaLabel="কোন বিষয়ে প্রিপারেশন নিবেন"
                         />
-                        <p className="text-[11px] font-medium text-slate-700 dark:text-emerald-100 leading-tight truncate">
-                          {gender === 'মহিলা'
-                            ? 'ছাত্রীর ডিফল্ট প্রোফাইল ছবি যুক্ত হয়েছে (পরে পরিবর্তনযোগ্য)'
-                            : 'ছাত্রের ডিফল্ট প্রোফাইল ছবি যুক্ত হয়েছে (পরে পরিবর্তনযোগ্য)'}
-                        </p>
                       </div>
-                    )}
-                  </div>
 
-                  {/* 4. Preparation / Target Exam Category (+ custom write-in option) */}
-                  <div className="hl-stagger-enter space-y-1.5" style={{ animationDelay: '160ms' }}>
-                    <label className="text-[11.5px] font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between gap-2">
-                      <span>
-                        কোন বিষয়ে প্রিপারেশন নিবেন{' '}
-                        <span className="text-emerald-600 dark:text-emerald-400">*</span>
-                      </span>
-                      <span className="text-[10px] text-slate-400 font-normal">
-                        বাছাই বা নিজে লিখুন
-                      </span>
-                    </label>
-                    <AutoPositionSelect
-                      value={targetExam}
-                      onChange={(val) => {
-                        syncPendingFieldsFromDom();
-                        setTargetExam(val);
-                      }}
-                      options={selectOptions}
-                      leftIcon={
-                        <GraduationCap className="w-4 h-4 text-emerald-600/80 dark:text-emerald-400" />
-                      }
-                      dropdownTheme="auto"
-                      className="w-full px-3 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all"
-                      ariaLabel="কোন বিষয়ে প্রিপারেশন নিবেন"
-                    />
+                      {/* RIGHT: জেন্ডার ডাউনড্রপ + সিলেক্ট করলে ডানপাশে প্রোফাইল ছবি */}
+                      <div className="shrink-0">
+                        <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-0.5 leading-tight whitespace-nowrap">
+                          জেন্ডার <span className="text-emerald-600 dark:text-emerald-400">*</span>
+                        </label>
+                        <div className="flex items-center gap-1.5">
+                          <div className="w-[102px] sm:w-[114px]">
+                            <AutoPositionSelect
+                              value={gender}
+                              onChange={(val) => {
+                                syncPendingFieldsFromDom();
+                                setGender(val as 'পুরুষ' | 'মহিলা');
+                              }}
+                              options={genderOptions}
+                              placeholder="নির্বাচন"
+                              searchable={false}
+                              dropdownTheme="auto"
+                              className={`w-full h-[36px] sm:h-[38px] px-2.5 py-1.5 rounded-xl border text-[12.5px] sm:text-[13px] font-semibold focus:outline-none focus:ring-3 transition-all ${
+                                gender === 'পুরুষ'
+                                  ? 'bg-emerald-50/85 dark:bg-[#07262B] border-emerald-400/80 dark:border-emerald-400/50 text-emerald-800 dark:text-emerald-200 focus:ring-emerald-500/20'
+                                  : gender === 'মহিলা'
+                                  ? 'bg-indigo-50/85 dark:bg-[#141438] border-indigo-400/80 dark:border-violet-400/50 text-indigo-800 dark:text-violet-200 focus:ring-indigo-500/20'
+                                  : 'bg-[#F8FAFC] dark:bg-[#05141A]/90 border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 text-slate-500 dark:text-slate-300 focus:ring-emerald-500/15'
+                              }`}
+                              ariaLabel="জেন্ডার নির্বাচন করুন"
+                            />
+                          </div>
+
+                          {gender && (
+                            <div
+                              key={gender}
+                              className="hl-auth-avatar-float shrink-0 w-[36px] h-[36px] sm:w-[38px] sm:h-[38px] rounded-xl p-[2px] bg-gradient-to-br from-emerald-500 to-teal-500 dark:from-emerald-400 dark:to-teal-300 shadow-[0_4px_12px_rgba(16,185,129,0.28)]"
+                              title={
+                                gender === 'মহিলা'
+                                  ? 'মেয়ের প্রোফাইল ছবি যুক্ত হয়েছে (প্রোফাইল থেকে পরিবর্তন করা যাবে)'
+                                  : 'ছেলের প্রোফাইল ছবি যুক্ত হয়েছে (প্রোফাইল থেকে পরিবর্তন করা যাবে)'
+                              }
+                            >
+                              <img
+                                src={getDefaultAvatarForUser(gender, name || email || gender)}
+                                alt={gender === 'মহিলা' ? 'মেয়ের প্রোফাইল ছবি' : 'ছেলের প্রোফাইল ছবি'}
+                                className="w-full h-full rounded-[10px] object-cover bg-[#04241B]"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
 
                     {targetExam === CUSTOM_PREP_OPTION && (
-                      <div className="hl-auth-avatar-pop p-2.5 rounded-xl bg-emerald-50/70 dark:bg-[#05141A]/75 border border-emerald-200 dark:border-emerald-400/30">
+                      <div className="hl-auth-avatar-pop p-2 rounded-xl bg-emerald-50/70 dark:bg-[#05141A]/75 border border-emerald-200 dark:border-emerald-400/30">
                         <input
                           ref={customPrepRef}
                           id="hl-signup-custom-prep"
@@ -811,79 +769,77 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                             if (val !== customTargetExam) handleCustomPrepChange(val);
                           }}
                           onCompositionEnd={(e) => handleCustomPrepChange(e.currentTarget.value)}
-                          placeholder="আপনার প্রস্তুতির বিষয় লিখুন (যেমন: অডিটর / প্রভাষক / অনার্স)"
+                          placeholder="প্রস্তুতির বিষয় লিখুন (যেমন: অডিটর / অনার্স)"
                           required
-                          className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#092026] border border-emerald-200 dark:border-emerald-400/30 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-400"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#092026] border border-emerald-200 dark:border-emerald-400/30 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-400"
                         />
                       </div>
                     )}
                   </div>
 
-                  {/* 5. Password & Confirm Password (Side-by-Side, Compact) */}
-                  <div className="hl-stagger-enter space-y-1.5" style={{ animationDelay: '195ms' }}>
-                    <div className="grid grid-cols-2 gap-2 items-end">
-                      <div className="min-w-0">
-                        <label
-                          htmlFor="hl-signup-password"
-                          className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate"
-                        >
-                          Password <span className="text-emerald-600 dark:text-emerald-400">*</span>
-                        </label>
-                        <PasswordInput
-                          id="hl-signup-password"
-                          inputRef={passwordRef}
-                          name="hl_signup_password"
-                          value={password}
-                          onValueChange={setPassword}
-                          onFocus={syncPendingFieldsFromDom}
-                          placeholder="Min 8 (Aa1@...)"
-                          autoComplete="off"
-                          required
-                          minLength={8}
-                          leftIcon={
-                            <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
-                              <Lock className="w-3.5 h-3.5" />
-                            </div>
-                          }
-                          eyeButtonClassName="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
-                          eyeIconClassName="w-3.5 h-3.5"
-                          className="w-full pl-8 pr-8 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-200"
-                        />
-                      </div>
-
-                      <div className="min-w-0">
-                        <label
-                          htmlFor="hl-signup-confirm-password"
-                          className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate"
-                        >
-                          Confirm Password <span className="text-emerald-600 dark:text-emerald-400">*</span>
-                        </label>
-                        <PasswordInput
-                          id="hl-signup-confirm-password"
-                          inputRef={confirmPasswordRef}
-                          name="hl_signup_confirm_password"
-                          value={confirmPassword}
-                          onValueChange={setConfirmPassword}
-                          onFocus={syncPendingFieldsFromDom}
-                          placeholder="Re-enter"
-                          autoComplete="off"
-                          required
-                          minLength={8}
-                          showAriaLabel="Show confirm password"
-                          hideAriaLabel="Hide confirm password"
-                          leftIcon={
-                            <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
-                              <Lock className="w-3.5 h-3.5" />
-                            </div>
-                          }
-                          eyeButtonClassName="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
-                          eyeIconClassName="w-3.5 h-3.5"
-                          className="w-full pl-8 pr-8 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all duration-200"
-                        />
-                      </div>
+                  {/* 4. Vertical Stack: Password on top, Confirm Password underneath */}
+                  <div className="hl-stagger-enter space-y-1.5" style={{ animationDelay: '135ms' }}>
+                    <div>
+                      <label
+                        htmlFor="hl-signup-password"
+                        className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-0.5 leading-tight"
+                      >
+                        Password <span className="text-emerald-600 dark:text-emerald-400">*</span>
+                      </label>
+                      <PasswordInput
+                        id="hl-signup-password"
+                        inputRef={passwordRef}
+                        name="hl_signup_password"
+                        value={password}
+                        onValueChange={setPassword}
+                        onFocus={syncPendingFieldsFromDom}
+                        placeholder="Min 8 chars (e.g. Aa1@2026)"
+                        autoComplete="off"
+                        required
+                        minLength={8}
+                        leftIcon={
+                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
+                            <Lock className="w-3.5 h-3.5" />
+                          </div>
+                        }
+                        eyeButtonClassName="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
+                        eyeIconClassName="w-3.5 h-3.5"
+                        className="w-full pl-8.5 pr-9 py-1.5 sm:py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
+                      />
                     </div>
 
-                    {/* Compact Live Strong Password Checklist */}
+                    <div>
+                      <label
+                        htmlFor="hl-signup-confirm-password"
+                        className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-0.5 leading-tight"
+                      >
+                        Confirm Password <span className="text-emerald-600 dark:text-emerald-400">*</span>
+                      </label>
+                      <PasswordInput
+                        id="hl-signup-confirm-password"
+                        inputRef={confirmPasswordRef}
+                        name="hl_signup_confirm_password"
+                        value={confirmPassword}
+                        onValueChange={setConfirmPassword}
+                        onFocus={syncPendingFieldsFromDom}
+                        placeholder="Re-enter your password"
+                        autoComplete="off"
+                        required
+                        minLength={8}
+                        showAriaLabel="Show confirm password"
+                        hideAriaLabel="Hide confirm password"
+                        leftIcon={
+                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
+                            <Lock className="w-3.5 h-3.5" />
+                          </div>
+                        }
+                        eyeButtonClassName="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
+                        eyeIconClassName="w-3.5 h-3.5"
+                        className="w-full pl-8.5 pr-9 py-1.5 sm:py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
+                      />
+                    </div>
+
+                    {/* Slim Non-Truncating 5-Check Strip */}
                     {(() => {
                       const pwChecks = getPasswordStrengthChecks(password);
                       const items = [
@@ -891,25 +847,25 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         { ok: pwChecks.hasUpper, label: 'A-Z' },
                         { ok: pwChecks.hasLower, label: 'a-z' },
                         { ok: pwChecks.hasDigit, label: '0-9' },
-                        { ok: pwChecks.hasSpecial, label: 'Symbol' },
+                        { ok: pwChecks.hasSpecial, label: '!@#' },
                       ];
                       return (
-                        <div className="grid grid-cols-5 gap-1 px-2 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/70 border border-slate-200/80 dark:border-emerald-400/15">
+                        <div className="flex items-center justify-between gap-1 px-2 py-1 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/70 border border-slate-200/80 dark:border-emerald-400/15">
                           {items.map((item) => (
                             <div
                               key={item.label}
-                              className={`flex items-center justify-center gap-1 text-[10px] font-semibold transition-colors duration-200 ${
+                              className={`flex items-center justify-center gap-0.5 text-[10px] font-semibold whitespace-nowrap transition-colors duration-200 ${
                                 item.ok
                                   ? 'text-emerald-600 dark:text-emerald-400'
                                   : 'text-slate-400 dark:text-slate-500'
                               }`}
                             >
                               <CheckCircle2
-                                className={`w-3 h-3 shrink-0 transition-transform duration-200 ${
+                                className={`w-2.5 h-2.5 shrink-0 transition-transform duration-200 ${
                                   item.ok ? 'scale-110' : 'opacity-50'
                                 }`}
                               />
-                              <span className="truncate">{item.label}</span>
+                              <span>{item.label}</span>
                             </div>
                           ))}
                         </div>
@@ -917,20 +873,20 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     })()}
                   </div>
 
-                  {/* Compact 1-line Profile Note */}
+                  {/* Single-Line Profile Note */}
                   <p
-                    className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-snug hl-stagger-enter"
-                    style={{ animationDelay: '225ms' }}
+                    className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight hl-stagger-enter truncate"
+                    style={{ animationDelay: '170ms' }}
                   >
-                    মোবাইল নম্বর, জন্ম তারিখ ও একাডেমিক তথ্য পরে প্রোফাইল থেকে যোগ করতে পারবেন।
+                    মোবাইল নম্বর, জন্ম তারিখ ও একাডেমিক তথ্য পরে প্রোফাইল থেকে যোগ করা যাবে।
                   </p>
 
                   {/* Submit Button -> Direct OTP Verification */}
                   <button
                     type="submit"
                     disabled={isLoading}
-                    style={{ animationDelay: '255ms' }}
-                    className="hl-stagger-enter relative overflow-hidden w-full min-h-[44px] py-2.5 px-5 rounded-xl hl-color-flow text-white font-bold text-sm tracking-wide shadow-[0_10px_24px_-6px_rgba(5,150,105,0.48)] hover:shadow-[0_14px_30px_-6px_rgba(16,185,129,0.62)] hover:scale-[1.01] active:scale-[0.985] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer group"
+                    style={{ animationDelay: '195ms' }}
+                    className="hl-stagger-enter relative overflow-hidden w-full min-h-[40px] py-2 px-4 rounded-xl hl-color-flow text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-6px_rgba(5,150,105,0.48)] hover:shadow-[0_12px_26px_-6px_rgba(16,185,129,0.6)] hover:scale-[1.01] active:scale-[0.985] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer group"
                   >
                     <span
                       aria-hidden="true"
@@ -954,23 +910,23 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   </button>
                 </form>
 
-                {/* Compact Divider */}
+                {/* Tight Divider */}
                 <div
-                  className="relative my-3 flex items-center justify-center hl-stagger-enter"
-                  style={{ animationDelay: '285ms' }}
+                  className="relative my-1.5 sm:my-2 flex items-center justify-center hl-stagger-enter"
+                  style={{ animationDelay: '220ms' }}
                 >
                   <div className="absolute inset-0 flex items-center">
                     <div className="w-full border-t border-slate-200 dark:border-slate-800" />
                   </div>
-                  <span className="relative px-2.5 bg-white dark:bg-[#07181E] text-[10.5px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-medium">
+                  <span className="relative px-2 bg-white dark:bg-[#07181E] text-[10px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-medium">
                     Or continue with
                   </span>
                 </div>
 
                 {/* Compact Social Login Row */}
-                <div className="hl-stagger-enter" style={{ animationDelay: '315ms' }}>
+                <div className="hl-stagger-enter" style={{ animationDelay: '245ms' }}>
                   <SocialLoginRow
-                    className="mb-2.5"
+                    className="mb-1.5 sm:mb-2"
                     mode="signup"
                     disabled={isLoading || isCompletingOtp}
                     onSuccess={({ user, isNewUser, rollNumber }) => {
@@ -997,8 +953,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                 </div>
 
                 {/* Switch to Sign In */}
-                <div className="text-center hl-stagger-enter" style={{ animationDelay: '345ms' }}>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                <div className="text-center hl-stagger-enter" style={{ animationDelay: '290ms' }}>
+                  <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
                     Already have an account?{' '}
                     <button
                       type="button"

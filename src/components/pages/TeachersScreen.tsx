@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Users,
   Star,
@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { TeacherProfile, ScreenType } from '../../types';
-import { teachersData } from '../../data/mockData';
+import { adminService } from '../../services/adminService';
 import { courseService } from '../../services/courseService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
@@ -35,7 +35,31 @@ export const TeachersScreen: React.FC<TeachersScreenProps> = ({
       pageType: 'teachers',
     }
   );
+  const getLiveTeachers = (): TeacherProfile[] => {
+    const dirTeachers = adminService.getAllTeachers();
+    return dirTeachers.length > 0 ? dirTeachers : courseService.getTeachers();
+  };
+
+  const [teachersList, setTeachersList] = useState<TeacherProfile[]>(() => getLiveTeachers());
   const [selectedTeacher, setSelectedTeacher] = useState<TeacherProfile | null>(null);
+
+  useEffect(() => {
+    const refresh = () => {
+      const nextList = getLiveTeachers();
+      setTeachersList(nextList);
+      setSelectedTeacher((prev) => {
+        if (!prev) return null;
+        return nextList.find((t) => t.id === prev.id) || null;
+      });
+    };
+    refresh();
+    const unsubAdmin = adminService.subscribe(refresh);
+    const unsubCourse = courseService.subscribe(refresh);
+    return () => {
+      unsubAdmin();
+      unsubCourse();
+    };
+  }, []);
 
   if (selectedTeacher) {
     const teacherCourses = courseService.getTeacherCourses(selectedTeacher.id);
@@ -159,7 +183,13 @@ export const TeachersScreen: React.FC<TeachersScreenProps> = ({
       </EditableElement>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {teachersData.map((t) => (
+        {teachersList.length === 0 ? (
+          <div className="sm:col-span-2 bg-white rounded-3xl p-8 border border-slate-200 text-center space-y-2">
+            <Users className="w-8 h-8 text-slate-300 mx-auto" />
+            <p className="text-sm font-bold text-slate-700">শিক্ষকমণ্ডলীর তথ্য শীঘ্রই যুক্ত করা হবে</p>
+            <p className="text-xs text-slate-500">অ্যাডমিন প্যানেল থেকে শিক্ষক যুক্ত করলে এখানে প্রদর্শিত হবে।</p>
+          </div>
+        ) : teachersList.map((t) => (
           <EditableElement
             key={t.id}
             elementKey={`teacher_card_${t.id}`}

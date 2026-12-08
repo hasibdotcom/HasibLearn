@@ -9,6 +9,7 @@ import {
   Layers,
   Save,
   CheckCircle2,
+  AlertTriangle,
   Sliders,
   Type,
   Layout,
@@ -61,6 +62,7 @@ export const GlobalThemeEditorModal: React.FC<GlobalThemeEditorModalProps> = ({
   const [activeTab, setActiveTab] = useState<'presets' | 'custom' | 'tokens' | 'preview'>('presets');
   const [isSaving, setIsSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Load existing saved global theme
   useEffect(() => {
@@ -155,6 +157,7 @@ export const GlobalThemeEditorModal: React.FC<GlobalThemeEditorModalProps> = ({
   const handleSaveTheme = async () => {
     setIsSaving(true);
     setSuccessMsg(null);
+    setErrorMsg(null);
 
     const themePayload = {
       customPrimaryHex,
@@ -172,89 +175,130 @@ export const GlobalThemeEditorModal: React.FC<GlobalThemeEditorModalProps> = ({
       updatedAt: new Date().toISOString(),
     };
 
-    // 1. Apply instant CSS Variables
-    applyCssVariables({
-      primary: customPrimaryHex,
-      accent: accentColor,
-      headerBg,
-      cardBg,
-      textColor,
-      buttonBg,
-      buttonTextColor,
-      borderColor,
-      radiusPreset,
-      palette,
-      isDark: isDarkMode,
-    });
-
-    // 2. Local Storage Persistence
     try {
-      localStorage.setItem('hasiblearn_global_theme_custom', JSON.stringify(themePayload));
-    } catch {}
+      await themeEngineService.updateSectionThemeAsync(
+        'job_solution',
+        customPrimaryHex,
+        true,
+        authService.getCurrentUserSync(),
+        'গ্লোবাল থিম হালনাগাদ'
+      );
 
-    // 3. Update themeEngineService
-    try {
-      themeEngineService.updateSectionTheme('job_solution', customPrimaryHex, true, authService.getCurrentUserSync(), 'গ্লোবাল থিম হালনাগাদ');
-    } catch {}
-
-    // 4. Authoritative Server CMS Override Persistence
-    try {
-      await cmsService.savePageOverride('global_theme', 'themeConfig', themePayload, {
+      const cmsOk = await cmsService.savePageOverride('global_theme', 'themeConfig', themePayload, {
         pageKey: 'global_theme',
         pageTitleBn: 'গ্লোবাল থিম কনফিগারেশন',
         pageType: 'system',
       });
-    } catch (err) {
-      console.warn('Server theme override save notice:', err);
+      if (!cmsOk) {
+        throw new Error('সার্ভারে গ্লোবাল থিম সংরক্ষণ করা যায়নি।');
+      }
+
+      applyCssVariables({
+        primary: customPrimaryHex,
+        accent: accentColor,
+        headerBg,
+        cardBg,
+        textColor,
+        buttonBg,
+        buttonTextColor,
+        borderColor,
+        radiusPreset,
+        palette,
+        isDark: isDarkMode,
+      });
+
+      try {
+        localStorage.setItem('hasiblearn_global_theme_custom', JSON.stringify(themePayload));
+      } catch {}
+
+      setSuccessMsg('থিম সফলভাবে সংরক্ষিত ও কার্যকর করা হয়েছে!');
+      triggerRefresh();
+
+      setTimeout(() => {
+        setSuccessMsg(null);
+        onClose();
+      }, 1200);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'সার্ভারে থিম সংরক্ষণ ব্যর্থ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।');
+    } finally {
+      setIsSaving(false);
     }
-
-    setIsSaving(false);
-    setSuccessMsg('থিম সফলভাবে সংরক্ষিত ও কার্যকর করা হয়েছে!');
-    triggerRefresh();
-
-    setTimeout(() => {
-      setSuccessMsg(null);
-      onClose();
-    }, 1200);
   };
 
-  const handleResetDefaults = () => {
+  const handleResetDefaults = async () => {
     const defaultHex = '#2563EB';
-    setSelectedPreset('blue');
-    setCustomPrimaryHex(defaultHex);
     const defPal = generateHarmonicPalette(defaultHex);
-    setPalette(defPal);
-    setAccentColor('#10B981');
-    setHeaderBg('#FFFFFF');
-    setCardBg('#FFFFFF');
-    setTextColor('#0F172A');
-    setButtonBg(defaultHex);
-    setButtonTextColor('#FFFFFF');
-    setBorderColor('#E2E8F0');
-    setRadiusPreset('modern');
-    setShadowPreset('soft');
-    setIsDarkMode(false);
-
-    applyCssVariables({
-      primary: defaultHex,
-      accent: '#10B981',
-      headerBg: '#FFFFFF',
-      cardBg: '#FFFFFF',
-      textColor: '#0F172A',
-      buttonBg: defaultHex,
-      buttonTextColor: '#FFFFFF',
-      borderColor: '#E2E8F0',
-      radiusPreset: 'modern',
-      palette: defPal,
-      isDark: false,
-    });
+    setIsSaving(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
 
     try {
-      localStorage.removeItem('hasiblearn_global_theme_custom');
-    } catch {}
+      await themeEngineService.resetToDefaultsAsync(authService.getCurrentUserSync());
+      await cmsService.savePageOverride(
+        'global_theme',
+        'themeConfig',
+        {
+          customPrimaryHex: defaultHex,
+          palette: defPal,
+          accentColor: '#10B981',
+          headerBg: '#FFFFFF',
+          cardBg: '#FFFFFF',
+          textColor: '#0F172A',
+          buttonBg: defaultHex,
+          buttonTextColor: '#FFFFFF',
+          borderColor: '#E2E8F0',
+          radiusPreset: 'modern',
+          shadowPreset: 'soft',
+          isDarkMode: false,
+          updatedAt: new Date().toISOString(),
+        },
+        {
+          pageKey: 'global_theme',
+          pageTitleBn: 'গ্লোবাল থিম কনফিগারেশন',
+          pageType: 'system',
+        }
+      );
 
-    setSuccessMsg('ডিফল্ট থিমে ফিরিয়ে নেওয়া হয়েছে!');
-    setTimeout(() => setSuccessMsg(null), 2000);
+      setSelectedPreset('blue');
+      setCustomPrimaryHex(defaultHex);
+      setPalette(defPal);
+      setAccentColor('#10B981');
+      setHeaderBg('#FFFFFF');
+      setCardBg('#FFFFFF');
+      setTextColor('#0F172A');
+      setButtonBg(defaultHex);
+      setButtonTextColor('#FFFFFF');
+      setBorderColor('#E2E8F0');
+      setRadiusPreset('modern');
+      setShadowPreset('soft');
+      setIsDarkMode(false);
+
+      applyCssVariables({
+        primary: defaultHex,
+        accent: '#10B981',
+        headerBg: '#FFFFFF',
+        cardBg: '#FFFFFF',
+        textColor: '#0F172A',
+        buttonBg: defaultHex,
+        buttonTextColor: '#FFFFFF',
+        borderColor: '#E2E8F0',
+        radiusPreset: 'modern',
+        palette: defPal,
+        isDark: false,
+      });
+
+      try {
+        localStorage.removeItem('hasiblearn_global_theme_custom');
+      } catch {}
+
+      triggerRefresh();
+      setSuccessMsg('ডিফল্ট থিমে ফিরিয়ে নেওয়া হয়েছে!');
+      setTimeout(() => setSuccessMsg(null), 2000);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'ডিফল্ট থিমে রিসেট করতে সমস্যা হয়েছে।');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -322,11 +366,17 @@ export const GlobalThemeEditorModal: React.FC<GlobalThemeEditorModalProps> = ({
           </button>
         </div>
 
-        {/* Feedback Banner */}
+        {/* Feedback Banners */}
         {successMsg && (
           <div className="flex items-center gap-2 p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 rounded-xl text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-bold animate-fadeIn">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{successMsg}</span>
+          </div>
+        )}
+        {errorMsg && (
+          <div className="flex items-center gap-2 p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700/60 rounded-xl text-rose-800 dark:text-rose-300 text-xs sm:text-sm font-bold animate-fadeIn">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{errorMsg}</span>
           </div>
         )}
 

@@ -223,6 +223,7 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Reusable selection options
   const subjectOptions = subjects.map((s) => ({
@@ -265,14 +266,27 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
     { value: 'pending_review', label: 'রিভিউ কিউ (Pending Review)' },
   ];
 
-  // Load Hierarchy
+  // Load Hierarchy & stay synced with live admin updates
   useEffect(() => {
-    const subs = hierarchyService.getSubjects(undefined, true);
-    setSubjects(subs);
-    if (!subjectId && subs.length > 0) {
-      setSubjectId(subs[0].id);
-    }
-  }, []);
+    const loadSubjects = () => {
+      const subs = hierarchyService.getSubjects(undefined, true);
+      setSubjects(subs);
+      if (!subjectId && subs.length > 0) {
+        setSubjectId(subs[0].id);
+      }
+    };
+    loadSubjects();
+    const unsub = hierarchyService.subscribe(() => {
+      loadSubjects();
+      if (subjectId) {
+        setTopics(hierarchyService.getTopics(subjectId, true));
+      }
+      if (topicId) {
+        setSubtopics(hierarchyService.getSubtopics(topicId, true));
+      }
+    });
+    return () => unsub();
+  }, [subjectId, topicId]);
 
   useEffect(() => {
     if (subjectId) {
@@ -301,7 +315,7 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    if (isPreviewMode || isTeacherInactive) {
+    if (isPreviewMode || isTeacherInactive || isSaving) {
       return;
     }
     if (!questionText.trim() || !optionA.trim() || !optionB.trim() || !optionC.trim() || !optionD.trim()) {
@@ -369,65 +383,73 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
       status: user?.role === 'teacher' ? 'pending_review' : status,
     };
 
-    if (editQuestionData) {
-      const updated = questionBankService.updateQuestion(editQuestionData.id, questionPayload);
-      if (updated) {
-        await questionRoutingService.syncQuestionToDestinations(
-          updated,
-          editQuestionData.targetFormatIds || [],
-          editQuestionData.targetExamIds || []
-        );
-      }
-      setSuccessMessage('প্রশ্নটি এবং এর সব নির্ধারিত সেকশন সফলভাবে আপডেট করা হয়েছে!');
-      setSavedSuccess(true);
-      setTimeout(() => {
-        if (onDoneEditing) onDoneEditing();
-        else onNavigate('question_bank');
-      }, 1200);
-    } else {
-      const created = questionBankService.addQuestion(
-        questionPayload,
-        user?.role || 'admin',
-        user?.name || 'Hasib Learn Contributor'
-      );
-
-      const syncSummary = await questionRoutingService.syncQuestionToDestinations(created);
-
-      if (user?.role === 'teacher') {
-        setSuccessMessage('আপনার প্রশ্নটি সফলভাবে জমা হয়েছে এবং এডমিন রিভিউ কিউতে পাঠানো হয়েছে!');
-      } else if (syncSummary.syncedFormats > 0 || syncSummary.syncedExams > 0) {
-        setSuccessMessage(
-          `প্রশ্নটি প্রশ্নব্যাংকসহ নির্বাচিত সব নিয়ম, ${syncSummary.syncedFormats}টি সেকশন ও ${syncSummary.syncedExams}টি পরীক্ষায় যুক্ত হয়েছে!`
-        );
+    setIsSaving(true);
+    try {
+      if (editQuestionData) {
+        const updated = await questionBankService.updateQuestionAsync(editQuestionData.id, questionPayload);
+        if (updated) {
+          await questionRoutingService.syncQuestionToDestinations(
+            updated,
+            editQuestionData.targetFormatIds || [],
+            editQuestionData.targetExamIds || []
+          );
+        }
+        setSuccessMessage('প্রশ্নটি এবং এর সব নির্ধারিত সেকশন সফলভাবে আপডেট করা হয়েছে!');
+        setSavedSuccess(true);
+        setTimeout(() => {
+          if (onDoneEditing) onDoneEditing();
+          else onNavigate('question_bank');
+        }, 1200);
       } else {
-        setSuccessMessage('প্রশ্নটি সফলভাবে প্রশ্নব্যাংকে ও নির্বাচিত সব নিয়মে যুক্ত হয়েছে!');
+        const created = await questionBankService.addQuestionAsync(
+          questionPayload,
+          user?.role || 'admin',
+          user?.name || 'Hasib Learn Contributor'
+        );
+
+        const syncSummary = await questionRoutingService.syncQuestionToDestinations(created);
+
+        if (user?.role === 'teacher') {
+          setSuccessMessage('আপনার প্রশ্নটি সফলভাবে জমা হয়েছে এবং এডমিন রিভিউ কিউতে পাঠানো হয়েছে!');
+        } else if (syncSummary.syncedFormats > 0 || syncSummary.syncedExams > 0) {
+          setSuccessMessage(
+            `প্রশ্নটি প্রশ্নব্যাংকসহ নির্বাচিত সব নিয়ম, ${syncSummary.syncedFormats}টি সেকশন ও ${syncSummary.syncedExams}টি পরীক্ষায় যুক্ত হয়েছে!`
+          );
+        } else {
+          setSuccessMessage('প্রশ্নটি সফলভাবে প্রশ্নব্যাংকে ও নির্বাচিত সব নিয়মে যুক্ত হয়েছে!');
+        }
+
+        setSavedSuccess(true);
+
+        setTimeout(() => {
+          // Reset form for next question after creation succeeds
+          clearDraftsByPrefix('q_creator_text');
+          clearDraftsByPrefix('q_creator_image');
+          clearDraftsByPrefix('q_creator_opt_');
+          clearDraftsByPrefix('q_creator_explanation');
+          clearDraftsByPrefix('q_creator_tags');
+          clearDraftsByPrefix('q_creator_ref');
+          clearDraftsByPrefix('q_creator_video');
+          clearDraftsByPrefix('q_creator_pdf');
+          setQuestionText('');
+          setQuestionImage('');
+          setOptionA('');
+          setOptionB('');
+          setOptionC('');
+          setOptionD('');
+          setExplanation('');
+          setTagsInput('');
+          setReference('');
+          setVideoSolution('');
+          setNotePdfRef('');
+          setSavedSuccess(false);
+        }, 1500);
       }
-
-      setSavedSuccess(true);
-
-      setTimeout(() => {
-        // Reset form for next question after creation succeeds
-        clearDraftsByPrefix('q_creator_text');
-        clearDraftsByPrefix('q_creator_image');
-        clearDraftsByPrefix('q_creator_opt_');
-        clearDraftsByPrefix('q_creator_explanation');
-        clearDraftsByPrefix('q_creator_tags');
-        clearDraftsByPrefix('q_creator_ref');
-        clearDraftsByPrefix('q_creator_video');
-        clearDraftsByPrefix('q_creator_pdf');
-        setQuestionText('');
-        setQuestionImage('');
-        setOptionA('');
-        setOptionB('');
-        setOptionC('');
-        setOptionD('');
-        setExplanation('');
-        setTagsInput('');
-        setReference('');
-        setVideoSolution('');
-        setNotePdfRef('');
-        setSavedSuccess(false);
-      }, 1500);
+    } catch (err: any) {
+      setSavedSuccess(false);
+      setFormError(err?.message || 'সার্ভারে প্রশ্ন সংরক্ষণ করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -840,11 +862,19 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
           </button>
           <button
             type="submit"
-            disabled={isPreviewMode || isTeacherInactive}
+            disabled={isPreviewMode || isTeacherInactive || isSaving}
             className="w-2/3 py-3.5 bg-gradient-to-r from-teal-600 to-emerald-700 hover:from-teal-500 hover:to-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-2xl text-xs sm:text-sm font-black shadow-md flex items-center justify-center gap-2 active:scale-98 transition-transform"
           >
             <Save className="w-4 h-4" />
-            <span>{isPreviewMode ? 'প্রিভিউ মোড (সংরক্ষণ বন্ধ)' : editQuestionData ? 'আপডেট সম্পন্ন করুন' : 'প্রশ্নটি সংরক্ষণ করুন'}</span>
+            <span>
+              {isPreviewMode
+                ? 'প্রিভিউ মোড (সংরক্ষণ বন্ধ)'
+                : isSaving
+                ? 'সার্ভারে সংরক্ষণ হচ্ছে...'
+                : editQuestionData
+                ? 'আপডেট সম্পন্ন করুন'
+                : 'প্রশ্নটি সংরক্ষণ করুন'}
+            </span>
           </button>
         </div>
       </form>

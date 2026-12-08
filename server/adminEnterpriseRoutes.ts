@@ -696,6 +696,11 @@ export function registerEnterpriseAdminRoutes(
         detailsBn: `শিক্ষার্থীর প্রোফাইল তথ্য আপডেট করা হয়েছে: ${saved.name} (${saved.rollNumber || targetUid})`,
       });
 
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'users', action: 'profile_updated', uid: targetUid },
+      });
+
       return res.json({ success: true, user: sanitizeUserForResponse(saved) });
     } catch {
       return res.status(500).json({ error: 'শিক্ষার্থীর তথ্য আপডেট করতে সমস্যা হয়েছে।' });
@@ -902,6 +907,11 @@ export function registerEnterpriseAdminRoutes(
         targetId: examId,
         targetName: existing.titleBn,
         detailsBn,
+      });
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'exams', action, examId },
       });
 
       return res.json({ success: true, exam: updated, message: detailsBn });

@@ -15,6 +15,7 @@
 import { safeApiFetch } from './apiConfig';
 import { UserProfile } from '../types';
 import { isSuperAdmin } from './authService';
+import { liveUpdateService } from './liveUpdateService';
 
 export type SectionType = 'job_solution' | 'subject_prep' | 'chapter_prep' | 'recent_affairs';
 export type ContentStatus = 'draft' | 'published' | 'hidden' | 'archived';
@@ -929,9 +930,86 @@ const generateInitialExams = (categoryId: string, categoryTitle: string): HubTab
 class HomeContentService {
   private categories: HomeCategory[] = [];
   private tabItems: HubTabItem[] = [];
+  private listeners: (() => void)[] = [];
+  private syncInProgress: boolean = false;
 
   constructor() {
     this.loadState();
+    setTimeout(() => {
+      this.syncFromBackend().catch(() => {});
+    }, 0);
+    liveUpdateService.subscribeToContentUpdates((event) => {
+      if (
+        event.type === 'full_refresh' ||
+        event.type === 'content_version_changed' ||
+        (event.type === 'content_updated' && event.payload?.entity === 'home_content')
+      ) {
+        this.syncFromBackend().catch(() => {});
+      }
+    });
+  }
+
+  public subscribe(listener: () => void): () => void {
+    this.listeners.push(listener);
+    return () => {
+      this.listeners = this.listeners.filter((l) => l !== listener);
+    };
+  }
+
+  private notify() {
+    this.listeners.forEach((l) => {
+      try {
+        l();
+      } catch {}
+    });
+  }
+
+  private createSnapshot() {
+    return {
+      categories: this.categories.map((c) => ({ ...c })),
+      tabItems: this.tabItems.map((i) => ({ ...i })),
+    };
+  }
+
+  private restoreSnapshot(snap: { categories: HomeCategory[]; tabItems: HubTabItem[] }) {
+    this.categories = snap.categories;
+    this.tabItems = snap.tabItems;
+    this.saveState();
+    this.notify();
+  }
+
+  public async syncFromBackend(): Promise<void> {
+    if (this.syncInProgress) return;
+    this.syncInProgress = true;
+    try {
+      const res = await safeApiFetch('/api/home-content', { timeoutMs: 5000 });
+      const hc = res?.data?.homeContent;
+      if (res?.ok && res.data?.success && hc?.initialized) {
+        if (Array.isArray(hc.categories)) this.categories = hc.categories;
+        if (Array.isArray(hc.tabItems)) this.tabItems = hc.tabItems;
+        this.saveState();
+        this.notify();
+      }
+    } catch {
+      // Keep local cache on offline failure
+    } finally {
+      this.syncInProgress = false;
+    }
+  }
+
+  private async persistToBackend(): Promise<void> {
+    const res = await safeApiFetch('/api/admin/home-content', {
+      method: 'PUT',
+      body: JSON.stringify({
+        homeContent: {
+          categories: this.categories,
+          tabItems: this.tabItems,
+        },
+      }),
+    });
+    if (!res?.ok || !res.data?.success) {
+      throw new Error(res?.data?.error || 'হোম কনটেন্ট সার্ভারে সংরক্ষণ করতে ব্যর্থ হয়েছে।');
+    }
   }
 
   private loadState() {
@@ -1075,6 +1153,7 @@ class HomeContentService {
     } catch (e) {
       console.warn('HomeContentService: Failed to save to localStorage', e);
     }
+    this.notify();
   }
 
   public isAdmin(user: UserProfile | null | undefined): boolean {
@@ -1136,6 +1215,7 @@ class HomeContentService {
 
   public createCategory(data: Partial<HomeCategory>, user: UserProfile | null): HomeCategory {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const order = data.order ?? this.categories.filter((c) => c.sectionType === data.sectionType).length + 1;
     const newCat: HomeCategory = {
       id: data.id || `cat_${data.sectionType}_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
@@ -1159,34 +1239,108 @@ class HomeContentService {
     };
     this.categories.push(newCat);
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
     return newCat;
+  }
+
+  public async createCategoryAsync(data: Partial<HomeCategory>, user: UserProfile | null): Promise<HomeCategory> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const order = data.order ?? this.categories.filter((c) => c.sectionType === data.sectionType).length + 1;
+    const newCat: HomeCategory = {
+      id: data.id || `cat_${data.sectionType}_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      sectionType: data.sectionType || 'job_solution',
+      titleBn: data.titleBn || 'নতুন ক্যাটাগরি',
+      titleEn: data.titleEn || '',
+      subtitleBn: data.subtitleBn || '',
+      iconName: data.iconName || 'Award',
+      order,
+      isActive: data.isActive ?? true,
+      isLocked: data.isLocked ?? false,
+      accessLevel: data.accessLevel || 'free',
+      status: data.status || 'published',
+      leftTabTitle: data.leftTabTitle || (data.sectionType === 'job_solution' ? 'সাল ভিত্তিক' : 'অধ্যায় ভিত্তিক'),
+      rightTabTitle: data.rightTabTitle || (data.sectionType === 'chapter_prep' ? 'আপডেট প্রশ্ন' : 'পরীক্ষা ভিত্তিক'),
+      questionCount: 0,
+      questionCountBn: 'মোট প্রশ্ন : ০ টি',
+      descriptionBn: data.descriptionBn || '',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.categories.push(newCat);
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return newCat;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public updateCategory(id: string, updates: Partial<HomeCategory>, user: UserProfile | null): HomeCategory {
     this.assertAdmin(user);
     const idx = this.categories.findIndex((c) => c.id === id);
     if (idx === -1) throw new Error('ক্যাটাগরি পাওয়া যায়নি');
+    const snap = this.createSnapshot();
     this.categories[idx] = {
       ...this.categories[idx],
       ...updates,
       updatedAt: new Date().toISOString(),
     };
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
     return this.categories[idx];
+  }
+
+  public async updateCategoryAsync(id: string, updates: Partial<HomeCategory>, user: UserProfile | null): Promise<HomeCategory> {
+    this.assertAdmin(user);
+    const idx = this.categories.findIndex((c) => c.id === id);
+    if (idx === -1) throw new Error('ক্যাটাগরি পাওয়া যায়নি');
+    const snap = this.createSnapshot();
+    this.categories[idx] = { ...this.categories[idx], ...updates, updatedAt: new Date().toISOString() };
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return this.categories[idx];
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public deleteCategory(id: string, user: UserProfile | null): boolean {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const beforeCount = this.categories.length;
     this.categories = this.categories.filter((c) => c.id !== id);
-    // Also remove associated tab items
     this.tabItems = this.tabItems.filter((item) => item.categoryId !== id);
     this.saveState();
+    if (this.categories.length < beforeCount) {
+      this.persistToBackend().catch(() => this.restoreSnapshot(snap));
+    }
     return this.categories.length < beforeCount;
+  }
+
+  public async deleteCategoryAsync(id: string, user: UserProfile | null): Promise<boolean> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const beforeCount = this.categories.length;
+    this.categories = this.categories.filter((c) => c.id !== id);
+    this.tabItems = this.tabItems.filter((item) => item.categoryId !== id);
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return this.categories.length < beforeCount;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public reorderCategories(orderedIds: string[], user: UserProfile | null): void {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     orderedIds.forEach((id, index) => {
       const cat = this.categories.find((c) => c.id === id);
       if (cat) {
@@ -1195,6 +1349,26 @@ class HomeContentService {
       }
     });
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
+  }
+
+  public async reorderCategoriesAsync(orderedIds: string[], user: UserProfile | null): Promise<void> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    orderedIds.forEach((id, index) => {
+      const cat = this.categories.find((c) => c.id === id);
+      if (cat) {
+        cat.order = index + 1;
+        cat.updatedAt = new Date().toISOString();
+      }
+    });
+    this.saveState();
+    try {
+      await this.persistToBackend();
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   // =========================================================================
@@ -1213,6 +1387,7 @@ class HomeContentService {
 
   public createTabItem(data: Partial<HubTabItem>, user: UserProfile | null): HubTabItem {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const existing = this.tabItems.filter((i) => i.categoryId === data.categoryId && i.tabType === data.tabType);
     const order = data.order ?? existing.length + 1;
     const newItem: HubTabItem = {
@@ -1236,32 +1411,106 @@ class HomeContentService {
     };
     this.tabItems.push(newItem);
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
     return newItem;
+  }
+
+  public async createTabItemAsync(data: Partial<HubTabItem>, user: UserProfile | null): Promise<HubTabItem> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const existing = this.tabItems.filter((i) => i.categoryId === data.categoryId && i.tabType === data.tabType);
+    const order = data.order ?? existing.length + 1;
+    const newItem: HubTabItem = {
+      id: data.id || `item_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+      categoryId: data.categoryId || '',
+      tabType: data.tabType || 'left',
+      serialBn: data.serialBn || order.toLocaleString('bn-BD'),
+      titleBn: data.titleBn || 'নতুন আইটেম',
+      subtitleBn: data.subtitleBn || '',
+      year: data.year,
+      order,
+      totalQuestions: 0,
+      questionCountBn: 'মোট প্রশ্ন : ০ টি',
+      readCountBn: '০ টি',
+      progressPercent: 0,
+      isLocked: data.isLocked ?? false,
+      accessLevel: data.accessLevel || 'free',
+      status: data.status || 'published',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.tabItems.push(newItem);
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return newItem;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public updateTabItem(id: string, updates: Partial<HubTabItem>, user: UserProfile | null): HubTabItem {
     this.assertAdmin(user);
     const idx = this.tabItems.findIndex((i) => i.id === id);
     if (idx === -1) throw new Error('আইটেম পাওয়া যায়নি');
+    const snap = this.createSnapshot();
     this.tabItems[idx] = {
       ...this.tabItems[idx],
       ...updates,
       updatedAt: new Date().toISOString(),
     };
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
     return this.tabItems[idx];
+  }
+
+  public async updateTabItemAsync(id: string, updates: Partial<HubTabItem>, user: UserProfile | null): Promise<HubTabItem> {
+    this.assertAdmin(user);
+    const idx = this.tabItems.findIndex((i) => i.id === id);
+    if (idx === -1) throw new Error('আইটেম পাওয়া যায়নি');
+    const snap = this.createSnapshot();
+    this.tabItems[idx] = { ...this.tabItems[idx], ...updates, updatedAt: new Date().toISOString() };
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return this.tabItems[idx];
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public deleteTabItem(id: string, user: UserProfile | null): boolean {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const beforeCount = this.tabItems.length;
     this.tabItems = this.tabItems.filter((i) => i.id !== id);
     this.saveState();
+    if (this.tabItems.length < beforeCount) {
+      this.persistToBackend().catch(() => this.restoreSnapshot(snap));
+    }
     return this.tabItems.length < beforeCount;
+  }
+
+  public async deleteTabItemAsync(id: string, user: UserProfile | null): Promise<boolean> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const beforeCount = this.tabItems.length;
+    this.tabItems = this.tabItems.filter((i) => i.id !== id);
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return this.tabItems.length < beforeCount;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public reorderTabItems(orderedIds: string[], user: UserProfile | null): void {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     orderedIds.forEach((id, index) => {
       const item = this.tabItems.find((i) => i.id === id);
       if (item) {
@@ -1271,51 +1520,56 @@ class HomeContentService {
       }
     });
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
   }
 
-  /**
-   * Authoritative backend sync for Hub Tab Items (handles creates, edits, drafts & deletes)
-   */
-  public async syncTabItemsFromBackend(categoryId?: string, includeDrafts = false): Promise<void> {
+  public async reorderTabItemsAsync(orderedIds: string[], user: UserProfile | null): Promise<void> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    orderedIds.forEach((id, index) => {
+      const item = this.tabItems.find((i) => i.id === id);
+      if (item) {
+        item.order = index + 1;
+        item.serialBn = (index + 1).toLocaleString('bn-BD');
+        item.updatedAt = new Date().toISOString();
+      }
+    });
+    this.saveState();
     try {
-      const qs = categoryId ? `?categoryId=${encodeURIComponent(categoryId)}` : '';
-      const endpoint = includeDrafts ? `/api/admin/tab-items${qs}` : `/api/tab-items${qs}`;
-      let res = await safeApiFetch(endpoint, { timeoutMs: 3500 });
-      if (includeDrafts && !res?.ok) {
-        res = await safeApiFetch(`/api/tab-items${qs}`, { timeoutMs: 3500 });
-      }
-      if (res && res.ok && Array.isArray(res.data?.items)) {
-        const hiddenIds = new Set<string>(Array.isArray(res.data.hiddenIds) ? res.data.hiddenIds : []);
-        const map = new Map<string, HubTabItem>();
-        this.tabItems.forEach((it) => {
-          if (!hiddenIds.has(it.id)) {
-            map.set(it.id, it);
-          }
-        });
-        res.data.items.forEach((srv: HubTabItem) => {
-          if (!srv || !srv.id) return;
-          if ((srv as any).isDeleted || (!includeDrafts && srv.status !== 'published')) {
-            map.delete(srv.id);
-          } else {
-            map.set(srv.id, srv);
-          }
-        });
-        this.tabItems = Array.from(map.values());
-        this.saveState();
-      }
-    } catch {
-      // Offline fallback keeps cached items
+      await this.persistToBackend();
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
     }
   }
 
-  /**
-   * Reset all data to authoritative defaults
-   */
+  public async syncTabItemsFromBackend(_categoryId?: string, _includeDrafts = false): Promise<void> {
+    await this.syncFromBackend();
+  }
+
   public resetToDefaults(user: UserProfile | null): void {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     localStorage.removeItem(STORAGE_KEYS.CATEGORIES);
     localStorage.removeItem(STORAGE_KEYS.TAB_ITEMS);
     this.loadState();
+    this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
+  }
+
+  public async resetToDefaultsAsync(user: UserProfile | null): Promise<void> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    localStorage.removeItem(STORAGE_KEYS.CATEGORIES);
+    localStorage.removeItem(STORAGE_KEYS.TAB_ITEMS);
+    this.loadState();
+    this.saveState();
+    try {
+      await this.persistToBackend();
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 }
 
@@ -1328,9 +1582,107 @@ class JobSolutionServiceImpl {
   private papers: JobQuestionPaper[] = [];
   private questions: JobQuestion[] = [];
   private modelTests: JobModelTest[] = [];
+  private listeners: (() => void)[] = [];
+  private syncInProgress: boolean = false;
 
   constructor() {
     this.loadState();
+    setTimeout(() => {
+      this.syncFromBackend().catch(() => {});
+    }, 0);
+    liveUpdateService.subscribeToContentUpdates((event) => {
+      if (
+        event.type === 'full_refresh' ||
+        event.type === 'content_version_changed' ||
+        (event.type === 'content_updated' && event.payload?.entity === 'home_content')
+      ) {
+        this.syncFromBackend().catch(() => {});
+      }
+    });
+  }
+
+  public subscribe(listener: () => void): () => void {
+    this.listeners.push(listener);
+    return () => {
+      this.listeners = this.listeners.filter((l) => l !== listener);
+    };
+  }
+
+  private notify() {
+    this.listeners.forEach((l) => {
+      try {
+        l();
+      } catch {}
+    });
+  }
+
+  private createSnapshot() {
+    return {
+      categories: this.categories.map((c) => ({ ...c })),
+      subjects: this.subjects.map((s) => ({ ...s })),
+      years: this.years.map((y) => ({ ...y })),
+      papers: this.papers.map((p) => ({ ...p })),
+      questions: this.questions.map((q) => ({ ...q })),
+      modelTests: this.modelTests.map((m) => ({ ...m })),
+    };
+  }
+
+  private restoreSnapshot(snap: {
+    categories: JobCategory[];
+    subjects: JobSubject[];
+    years: JobYear[];
+    papers: JobQuestionPaper[];
+    questions: JobQuestion[];
+    modelTests: JobModelTest[];
+  }) {
+    this.categories = snap.categories;
+    this.subjects = snap.subjects;
+    this.years = snap.years;
+    this.papers = snap.papers;
+    this.questions = snap.questions;
+    this.modelTests = snap.modelTests;
+    this.saveState();
+  }
+
+  public async syncFromBackend(): Promise<void> {
+    if (this.syncInProgress) return;
+    this.syncInProgress = true;
+    try {
+      const res = await safeApiFetch('/api/home-content', { timeoutMs: 5000 });
+      const js = res?.data?.jobSolution;
+      if (res?.ok && res.data?.success && js?.initialized) {
+        if (Array.isArray(js.categories)) this.categories = js.categories;
+        if (Array.isArray(js.subjects)) this.subjects = js.subjects;
+        if (Array.isArray(js.years)) this.years = js.years;
+        if (Array.isArray(js.papers)) this.papers = js.papers;
+        if (Array.isArray(js.questions)) this.questions = js.questions;
+        if (Array.isArray(js.modelTests)) this.modelTests = js.modelTests;
+        this.saveState();
+      }
+    } catch {
+      // Keep cached data when offline
+    } finally {
+      this.syncInProgress = false;
+    }
+  }
+
+  private async persistToBackend(): Promise<void> {
+    const res = await safeApiFetch('/api/admin/home-content', {
+      method: 'PUT',
+      body: JSON.stringify({
+        jobSolution: {
+          categories: this.categories,
+          subjects: this.subjects,
+          years: this.years,
+          papers: this.papers,
+          questions: this.questions,
+          modelTests: this.modelTests,
+        },
+      }),
+    });
+    if (!res?.ok || !res.data?.success) {
+      throw new Error(res?.data?.error || 'জব সলিউশন তথ্য সার্ভারে সংরক্ষণ করতে ব্যর্থ হয়েছে।');
+    }
   }
 
   public isAdmin(user: UserProfile | null | undefined): boolean {
@@ -1534,6 +1886,7 @@ class JobSolutionServiceImpl {
       localStorage.setItem('hasiblearn_job_questions_v2', JSON.stringify(this.questions));
       localStorage.setItem('hasiblearn_job_tests_v2', JSON.stringify(this.modelTests));
     } catch {}
+    this.notify();
   }
 
   public getCategories(parentId?: string, includeUnpublished = false): JobCategory[] {
@@ -1549,6 +1902,7 @@ class JobSolutionServiceImpl {
 
   public createCategory(data: any, user: UserProfile | null): JobCategory {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const newCat: JobCategory = {
       id: `cat_${Date.now()}`,
       parentId: data.parentId,
@@ -1565,35 +1919,117 @@ class JobSolutionServiceImpl {
     };
     this.categories.push(newCat);
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
     return newCat;
+  }
+
+  public async createCategoryAsync(data: any, user: UserProfile | null): Promise<JobCategory> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const newCat: JobCategory = {
+      id: `cat_${Date.now()}`,
+      parentId: data.parentId,
+      nameBn: data.nameBn,
+      nameEn: data.nameEn,
+      subtitleBn: data.subtitleBn,
+      descriptionBn: data.descriptionBn,
+      iconName: data.iconName || 'Award',
+      order: this.categories.length + 1,
+      isActive: true,
+      isLocked: data.isLocked ?? false,
+      accessLevel: data.accessLevel || 'free',
+      status: data.status || 'published',
+    };
+    this.categories.push(newCat);
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return newCat;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public updateCategory(id: string, updates: any, user: UserProfile | null): JobCategory {
     this.assertAdmin(user);
     const idx = this.categories.findIndex((c) => c.id === id);
     if (idx === -1) throw new Error('ক্যাটাগরি পাওয়া যায়নি');
+    const snap = this.createSnapshot();
     this.categories[idx] = { ...this.categories[idx], ...updates };
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
     return this.categories[idx];
+  }
+
+  public async updateCategoryAsync(id: string, updates: any, user: UserProfile | null): Promise<JobCategory> {
+    this.assertAdmin(user);
+    const idx = this.categories.findIndex((c) => c.id === id);
+    if (idx === -1) throw new Error('ক্যাটাগরি পাওয়া যায়নি');
+    const snap = this.createSnapshot();
+    this.categories[idx] = { ...this.categories[idx], ...updates };
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return this.categories[idx];
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public deleteCategory(id: string, user: UserProfile | null): boolean {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const before = this.categories.length;
     this.categories = this.categories.filter((c) => c.id !== id);
     this.saveState();
+    if (this.categories.length < before) {
+      this.persistToBackend().catch(() => this.restoreSnapshot(snap));
+    }
     return this.categories.length < before;
+  }
+
+  public async deleteCategoryAsync(id: string, user: UserProfile | null): Promise<boolean> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const before = this.categories.length;
+    this.categories = this.categories.filter((c) => c.id !== id);
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return this.categories.length < before;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public reorderCategories(orderedIds: string[], user: UserProfile | null): void {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     orderedIds.forEach((id, index) => {
       const cat = this.categories.find((c) => c.id === id);
-      if (cat) {
-        cat.order = index + 1;
-      }
+      if (cat) cat.order = index + 1;
     });
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
+  }
+
+  public async reorderCategoriesAsync(orderedIds: string[], user: UserProfile | null): Promise<void> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    orderedIds.forEach((id, index) => {
+      const cat = this.categories.find((c) => c.id === id);
+      if (cat) cat.order = index + 1;
+    });
+    this.saveState();
+    try {
+      await this.persistToBackend();
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public getSubjects(categoryId?: string, includeUnpublished = false): JobSubject[] {
@@ -1609,6 +2045,7 @@ class JobSolutionServiceImpl {
 
   public createSubject(data: any, user: UserProfile | null): JobSubject {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const newSub: JobSubject = {
       id: `sub_${Date.now()}`,
       categoryId: data.parentCategoryId || data.categoryId || 'cat_secondary_asst_teacher',
@@ -1626,28 +2063,96 @@ class JobSolutionServiceImpl {
     };
     this.subjects.push(newSub);
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
     return newSub;
+  }
+
+  public async createSubjectAsync(data: any, user: UserProfile | null): Promise<JobSubject> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const newSub: JobSubject = {
+      id: `sub_${Date.now()}`,
+      categoryId: data.parentCategoryId || data.categoryId || 'cat_secondary_asst_teacher',
+      parentCategoryId: data.parentCategoryId || data.categoryId,
+      serialBn: (this.subjects.length + 1).toLocaleString('bn-BD'),
+      nameBn: data.nameBn,
+      nameEn: data.nameEn,
+      order: this.subjects.length + 1,
+      questionCount: 0,
+      totalQuestions: 0,
+      totalQuestionsBn: '০ টি',
+      isLocked: data.isLocked ?? false,
+      accessLevel: data.accessLevel || 'free',
+      status: data.status || 'published',
+    };
+    this.subjects.push(newSub);
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return newSub;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public updateSubject(id: string, updates: any, user: UserProfile | null): JobSubject {
     this.assertAdmin(user);
     const idx = this.subjects.findIndex((s) => s.id === id);
     if (idx === -1) throw new Error('বিষয় পাওয়া যায়নি');
+    const snap = this.createSnapshot();
     this.subjects[idx] = { ...this.subjects[idx], ...updates };
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
     return this.subjects[idx];
+  }
+
+  public async updateSubjectAsync(id: string, updates: any, user: UserProfile | null): Promise<JobSubject> {
+    this.assertAdmin(user);
+    const idx = this.subjects.findIndex((s) => s.id === id);
+    if (idx === -1) throw new Error('বিষয় পাওয়া যায়নি');
+    const snap = this.createSnapshot();
+    this.subjects[idx] = { ...this.subjects[idx], ...updates };
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return this.subjects[idx];
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public deleteSubject(id: string, user: UserProfile | null): boolean {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const before = this.subjects.length;
     this.subjects = this.subjects.filter((s) => s.id !== id);
     this.saveState();
+    if (this.subjects.length < before) {
+      this.persistToBackend().catch(() => this.restoreSnapshot(snap));
+    }
     return this.subjects.length < before;
+  }
+
+  public async deleteSubjectAsync(id: string, user: UserProfile | null): Promise<boolean> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const before = this.subjects.length;
+    this.subjects = this.subjects.filter((s) => s.id !== id);
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return this.subjects.length < before;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public reorderSubjects(orderedIds: string[], user: UserProfile | null): void {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     orderedIds.forEach((id, index) => {
       const sub = this.subjects.find((s) => s.id === id);
       if (sub) {
@@ -1656,6 +2161,26 @@ class JobSolutionServiceImpl {
       }
     });
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
+  }
+
+  public async reorderSubjectsAsync(orderedIds: string[], user: UserProfile | null): Promise<void> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    orderedIds.forEach((id, index) => {
+      const sub = this.subjects.find((s) => s.id === id);
+      if (sub) {
+        sub.order = index + 1;
+        sub.serialBn = (index + 1).toLocaleString('bn-BD');
+      }
+    });
+    this.saveState();
+    try {
+      await this.persistToBackend();
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public getYears(includeUnpublished = false): JobYear[] {
@@ -1668,6 +2193,7 @@ class JobSolutionServiceImpl {
 
   public createYear(data: any, user: UserProfile | null): JobYear {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const newYear: JobYear = {
       id: `yr_${data.year}`,
       year: data.year,
@@ -1678,15 +2204,57 @@ class JobSolutionServiceImpl {
     };
     this.years.push(newYear);
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
     return newYear;
+  }
+
+  public async createYearAsync(data: any, user: UserProfile | null): Promise<JobYear> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const newYear: JobYear = {
+      id: `yr_${data.year}`,
+      year: data.year,
+      yearBn: data.year.toLocaleString('bn-BD'),
+      order: this.years.length + 1,
+      isLocked: data.isLocked ?? false,
+      status: data.status || 'published',
+    };
+    this.years.push(newYear);
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return newYear;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public deleteYear(id: string, user: UserProfile | null): boolean {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const before = this.years.length;
     this.years = this.years.filter((y) => y.id !== id);
     this.saveState();
+    if (this.years.length < before) {
+      this.persistToBackend().catch(() => this.restoreSnapshot(snap));
+    }
     return this.years.length < before;
+  }
+
+  public async deleteYearAsync(id: string, user: UserProfile | null): Promise<boolean> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const before = this.years.length;
+    this.years = this.years.filter((y) => y.id !== id);
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return this.years.length < before;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public getQuestionPapers(categoryId?: string, includeUnpublished = false): JobQuestionPaper[] {
@@ -1702,6 +2270,7 @@ class JobSolutionServiceImpl {
 
   public createQuestionPaper(data: any, user: UserProfile | null): JobQuestionPaper {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const newPaper: JobQuestionPaper = {
       id: `paper_${Date.now()}`,
       categoryId: data.categoryId || 'cat_secondary_asst_teacher',
@@ -1722,15 +2291,67 @@ class JobSolutionServiceImpl {
     };
     this.papers.push(newPaper);
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
     return newPaper;
+  }
+
+  public async createQuestionPaperAsync(data: any, user: UserProfile | null): Promise<JobQuestionPaper> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const newPaper: JobQuestionPaper = {
+      id: `paper_${Date.now()}`,
+      categoryId: data.categoryId || 'cat_secondary_asst_teacher',
+      yearId: data.yearId,
+      subjectId: data.subjectId,
+      titleBn: data.titleBn,
+      totalQuestions: 0,
+      totalQuestionsBn: '০ টি',
+      readBn: '০ টি',
+      progressBn: '০%',
+      progressPercent: 0,
+      fullMarks: data.fullMarks || 100,
+      durationMinutes: data.durationMinutes || 60,
+      isLocked: false,
+      accessLevel: data.accessLevel || 'free',
+      status: data.status || 'draft',
+      order: this.papers.length + 1,
+    };
+    this.papers.push(newPaper);
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return newPaper;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public deleteQuestionPaper(id: string, user: UserProfile | null): boolean {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const before = this.papers.length;
     this.papers = this.papers.filter((p) => p.id !== id);
     this.saveState();
+    if (this.papers.length < before) {
+      this.persistToBackend().catch(() => this.restoreSnapshot(snap));
+    }
     return this.papers.length < before;
+  }
+
+  public async deleteQuestionPaperAsync(id: string, user: UserProfile | null): Promise<boolean> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const before = this.papers.length;
+    this.papers = this.papers.filter((p) => p.id !== id);
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return this.papers.length < before;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public getQuestions(paperId?: string): JobQuestion[] {
@@ -1742,6 +2363,7 @@ class JobSolutionServiceImpl {
 
   public addQuestion(data: any, user: UserProfile | null): JobQuestion {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const newQ: JobQuestion = {
       id: `job_q_${Date.now()}`,
       paperId: data.paperId,
@@ -1765,7 +2387,43 @@ class JobSolutionServiceImpl {
       }
     }
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
     return newQ;
+  }
+
+  public async addQuestionAsync(data: any, user: UserProfile | null): Promise<JobQuestion> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const newQ: JobQuestion = {
+      id: `job_q_${Date.now()}`,
+      paperId: data.paperId,
+      categoryId: data.categoryId,
+      subjectId: data.subjectId,
+      questionTextBn: data.questionTextBn,
+      optionsBn: data.optionsBn || [],
+      correctAnswerBn: data.correctAnswerBn || '',
+      explanationBn: data.explanationBn,
+      difficulty: data.difficulty || 'medium',
+      marks: data.marks || 1,
+      negativeMarks: data.negativeMarks || 0.5,
+      status: data.status || 'published',
+    };
+    this.questions.push(newQ);
+    if (data.paperId) {
+      const p = this.papers.find((paper) => paper.id === data.paperId);
+      if (p) {
+        p.totalQuestions += 1;
+        p.totalQuestionsBn = `${p.totalQuestions.toLocaleString('bn-BD')} টি`;
+      }
+    }
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return newQ;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public getModelTests(categoryId?: string, includeUnpublished = false): JobModelTest[] {
@@ -1781,6 +2439,7 @@ class JobSolutionServiceImpl {
 
   public createModelTest(data: any, user: UserProfile | null): JobModelTest {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const newMt: JobModelTest = {
       id: `mt_${Date.now()}`,
       categoryId: data.categoryId || 'cat_secondary_asst_teacher',
@@ -1803,13 +2462,49 @@ class JobSolutionServiceImpl {
     };
     this.modelTests.push(newMt);
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
     return newMt;
+  }
+
+  public async createModelTestAsync(data: any, user: UserProfile | null): Promise<JobModelTest> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const newMt: JobModelTest = {
+      id: `mt_${Date.now()}`,
+      categoryId: data.categoryId || 'cat_secondary_asst_teacher',
+      serialBn: (this.modelTests.length + 1).toLocaleString('bn-BD'),
+      title: data.titleBn || data.title,
+      titleBn: data.titleBn || data.title,
+      subtitle: data.subTitleBn || data.subtitle,
+      subTitleBn: data.subTitleBn || data.subtitle,
+      totalQuestions: 0,
+      totalMarks: data.fullMarks || data.totalMarks || 100,
+      fullMarks: data.fullMarks || data.totalMarks || 100,
+      durationMinutes: data.durationMinutes || 60,
+      negativeMarking: data.negativeMarkRatio || data.negativeMarking || 0.5,
+      negativeMarkRatio: data.negativeMarkRatio || data.negativeMarking || 0.5,
+      instructionsBn: data.instructionsBn,
+      isLocked: false,
+      accessLevel: data.accessLevel || 'free',
+      status: data.status || 'published',
+      order: this.modelTests.length + 1,
+    };
+    this.modelTests.push(newMt);
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return newMt;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public updateModelTest(id: string, updates: any, user: UserProfile | null): JobModelTest {
     this.assertAdmin(user);
     const idx = this.modelTests.findIndex((m) => m.id === id);
     if (idx === -1) throw new Error('মডেল টেস্ট পাওয়া যায়নি');
+    const snap = this.createSnapshot();
     this.modelTests[idx] = {
       ...this.modelTests[idx],
       ...updates,
@@ -1821,15 +2516,60 @@ class JobSolutionServiceImpl {
       negativeMarkRatio: updates.negativeMarkRatio || updates.negativeMarking || this.modelTests[idx].negativeMarkRatio,
     };
     this.saveState();
+    this.persistToBackend().catch(() => this.restoreSnapshot(snap));
     return this.modelTests[idx];
+  }
+
+  public async updateModelTestAsync(id: string, updates: any, user: UserProfile | null): Promise<JobModelTest> {
+    this.assertAdmin(user);
+    const idx = this.modelTests.findIndex((m) => m.id === id);
+    if (idx === -1) throw new Error('মডেল টেস্ট পাওয়া যায়নি');
+    const snap = this.createSnapshot();
+    this.modelTests[idx] = {
+      ...this.modelTests[idx],
+      ...updates,
+      title: updates.titleBn || updates.title || this.modelTests[idx].title,
+      titleBn: updates.titleBn || updates.title || this.modelTests[idx].titleBn,
+      subtitle: updates.subTitleBn || updates.subtitle || this.modelTests[idx].subtitle,
+      subTitleBn: updates.subTitleBn || updates.subtitle || this.modelTests[idx].subTitleBn,
+      fullMarks: updates.fullMarks || updates.totalMarks || this.modelTests[idx].fullMarks,
+      negativeMarkRatio: updates.negativeMarkRatio || updates.negativeMarking || this.modelTests[idx].negativeMarkRatio,
+    };
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return this.modelTests[idx];
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 
   public deleteModelTest(id: string, user: UserProfile | null): boolean {
     this.assertAdmin(user);
+    const snap = this.createSnapshot();
     const before = this.modelTests.length;
     this.modelTests = this.modelTests.filter((m) => m.id !== id);
     this.saveState();
+    if (this.modelTests.length < before) {
+      this.persistToBackend().catch(() => this.restoreSnapshot(snap));
+    }
     return this.modelTests.length < before;
+  }
+
+  public async deleteModelTestAsync(id: string, user: UserProfile | null): Promise<boolean> {
+    this.assertAdmin(user);
+    const snap = this.createSnapshot();
+    const before = this.modelTests.length;
+    this.modelTests = this.modelTests.filter((m) => m.id !== id);
+    this.saveState();
+    try {
+      await this.persistToBackend();
+      return this.modelTests.length < before;
+    } catch (err) {
+      this.restoreSnapshot(snap);
+      throw err;
+    }
   }
 }
 

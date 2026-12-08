@@ -20,6 +20,7 @@ import {
   GoogleAuthProvider,
   GithubAuthProvider,
   FacebookAuthProvider,
+  TwitterAuthProvider,
   OAuthProvider,
   RecaptchaVerifier,
   updateFirebaseProfile,
@@ -50,7 +51,7 @@ import {
 } from '../utils/authValidation';
 import { getDefaultAvatarForUser } from '../constants/defaultAvatars';
 
-export type SocialAuthProvider = 'google' | 'github' | 'facebook' | 'linkedin' | 'apple';
+export type SocialAuthProvider = 'google' | 'github' | 'facebook' | 'twitter' | 'linkedin' | 'apple';
 
 export interface SocialLoginResult {
   user: UserProfile;
@@ -871,6 +872,11 @@ class AuthService implements IAuthService {
     if (isFirebaseConfigured && auth) {
       try {
         const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, pass);
+        try {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.removeItem('hasiblearn_auth_token');
+          }
+        } catch {}
         const profile = await this.fetchExistingFirestoreProfile(userCredential.user);
         this.clearLogoutFlag();
         this.currentUser = profile;
@@ -2161,7 +2167,12 @@ class AuthService implements IAuthService {
       throw new Error('Firebase Authentication সঠিকভাবে কনফিগার করা নেই।');
     }
 
-    let authProvider: GoogleAuthProvider | GithubAuthProvider | FacebookAuthProvider | OAuthProvider;
+    let authProvider:
+      | GoogleAuthProvider
+      | GithubAuthProvider
+      | FacebookAuthProvider
+      | TwitterAuthProvider
+      | OAuthProvider;
     if (provider === 'google') {
       authProvider = new GoogleAuthProvider();
       authProvider.setCustomParameters({ prompt: 'select_account' });
@@ -2173,6 +2184,8 @@ class AuthService implements IAuthService {
       authProvider = new FacebookAuthProvider();
       authProvider.addScope('email');
       authProvider.addScope('public_profile');
+    } else if (provider === 'twitter') {
+      authProvider = new TwitterAuthProvider();
     } else {
       authProvider = new OAuthProvider('apple.com');
       authProvider.addScope('email');

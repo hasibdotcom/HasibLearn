@@ -10,6 +10,8 @@
 
 import { UserProfile } from '../types';
 import { isSuperAdmin } from './authService';
+import { safeApiFetch } from './apiConfig';
+import { liveUpdateService } from './liveUpdateService';
 
 export interface ColorPalette {
   primary: string;         // e.g. #059669
@@ -269,9 +271,100 @@ class ThemeEngineService {
   private tokens: DesignTokens = DEFAULT_TOKENS;
   private history: ThemeHistoryEntry[] = [];
   private listeners: Array<() => void> = [];
+  private syncInProgress = false;
 
   constructor() {
     this.loadState();
+    setTimeout(() => {
+      this.syncFromBackend().catch(() => {});
+    }, 0);
+    liveUpdateService.subscribeToContentUpdates((event) => {
+      if (
+        event.type === 'content_version_changed' ||
+        event.type === 'full_refresh' ||
+        (event.type === 'content_updated' && event.payload?.entity === 'theme_engine')
+      ) {
+        this.syncFromBackend().catch(() => {});
+      }
+    });
+  }
+
+  private createSnapshot() {
+    return {
+      themes: JSON.parse(JSON.stringify(this.themes)) as Record<string, SectionThemeConfig>,
+      tokens: JSON.parse(JSON.stringify(this.tokens)) as DesignTokens,
+      history: JSON.parse(JSON.stringify(this.history)) as ThemeHistoryEntry[],
+    };
+  }
+
+  private restoreSnapshot(snap: {
+    themes: Record<string, SectionThemeConfig>;
+    tokens: DesignTokens;
+    history: ThemeHistoryEntry[];
+  }) {
+    this.themes = snap.themes;
+    this.tokens = snap.tokens;
+    this.history = snap.history;
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(STORAGE_KEYS.THEMES, JSON.stringify(this.themes));
+        localStorage.setItem(STORAGE_KEYS.TOKENS, JSON.stringify(this.tokens));
+        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(this.history));
+      } catch {}
+    }
+    this.notifyListeners();
+  }
+
+  public async syncFromBackend(): Promise<void> {
+    if (this.syncInProgress) return;
+    this.syncInProgress = true;
+    try {
+      const res = await safeApiFetch('/api/theme-engine', { timeoutMs: 4500 });
+      if (res.ok && res.data?.success && res.data.initialized) {
+        if (Array.isArray(res.data.themes)) {
+          const map: Record<string, SectionThemeConfig> = {};
+          res.data.themes.forEach((t: SectionThemeConfig) => {
+            if (t?.id) map[t.id] = t;
+          });
+          if (Object.keys(map).length > 0) this.themes = map;
+        } else if (res.data.themes && typeof res.data.themes === 'object' && Object.keys(res.data.themes).length > 0) {
+          this.themes = res.data.themes;
+        }
+        if (res.data.tokens && typeof res.data.tokens === 'object' && !Array.isArray(res.data.tokens)) {
+          this.tokens = { ...DEFAULT_TOKENS, ...res.data.tokens };
+        }
+        if (Array.isArray(res.data.history)) {
+          this.history = res.data.history;
+        }
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(STORAGE_KEYS.THEMES, JSON.stringify(this.themes));
+            localStorage.setItem(STORAGE_KEYS.TOKENS, JSON.stringify(this.tokens));
+            localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(this.history));
+          } catch {}
+        }
+        this.notifyListeners();
+      }
+    } catch {
+      // Offline fallback retains cached themes
+    } finally {
+      this.syncInProgress = false;
+    }
+  }
+
+  private async persistToBackend(snapshot: ReturnType<ThemeEngineService['createSnapshot']>): Promise<void> {
+    const res = await safeApiFetch('/api/admin/theme-engine', {
+      method: 'PUT',
+      body: JSON.stringify({
+        themes: this.themes,
+        tokens: this.tokens,
+        history: this.history,
+      }),
+    });
+    if (!res.ok || !res.data?.success) {
+      this.restoreSnapshot(snapshot);
+      throw new Error(res.data?.error || 'থিম ও ডিজাইন টোকেন সার্ভারে সংরক্ষণ ব্যর্থ হয়েছে।');
+    }
   }
 
   private loadState() {
@@ -414,6 +507,7 @@ class ThemeEngineService {
     summary?: string
   ): SectionThemeConfig {
     this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
 
     const existing = this.themes[sectionId] || {
       id: sectionId,
@@ -438,6 +532,44 @@ class ThemeEngineService {
       user?.email || 'Admin',
       summary || `${existing.nameBn || sectionId}-এর থিম রঙ পরিবর্তন করা হয়েছে`
     );
+    this.persistToBackend(snapshot).catch(() => {});
+    return updated;
+  }
+
+  public async updateSectionThemeAsync(
+    sectionId: string,
+    primaryHex: string,
+    overrideParent = true,
+    user: UserProfile | null,
+    summary?: string
+  ): Promise<SectionThemeConfig> {
+    this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
+
+    const existing = this.themes[sectionId] || {
+      id: sectionId,
+      nameBn: sectionId,
+      primaryHex,
+      palette: generateHarmonicPalette(primaryHex),
+      overrideParent,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const newPalette = generateHarmonicPalette(primaryHex);
+    const updated: SectionThemeConfig = {
+      ...existing,
+      primaryHex,
+      palette: newPalette,
+      overrideParent,
+      updatedAt: new Date().toISOString(),
+    };
+
+    this.themes[sectionId] = updated;
+    this.saveState(
+      user?.email || 'Admin',
+      summary || `${existing.nameBn || sectionId}-এর থিম রঙ পরিবর্তন করা হয়েছে`
+    );
+    await this.persistToBackend(snapshot);
     return updated;
   }
 
@@ -446,8 +578,22 @@ class ThemeEngineService {
     user: UserProfile | null
   ): DesignTokens {
     this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
     this.tokens = { ...this.tokens, ...newTokens };
     this.saveState(user?.email || 'Admin', 'ডিজাইন টোকেন হালনাগাদ করা হয়েছে');
+    this.persistToBackend(snapshot).catch(() => {});
+    return this.tokens;
+  }
+
+  public async updateDesignTokensAsync(
+    newTokens: Partial<DesignTokens>,
+    user: UserProfile | null
+  ): Promise<DesignTokens> {
+    this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
+    this.tokens = { ...this.tokens, ...newTokens };
+    this.saveState(user?.email || 'Admin', 'ডিজাইন টোকেন হালনাগাদ করা হয়েছে');
+    await this.persistToBackend(snapshot);
     return this.tokens;
   }
 
@@ -458,10 +604,25 @@ class ThemeEngineService {
     this.assertAdmin(user);
     const target = this.history.find((h) => h.version === versionNumber);
     if (!target) return false;
+    const snapshot = this.createSnapshot();
 
     this.themes = JSON.parse(JSON.stringify(target.themes));
     this.tokens = JSON.parse(JSON.stringify(target.tokens));
     this.saveState(user?.email || 'Admin', `ভার্সন #${versionNumber}-এ রোলব্যাক সম্পন্ন`);
+    this.persistToBackend(snapshot).catch(() => {});
+    return true;
+  }
+
+  public async rollbackToVersionAsync(versionNumber: number, user: UserProfile | null): Promise<boolean> {
+    this.assertAdmin(user);
+    const target = this.history.find((h) => h.version === versionNumber);
+    if (!target) return false;
+    const snapshot = this.createSnapshot();
+
+    this.themes = JSON.parse(JSON.stringify(target.themes));
+    this.tokens = JSON.parse(JSON.stringify(target.tokens));
+    this.saveState(user?.email || 'Admin', `ভার্সন #${versionNumber}-এ রোলব্যাক সম্পন্ন`);
+    await this.persistToBackend(snapshot);
     return true;
   }
 
@@ -470,9 +631,20 @@ class ThemeEngineService {
    */
   public resetToDefaults(user: UserProfile | null): void {
     this.assertAdmin(user);
-    this.themes = { ...DEFAULT_SECTION_THEMES };
+    const snapshot = this.createSnapshot();
+    this.themes = JSON.parse(JSON.stringify(DEFAULT_SECTION_THEMES));
     this.tokens = { ...DEFAULT_TOKENS };
     this.saveState(user?.email || 'Admin', 'ফ্যাক্টরি ডিফল্ট থিমে রিসেট করা হয়েছে');
+    this.persistToBackend(snapshot).catch(() => {});
+  }
+
+  public async resetToDefaultsAsync(user: UserProfile | null): Promise<void> {
+    this.assertAdmin(user);
+    const snapshot = this.createSnapshot();
+    this.themes = JSON.parse(JSON.stringify(DEFAULT_SECTION_THEMES));
+    this.tokens = { ...DEFAULT_TOKENS };
+    this.saveState(user?.email || 'Admin', 'ফ্যাক্টরি ডিফল্ট থিমে রিসেট করা হয়েছে');
+    await this.persistToBackend(snapshot);
   }
 }
 

@@ -1838,8 +1838,27 @@ html.dark .hl-color-flow-text {
 }
 
 .hl-auth-avatar-pop {
-  animation: hlAuthAvatarPop 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: hlAuthAvatarPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: opacity, transform;
+}
+
+@keyframes hlAuthBadgeFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -1.5px, 0) scale(1.03);
+  }
+}
+
+.hl-auth-avatar-float {
+  animation: hlAuthAvatarPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both,
+    hlAuthBadgeFloat 3.6s ease-in-out 0.3s infinite;
+  will-change: opacity, transform;
+}
+
+.hl-auth-card-frame {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 260ms ease, border-color 220ms ease;
 }
 
 html.hl-reduce-motion .hl-color-flow,
@@ -1855,7 +1874,8 @@ html.hl-reduce-motion .hl-step-pulse,
 html.hl-reduce-motion .hl-auth-mote,
 html.hl-reduce-motion .hl-auth-top-beam,
 html.hl-reduce-motion .hl-auth-step-enter,
-html.hl-reduce-motion .hl-auth-avatar-pop {
+html.hl-reduce-motion .hl-auth-avatar-pop,
+html.hl-reduce-motion .hl-auth-avatar-float {
   animation: none !important;
   opacity: 1 !important;
   transform: none !important;

@@ -215,14 +215,24 @@ class CmsService {
     });
   }
 
+  private persistPageConfigCache(pageKey: string, config: CmsPageConfig): void {
+    this.localOverrides.set(pageKey, config);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(CMS_CACHE_PREFIX + pageKey, JSON.stringify(config));
+      }
+    } catch {}
+    this.notify(pageKey);
+  }
+
   /**
    * Save or update an element configuration (Admin only)
    */
   public async saveElement(element: CmsElementConfig, context: PageContext): Promise<boolean> {
     const pageKey = element.pageKey || context.pageKey;
 
-    // Optimistically update memory and localStorage
     const currentConfig = await this.getPageConfig(pageKey);
+    const previousConfig: CmsPageConfig = JSON.parse(JSON.stringify(currentConfig));
     const existingIndex = currentConfig.elements.findIndex(
       (e) => e.id === element.id || e.elementKey === element.elementKey
     );
@@ -254,13 +264,7 @@ class CmsService {
       deletedElementIds: updatedDeleted,
       updatedAt: new Date().toISOString(),
     };
-    this.localOverrides.set(pageKey, updatedConfig);
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(CMS_CACHE_PREFIX + pageKey, JSON.stringify(updatedConfig));
-      }
-    } catch {}
-    this.notify(pageKey);
+    this.persistPageConfigCache(pageKey, updatedConfig);
 
     // Call server endpoint
     try {
@@ -271,9 +275,14 @@ class CmsService {
           context,
         }),
       });
-      return res.ok;
+      if (!res?.ok) {
+        this.persistPageConfigCache(pageKey, previousConfig);
+        return false;
+      }
+      return true;
     } catch (err) {
       console.error('[CmsService saveElement failed]', err);
+      this.persistPageConfigCache(pageKey, previousConfig);
       return false;
     }
   }
@@ -287,6 +296,7 @@ class CmsService {
     reason?: string
   ): Promise<boolean> {
     const currentConfig = await this.getPageConfig(pageKey);
+    const previousConfig: CmsPageConfig = JSON.parse(JSON.stringify(currentConfig));
     const updatedElements = currentConfig.elements.filter((e) => e.id !== elementId && e.elementKey !== elementId);
     const currentDeleted = currentConfig.deletedElementIds || [];
     const updatedDeleted = Array.from(new Set([...currentDeleted, elementId]));
@@ -297,22 +307,21 @@ class CmsService {
       deletedElementIds: updatedDeleted,
       updatedAt: new Date().toISOString(),
     };
-    this.localOverrides.set(pageKey, updatedConfig);
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(CMS_CACHE_PREFIX + pageKey, JSON.stringify(updatedConfig));
-      }
-    } catch {}
-    this.notify(pageKey);
+    this.persistPageConfigCache(pageKey, updatedConfig);
 
     try {
       const res = await safeApiFetch(`/api/admin/cms/elements/${encodeURIComponent(elementId)}`, {
         method: 'DELETE',
         body: JSON.stringify({ pageKey, reason }),
       });
-      return res.ok;
+      if (!res?.ok) {
+        this.persistPageConfigCache(pageKey, previousConfig);
+        return false;
+      }
+      return true;
     } catch (err) {
       console.error('[CmsService deleteElement failed]', err);
+      this.persistPageConfigCache(pageKey, previousConfig);
       return false;
     }
   }
@@ -322,6 +331,7 @@ class CmsService {
    */
   public async reorderElements(pageKey: string, orderedIds: string[]): Promise<boolean> {
     const currentConfig = await this.getPageConfig(pageKey);
+    const previousConfig: CmsPageConfig = JSON.parse(JSON.stringify(currentConfig));
     const elementMap = new Map(currentConfig.elements.map((e) => [e.id, e]));
 
     const reordered: CmsElementConfig[] = [];
@@ -332,7 +342,6 @@ class CmsService {
         elementMap.delete(id);
       }
     });
-    // Append any remaining
     elementMap.forEach((item) => {
       reordered.push({ ...item, order: reordered.length + 1 });
     });
@@ -342,21 +351,20 @@ class CmsService {
       elements: reordered,
       updatedAt: new Date().toISOString(),
     };
-    this.localOverrides.set(pageKey, updatedConfig);
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(CMS_CACHE_PREFIX + pageKey, JSON.stringify(updatedConfig));
-      }
-    } catch {}
-    this.notify(pageKey);
+    this.persistPageConfigCache(pageKey, updatedConfig);
 
     try {
       const res = await safeApiFetch('/api/admin/cms/reorder', {
         method: 'POST',
         body: JSON.stringify({ pageKey, orderedIds }),
       });
-      return res.ok;
+      if (!res?.ok) {
+        this.persistPageConfigCache(pageKey, previousConfig);
+        return false;
+      }
+      return true;
     } catch {
+      this.persistPageConfigCache(pageKey, previousConfig);
       return false;
     }
   }
@@ -371,6 +379,7 @@ class CmsService {
     context: PageContext
   ): Promise<boolean> {
     const currentConfig = await this.getPageConfig(pageKey);
+    const previousConfig: CmsPageConfig = JSON.parse(JSON.stringify(currentConfig));
     const updatedOverrides = {
       ...currentConfig.overrides,
       [key]: value,
@@ -380,23 +389,32 @@ class CmsService {
       overrides: updatedOverrides,
       updatedAt: new Date().toISOString(),
     };
-    this.localOverrides.set(pageKey, updatedConfig);
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(CMS_CACHE_PREFIX + pageKey, JSON.stringify(updatedConfig));
-      }
-    } catch {}
-    this.notify(pageKey);
+    this.persistPageConfigCache(pageKey, updatedConfig);
 
     try {
       const res = await safeApiFetch('/api/admin/cms/page-overrides', {
         method: 'POST',
         body: JSON.stringify({ pageKey, key, value, context }),
       });
-      return res.ok;
+      if (!res?.ok) {
+        this.persistPageConfigCache(pageKey, previousConfig);
+        return false;
+      }
+      return true;
     } catch {
+      this.persistPageConfigCache(pageKey, previousConfig);
       return false;
     }
+  }
+
+  private persistDynamicFormatsCache(formats: CmsDynamicFormat[]): void {
+    this.dynamicFormatsCache = formats;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(CMS_FORMATS_CACHE, JSON.stringify(formats));
+      }
+    } catch {}
+    this.notify('global_formats');
   }
 
   /**
@@ -406,12 +424,7 @@ class CmsService {
     try {
       const res = await safeApiFetch('/api/cms/formats', { timeoutMs: 3000 });
       if (res.ok && Array.isArray(res.data?.formats)) {
-        this.dynamicFormatsCache = res.data.formats;
-        try {
-          if (typeof localStorage !== 'undefined') {
-            localStorage.setItem(CMS_FORMATS_CACHE, JSON.stringify(this.dynamicFormatsCache));
-          }
-        } catch {}
+        this.persistDynamicFormatsCache(res.data.formats);
         return this.dynamicFormatsCache;
       }
     } catch {}
@@ -419,49 +432,52 @@ class CmsService {
   }
 
   public async saveDynamicFormat(format: CmsDynamicFormat): Promise<boolean> {
-    const idx = this.dynamicFormatsCache.findIndex((f) => f.id === format.id);
+    const previousFormats: CmsDynamicFormat[] = JSON.parse(JSON.stringify(this.dynamicFormatsCache));
+    const nextFormats = [...this.dynamicFormatsCache];
+    const idx = nextFormats.findIndex((f) => f.id === format.id);
     if (idx >= 0) {
-      this.dynamicFormatsCache[idx] = { ...format, updatedAt: new Date().toISOString() };
+      nextFormats[idx] = { ...format, updatedAt: new Date().toISOString() };
     } else {
-      this.dynamicFormatsCache.push({
+      nextFormats.push({
         ...format,
         id: format.id || `fmt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       });
     }
-
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(CMS_FORMATS_CACHE, JSON.stringify(this.dynamicFormatsCache));
-      }
-    } catch {}
+    this.persistDynamicFormatsCache(nextFormats);
 
     try {
       const res = await safeApiFetch('/api/admin/cms/formats', {
         method: 'POST',
         body: JSON.stringify(format),
       });
-      return res.ok;
+      if (!res?.ok) {
+        this.persistDynamicFormatsCache(previousFormats);
+        return false;
+      }
+      return true;
     } catch {
+      this.persistDynamicFormatsCache(previousFormats);
       return false;
     }
   }
 
   public async deleteDynamicFormat(formatId: string): Promise<boolean> {
-    this.dynamicFormatsCache = this.dynamicFormatsCache.filter((f) => f.id !== formatId);
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(CMS_FORMATS_CACHE, JSON.stringify(this.dynamicFormatsCache));
-      }
-    } catch {}
+    const previousFormats: CmsDynamicFormat[] = JSON.parse(JSON.stringify(this.dynamicFormatsCache));
+    this.persistDynamicFormatsCache(this.dynamicFormatsCache.filter((f) => f.id !== formatId));
 
     try {
       const res = await safeApiFetch(`/api/admin/cms/formats/${encodeURIComponent(formatId)}`, {
         method: 'DELETE',
       });
-      return res.ok;
+      if (!res?.ok) {
+        this.persistDynamicFormatsCache(previousFormats);
+        return false;
+      }
+      return true;
     } catch {
+      this.persistDynamicFormatsCache(previousFormats);
       return false;
     }
   }
@@ -610,6 +626,7 @@ class CmsService {
     pageKey: string
   ): Promise<boolean> {
     const currentConfig = await this.getPageConfig(pageKey);
+    const previousConfig: CmsPageConfig = JSON.parse(JSON.stringify(currentConfig));
     const updatedElements = currentConfig.elements.filter(
       (e) => e.id !== elementId && e.elementKey !== elementId
     );
@@ -622,22 +639,21 @@ class CmsService {
       deletedElementIds: updatedDeleted,
       updatedAt: new Date().toISOString(),
     };
-    this.localOverrides.set(pageKey, updatedConfig);
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(CMS_CACHE_PREFIX + pageKey, JSON.stringify(updatedConfig));
-      }
-    } catch {}
-    this.notify(pageKey);
+    this.persistPageConfigCache(pageKey, updatedConfig);
 
     try {
       const res = await safeApiFetch(`/api/admin/cms/elements/${encodeURIComponent(elementId)}/restore`, {
         method: 'POST',
         body: JSON.stringify({ pageKey }),
       });
-      return res.ok;
-    } catch {
+      if (!res?.ok) {
+        this.persistPageConfigCache(pageKey, previousConfig);
+        return false;
+      }
       return true;
+    } catch {
+      this.persistPageConfigCache(pageKey, previousConfig);
+      return false;
     }
   }
 

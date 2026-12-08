@@ -75,6 +75,7 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
 
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   // Permissions
   const canAddSubject = teamPermissionService.hasPermission(user, 'subject_add');
@@ -160,14 +161,17 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
     setIsSubjectModalOpen(true);
   };
 
-  const handleSaveSubject = (e: React.FormEvent) => {
+  const handleSaveSubject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subjectForm.nameBn.trim() || !user) return;
+    setSaving(true);
+    setActionError('');
+    setActionSuccess('');
 
     try {
       if (editingSubject) {
         if (!canEditSubject) throw new Error('বিষয় সম্পাদনার অধিকার নেই।');
-        hierarchyService.updateSubject(editingSubject.id, subjectForm);
+        await hierarchyService.updateSubjectAsync(editingSubject.id, subjectForm);
         adminService.logAction(
           user.id,
           user.name,
@@ -177,10 +181,10 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
           `বিষয় আপডেট করা হয়েছে: "${subjectForm.nameBn}"`,
           subjectForm.nameBn
         );
-        setActionSuccess('বিষয় সফলভাবে আপডেট হয়েছে।');
+        setActionSuccess('বিষয় সফলভাবে আপডেট ও সংরক্ষণ হয়েছে।');
       } else {
         if (!canAddSubject) throw new Error('নতুন বিষয় যোগ করার অধিকার নেই।');
-        const newSub = hierarchyService.createSubject(subjectForm);
+        const newSub = await hierarchyService.createSubjectAsync(subjectForm);
         setSelectedSubjectId(newSub.id);
         adminService.logAction(
           user.id,
@@ -191,11 +195,13 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
           `নতুন বিষয় যোগ করা হয়েছে: "${subjectForm.nameBn}"`,
           subjectForm.nameBn
         );
-        setActionSuccess('নতুন বিষয় সফলভাবে যুক্ত হয়েছে।');
+        setActionSuccess('নতুন বিষয় সফলভাবে যুক্ত ও সংরক্ষণ হয়েছে।');
       }
       setIsSubjectModalOpen(false);
     } catch (err: any) {
-      setActionError(err.message);
+      setActionError(err?.message || 'বিষয় সংরক্ষণ ব্যর্থ হয়েছে।');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -206,16 +212,18 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
       return;
     }
     if (!window.confirm(`আপনি কি "${name}" বিষয়টি ট্র্যাশে স্থানান্তর করতে চান?`)) return;
+    setActionError('');
+    setActionSuccess('');
 
     try {
       const subObj = subjects.find((s) => s.id === id);
       if (subObj) {
         await trashService.moveToTrash('subject', id, name, subObj, user, 'Deleted from Hierarchy');
       }
-      hierarchyService.deleteSubject(id);
+      await hierarchyService.deleteSubjectAsync(id);
       setActionSuccess(`"${name}" বিষয় রিসাইকেল বিনে স্থানান্তর করা হয়েছে।`);
     } catch (err: any) {
-      setActionError(err.message);
+      setActionError(err?.message || 'বিষয় মুছে ফেলা ব্যর্থ হয়েছে।');
     }
   };
 
@@ -243,14 +251,17 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
     setIsTopicModalOpen(true);
   };
 
-  const handleSaveTopic = (e: React.FormEvent) => {
+  const handleSaveTopic = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!topicForm.nameBn.trim() || !selectedSubjectId || !user) return;
+    setSaving(true);
+    setActionError('');
+    setActionSuccess('');
 
     try {
       if (editingTopic) {
         if (!canEditTopic) throw new Error('টপিক সম্পাদনার পারমিশন নেই।');
-        hierarchyService.updateTopic(editingTopic.id, topicForm);
+        await hierarchyService.updateTopicAsync(editingTopic.id, topicForm);
         adminService.logAction(
           user.id,
           user.name,
@@ -260,10 +271,10 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
           `টপিক আপডেট করা হয়েছে: "${topicForm.nameBn}"`,
           topicForm.nameBn
         );
-        setActionSuccess('টপিক সফলভাবে আপডেট হয়েছে।');
+        setActionSuccess('টপিক সফলভাবে আপডেট ও সংরক্ষণ হয়েছে।');
       } else {
         if (!canAddTopic) throw new Error('নতুন টপিক তৈরির পারমিশন নেই।');
-        const newTop = hierarchyService.createTopic({
+        const newTop = await hierarchyService.createTopicAsync({
           ...topicForm,
           subjectId: selectedSubjectId,
         });
@@ -277,11 +288,13 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
           `নতুন টপিক যোগ করা হয়েছে: "${topicForm.nameBn}"`,
           topicForm.nameBn
         );
-        setActionSuccess('নতুন টপিক সফলভাবে যুক্ত হয়েছে।');
+        setActionSuccess('নতুন টপিক সফলভাবে যুক্ত ও সংরক্ষণ হয়েছে।');
       }
       setIsTopicModalOpen(false);
     } catch (err: any) {
-      setActionError(err.message);
+      setActionError(err?.message || 'টপিক সংরক্ষণ ব্যর্থ হয়েছে।');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -292,16 +305,18 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
       return;
     }
     if (!window.confirm(`আপনি কি "${name}" টপিকটি ট্র্যাশে পাঠাতে চান?`)) return;
+    setActionError('');
+    setActionSuccess('');
 
     try {
       const topObj = topics.find((t) => t.id === id);
       if (topObj) {
         await trashService.moveToTrash('topic', id, name, topObj, user, 'Deleted from Topic Manager');
       }
-      hierarchyService.deleteTopic(id);
+      await hierarchyService.deleteTopicAsync(id);
       setActionSuccess(`"${name}" টপিক রিসাইকেল বিনে স্থানান্তর করা হয়েছে।`);
     } catch (err: any) {
-      setActionError(err.message);
+      setActionError(err?.message || 'টপিক মুছে ফেলা ব্যর্থ হয়েছে।');
     }
   };
 
@@ -329,14 +344,17 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
     setIsSubtopicModalOpen(true);
   };
 
-  const handleSaveSubtopic = (e: React.FormEvent) => {
+  const handleSaveSubtopic = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subtopicForm.nameBn.trim() || !selectedTopicId || !user) return;
+    setSaving(true);
+    setActionError('');
+    setActionSuccess('');
 
     try {
       if (editingSubtopic) {
         if (!canEditSubtopic) throw new Error('সাবটপিক সম্পাদনার পারমিশন নেই।');
-        hierarchyService.updateSubtopic(editingSubtopic.id, subtopicForm);
+        await hierarchyService.updateSubtopicAsync(editingSubtopic.id, subtopicForm);
         adminService.logAction(
           user.id,
           user.name,
@@ -346,10 +364,10 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
           `সাবটপিক আপডেট করা হয়েছে: "${subtopicForm.nameBn}"`,
           subtopicForm.nameBn
         );
-        setActionSuccess('সাবটপিক সফলভাবে আপডেট হয়েছে।');
+        setActionSuccess('সাবটপিক সফলভাবে আপডেট ও সংরক্ষণ হয়েছে।');
       } else {
         if (!canAddSubtopic) throw new Error('নতুন সাবটপিক তৈরির পারমিশন নেই।');
-        hierarchyService.createSubtopic({
+        await hierarchyService.createSubtopicAsync({
           ...subtopicForm,
           topicId: selectedTopicId,
         });
@@ -362,11 +380,13 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
           `নতুন সাবটপিক যোগ করা হয়েছে: "${subtopicForm.nameBn}"`,
           subtopicForm.nameBn
         );
-        setActionSuccess('নতুন সাবটপিক সফলভাবে যুক্ত হয়েছে।');
+        setActionSuccess('নতুন সাবটপিক সফলভাবে যুক্ত ও সংরক্ষণ হয়েছে।');
       }
       setIsSubtopicModalOpen(false);
     } catch (err: any) {
-      setActionError(err.message);
+      setActionError(err?.message || 'সাবটপিক সংরক্ষণ ব্যর্থ হয়েছে।');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -377,16 +397,18 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
       return;
     }
     if (!window.confirm(`আপনি কি "${name}" সাবটপিকটি মুছে ফেলতে চান?`)) return;
+    setActionError('');
+    setActionSuccess('');
 
     try {
       const subObj = subtopics.find((s) => s.id === id);
       if (subObj) {
         await trashService.moveToTrash('subtopic', id, name, subObj, user, 'Deleted from Subtopic Manager');
       }
-      hierarchyService.deleteSubtopic(id);
+      await hierarchyService.deleteSubtopicAsync(id);
       setActionSuccess(`"${name}" সাবটপিক রিসাইকেল বিনে স্থানান্তর করা হয়েছে।`);
     } catch (err: any) {
-      setActionError(err.message);
+      setActionError(err?.message || 'সাবটপিক মুছে ফেলা ব্যর্থ হয়েছে।');
     }
   };
 
@@ -751,9 +773,10 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+                  disabled={saving}
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
                 >
-                  সংরক্ষণ করুন
+                  {saving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
                 </button>
               </div>
             </form>
@@ -810,9 +833,10 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+                  disabled={saving}
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
                 >
-                  সংরক্ষণ করুন
+                  {saving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
                 </button>
               </div>
             </form>
@@ -869,9 +893,10 @@ export const AdminHierarchyTab: React.FC<AdminHierarchyTabProps> = ({ user }) =>
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-amber-600 hover:bg-amber-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+                  disabled={saving}
+                  className="px-5 py-2 bg-amber-600 hover:bg-amber-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
                 >
-                  সংরক্ষণ করুন
+                  {saving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
                 </button>
               </div>
             </form>

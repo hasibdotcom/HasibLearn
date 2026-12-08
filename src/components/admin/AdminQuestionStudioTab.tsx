@@ -89,6 +89,8 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
 
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState('');
+  const [modalError, setModalError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   // Cursor refs & active target for MathSymbolToolbar
   const [activeMathTarget, setActiveMathTarget] = useState<string>('question');
@@ -117,7 +119,11 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
   useEffect(() => {
     loadData();
     const unsub = questionBankService.subscribe(loadData);
-    return () => unsub();
+    const unsubH = hierarchyService.subscribe(loadData);
+    return () => {
+      unsub();
+      unsubH();
+    };
   }, []);
 
   // Filtered Topics & Subtopics based on Subject selection in Form
@@ -143,10 +149,12 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
 
   const openAddModal = () => {
     resetForm();
+    setModalError('');
     setIsModalOpen(true);
   };
 
   const openEditModal = (q: MCQQuestion) => {
+    setModalError('');
     setEditingQuestion(q);
     setFormSubjectId(q.subjectId || '');
     setFormTopicId(q.topicId || '');
@@ -197,13 +205,19 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
   // Save / Update Form Submission
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || saving) return;
 
     if (currentQualityReport.issues.some((i) => i.type === 'error')) {
-      setActionError('প্রশ্নে মৌলিক ত্রুটি রয়েছে। অনুগ্রহ করে লাল চিহ্নিত ত্রুটিগুলো সমাধান করুন।');
+      const msg = 'প্রশ্নে মৌলিক ত্রুটি রয়েছে। অনুগ্রহ করে লাল চিহ্নিত ত্রুটিগুলো সমাধান করুন।';
+      setModalError(msg);
+      setActionError(msg);
       return;
     }
 
+    setSaving(true);
+    setModalError('');
+    setActionError('');
+    setActionSuccess('');
     try {
       const finalStatus: QuestionStatus = canPublish
         ? formStatus
@@ -224,7 +238,7 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
           throw new Error('আপনার একাউন্টে প্রশ্ন সম্পাদনা (question_edit) পারমিশন নেই।');
         }
 
-        const updated = questionBankService.updateQuestion(editingQuestion.id, {
+        const updated = await questionBankService.updateQuestionAsync(editingQuestion.id, {
           subjectId: formSubjectId,
           subjectIds: mergedSubjectIds,
           topicId: formTopicId,
@@ -279,7 +293,7 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
           throw new Error('আপনার একাউন্টে প্রশ্ন তৈরি (question_add) পারমিশন নেই।');
         }
 
-        const newQ = questionBankService.addQuestion(
+        const newQ = await questionBankService.addQuestionAsync(
           {
             subjectId: formSubjectId,
             subjectIds: mergedSubjectIds,
@@ -338,7 +352,11 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
       setIsModalOpen(false);
       resetForm();
     } catch (err: any) {
-      setActionError(err.message || 'প্রশ্ন সংরক্ষণ ব্যর্থ হয়েছে।');
+      const msg = err?.message || 'প্রশ্ন সংরক্ষণ ব্যর্থ হয়েছে।';
+      setModalError(msg);
+      setActionError(msg);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -369,8 +387,8 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
         'Question deleted from Question Bank Studio'
       );
 
-      // 2. Remove from active Question Bank
-      questionBankService.deleteQuestion(q.id);
+      // 2. Remove from active Question Bank & persist
+      await questionBankService.deleteQuestionAsync(q.id);
 
       setActionSuccess(`প্রশ্নটি রিসাইকেল বিন / ট্র্যাশে পাঠানো হয়েছে।`);
     } catch (err: any) {
@@ -1184,21 +1202,36 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                 )}
               </div>
 
+              {modalError && (
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2 font-semibold">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>{modalError}</span>
+                </div>
+              )}
+
               {/* Form Buttons */}
               <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() => setIsModalOpen(false)}
-                  className="w-full sm:w-auto px-4 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold hover:bg-slate-200 cursor-pointer text-center"
+                  className="w-full sm:w-auto px-4 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold hover:bg-slate-200 cursor-pointer text-center disabled:opacity-50"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
-                  className="w-full sm:w-auto px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  disabled={saving}
+                  className="w-full sm:w-auto px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Check className="w-4 h-4" />
-                  <span>{editingQuestion ? 'আপডেট সংরক্ষণ করুন' : 'প্রশ্ন সংরক্ষণ করুন'}</span>
+                  <span>
+                    {saving
+                      ? 'সংরক্ষণ হচ্ছে...'
+                      : editingQuestion
+                        ? 'আপডেট সংরক্ষণ করুন'
+                        : 'প্রশ্ন সংরক্ষণ করুন'}
+                  </span>
                 </button>
               </div>
             </form>

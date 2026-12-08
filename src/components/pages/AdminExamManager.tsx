@@ -110,6 +110,8 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
   const [scheduleEndAt, setScheduleEndAt] = useState('');
   const [controllingExamId, setControllingExamId] = useState<string | null>(null);
   const [controlFeedback, setControlFeedback] = useState<{ ok?: string; err?: string }>({});
+  const [savingExam, setSavingExam] = useState(false);
+  const [modalError, setModalError] = useState('');
 
   // Hierarchy
   const subjects = hierarchyService.getSubjects();
@@ -163,6 +165,7 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
   // Open Create Form
   const handleOpenCreate = () => {
     setEditingExam(null);
+    setModalError('');
     setExamForm({
       titleBn: '',
       descriptionBn: '',
@@ -192,6 +195,7 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
   // Open Edit Form
   const handleOpenEdit = (exam: Exam) => {
     setEditingExam(exam);
+    setModalError('');
     setExamForm({
       titleBn: exam.titleBn,
       descriptionBn: exam.descriptionBn || '',
@@ -219,51 +223,30 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
   };
 
   // Save Exam Form
-  const handleSaveExam = (e: React.FormEvent) => {
+  const handleSaveExam = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!examForm.titleBn.trim()) return;
+    if (!examForm.titleBn.trim() || savingExam) return;
 
-    if (editingExam) {
-      examService.updateExam(editingExam.id, {
-        titleBn: examForm.titleBn,
-        descriptionBn: examForm.descriptionBn,
-        category: examForm.category,
-        subjectId: examForm.subjectId,
-        subjectNameBn: hierarchyService.getSubjectById(examForm.subjectId)?.nameBn,
-        topicId: examForm.topicId || undefined,
-        topicNameBn: hierarchyService.getTopicById(examForm.topicId || '')?.nameBn,
-        subtopicId: examForm.subtopicId || undefined,
-        subtopicNameBn: hierarchyService.getSubtopicById(examForm.subtopicId || '')?.nameBn,
-        durationMinutes: examForm.durationMinutes,
-        durationSeconds: examForm.durationMinutes * 60,
-        totalQuestions: examForm.selectionMode === 'manual' ? examForm.selectedQuestionIds.length : examForm.totalQuestions,
-        marksPerQuestion: examForm.marksPerQuestion,
-        totalMarks: (examForm.selectionMode === 'manual' ? examForm.selectedQuestionIds.length : examForm.totalQuestions) * examForm.marksPerQuestion,
-        negativeMark: examForm.negativeMark,
-        negativeMarking: examForm.negativeMark,
-        passMarks: examForm.passMarks,
-        passingMarks: examForm.passMarks,
-        startAt: examForm.startAt,
-        endAt: examForm.endAt,
-        randomizeQuestions: examForm.randomizeQuestions,
-        randomizeOptions: examForm.randomizeOptions,
-        status: examForm.status,
-        leaderboardEnabled: examForm.leaderboardEnabled,
-        tagBn: examForm.tagBn,
-        questionIds: examForm.selectionMode === 'manual' ? examForm.selectedQuestionIds : undefined,
-      });
-    } else {
-      examService.createExam(
-        {
+    setSavingExam(true);
+    setModalError('');
+    setControlFeedback({});
+    try {
+      if (editingExam) {
+        await examService.updateExamAsync(editingExam.id, {
           titleBn: examForm.titleBn,
           descriptionBn: examForm.descriptionBn,
           category: examForm.category,
           subjectId: examForm.subjectId,
+          subjectNameBn: hierarchyService.getSubjectById(examForm.subjectId)?.nameBn,
           topicId: examForm.topicId || undefined,
+          topicNameBn: hierarchyService.getTopicById(examForm.topicId || '')?.nameBn,
           subtopicId: examForm.subtopicId || undefined,
+          subtopicNameBn: hierarchyService.getSubtopicById(examForm.subtopicId || '')?.nameBn,
           durationMinutes: examForm.durationMinutes,
-          totalQuestions: examForm.totalQuestions,
+          durationSeconds: examForm.durationMinutes * 60,
+          totalQuestions: examForm.selectionMode === 'manual' ? examForm.selectedQuestionIds.length : examForm.totalQuestions,
           marksPerQuestion: examForm.marksPerQuestion,
+          totalMarks: (examForm.selectionMode === 'manual' ? examForm.selectedQuestionIds.length : examForm.totalQuestions) * examForm.marksPerQuestion,
           negativeMark: examForm.negativeMark,
           negativeMarking: examForm.negativeMark,
           passMarks: examForm.passMarks,
@@ -275,17 +258,49 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
           status: examForm.status,
           leaderboardEnabled: examForm.leaderboardEnabled,
           tagBn: examForm.tagBn,
-          selectionMode: examForm.selectionMode,
-          autoDifficulty: examForm.autoDifficulty,
-          questionIds: examForm.selectedQuestionIds,
-        },
-        currentUser?.role || 'admin',
-        currentUser?.id || 'admin_hasib'
-      );
-    }
+          questionIds: examForm.selectionMode === 'manual' ? examForm.selectedQuestionIds : undefined,
+        });
+        setControlFeedback({ ok: 'পরীক্ষাটি সফলভাবে আপডেট ও সংরক্ষণ করা হয়েছে।' });
+      } else {
+        await examService.createExamAsync(
+          {
+            titleBn: examForm.titleBn,
+            descriptionBn: examForm.descriptionBn,
+            category: examForm.category,
+            subjectId: examForm.subjectId,
+            topicId: examForm.topicId || undefined,
+            subtopicId: examForm.subtopicId || undefined,
+            durationMinutes: examForm.durationMinutes,
+            totalQuestions: examForm.totalQuestions,
+            marksPerQuestion: examForm.marksPerQuestion,
+            negativeMark: examForm.negativeMark,
+            negativeMarking: examForm.negativeMark,
+            passMarks: examForm.passMarks,
+            passingMarks: examForm.passMarks,
+            startAt: examForm.startAt,
+            endAt: examForm.endAt,
+            randomizeQuestions: examForm.randomizeQuestions,
+            randomizeOptions: examForm.randomizeOptions,
+            status: examForm.status,
+            leaderboardEnabled: examForm.leaderboardEnabled,
+            tagBn: examForm.tagBn,
+            selectionMode: examForm.selectionMode,
+            autoDifficulty: examForm.autoDifficulty,
+            questionIds: examForm.selectedQuestionIds,
+          },
+          currentUser?.role || 'admin',
+          currentUser?.id || 'admin_hasib'
+        );
+        setControlFeedback({ ok: 'নতুন পরীক্ষাটি সফলভাবে তৈরি ও সংরক্ষণ করা হয়েছে।' });
+      }
 
-    setIsCreateModalOpen(false);
-    loadExams();
+      setIsCreateModalOpen(false);
+      loadExams();
+    } catch (err: any) {
+      setModalError(err?.message || 'পরীক্ষা সার্ভারে সংরক্ষণ করতে সমস্যা হয়েছে।');
+    } finally {
+      setSavingExam(false);
+    }
   };
 
   // Open Manual Question Selector
@@ -310,23 +325,40 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
   };
 
   // Duplicate Exam
-  const handleDuplicate = (id: string) => {
-    examService.duplicateExam(id);
-    loadExams();
+  const handleDuplicate = async (id: string) => {
+    setControlFeedback({});
+    try {
+      await examService.duplicateExamAsync(id);
+      loadExams();
+      setControlFeedback({ ok: 'পরীক্ষাটি সফলভাবে ডুপ্লিকেট করা হয়েছে।' });
+    } catch (err: any) {
+      setControlFeedback({ err: err?.message || 'পরীক্ষা ডুপ্লিকেট করা ব্যর্থ হয়েছে।' });
+    }
   };
 
   // Delete Exam
-  const handleDelete = (id: string, title: string) => {
-    if (window.confirm(`আপনি কি "${title}" পরীক্ষাটি মুছে ফেলতে চান?`)) {
-      examService.deleteExam(id);
+  const handleDelete = async (id: string, title: string) => {
+    if (!window.confirm(`আপনি কি "${title}" পরীক্ষাটি মুছে ফেলতে চান?`)) return;
+    setControlFeedback({});
+    try {
+      await examService.deleteExamAsync(id);
       loadExams();
+      setControlFeedback({ ok: `"${title}" সফলভাবে মুছে ফেলা হয়েছে।` });
+    } catch (err: any) {
+      setControlFeedback({ err: err?.message || 'পরীক্ষা মুছে ফেলা ব্যর্থ হয়েছে।' });
     }
   };
 
   // Status Toggle
-  const handleStatusChange = (id: string, status: ExamStatus) => {
-    examService.changeExamStatus(id, status);
-    loadExams();
+  const handleStatusChange = async (id: string, status: ExamStatus) => {
+    setControlFeedback({});
+    try {
+      await examService.changeExamStatusAsync(id, status);
+      loadExams();
+      setControlFeedback({ ok: 'পরীক্ষার স্ট্যাটাস সফলভাবে আপডেট হয়েছে।' });
+    } catch (err: any) {
+      setControlFeedback({ err: err?.message || 'স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে।' });
+    }
   };
 
   const handleReviewExam = async (
@@ -334,8 +366,14 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
     action: 'approve' | 'reject' | 'publish' | 'unpublish' | 'toggle_direct_publish',
     options?: { adminReviewNote?: string; directPublishAllowed?: boolean }
   ) => {
-    await examService.reviewExamByAdminAsync(examId, action, options);
-    loadExams();
+    setControlFeedback({});
+    try {
+      await examService.reviewExamByAdminAsync(examId, action, options);
+      loadExams();
+      setControlFeedback({ ok: 'পরীক্ষার অনুমোদন/প্রকাশনা সফলভাবে আপডেট হয়েছে।' });
+    } catch (err: any) {
+      setControlFeedback({ err: err?.message || 'রিভিউ আপডেট ব্যর্থ হয়েছে।' });
+    }
   };
 
   const handleControlExam = async (
@@ -1183,12 +1221,20 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
                 </div>
               </div>
 
+              {modalError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>{modalError}</span>
+                </div>
+              )}
+
               {/* Submit Buttons */}
               <div className="pt-4 border-t border-slate-200 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   size="md"
+                  disabled={savingExam}
                   onClick={() => setIsCreateModalOpen(false)}
                   className="font-bold text-xs w-full sm:w-auto justify-center"
                 >
@@ -1199,9 +1245,14 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
                   type="submit"
                   variant="primary"
                   size="md"
-                  className="font-bold text-xs bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto justify-center"
+                  disabled={savingExam}
+                  className="font-bold text-xs bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto justify-center disabled:opacity-50"
                 >
-                  {editingExam ? 'আপডেট সংরক্ষণ করুন' : 'পরীক্ষা তৈরি করুন'}
+                  {savingExam
+                    ? 'সংরক্ষণ হচ্ছে...'
+                    : editingExam
+                      ? 'আপডেট সংরক্ষণ করুন'
+                      : 'পরীক্ষা তৈরি করুন'}
                 </Button>
               </div>
             </form>

@@ -33,7 +33,7 @@ import { cmsService } from '../../services/cmsService';
 import { universalFormatService } from '../../services/universalFormatService';
 import { AdminPdfEditorModal } from '../admin/pdf/AdminPdfEditorModal';
 import { liveUpdateService } from '../../services/liveUpdateService';
-import { safeApiFetch, getApiUrl } from '../../services/apiConfig';
+import { safeApiFetch, getApiUrl, getActiveAuthToken } from '../../services/apiConfig';
 import { studyTrackerService } from '../../services/studyTrackerService';
 import { toBengaliDigits } from '../../utils/bengali';
 
@@ -154,7 +154,7 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
     const headers: Record<string, string> = {};
     if (rawUrl.startsWith('/uploads/')) {
       try {
-        const token = typeof localStorage !== 'undefined' ? localStorage.getItem('hasiblearn_auth_token') : null;
+        const token = await getActiveAuthToken();
         if (token) {
           headers['Authorization'] = `Bearer ${token}`;
         }

@@ -135,6 +135,8 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
 
   // Toast / Status Feedback
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [feedbackIsError, setFeedbackIsError] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const subjects = hierarchyService.getSubjects();
   const currentTopics = hierarchyService.getTopics(newExamSubject);
@@ -173,7 +175,8 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
     return () => unsub();
   }, [user, isPreviewMode]);
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: string, isError = false) => {
+    setFeedbackIsError(isError);
     setFeedbackMsg(msg);
     setTimeout(() => setFeedbackMsg(null), 3500);
   };
@@ -217,9 +220,9 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
     );
   }
 
-  const handleCreateExam = (e: React.FormEvent) => {
+  const handleCreateExam = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!guardEditableAction()) return;
+    if (!guardEditableAction() || saving) return;
     if (!newExamTitle.trim()) return;
 
     const sub = subjects.find((s) => s.id === newExamSubject);
@@ -236,43 +239,50 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
         ? questionsPool.slice(0, newExamTotalQ)
         : questionBankService.getRandomQuestions(newExamTotalQ);
 
-    const created = examService.createExam(
-      {
-        titleBn: newExamTitle.trim(),
-        descriptionBn: newExamDesc.trim() || 'শিক্ষক কর্তৃক প্রণীত পরীক্ষা।',
-        category: newExamCategory,
-        subjectId: newExamSubject,
-        subjectNameBn: sub?.nameBn || 'উচ্চতর গণিত',
-        topicId: newExamTopic || undefined,
-        topicNameBn: top?.nameBn || undefined,
-        durationMinutes: Number(newExamDuration) || 15,
-        totalQuestions: chosenQuestions.length,
-        passMarks: Number(newExamPassMarks) || Math.ceil(chosenQuestions.length * 0.5),
-        negativeMark: Number(newExamNegativeMark) || 0.25,
-        status: canDirectPublish ? 'published' : 'draft',
-        approvalStatus: canDirectPublish ? 'approved' : 'pending_approval',
-        directPublishAllowed: canDirectPublish,
-        leaderboardEnabled: true,
-      },
-      (user?.role || 'teacher') as any,
-      teacherUid || 'teacher_id',
-      {
-        creatorName: user?.name,
-        directPublishAllowed: canDirectPublish,
-      }
-    );
+    setSaving(true);
+    try {
+      const created = await examService.createExamAsync(
+        {
+          titleBn: newExamTitle.trim(),
+          descriptionBn: newExamDesc.trim() || 'শিক্ষক কর্তৃক প্রণীত পরীক্ষা।',
+          category: newExamCategory,
+          subjectId: newExamSubject,
+          subjectNameBn: sub?.nameBn || 'উচ্চতর গণিত',
+          topicId: newExamTopic || undefined,
+          topicNameBn: top?.nameBn || undefined,
+          durationMinutes: Number(newExamDuration) || 15,
+          totalQuestions: chosenQuestions.length,
+          passMarks: Number(newExamPassMarks) || Math.ceil(chosenQuestions.length * 0.5),
+          negativeMark: Number(newExamNegativeMark) || 0.25,
+          status: canDirectPublish ? 'published' : 'draft',
+          approvalStatus: canDirectPublish ? 'approved' : 'pending_approval',
+          directPublishAllowed: canDirectPublish,
+          leaderboardEnabled: true,
+        },
+        (user?.role || 'teacher') as any,
+        teacherUid || 'teacher_id',
+        {
+          creatorName: user?.name,
+          directPublishAllowed: canDirectPublish,
+        }
+      );
 
-    showToast(
-      canDirectPublish
-        ? `"${created.titleBn}" পরীক্ষা সফলভাবে তৈরি ও প্রকাশিত হয়েছে!`
-        : `"${created.titleBn}" পরীক্ষাটি তৈরি হয়েছে এবং অ্যাডমিনের অনুমোদনের জন্য পাঠানো হয়েছে!`
-    );
-    setActiveTab('exams');
-    clearNewExamTitle('');
-    clearNewExamDesc('');
+      showToast(
+        canDirectPublish
+          ? `"${created.titleBn}" পরীক্ষা সফলভাবে তৈরি ও প্রকাশিত হয়েছে!`
+          : `"${created.titleBn}" পরীক্ষাটি তৈরি হয়েছে এবং অ্যাডমিনের অনুমোদনের জন্য পাঠানো হয়েছে!`
+      );
+      setActiveTab('exams');
+      clearNewExamTitle('');
+      clearNewExamDesc('');
+    } catch (err: any) {
+      showToast(err?.message || 'পরীক্ষা তৈরি ও সংরক্ষণ ব্যর্থ হয়েছে।', true);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleTogglePublish = (exam: Exam) => {
+  const handleTogglePublish = async (exam: Exam) => {
     if (!guardEditableAction()) return;
     const nextStatus: ExamStatus = exam.status === 'published' ? 'draft' : 'published';
     if (
@@ -282,20 +292,27 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
       !exam.directPublishAllowed &&
       exam.approvalStatus !== 'approved'
     ) {
-      showToast('অ্যাডমিনের অনুমোদন ছাড়া পরীক্ষাটি লাইভ প্রকাশ করা যাবে না। অনুগ্রহ করে অ্যাডমিন অনুমোদনের অপেক্ষা করুন।');
+      showToast('অ্যাডমিনের অনুমোদন ছাড়া পরীক্ষাটি লাইভ প্রকাশ করা যাবে না। অনুগ্রহ করে অ্যাডমিন অনুমোদনের অপেক্ষা করুন।', true);
       return;
     }
-    examService.changeExamStatus(exam.id, nextStatus);
-    showToast(nextStatus === 'published' ? 'পরীক্ষা প্রকাশিত হয়েছে।' : 'পরীক্ষা অপ্রকাশিত (ড্রাফট) করা হয়েছে।');
-    loadExams();
+    try {
+      await examService.changeExamStatusAsync(exam.id, nextStatus);
+      showToast(nextStatus === 'published' ? 'পরীক্ষা প্রকাশিত হয়েছে।' : 'পরীক্ষা অপ্রকাশিত (ড্রাফট) করা হয়েছে।');
+      loadExams();
+    } catch (err: any) {
+      showToast(err?.message || 'স্ট্যাটাস আপডেট ব্যর্থ হয়েছে।', true);
+    }
   };
 
-  const handleDeleteExam = (examId: string, title: string) => {
+  const handleDeleteExam = async (examId: string, title: string) => {
     if (!guardEditableAction()) return;
-    if (confirm(`আপনি কি নিশ্চিত যে "${title}" পরীক্ষাটি মুছে ফেলতে চান?`)) {
-      examService.deleteExam(examId);
+    if (!confirm(`আপনি কি নিশ্চিত যে "${title}" পরীক্ষাটি মুছে ফেলতে চান?`)) return;
+    try {
+      await examService.deleteExamAsync(examId);
       showToast('পরীক্ষা সফলভাবে মুছে ফেলা হয়েছে।');
       loadExams();
+    } catch (err: any) {
+      showToast(err?.message || 'পরীক্ষা মুছে ফেলা ব্যর্থ হয়েছে।', true);
     }
   };
 
@@ -310,29 +327,36 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
     }
   };
 
-  const handleSaveExamSettings = (e: React.FormEvent) => {
+  const handleSaveExamSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!guardEditableAction()) return;
+    if (!guardEditableAction() || saving) return;
     if (!selectedExamForEdit) return;
 
-    examService.updateExam(selectedExamForEdit.id, {
-      titleBn: selectedExamForEdit.titleBn,
-      durationMinutes: selectedExamForEdit.durationMinutes,
-      durationSeconds: selectedExamForEdit.durationMinutes * 60,
-      passMarks: selectedExamForEdit.passMarks,
-      negativeMark: selectedExamForEdit.negativeMark,
-      negativeMarking: selectedExamForEdit.negativeMark,
-      descriptionBn: selectedExamForEdit.descriptionBn,
-    });
+    setSaving(true);
+    try {
+      await examService.updateExamAsync(selectedExamForEdit.id, {
+        titleBn: selectedExamForEdit.titleBn,
+        durationMinutes: selectedExamForEdit.durationMinutes,
+        durationSeconds: selectedExamForEdit.durationMinutes * 60,
+        passMarks: selectedExamForEdit.passMarks,
+        negativeMark: selectedExamForEdit.negativeMark,
+        negativeMarking: selectedExamForEdit.negativeMark,
+        descriptionBn: selectedExamForEdit.descriptionBn,
+      });
 
-    showToast('পরীক্ষার সেটিংস সফলভাবে সংরক্ষিত হয়েছে।');
-    setShowEditModal(false);
-    loadExams();
+      showToast('পরীক্ষার সেটিংস সফলভাবে সংরক্ষিত হয়েছে।');
+      setShowEditModal(false);
+      loadExams();
+    } catch (err: any) {
+      showToast(err?.message || 'সেটিংস সংরক্ষণ ব্যর্থ হয়েছে।', true);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleAddQuestionToExam = (e: React.FormEvent) => {
+  const handleAddQuestionToExam = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!guardEditableAction()) return;
+    if (!guardEditableAction() || saving) return;
     if (!selectedExamForQuestions || !newQText.trim()) return;
 
     const newQuestion: MCQQuestion = {
@@ -355,44 +379,55 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
     };
 
     const updatedQuestions = [...(selectedExamForQuestions.questions || []), newQuestion];
-    examService.updateExam(selectedExamForQuestions.id, {
-      questions: updatedQuestions,
-      totalQuestions: updatedQuestions.length,
-      questionCount: updatedQuestions.length,
-      totalMarks: updatedQuestions.length * (selectedExamForQuestions.marksPerQuestion || 1),
-    });
+    setSaving(true);
+    try {
+      await examService.updateExamAsync(selectedExamForQuestions.id, {
+        questions: updatedQuestions,
+        totalQuestions: updatedQuestions.length,
+        questionCount: updatedQuestions.length,
+        totalMarks: updatedQuestions.length * (selectedExamForQuestions.marksPerQuestion || 1),
+      });
 
-    setSelectedExamForQuestions({
-      ...selectedExamForQuestions,
-      questions: updatedQuestions,
-      totalQuestions: updatedQuestions.length,
-    });
+      setSelectedExamForQuestions({
+        ...selectedExamForQuestions,
+        questions: updatedQuestions,
+        totalQuestions: updatedQuestions.length,
+      });
 
-    showToast('নতুন প্রশ্ন যুক্ত হয়েছে!');
-    clearNewQText('');
-    clearNewQOptions(['', '', '', '']);
-    clearNewQExp('');
-    loadExams();
+      showToast('নতুন প্রশ্ন যুক্ত হয়েছে!');
+      clearNewQText('');
+      clearNewQOptions(['', '', '', '']);
+      clearNewQExp('');
+      loadExams();
+    } catch (err: any) {
+      showToast(err?.message || 'প্রশ্ন সংরক্ষণ ব্যর্থ হয়েছে।', true);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleRemoveQuestionFromExam = (qId: string) => {
+  const handleRemoveQuestionFromExam = async (qId: string) => {
     if (!guardEditableAction()) return;
     if (!selectedExamForQuestions) return;
     const filtered = (selectedExamForQuestions.questions || []).filter((q) => q.id !== qId);
-    examService.updateExam(selectedExamForQuestions.id, {
-      questions: filtered,
-      totalQuestions: filtered.length,
-      questionCount: filtered.length,
-      totalMarks: filtered.length * (selectedExamForQuestions.marksPerQuestion || 1),
-    });
+    try {
+      await examService.updateExamAsync(selectedExamForQuestions.id, {
+        questions: filtered,
+        totalQuestions: filtered.length,
+        questionCount: filtered.length,
+        totalMarks: filtered.length * (selectedExamForQuestions.marksPerQuestion || 1),
+      });
 
-    setSelectedExamForQuestions({
-      ...selectedExamForQuestions,
-      questions: filtered,
-      totalQuestions: filtered.length,
-    });
-    showToast('প্রশ্ন অপসারণ করা হয়েছে।');
-    loadExams();
+      setSelectedExamForQuestions({
+        ...selectedExamForQuestions,
+        questions: filtered,
+        totalQuestions: filtered.length,
+      });
+      showToast('প্রশ্ন অপসারণ করা হয়েছে।');
+      loadExams();
+    } catch (err: any) {
+      showToast(err?.message || 'প্রশ্ন অপসারণ ব্যর্থ হয়েছে।', true);
+    }
   };
 
   // Filtered Exams
@@ -411,10 +446,19 @@ export const TeacherDashboardScreen: React.FC<TeacherDashboardScreenProps> = ({
 
   return (
     <div className="w-full max-w-5xl mx-auto px-3 sm:px-4 md:px-6 py-3 sm:py-5 pb-28 space-y-4 sm:space-y-5">
-      {/* Toast */}
       {feedbackMsg && (
-        <div className="fixed top-4 right-4 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2 border border-emerald-500/40">
-          <CheckCircle className="w-4 h-4 text-emerald-400" />
+        <div
+          className={`fixed top-4 right-4 z-[95] px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2 border ${
+            feedbackIsError
+              ? 'bg-rose-700 text-white border-rose-500/40'
+              : 'bg-slate-900 text-white border-emerald-500/40'
+          }`}
+        >
+          {feedbackIsError ? (
+            <AlertCircle className="w-4 h-4 text-rose-200 shrink-0" />
+          ) : (
+            <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+          )}
           <span>{feedbackMsg}</span>
         </div>
       )}

@@ -91,6 +91,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     totalItems: number;
   }>({ overallPercentage: 0, continueItem: null, totalItems: 0 });
   const [notesCount, setNotesCount] = useState<number>(() => contentService.getAllNotes().length);
+  const [, setCmsTick] = useState(0);
 
   const loadRealHomeStats = useCallback(async () => {
     const items = studyTrackerService.getAllStudyItems(user);
@@ -141,11 +142,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     const unsubExams = examService.subscribe(() => {
       setRealExams(examService.getAllExams());
     });
+    const unsubCms = cmsService.subscribe(() => {
+      setCmsTick((v) => v + 1);
+    });
     return () => {
       unsubProgress();
       unsubTracker();
       unsubContent();
       unsubExams();
+      unsubCms();
     };
   }, [loadRealHomeStats, user]);
 
