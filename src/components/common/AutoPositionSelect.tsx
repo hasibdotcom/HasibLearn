@@ -21,6 +21,8 @@ export interface AutoPositionSelectProps<T extends string | number = string> {
   searchable?: boolean;
   preferredPlacement?: 'bottom' | 'top';
   ariaLabel?: string;
+  searchPlaceholder?: string;
+  emptyText?: string;
 }
 
 /**
@@ -40,6 +42,8 @@ export function AutoPositionSelect<T extends string | number = string>({
   searchable,
   preferredPlacement = 'bottom',
   ariaLabel,
+  searchPlaceholder = 'খুঁজুন...',
+  emptyText = 'কোনো অপশন পাওয়া যায়নি',
 }: AutoPositionSelectProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -140,7 +144,7 @@ export function AutoPositionSelect<T extends string | number = string>({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="খুঁজুন..."
+                placeholder={searchPlaceholder}
                 className={`w-full pl-8 pr-7 py-1.5 rounded-xl text-xs outline-none border ${
                   dropdownTheme === 'dark'
                     ? 'bg-slate-800 border-slate-700 text-white placeholder-slate-400 focus:border-emerald-400'
@@ -163,7 +167,7 @@ export function AutoPositionSelect<T extends string | number = string>({
         <div className="overflow-y-auto overscroll-contain p-1.5 space-y-0.5 flex-1">
           {filteredOptions.length === 0 ? (
             <div className="py-4 text-center text-xs text-slate-400">
-              কোনো অপশন পাওয়া যায়নি
+              {emptyText}
             </div>
           ) : (
             filteredOptions.map((opt) => {

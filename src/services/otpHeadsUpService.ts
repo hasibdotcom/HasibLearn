@@ -28,6 +28,7 @@ export interface OtpHeadsUpNotificationItem {
   channel: 'email' | 'phone';
   purpose: OtpNotificationPurpose;
   recipientEmail: string;
+  recipientMasked: string;
   headingText: string;
   subtitleText: string;
   sentTimeDhaka: string;
@@ -41,20 +42,48 @@ export interface OtpHeadsUpNotificationItem {
 
 type Listener = (items: OtpHeadsUpNotificationItem[]) => void;
 
-const getExactEmailHeading = (purpose: OtpNotificationPurpose): string => {
-  if (purpose === 'forgot_password') return 'পাসওয়ার্ড রিসেট ওটিপি কোড';
-  if (purpose === 'login') return 'লগইন ভেরিফিকেশন ওটিপি কোড';
-  return 'অ্যাকাউন্ট ভেরিফিকেশন ওটিপি কোড';
+export const maskRecipientForDisplay = (recipient: string): string => {
+  const clean = (recipient || '').trim();
+  if (!clean) return 'your inbox';
+  if (clean.includes('@')) {
+    const [local, domain] = clean.split('@');
+    if (!local || !domain) return clean;
+    if (local.length <= 2) return `${local[0]}***@${domain}`;
+    return `${local.slice(0, 2)}***${local.slice(-1)}@${domain}`;
+  }
+  if (clean.length >= 8) {
+    return `${clean.slice(0, 3)}****${clean.slice(-4)}`;
+  }
+  return clean;
 };
 
-const getExactEmailSubtitle = (purpose: OtpNotificationPurpose): string => {
+const getEnglishHeading = (
+  channel: 'email' | 'phone',
+  purpose: OtpNotificationPurpose
+): string => {
+  if (channel === 'phone') {
+    return '6-Digit SMS OTP Sent';
+  }
+  if (purpose === 'forgot_password') return 'Password Reset OTP Sent to Email';
+  if (purpose === 'login') return 'Login OTP Sent to Your Email';
+  return 'Verification OTP Sent to Your Email';
+};
+
+const getEnglishSubtitle = (
+  channel: 'email' | 'phone',
+  purpose: OtpNotificationPurpose,
+  maskedRecipient: string
+): string => {
+  if (channel === 'phone') {
+    return `We sent a 6-digit verification code to ${maskedRecipient}. Check your SMS inbox.`;
+  }
   if (purpose === 'forgot_password') {
-    return 'পাসওয়ার্ড পরিবর্তনের জন্য নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:';
+    return `We sent a 6-digit reset code to ${maskedRecipient}. Check your Inbox or Spam folder.`;
   }
   if (purpose === 'login') {
-    return 'নিরাপদ লগইনের জন্য নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:';
+    return `A 6-digit sign-in code arrived at ${maskedRecipient}. Check your Inbox or Spam folder.`;
   }
-  return 'অ্যাকাউন্ট ভেরিফাই করতে নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:';
+  return `A 6-digit verification code was sent to ${maskedRecipient}. Check your Inbox or Spam folder.`;
 };
 
 const formatDhakaTimeNow = (): string => {
@@ -66,7 +95,7 @@ const formatDhakaTimeNow = (): string => {
       hour12: true,
     });
   } catch {
-    return 'এখনই';
+    return 'Just now';
   }
 };
 
@@ -114,6 +143,24 @@ class OtpHeadsUpService {
     }
   }
 
+  /**
+   * Must be triggered on a user gesture (submit button click) so mobile/desktop browsers
+   * allow showing real system-tray OTP notifications when emails arrive.
+   */
+  public async requestNotificationPermissionSafely(): Promise<NotificationPermission | 'unsupported'> {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      return 'unsupported';
+    }
+    try {
+      if (window.Notification.permission === 'granted' || window.Notification.permission === 'denied') {
+        return window.Notification.permission;
+      }
+      return await window.Notification.requestPermission();
+    } catch {
+      return window.Notification?.permission || 'default';
+    }
+  }
+
   private playSubtleChime() {
     if (typeof window === 'undefined') return;
     try {
@@ -145,6 +192,67 @@ class OtpHeadsUpService {
     }
   }
 
+  private triggerMobileHaptics() {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate([90, 45, 90]);
+      } catch {}
+    }
+  }
+
+  private async showOsLevelNotification(item: OtpHeadsUpNotificationItem): Promise<void> {
+    if (typeof window === 'undefined') return;
+
+    const inboxUrl = getSafeInboxHref(item.channel, item.recipientEmail);
+
+    // Optional native Android WebView notification bridge if available
+    try {
+      const bridge = (window as unknown as {
+        HasibSystemBar?: {
+          showNotification?: (title: string, body: string, tag?: string) => void;
+        };
+      }).HasibSystemBar;
+      if (typeof bridge?.showNotification === 'function') {
+        bridge.showNotification(item.headingText, item.subtitleText, `hasiblearn-otp-${item.purpose}`);
+      }
+    } catch {}
+
+    if (!('Notification' in window) || window.Notification.permission !== 'granted') {
+      return;
+    }
+
+    const title = `Hasib Learn · ${item.headingText}`;
+    const options: NotificationOptions & { vibrate?: number[] } = {
+      body: item.subtitleText,
+      icon: '/assets/branding/hasiblearn-logo-icon-192.png',
+      badge: '/assets/branding/hasiblearn-logo-icon-64.png',
+      tag: `hasiblearn-otp-${item.purpose}`,
+      vibrate: [100, 50, 100],
+      data: { inboxUrl },
+    };
+
+    try {
+      if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
+        const reg = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 900)),
+        ]);
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(title, options);
+          return;
+        }
+      }
+    } catch {
+      // Fall through to standard Notification constructor
+    }
+
+    try {
+      new window.Notification(title, options);
+    } catch {
+      // Ignore environments where window.Notification constructor is disallowed
+    }
+  }
+
   public pushOtpArrival(params: {
     channel: 'email' | 'phone';
     purpose: OtpNotificationPurpose;
@@ -154,55 +262,39 @@ class OtpHeadsUpService {
   }): void {
     const { channel, purpose, recipient, emailDelivery } = params;
     const isEmail = channel === 'email';
+    const maskedRecipient =
+      emailDelivery?.recipientMasked || maskRecipientForDisplay(recipient);
 
     this.totalCount += 1;
 
-    const headingText = isEmail
-      ? emailDelivery?.headingText || getExactEmailHeading(purpose)
-      : '৬ সংখ্যার ভেরিফিকেশন ওটিপি (OTP) কোড';
-
-    const subtitleText = isEmail
-      ? emailDelivery?.subtitleText || getExactEmailSubtitle(purpose)
-      : 'মেয়াদ ৫ মিনিট। এটি কারো সাথে শেয়ার করবেন না।';
-
+    const headingText = getEnglishHeading(channel, purpose);
+    const subtitleText = getEnglishSubtitle(channel, purpose, maskedRecipient);
     const sentTimeDhaka = emailDelivery?.sentTimeDhaka || formatDhakaTimeNow();
     const referenceId = emailDelivery?.referenceId || '';
-    const expiryText = emailDelivery?.expiryText || '৫ মিনিট';
+    const expiryText = '5 min';
 
     const item: OtpHeadsUpNotificationItem = {
       id: `otp_notif_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       channel,
       purpose,
       recipientEmail: isEmail ? (recipient || '').trim() : '',
+      recipientMasked: maskedRecipient,
       headingText,
       subtitleText,
       sentTimeDhaka,
       referenceId,
       expiryText,
-      securityNoticeText:
-        'নিরাপত্তা বার্তা: এই ওটিপি কোডটি কাউকে জানাবেন না। আপনি অনুরোধ না করলে দ্রুত পাসওয়ার্ড পরিবর্তন করুন।',
-      footerText: `© ${new Date().getFullYear()} Hasib Learn · বাংলাদেশের আধুনিক শিক্ষা প্ল্যাটফর্ম`,
+      securityNoticeText: 'Never share this 6-digit verification code with anyone.',
+      footerText: `Hasib Learn · Valid for ${expiryText}`,
       createdAt: Date.now(),
       count: this.totalCount,
     };
 
-    this.items = [item, ...this.items].slice(0, 3);
+    this.items = [item, ...this.items].slice(0, 2);
     this.emit();
     this.playSubtleChime();
-
-    if (
-      typeof window !== 'undefined' &&
-      'Notification' in window &&
-      window.Notification.permission === 'granted'
-    ) {
-      try {
-        new window.Notification(item.headingText, {
-          body: item.subtitleText,
-          icon: '/assets/branding/hasiblearn-logo-icon-64.png',
-          tag: `hasiblearn-otp-${purpose}`,
-        });
-      } catch {}
-    }
+    this.triggerMobileHaptics();
+    void this.showOsLevelNotification(item);
   }
 
   public dismiss(id: string): void {

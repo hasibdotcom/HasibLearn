@@ -14,7 +14,7 @@ import { authService } from '../../services/authService';
 import { navigationService } from '../../services/navigationService';
 import { isNativeApiBaseUrlMissing } from '../../services/apiConfig';
 import { otpHeadsUpService } from '../../services/otpHeadsUpService';
-import { normalizeIdentifier } from '../../utils/authValidation';
+import { normalizeIdentifier, toEnglishAuthMessage } from '../../utils/authValidation';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { GlassyOtpCard } from '../auth/GlassyOtpCard';
 import { WaterDropletsBackground } from '../auth/WaterDropletsBackground';
@@ -77,14 +77,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [isCompletingOtp, setIsCompletingOtp] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [successMsg, setSuccessMsg] = useState(initialMessage || '');
+  const [successMsg, setSuccessMsg] = useState(
+    initialMessage ? toEnglishAuthMessage(initialMessage, '') : ''
+  );
   const [hasShaked, setHasShaked] = useState(false);
   const [showServerSettings, setShowServerSettings] = useState(false);
   const [showServerHint, setShowServerHint] = useState(false);
 
   useEffect(() => {
     if (initialMessage) {
-      setSuccessMsg(initialMessage);
+      setSuccessMsg(toEnglishAuthMessage(initialMessage, ''));
     }
   }, [initialMessage]);
 
@@ -153,19 +155,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   };
 
   const handleErrorDisplay = (err: any, fallbackMsg: string) => {
-    let msg = err?.message || fallbackMsg;
-    if (msg.includes('<!DOCTYPE') || msg.includes('<html')) {
-      msg = 'Unable to reach the application server. Please try again shortly.';
-    }
+    const rawMsg = typeof err?.message === 'string' ? err.message : fallbackMsg;
     if (
       isNativeApiBaseUrlMissing() ||
-      msg.includes('ব্যাকএন্ড') ||
-      msg.includes('সার্ভারে সংযোগ') ||
-      msg.includes('সার্ভার থেকে') ||
-      msg.toLowerCase().includes('server')
+      rawMsg.includes('ব্যাকএন্ড') ||
+      rawMsg.includes('সার্ভারে সংযোগ') ||
+      rawMsg.includes('সার্ভার থেকে') ||
+      rawMsg.toLowerCase().includes('server')
     ) {
       setShowServerHint(true);
     }
+    const msg = toEnglishAuthMessage(rawMsg, fallbackMsg);
     setErrorMsg(msg);
     triggerShake();
   };
@@ -201,6 +201,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       passwordInputRef.current?.focus();
       return;
     }
+
+    // Request OS notification permission during submit gesture so OTP alerts appear in phone shade
+    void otpHeadsUpService.requestNotificationPermissionSafely();
 
     inFlightLoginRef.current = true;
     setIsLoading(true);
@@ -280,7 +283,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
     if (!targetId || !activePassword.trim()) {
       setStep('credentials');
-      const msg = 'নতুন ওটিপি পাঠাতে অনুগ্রহ করে পাসওয়ার্ড দিয়ে পুনরায় চেষ্টা করুন।';
+      const msg = 'Please re-enter your password and try again to resend OTP.';
       setErrorMsg(msg);
       triggerShake();
       throw new Error(msg);

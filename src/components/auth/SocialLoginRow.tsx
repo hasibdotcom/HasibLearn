@@ -5,6 +5,7 @@ import {
   SocialAuthProvider,
   SocialLoginResult,
 } from '../../services/authService';
+import { toEnglishAuthMessage } from '../../utils/authValidation';
 
 interface SocialLoginRowProps {
   className?: string;
@@ -37,11 +38,11 @@ export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({
       const result = await authService.loginWithSocialProvider(provider);
       onSuccess?.(result);
     } catch (err: any) {
-      const message =
-        err?.message ||
-        (mode === 'signup'
-          ? 'সোশ্যাল অ্যাকাউন্ট দিয়ে রেজিস্ট্রেশন সম্পন্ন করা যায়নি। পুনরায় চেষ্টা করুন।'
-          : 'সোশ্যাল অ্যাকাউন্ট দিয়ে লগইন সম্পন্ন করা যায়নি। পুনরায় চেষ্টা করুন।');
+      const fallback =
+        mode === 'signup'
+          ? 'Unable to complete registration with your social account. Please try again.'
+          : 'Unable to sign in with your social account. Please try again.';
+      const message = toEnglishAuthMessage(err?.message, fallback);
       if (onError) {
         onError(message);
       } else {

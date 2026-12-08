@@ -339,7 +339,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       const detail = (e as CustomEvent<{ screen?: ScreenType }>)?.detail;
       if (detail?.screen) {
         if (detail.screen === 'login') {
-          setAuthBannerMessage('পরীক্ষায় অংশগ্রহণের জন্য আপনার স্থায়ী রোল নম্বরসহ লগইন করুন।');
+          setAuthBannerMessage('Please sign in with your account to participate in exams.');
         }
         navigateTo(detail.screen);
       }

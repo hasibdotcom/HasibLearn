@@ -22,6 +22,7 @@ import {
   isValidEmail,
   getPasswordStrengthChecks,
   validateStrongPassword,
+  toEnglishAuthMessage,
 } from '../../utils/authValidation';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { WaterDropletsBackground } from '../auth/WaterDropletsBackground';
@@ -42,25 +43,43 @@ interface SignUpScreenProps {
   onSignUpSuccess: (user: UserProfile) => void;
 }
 
-const CUSTOM_PREP_OPTION = 'অন্যান্য (নিজে লিখুন)';
+const CUSTOM_PREP_OPTION = 'Other (Write Your Own)';
 
 const PREPARATION_OPTIONS = [
-  'বিসিএস (BCS)',
-  'ব্যাংক জব (Bank)',
-  'প্রাইমারি শিক্ষক নিয়োগ (Primary)',
-  'শিক্ষক নিবন্ধন (NTRCA / নিবন্ধন)',
-  'সরকারি চাকরি ও নন-ক্যাডার (Govt. Job)',
-  'বিশ্ববিদ্যালয় ভর্তি (University Admission)',
-  'মেডিকেল ভর্তি (Medical Admission)',
-  'ইঞ্জিনিয়ারিং ভর্তি (BUET / Engineering)',
-  'এইচএসসি (HSC / Class 11-12)',
-  'এসএসসি (SSC / Class 9-10)',
-  'জুডিশিয়ারি ও বার কাউন্সিল (BJS / Law)',
-  'ডিফেন্স ও পুলিশ (Defence / SI / Constable)',
-  'আইইএলটিএস ও ইংলিশ (IELTS / English)',
-  'সাধারণ প্রস্তুতি (General Preparation)',
+  'BCS Preparation',
+  'Bank Job Preparation',
+  'Primary Teacher Recruitment',
+  'Teacher Registration (NTRCA)',
+  'Govt. & Non-Cadre Jobs',
+  'University Admission',
+  'Medical Admission',
+  'Engineering Admission (BUET)',
+  'HSC (Class 11–12)',
+  'SSC (Class 9–10)',
+  'Judiciary & Bar Council (BJS)',
+  'Defence & Police',
+  'IELTS & English',
+  'General Preparation',
   CUSTOM_PREP_OPTION,
 ];
+
+const LEGACY_PREP_MAP: Record<string, string> = {
+  'বিসিএস (BCS)': 'BCS Preparation',
+  'ব্যাংক জব (Bank)': 'Bank Job Preparation',
+  'প্রাইমারি শিক্ষক নিয়োগ (Primary)': 'Primary Teacher Recruitment',
+  'শিক্ষক নিবন্ধন (NTRCA / নিবন্ধন)': 'Teacher Registration (NTRCA)',
+  'সরকারি চাকরি ও নন-ক্যাডার (Govt. Job)': 'Govt. & Non-Cadre Jobs',
+  'বিশ্ববিদ্যালয় ভর্তি (University Admission)': 'University Admission',
+  'মেডিকেল ভর্তি (Medical Admission)': 'Medical Admission',
+  'ইঞ্জিনিয়ারিং ভর্তি (BUET / Engineering)': 'Engineering Admission (BUET)',
+  'এইচএসসি (HSC / Class 11-12)': 'HSC (Class 11–12)',
+  'এসএসসি (SSC / Class 9-10)': 'SSC (Class 9–10)',
+  'জুডিশিয়ারি ও বার কাউন্সিল (BJS / Law)': 'Judiciary & Bar Council (BJS)',
+  'ডিফেন্স ও পুলিশ (Defence / SI / Constable)': 'Defence & Police',
+  'আইইএলটিএস ও ইংলিশ (IELTS / English)': 'IELTS & English',
+  'সাধারণ প্রস্তুতি (General Preparation)': 'General Preparation',
+  'অন্যান্য (নিজে লিখুন)': CUSTOM_PREP_OPTION,
+};
 
 export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUpSuccess }) => {
   useEditablePage(
@@ -135,14 +154,19 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   const [statusMsg, setStatusMsg] = useState('');
   const [hasShaked, setHasShaked] = useState(false);
 
-  // Normalize any legacy cached 'academic' draft step or outdated targetExam preset
+  // Normalize any legacy cached 'academic' draft step or outdated Bengali targetExam preset
   useEffect(() => {
     if ((step as string) === 'academic') {
       setStep('personal');
     }
     if (targetExam && !PREPARATION_OPTIONS.includes(targetExam)) {
-      setCustomTargetExam((prev) => prev || targetExam);
-      setTargetExam(PREPARATION_OPTIONS[0]);
+      const mapped = LEGACY_PREP_MAP[targetExam];
+      if (mapped) {
+        setTargetExam(mapped);
+      } else {
+        setCustomTargetExam((prev) => prev || targetExam);
+        setTargetExam(PREPARATION_OPTIONS[0]);
+      }
     }
   }, [step, setStep, targetExam, setTargetExam, setCustomTargetExam]);
 
@@ -247,7 +271,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       name || nameRef.current?.value || typedNameGuardRef.current || ''
     ).trim();
     if (!cleanName || cleanName.length < 2) {
-      setErrorMsg('অনুগ্রহ করে আপনার পূর্ণ নাম লিখুন (কমপক্ষে ২ অক্ষর)।');
+      setErrorMsg('Please enter your full name (at least 2 characters).');
       triggerShake();
       nameRef.current?.focus();
       return;
@@ -258,21 +282,21 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     );
     const cleanEmail = rawEmail ? normalizeEmail(rawEmail) : '';
     if (!cleanEmail || !isValidEmail(cleanEmail)) {
-      setErrorMsg('অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা দিন (যেমন: student@example.com)।');
+      setErrorMsg('Please enter a valid email address (e.g. student@example.com).');
       triggerShake();
       emailRef.current?.focus();
       return;
     }
 
     if (!gender) {
-      setErrorMsg('অনুগ্রহ করে আপনার জেন্ডার (Male / Female) নির্বাচন করুন।');
+      setErrorMsg('Please select your gender (Male or Female).');
       triggerShake();
       return;
     }
 
     const resolvedPreparation = resolvePreparationValue();
     if (!resolvedPreparation) {
-      setErrorMsg('অনুগ্রহ করে আপনি কোন বিষয়ে প্রস্তুতি নিতে চান তা নির্বাচন করুন বা লিখুন।');
+      setErrorMsg('Please select or enter your preparation goal.');
       triggerShake();
       customPrepRef.current?.focus();
       return;
@@ -282,8 +306,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     const pwdCheck = validateStrongPassword(rawPw);
     if (!pwdCheck.valid) {
       setErrorMsg(
-        pwdCheck.error ||
-          'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে এবং বড় হাতের অক্ষর, ছোট হাতের অক্ষর, সংখ্যা ও চিহ্ন থাকতে হবে।'
+        toEnglishAuthMessage(
+          pwdCheck.error,
+          'Password must be at least 8 characters and include uppercase, lowercase, number, and symbol.'
+        )
       );
       triggerShake();
       passwordRef.current?.focus();
@@ -292,7 +318,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
     const rawConfirm = confirmPassword || confirmPasswordRef.current?.value || '';
     if (rawPw !== rawConfirm) {
-      setErrorMsg('পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মেলেনি। আবার যাচাই করুন।');
+      setErrorMsg('Password and Confirm Password do not match. Please try again.');
       triggerShake();
       confirmPasswordRef.current?.focus();
       return;
@@ -306,6 +332,9 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     setPassword(rawPw);
     setConfirmPassword(rawConfirm);
     setSubmittedIdentifier(cleanEmail);
+
+    // Ask browser permission for OS-level OTP notifications while inside user submit gesture
+    void otpHeadsUpService.requestNotificationPermissionSafely();
 
     inFlightOtpRequestRef.current = true;
     setIsLoading(true);
@@ -334,7 +363,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
         setStep('success');
         setStatusMsg('Account created successfully!');
       } catch (err: any) {
-        const msg = err?.message || 'অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।';
+        const msg = toEnglishAuthMessage(
+          err?.message,
+          'Unable to create account. Please try again.'
+        );
         setErrorMsg(msg);
         triggerShake();
       } finally {
@@ -347,11 +379,17 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     try {
       const result = await authService.requestSignupOtp('email', cleanEmail, rawPw);
       setStatusMsg(
-        result.message || 'আপনার ইমেইলে ৬ সংখ্যার ভেরিফিকেশন OTP কোড পাঠানো হয়েছে।'
+        toEnglishAuthMessage(
+          result.message,
+          'A 6-digit verification OTP has been sent to your email.'
+        )
       );
       setStep('otp');
     } catch (err: any) {
-      const msg = err?.message || 'OTP কোড পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+      const msg = toEnglishAuthMessage(
+        err?.message,
+        'Failed to send OTP code. Please try again.'
+      );
       setErrorMsg(msg);
       triggerShake();
     } finally {
@@ -373,7 +411,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       authService.beginOtpCeremonyHold();
     }
 
-    const resolvedPreparation = resolvePreparationValue() || 'সাধারণ প্রস্তুতি (General Preparation)';
+    const resolvedPreparation = resolvePreparationValue() || 'General Preparation';
     const cleanEmail = normalizeEmail(submittedIdentifier || email || typedEmailGuardRef.current);
     const activeName = (name || typedNameGuardRef.current || '').trim();
     const avatar = getDefaultAvatarForUser(gender, activeName || cleanEmail);
@@ -418,7 +456,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
         authService.endOtpCeremonyHold();
       }
       setIsCompletingOtp(false);
-      const msg = err?.message || 'ভুল বা মেয়াদোত্তীর্ণ OTP কোড। আবার চেষ্টা করুন।';
+      const msg = toEnglishAuthMessage(
+        err?.message,
+        'Invalid or expired OTP code. Please try again.'
+      );
       setErrorMsg(msg);
       triggerShake();
       throw err;
@@ -437,7 +478,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     const targetId = normalizeEmail(submittedIdentifier || email || typedEmailGuardRef.current);
     if (!targetId) {
       setStep('personal');
-      const msg = 'সাইন আপ তথ্য পাওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+      const msg = 'Sign-up details not found. Please fill in your details and try again.';
       setErrorMsg(msg);
       triggerShake();
       throw new Error(msg);
@@ -446,9 +487,17 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     inFlightOtpRequestRef.current = true;
     try {
       const result = await authService.requestSignupOtp('email', targetId, password);
-      setStatusMsg(result.message || 'নতুন ৬ সংখ্যার OTP কোড আপনার ইমেইলে পাঠানো হয়েছে।');
+      setStatusMsg(
+        toEnglishAuthMessage(
+          result.message,
+          'A new 6-digit OTP code has been sent to your email.'
+        )
+      );
     } catch (err: any) {
-      const msg = err?.message || 'OTP পুনরায় পাঠানো যায়নি। আবার চেষ্টা করুন।';
+      const msg = toEnglishAuthMessage(
+        err?.message,
+        'Unable to resend OTP. Please try again.'
+      );
       setErrorMsg(msg);
       triggerShake();
       throw err;
@@ -470,8 +519,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   }));
 
   const genderOptions = [
-    { value: 'পুরুষ', label: 'ছেলে' },
-    { value: 'মহিলা', label: 'মেয়ে' },
+    { value: 'পুরুষ', label: 'Male' },
+    { value: 'মহিলা', label: 'Female' },
   ];
 
   return (
@@ -684,10 +733,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   {/* 3. Side-by-side: Preparation Topic (LEFT) + Closed Gender Selector (RIGHT) + Inline Avatar Thumbnail */}
                   <div className="hl-stagger-enter space-y-1.5" style={{ animationDelay: '100ms' }}>
                     <div className="flex items-end gap-2">
-                      {/* LEFT: কোন বিষয়ে প্রিপারেশন নিবেন */}
+                      {/* LEFT: Preparation Goal */}
                       <div className="flex-1 min-w-0">
                         <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-0.5 leading-tight truncate">
-                          কোন বিষয়ে প্রিপারেশন নিবেন{' '}
+                          Preparation Goal{' '}
                           <span className="text-emerald-600 dark:text-emerald-400">*</span>
                         </label>
                         <AutoPositionSelect
@@ -697,19 +746,22 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                             setTargetExam(val);
                           }}
                           options={selectOptions}
+                          placeholder="Select goal"
+                          searchPlaceholder="Search preparation..."
+                          emptyText="No matching options"
                           leftIcon={
                             <GraduationCap className="w-3.5 h-3.5 text-emerald-600/80 dark:text-emerald-400" />
                           }
                           dropdownTheme="auto"
                           className="w-full h-[36px] sm:h-[38px] px-2.5 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 focus:border-emerald-600 dark:focus:border-emerald-400 text-[12.5px] sm:text-[13px] text-slate-900 dark:text-white focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all"
-                          ariaLabel="কোন বিষয়ে প্রিপারেশন নিবেন"
+                          ariaLabel="Select preparation goal"
                         />
                       </div>
 
-                      {/* RIGHT: জেন্ডার ডাউনড্রপ + সিলেক্ট করলে ডানপাশে প্রোফাইল ছবি */}
+                      {/* RIGHT: Gender dropdown + avatar preview when selected */}
                       <div className="shrink-0">
                         <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-0.5 leading-tight whitespace-nowrap">
-                          জেন্ডার <span className="text-emerald-600 dark:text-emerald-400">*</span>
+                          Gender <span className="text-emerald-600 dark:text-emerald-400">*</span>
                         </label>
                         <div className="flex items-center gap-1.5">
                           <div className="w-[102px] sm:w-[114px]">
@@ -720,7 +772,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                                 setGender(val as 'পুরুষ' | 'মহিলা');
                               }}
                               options={genderOptions}
-                              placeholder="নির্বাচন"
+                              placeholder="Select"
+                              emptyText="No options"
                               searchable={false}
                               dropdownTheme="auto"
                               className={`w-full h-[36px] sm:h-[38px] px-2.5 py-1.5 rounded-xl border text-[12.5px] sm:text-[13px] font-semibold focus:outline-none focus:ring-3 transition-all ${
@@ -730,7 +783,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                                   ? 'bg-indigo-50/85 dark:bg-[#141438] border-indigo-400/80 dark:border-violet-400/50 text-indigo-800 dark:text-violet-200 focus:ring-indigo-500/20'
                                   : 'bg-[#F8FAFC] dark:bg-[#05141A]/90 border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 text-slate-500 dark:text-slate-300 focus:ring-emerald-500/15'
                               }`}
-                              ariaLabel="জেন্ডার নির্বাচন করুন"
+                              ariaLabel="Select gender"
                             />
                           </div>
 
@@ -740,13 +793,13 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                               className="hl-auth-avatar-float shrink-0 w-[36px] h-[36px] sm:w-[38px] sm:h-[38px] rounded-xl p-[2px] bg-gradient-to-br from-emerald-500 to-teal-500 dark:from-emerald-400 dark:to-teal-300 shadow-[0_4px_12px_rgba(16,185,129,0.28)]"
                               title={
                                 gender === 'মহিলা'
-                                  ? 'মেয়ের প্রোফাইল ছবি যুক্ত হয়েছে (প্রোফাইল থেকে পরিবর্তন করা যাবে)'
-                                  : 'ছেলের প্রোফাইল ছবি যুক্ত হয়েছে (প্রোফাইল থেকে পরিবর্তন করা যাবে)'
+                                  ? 'Female profile photo selected (you can change it later in Profile)'
+                                  : 'Male profile photo selected (you can change it later in Profile)'
                               }
                             >
                               <img
                                 src={getDefaultAvatarForUser(gender, name || email || gender)}
-                                alt={gender === 'মহিলা' ? 'মেয়ের প্রোফাইল ছবি' : 'ছেলের প্রোফাইল ছবি'}
+                                alt={gender === 'মহিলা' ? 'Female profile avatar' : 'Male profile avatar'}
                                 className="w-full h-full rounded-[10px] object-cover bg-[#04241B]"
                               />
                             </div>
@@ -769,7 +822,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                             if (val !== customTargetExam) handleCustomPrepChange(val);
                           }}
                           onCompositionEnd={(e) => handleCustomPrepChange(e.currentTarget.value)}
-                          placeholder="প্রস্তুতির বিষয় লিখুন (যেমন: অডিটর / অনার্স)"
+                          placeholder="Enter your preparation topic (e.g. Auditor / Honours)"
                           required
                           className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#092026] border border-emerald-200 dark:border-emerald-400/30 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-400"
                         />
@@ -878,7 +931,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight hl-stagger-enter truncate"
                     style={{ animationDelay: '170ms' }}
                   >
-                    মোবাইল নম্বর, জন্ম তারিখ ও একাডেমিক তথ্য পরে প্রোফাইল থেকে যোগ করা যাবে।
+                    Mobile number, date of birth, and academic details can be added later in Profile.
                   </p>
 
                   {/* Submit Button -> Direct OTP Verification */}
@@ -1049,7 +1102,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     </div>
                   )}
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-emerald-400/15">
-                    মোবাইল নম্বর, জন্ম তারিখ ও একাডেমিক তথ্য যেকোনো সময় আপনার প্রোফাইল থেকে আপডেট করতে পারবেন।
+                    You can add or update your mobile number, date of birth, and academic details anytime from your Profile.
                   </p>
                 </div>
 

@@ -59,8 +59,8 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
   isLoading = false,
   errorMessage = '',
   successMessage = '',
-  title = 'OTP ভেরিফিকেশন',
-  subtitle = 'আপনার নিবন্ধিত ঠিকানায় ৬ সংখ্যার গোপন কোড পাঠানো হয়েছে:',
+  title = 'OTP Verification',
+  subtitle = 'A 6-digit verification code was sent to:',
   embedded = false,
   draftKey,
 }) => {
@@ -208,12 +208,12 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
             onClick={onBack}
             disabled={isLoading || isSuccessAnimated}
             className="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer group disabled:opacity-50 disabled:cursor-not-allowed"
-            title="আগের ধাপে ফিরুন"
+            title="Go back"
           >
             <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center shrink-0 group-hover:border-emerald-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-all">
               <ArrowLeft className="w-3.5 h-3.5" />
             </div>
-            <span className="whitespace-nowrap">ফিরে যান</span>
+            <span className="whitespace-nowrap">Back</span>
           </button>
 
           <div className="flex items-center gap-2 min-w-0">
@@ -224,7 +224,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
           </div>
 
           <span className="shrink-0 whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/50 border border-emerald-200/70 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 tracking-wide">
-            নিরাপদ OTP
+            Secure OTP
           </span>
         </div>
       )}
@@ -242,7 +242,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
               <OtpVideoVerificationStage
                 isLoading={isLoading}
                 isVerified={isSuccessAnimated}
-                language="bn"
+                language="en"
               />
             </motion.div>
           ) : (
@@ -283,8 +283,8 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
 
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
                   {isEmail
-                    ? 'ইনবক্সে না পেলে অনুগ্রহ করে Spam/Junk ফোল্ডার চেক করুন।'
-                    : 'আপনার মোবাইলের SMS ইনবক্সে ৬ সংখ্যার কোডটি দেখুন।'}
+                    ? 'If you don’t see it in your Inbox, please check your Spam or Junk folder.'
+                    : 'Check your mobile SMS inbox for the 6-digit verification code.'}
                 </p>
               </div>
 
@@ -316,7 +316,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                 <div className="py-2 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-[11px]">
                     <span className="font-bold text-slate-700 dark:text-slate-200">
-                      ৬ সংখ্যার নিরাপত্তা কোড লিখুন
+                      Enter 6-digit security code
                     </span>
                     {filledCount > 0 && (
                       <button
@@ -325,7 +325,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/35 text-[11px] font-semibold transition-colors cursor-pointer"
                       >
                         <X className="w-3 h-3 shrink-0" />
-                        <span>মুছুন</span>
+                        <span>Clear</span>
                       </button>
                     )}
                   </div>
@@ -348,18 +348,18 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                     <OtpVideoCountdownRing
                       seconds={countdown}
                       totalSeconds={60}
-                      label="পুনরায় কোড পাঠাতে পারবেন"
+                      label="Resend code in"
                     />
                   ) : (
                     <p className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-center gap-1">
-                      <span>কোড না পেলে</span>
+                      <span>Didn&apos;t receive the code?</span>
                       <button
                         type="button"
                         onClick={handleResendClick}
                         disabled={isResending}
                         className="inline-flex items-center min-h-[34px] px-2 py-1 rounded-xl font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/35 underline underline-offset-4 transition-colors cursor-pointer disabled:opacity-50"
                       >
-                        {isResending ? 'নতুন কোড পাঠানো হচ্ছে...' : 'পুনরায় ওটিপি পাঠান'}
+                        {isResending ? 'Sending new OTP...' : 'Resend OTP'}
                       </button>
                     </p>
                   )}
@@ -375,7 +375,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent skew-x-[-20deg] animate-shimmer"
                   />
-                  <span className="relative z-10">OTP ভেরিফাই ও এগিয়ে যান</span>
+                  <span className="relative z-10">Verify OTP &amp; Continue</span>
                   <ArrowRight className="relative z-10 w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform" />
                 </button>
 
@@ -388,7 +388,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                     className="text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors cursor-pointer inline-flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <ArrowLeft className="w-3 h-3 shrink-0" />
-                    <span>ইমেইল বা ফোন নম্বর পরিবর্তন করুন</span>
+                    <span>Change email or mobile number</span>
                   </button>
                 </div>
               </form>

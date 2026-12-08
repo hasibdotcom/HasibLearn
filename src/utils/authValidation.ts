@@ -215,4 +215,90 @@ export const validateStrongPassword = (password?: string): { valid: boolean; err
   return { valid: true };
 };
 
+const BENGALI_CHAR_REGEX = /[\u0980-\u09FF]/;
+
+/**
+ * Normalizes backend/Firebase auth messages into clear English for Sign Up & Login pages.
+ */
+export const toEnglishAuthMessage = (
+  raw?: string | null,
+  fallback = 'Something went wrong. Please try again.'
+): string => {
+  const msg = typeof raw === 'string' ? raw.trim() : '';
+  if (!msg) return fallback;
+  if (msg.includes('<!DOCTYPE') || msg.includes('<html')) {
+    return 'Unable to reach the server. Please try again shortly.';
+  }
+  if (!BENGALI_CHAR_REGEX.test(msg)) {
+    return msg;
+  }
+
+  const lower = msg.toLowerCase();
+  const waitSecMatch = msg.match(/(\d+)\s*সেকেন্ড/);
+  if (waitSecMatch) {
+    return `Please wait ${waitSecMatch[1]} seconds before requesting another OTP.`;
+  }
+  const waitMinMatch = msg.match(/(\d+)\s*মিনিট/);
+  if (waitMinMatch && (msg.includes('অপেক্ষা') || msg.includes('লক'))) {
+    return `Too many requests. Please wait ${waitMinMatch[1]} minute(s) and try again.`;
+  }
+  if (msg.includes('ইন্টারনেট সংযোগ নেই')) {
+    return 'No internet connection. Please turn on Wi-Fi or mobile data and try again.';
+  }
+  if (msg.includes('ব্যাকএন্ড') || msg.includes('সার্ভারে সংযোগ') || msg.includes('সার্ভার থেকে')) {
+    return 'Unable to connect to the server. Please check your connection and try again.';
+  }
+  if (msg.includes('স্থগিত') || msg.includes('নিষ্ক্রিয়')) {
+    return 'Your account has been suspended or deactivated. Please contact support.';
+  }
+  if (msg.includes('অ্যাকাউন্ট পাওয়া যায়নি') || msg.includes('অ্যাকাউন্ট খুঁজে পাওয়া যায়নি') || msg.includes('ব্যবহারকারীর তথ্য পাওয়া যায়নি')) {
+    return 'No registered account was found with this email or mobile number.';
+  }
+  if (msg.includes('রোল নম্বর') && msg.includes('মিল নেই')) {
+    return 'The provided roll number does not match this email or mobile number.';
+  }
+  if (msg.includes('পাসওয়ার্ড') && (msg.includes('ভুল') || msg.includes('সঠিক নয়'))) {
+    return 'Incorrect password or login credentials. Please double-check and try again.';
+  }
+  if (msg.includes('লগইন তথ্য সঠিক নয়')) {
+    return 'Invalid login credentials. Please check your details and try again.';
+  }
+  if (msg.includes('মেয়াদোত্তীর্ণ') || msg.includes('মেয়াদ শেষ')) {
+    return 'Your OTP code has expired. Please request a new code.';
+  }
+  if (msg.includes('ভুল ওটিপি') || msg.includes('ভুল বা মেয়াদোত্তীর্ণ OTP') || msg.includes('কোড মেলেনি')) {
+    return 'Invalid or expired OTP code. Please check your code and try again.';
+  }
+  if (msg.includes('অতিরিক্ত অনুরোধ') || msg.includes('সাময়িক বিরতি')) {
+    return 'Too many requests. Please wait a moment before trying again.';
+  }
+  if (msg.includes('পপ-আপ ব্লক') || lower.includes('popup')) {
+    return 'Sign-in popup was blocked by your browser. Please allow popups and try again.';
+  }
+  if (msg.includes('বাতিল করা হয়েছে')) {
+    return 'Sign-in was cancelled. Please try again when ready.';
+  }
+  if (msg.includes('সময়সীমা শেষ')) {
+    return 'Sign-in timed out. Please try again.';
+  }
+  if (msg.includes('কনফিগার করা নেই') || msg.includes('কনফিগার করা হয়নি')) {
+    return 'This authentication service is not configured yet. Please use Email & OTP instead.';
+  }
+  if (msg.includes('ইমেইল ডেলিভারি ব্যর্থ') || msg.includes('OTP পাঠানো সম্ভব হয়নি')) {
+    return 'Unable to deliver the OTP email right now. Please check your email address and try again.';
+  }
+  if (msg.includes('৬ সংখ্যার') && msg.includes('পাঠানো হয়েছে')) {
+    return 'A 6-digit verification code has been sent to your email address.';
+  }
+  if (msg.includes('ঠিকানায়') && msg.includes('OTP')) {
+    return 'A 6-digit verification OTP has been sent. Please check your Inbox or Spam folder.';
+  }
+  if (msg.includes('সার্ভারে সাময়িক সমস্যা')) {
+    return 'Temporary server issue. Please try again in a moment.';
+  }
+
+  return fallback;
+};
+
+
 
