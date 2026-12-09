@@ -16,7 +16,7 @@ const FLOATING_MOTES = [
  */
 export const WaterDropletsBackground: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
-    <div className="relative flex-1 min-h-screen min-h-[100dvh] lg:min-h-full w-full bg-gradient-to-br from-[#F2FBF8] via-[#F8FDFB] to-[#E6F7F1] dark:from-[#041418] dark:via-[#061D22] dark:to-[#030D11] text-slate-900 dark:text-slate-100 overflow-x-hidden overflow-y-auto flex flex-col items-center px-2 sm:px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.25rem)] pb-[calc(var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))+0.35rem)] select-none">
+    <div className="relative flex-1 min-h-screen min-h-[100dvh] lg:min-h-full w-full bg-gradient-to-br from-[#F2FBF8] via-[#F8FDFB] to-[#E6F7F1] dark:from-[#041418] dark:via-[#061D22] dark:to-[#030D11] text-slate-900 dark:text-slate-100 overflow-x-hidden overflow-y-auto flex flex-col items-center px-3 sm:px-5 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.25rem)] pb-[calc(var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))+0.35rem)] select-none">
       {/* 1. Calm Emerald & Deep-Teal Aurora Glows */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <div

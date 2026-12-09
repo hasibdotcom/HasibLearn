@@ -14,7 +14,7 @@
         "phoneNumber": { "type": "string", "maxLength": 20 },
         "rollNumber": { "type": "string", "maxLength": 30 },
         "photoURL": { "type": "string", "maxLength": 500 },
-        "provider": { "type": "string", "enum": ["password", "phone", "otp", "google.com", "facebook.com", "custom"] },
+        "provider": { "type": "string", "enum": ["password", "phone", "otp", "google.com", "facebook.com", "github.com", "custom"] },
         "status": { "type": "string", "enum": ["active", "suspended"] },
         "classLevel": { "type": "string", "maxLength": 50 },
         "targetExam": { "type": "string", "maxLength": 100 },

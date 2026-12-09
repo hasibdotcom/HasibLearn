@@ -95,6 +95,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     removeDraft('auth_login_identifier', 'local');
     removeDraft('auth_login_pw', 'local');
     removeDraft('auth_login_pw', 'session');
+    const redirectErr = authService.consumeLastSocialRedirectError?.();
+    if (redirectErr) {
+      setErrorMsg(redirectErr);
+    }
   }, []);
 
   useEffect(() => {
@@ -308,7 +312,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
   return (
     <WaterDropletsBackground>
-      <div className="relative w-full max-w-[430px] mx-auto animate-auth-card">
+      <div className="relative w-full max-w-[376px] sm:max-w-[384px] mx-auto animate-auth-card">
         {/* Soft Animated Color-Flow Rim Aura */}
         <div
           aria-hidden="true"
@@ -329,7 +333,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
 
           {/* Compact Top Brand Header */}
-          <div className="flex items-center justify-between gap-2 border-b border-emerald-100/80 dark:border-emerald-400/15 px-3.5 sm:px-4 py-2 bg-gradient-to-r from-[#F2FBF8] via-white to-[#ECFDF5] dark:from-[#09242B]/85 dark:via-[#07181E]/85 dark:to-[#09242B]/85">
+          <div className="flex items-center justify-between gap-2 border-b border-emerald-100/80 dark:border-emerald-400/15 px-3.5 sm:px-4 py-1.5 bg-gradient-to-r from-[#F2FBF8] via-white to-[#ECFDF5] dark:from-[#09242B]/85 dark:via-[#07181E]/85 dark:to-[#09242B]/85">
             <button
               type="button"
               disabled={isCompletingOtp}
@@ -350,7 +354,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
 
           {/* Balanced Content Body */}
-          <div className="px-3.5 py-3 sm:px-4 sm:py-4 flex flex-col justify-center">
+          <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col justify-center">
             <div className="w-full">
               {step === 'otp' ? (
                 <div className="hl-auth-step-enter">
@@ -376,7 +380,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <div className="hl-auth-step-enter">
                   {/* Compact Heading */}
                   <div
-                    className="mb-2.5 flex items-baseline justify-between gap-2 hl-stagger-enter"
+                    className="mb-2 flex items-baseline justify-between gap-2 hl-stagger-enter"
                     style={{ animationDelay: '20ms' }}
                   >
                     <div>
@@ -417,7 +421,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   )}
 
                   {/* Email or Phone + Password Form */}
-                  <form noValidate onSubmit={handleCredentialsSubmit} className="space-y-2.5">
+                  <form noValidate onSubmit={handleCredentialsSubmit} className="space-y-2">
                     <div className="hl-stagger-enter" style={{ animationDelay: '70ms' }}>
                       <label
                         htmlFor="hl-login-identifier"
@@ -461,7 +465,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                           data-bwignore="true"
                           data-form-type="other"
                           required
-                          className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#051419]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
+                          className="w-full pl-9 pr-3.5 py-1.5 sm:py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#051419]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                         />
                       </div>
                     </div>
@@ -497,7 +501,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                             <Lock className="w-4 h-4" />
                           </div>
                         }
-                        className="w-full pl-9 pr-10 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#051419]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
+                        className="w-full pl-9 pr-10 py-1.5 sm:py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#051419]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                       />
                     </div>
 
@@ -505,7 +509,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       type="submit"
                       disabled={isLoading}
                       style={{ animationDelay: '160ms' }}
-                      className="hl-stagger-enter relative overflow-hidden group w-full min-h-[42px] py-2.5 px-5 rounded-xl hl-color-flow hover:brightness-105 text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-6px_rgba(5,150,105,0.45)] hover:shadow-[0_12px_26px_-6px_rgba(16,185,129,0.58)] hover:scale-[1.01] active:scale-[0.985] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer mt-0.5"
+                      className="hl-stagger-enter relative overflow-hidden group w-full min-h-[40px] py-2 px-5 rounded-xl hl-color-flow hover:brightness-105 text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-6px_rgba(5,150,105,0.45)] hover:shadow-[0_12px_26px_-6px_rgba(16,185,129,0.58)] hover:scale-[1.01] active:scale-[0.985] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer mt-0.5"
                     >
                       <span
                         aria-hidden="true"
@@ -527,7 +531,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
                   {/* Compact Divider */}
                   <div
-                    className="relative my-2.5 flex items-center justify-center hl-stagger-enter"
+                    className="relative my-2 flex items-center justify-center hl-stagger-enter"
                     style={{ animationDelay: '205ms' }}
                   >
                     <div className="absolute inset-0 flex items-center">
@@ -541,7 +545,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   {/* Compact Social Login Row */}
                   <div className="hl-stagger-enter" style={{ animationDelay: '245ms' }}>
                     <SocialLoginRow
-                      className="mb-2.5"
+                      className="mb-2"
                       mode="login"
                       disabled={isLoading || isCompletingOtp}
                       onSuccess={({ user }) => {

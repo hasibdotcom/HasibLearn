@@ -171,6 +171,13 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   }, [step, setStep, targetExam, setTargetExam, setCustomTargetExam]);
 
   useEffect(() => {
+    const redirectErr = authService.consumeLastSocialRedirectError?.();
+    if (redirectErr) {
+      setErrorMsg(redirectErr);
+    }
+  }, []);
+
+  useEffect(() => {
     return () => {
       if (verifySuccessTimerRef.current) {
         window.clearTimeout(verifySuccessTimerRef.current);
@@ -528,7 +535,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   return (
     <WaterDropletsBackground>
       {/* Compact Single-Viewport Frosted Card with Animated Color Aura */}
-      <div className="relative w-full max-w-[440px] mx-auto animate-auth-card">
+      <div className="relative w-full max-w-[384px] sm:max-w-[392px] mx-auto animate-auth-card">
         {/* Soft Animated Color-Flow Rim Aura */}
         <div
           aria-hidden="true"
@@ -549,7 +556,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
           </div>
 
           {/* Slim Brand Header + Inline 2-Step Indicator */}
-          <div className="flex items-center justify-between gap-2 border-b border-emerald-100/80 dark:border-emerald-400/15 px-3.5 sm:px-4 py-2 bg-gradient-to-r from-[#F2FBF8] via-white to-[#ECFDF5] dark:from-[#0A252B]/80 dark:via-[#07181E]/80 dark:to-[#0A252B]/80">
+          <div className="flex items-center justify-between gap-2 border-b border-emerald-100/80 dark:border-emerald-400/15 px-3.5 sm:px-4 py-1.5 bg-gradient-to-r from-[#F2FBF8] via-white to-[#ECFDF5] dark:from-[#0A252B]/80 dark:via-[#07181E]/80 dark:to-[#0A252B]/80">
             <button
               type="button"
               disabled={isCompletingOtp}
@@ -628,12 +635,12 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
           </div>
 
           {/* Balanced Content Body — All controls visible cleanly without clipping */}
-          <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col justify-center">
+          <div className="px-3.5 py-2 sm:px-4 sm:py-2.5 flex flex-col justify-center">
             {/* STEP 1: Personal Information & Preparation Selection */}
             {step === 'personal' && (
               <div className="w-full hl-auth-step-enter">
                 <div
-                  className="mb-1.5 flex items-baseline justify-between gap-2 hl-stagger-enter"
+                  className="mb-1 flex items-baseline justify-between gap-2 hl-stagger-enter"
                   style={{ animationDelay: '15ms' }}
                 >
                   <h2 className="text-base sm:text-[17px] font-extrabold text-slate-900 dark:text-white tracking-tight leading-none">
@@ -651,7 +658,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   </div>
                 )}
 
-                <form noValidate onSubmit={handleSignUpSubmit} className="space-y-1.5 sm:space-y-2">
+                <form noValidate onSubmit={handleSignUpSubmit} className="space-y-1.5">
                   {/* 1. Full Name */}
                   <div className="hl-stagger-enter" style={{ animationDelay: '40ms' }}>
                     <label
@@ -683,7 +690,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         placeholder="e.g. Hasibul Hasan"
                         autoComplete="name"
                         required
-                        className="w-full pl-8.5 pr-3 py-1.5 sm:py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
+                        className="w-full pl-8.5 pr-3 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                       />
                     </div>
                   </div>
@@ -727,7 +734,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         data-bwignore="true"
                         data-form-type="other"
                         required
-                        className="w-full pl-8.5 pr-3 py-1.5 sm:py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
+                        className="w-full pl-8.5 pr-3 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                       />
                     </div>
                   </div>
@@ -755,7 +762,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                             <GraduationCap className="w-3.5 h-3.5 text-emerald-600/80 dark:text-emerald-400" />
                           }
                           dropdownTheme="auto"
-                          className="w-full h-[36px] sm:h-[38px] px-2.5 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 focus:border-emerald-600 dark:focus:border-emerald-400 text-[12.5px] sm:text-[13px] text-slate-900 dark:text-white focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all"
+                          className="w-full h-[34px] sm:h-[36px] px-2.5 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 focus:border-emerald-600 dark:focus:border-emerald-400 text-[12.5px] sm:text-[13px] text-slate-900 dark:text-white focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all"
                           ariaLabel="Select preparation goal"
                         />
                       </div>
@@ -766,7 +773,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                           Gender <span className="text-emerald-600 dark:text-emerald-400">*</span>
                         </label>
                         <div className="flex items-center gap-1.5">
-                          <div className="w-[102px] sm:w-[114px]">
+                          <div className="w-[92px] sm:w-[104px]">
                             <AutoPositionSelect
                               value={gender}
                               onChange={(val) => {
@@ -778,7 +785,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                               emptyText="No options"
                               searchable={false}
                               dropdownTheme="auto"
-                              className={`w-full h-[36px] sm:h-[38px] px-2.5 py-1.5 rounded-xl border text-[12.5px] sm:text-[13px] font-semibold focus:outline-none focus:ring-3 transition-all ${
+                              className={`w-full h-[34px] sm:h-[36px] px-2.5 py-1.5 rounded-xl border text-[12.5px] sm:text-[13px] font-semibold focus:outline-none focus:ring-3 transition-all ${
                                 gender === 'পুরুষ'
                                   ? 'bg-emerald-50/85 dark:bg-[#07262B] border-emerald-400/80 dark:border-emerald-400/50 text-emerald-800 dark:text-emerald-200 focus:ring-emerald-500/20'
                                   : gender === 'মহিলা'
@@ -792,7 +799,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                           {gender && (
                             <div
                               key={gender}
-                              className="hl-auth-avatar-float shrink-0 w-[36px] h-[36px] sm:w-[38px] sm:h-[38px] rounded-xl p-[2px] bg-gradient-to-br from-emerald-500 to-teal-500 dark:from-emerald-400 dark:to-teal-300 shadow-[0_4px_12px_rgba(16,185,129,0.28)]"
+                              className="hl-auth-avatar-float shrink-0 w-[34px] h-[34px] sm:w-[36px] sm:h-[36px] rounded-xl p-[2px] bg-gradient-to-br from-emerald-500 to-teal-500 dark:from-emerald-400 dark:to-teal-300 shadow-[0_4px_12px_rgba(16,185,129,0.28)]"
                               title={
                                 gender === 'মহিলা'
                                   ? 'Female profile photo selected (you can change it later in Profile)'
@@ -833,7 +840,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   </div>
 
                   {/* 4. Vertical Stack: Password on top, Confirm Password underneath */}
-                  <div className="hl-stagger-enter space-y-1.5" style={{ animationDelay: '135ms' }}>
+                  <div className="hl-stagger-enter space-y-1" style={{ animationDelay: '135ms' }}>
                     <div>
                       <label
                         htmlFor="hl-signup-password"
@@ -859,7 +866,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         }
                         eyeButtonClassName="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
                         eyeIconClassName="w-3.5 h-3.5"
-                        className="w-full pl-8.5 pr-9 py-1.5 sm:py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
+                        className="w-full pl-8.5 pr-9 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                       />
                     </div>
 
@@ -890,7 +897,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         }
                         eyeButtonClassName="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
                         eyeIconClassName="w-3.5 h-3.5"
-                        className="w-full pl-8.5 pr-9 py-1.5 sm:py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
+                        className="w-full pl-8.5 pr-9 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                       />
                     </div>
 
@@ -941,7 +948,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     type="submit"
                     disabled={isLoading}
                     style={{ animationDelay: '195ms' }}
-                    className="hl-stagger-enter relative overflow-hidden w-full min-h-[40px] py-2 px-4 rounded-xl hl-color-flow text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-6px_rgba(5,150,105,0.48)] hover:shadow-[0_12px_26px_-6px_rgba(16,185,129,0.6)] hover:scale-[1.01] active:scale-[0.985] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer group"
+                    className="hl-stagger-enter relative overflow-hidden w-full min-h-[38px] sm:min-h-[40px] py-1.5 sm:py-2 px-4 rounded-xl hl-color-flow text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-6px_rgba(5,150,105,0.48)] hover:shadow-[0_12px_26px_-6px_rgba(16,185,129,0.6)] hover:scale-[1.01] active:scale-[0.985] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer group"
                   >
                     <span
                       aria-hidden="true"
@@ -967,7 +974,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
                 {/* Tight Divider */}
                 <div
-                  className="relative my-1.5 sm:my-2 flex items-center justify-center hl-stagger-enter"
+                  className="relative my-1.5 flex items-center justify-center hl-stagger-enter"
                   style={{ animationDelay: '220ms' }}
                 >
                   <div className="absolute inset-0 flex items-center">
@@ -981,9 +988,16 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                 {/* Compact Social Login Row */}
                 <div className="hl-stagger-enter" style={{ animationDelay: '245ms' }}>
                   <SocialLoginRow
-                    className="mb-1.5 sm:mb-2"
+                    className="mb-1.5"
                     mode="signup"
                     disabled={isLoading || isCompletingOtp}
+                    onStart={() => {
+                      setErrorMsg('');
+                      if (!hasCeremonyHoldRef.current) {
+                        hasCeremonyHoldRef.current = true;
+                        authService.beginOtpCeremonyHold();
+                      }
+                    }}
                     onSuccess={({ user, isNewUser, rollNumber }) => {
                       setErrorMsg('');
                       typedNameGuardRef.current = '';
@@ -997,10 +1011,18 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         setStatusMsg('Account created successfully!');
                         setStep('success');
                       } else {
+                        if (hasCeremonyHoldRef.current) {
+                          hasCeremonyHoldRef.current = false;
+                          authService.endOtpCeremonyHold();
+                        }
                         onSignUpSuccess(user);
                       }
                     }}
                     onError={(msg) => {
+                      if (hasCeremonyHoldRef.current) {
+                        hasCeremonyHoldRef.current = false;
+                        authService.endOtpCeremonyHold();
+                      }
                       setErrorMsg(msg);
                       triggerShake();
                     }}

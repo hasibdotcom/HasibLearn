@@ -17,11 +17,12 @@ import {
   signInWithPhoneNumber,
   signInWithCustomToken,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  fetchSignInMethodsForEmail,
   GoogleAuthProvider,
-  GithubAuthProvider,
   FacebookAuthProvider,
-  TwitterAuthProvider,
-  OAuthProvider,
+  GithubAuthProvider,
   RecaptchaVerifier,
   updateFirebaseProfile,
   updatePassword,
@@ -51,7 +52,7 @@ import {
 } from '../utils/authValidation';
 import { getDefaultAvatarForUser } from '../constants/defaultAvatars';
 
-export type SocialAuthProvider = 'google' | 'github' | 'facebook' | 'twitter' | 'linkedin' | 'apple';
+export type SocialAuthProvider = 'google' | 'facebook' | 'github';
 
 export interface SocialLoginResult {
   user: UserProfile;
@@ -212,6 +213,9 @@ class AuthService implements IAuthService {
   private initialized = false;
   private otpCeremonyHoldCount = 0;
   private otpCeremonyListeners: ((holding: boolean) => void)[] = [];
+  private socialLoginInFlight = false;
+  private lastSocialRedirectError = '';
+  private pendingRedirectPromise: Promise<void> | null = null;
 
   constructor() {
     this.init();
@@ -342,9 +346,34 @@ class AuthService implements IAuthService {
       this.clearCachedUser();
     }
 
-    // 2. If live Firebase is configured, listen to Firebase Auth State Changes
+    // 2. If live Firebase is configured, check any pending OAuth redirect result first and listen to Firebase Auth state
     if (isFirebaseConfigured && auth) {
+      this.pendingRedirectPromise = this.resolvePendingSocialRedirect();
+
       fbOnAuthStateChanged(auth, async (fbUser) => {
+        if (this.pendingRedirectPromise) {
+          try {
+            await this.pendingRedirectPromise;
+          } catch {}
+          this.pendingRedirectPromise = null;
+        }
+        if (this.socialLoginInFlight) {
+          return;
+        }
+        if (
+          this.currentUser &&
+          fbUser &&
+          (this.currentUser.uid === fbUser.uid ||
+            this.currentUser.id === fbUser.uid ||
+            ((this.currentUser as any).socialUids &&
+              Array.isArray((this.currentUser as any).socialUids) &&
+              (this.currentUser as any).socialUids.includes(fbUser.uid)))
+        ) {
+          this.initialized = true;
+          this.syncUserEntitlement();
+          this.notifyListeners();
+          return;
+        }
         if (fbUser && !this.isLoggedOut()) {
           this.clearLogoutFlag();
           try {
@@ -353,7 +382,6 @@ class AuthService implements IAuthService {
             this.saveCachedUser(profile);
           } catch (err) {
             console.warn('[Hasib Learn] Profile not found or fetch error for auth user:', err);
-            // If user has no existing Hasib Learn profile document, do NOT auto-create profile
             this.currentUser = null;
             this.clearCachedUser();
           }
@@ -562,8 +590,26 @@ class AuthService implements IAuthService {
     const now = new Date().toISOString();
     const uid = fbUser.uid;
     const cleanEmail = (fbUser.email || '').trim().toLowerCase();
-    const isOwnerAdmin = isSuperAdmin(cleanEmail, uid);
-    const isAdminUser = isOwnerAdmin || isAdminEmail(cleanEmail);
+    const isSocialOnlyFirebaseUser =
+      Array.isArray(fbUser?.providerData) &&
+      fbUser.providerData.length > 0 &&
+      fbUser.providerData.every(
+        (p: any) =>
+          p?.providerId === 'google.com' ||
+          p?.providerId === 'facebook.com' ||
+          p?.providerId === 'github.com'
+      );
+    // Security Policy: Social-authenticated users MUST NEVER be granted Admin or Super Admin privileges
+    if (isSocialOnlyFirebaseUser && isAdminEmail(cleanEmail)) {
+      if (auth) {
+        void signOut(auth).catch(() => {});
+      }
+      throw new Error(
+        'অ্যাডমিন বা সুপার অ্যাডমিন অ্যাকাউন্টে Google, Facebook বা GitHub দিয়ে লগইন অনুমোদিত নয়। অনুগ্রহ করে ইমেইল, পাসওয়ার্ড ও OTP ব্যবহার করুন।'
+      );
+    }
+    const isOwnerAdmin = !isSocialOnlyFirebaseUser && isSuperAdmin(cleanEmail, uid);
+    const isAdminUser = !isSocialOnlyFirebaseUser && (isOwnerAdmin || isAdminEmail(cleanEmail));
 
     if (db) {
       const userDocRef = doc(db, 'users', uid);
@@ -1973,7 +2019,8 @@ class AuthService implements IAuthService {
   private async completeServerLoginSession(
     user: UserProfile,
     authToken?: string,
-    customToken?: string
+    customToken?: string,
+    options?: { isSocialLogin?: boolean }
   ): Promise<UserProfile> {
     const resolvedGenderAvatar =
       !user.photoURL && !user.avatarUrl && user.gender
@@ -1986,13 +2033,32 @@ class AuthService implements IAuthService {
           avatarUrl: resolvedGenderAvatar,
         }
       : user;
-    const normalizedUser: UserProfile = isAdminEmail(baseUser.email)
+
+    const isSocialSession = Boolean(
+      options?.isSocialLogin ||
+        baseUser.provider === 'google' ||
+        baseUser.provider === 'google.com' ||
+        baseUser.provider === 'facebook' ||
+        baseUser.provider === 'facebook.com' ||
+        baseUser.provider === 'github' ||
+        baseUser.provider === 'github.com'
+    );
+
+    // Security Policy: Social login NEVER grants Admin / Super Admin role or auto-premium
+    const normalizedUser: UserProfile = isSocialSession
+      ? {
+          ...baseUser,
+          role: baseUser.role === 'teacher' ? 'teacher' : 'student',
+          isPremium: Boolean(baseUser.isPremium),
+        }
+      : isAdminEmail(baseUser.email)
       ? {
           ...baseUser,
           role: 'admin',
           isPremium: true,
         }
       : baseUser;
+
     this.currentUser = normalizedUser;
     this.clearLogoutFlag();
     try {
@@ -2012,9 +2078,9 @@ class AuthService implements IAuthService {
     if (isFirebaseConfigured && db && normalizedUser?.uid) {
       try {
         const userDocRef = doc(db, 'users', normalizedUser.uid);
-        await setDoc(userDocRef, { ...normalizedUser, lastLoginAt: new Date().toISOString() }, { merge: true });
-      } catch (fsErr) {
-        console.warn('[HasibLearn Auth] Firestore login timestamp sync notice:', fsErr);
+        await updateDoc(userDocRef, { lastLoginAt: new Date().toISOString() });
+      } catch {
+        // Authoritative backend already persisted user record & rollNumber
       }
     }
 
@@ -2030,208 +2096,174 @@ class AuthService implements IAuthService {
     return normalizedUser;
   }
 
-  public async loginWithSocialProvider(provider: SocialAuthProvider): Promise<SocialLoginResult> {
-    if (provider === 'linkedin') {
-      const popup = window.open(
-        'about:blank',
-        'hasiblearn_linkedin_oauth',
-        'width=540,height=680,scrollbars=yes,resizable=yes'
-      );
+  public consumeLastSocialRedirectError(): string {
+    const err = this.lastSocialRedirectError;
+    this.lastSocialRedirectError = '';
+    return err;
+  }
 
-      if (!popup || popup.closed) {
-        throw new Error('পপ-আপ ব্লক করা আছে! অনুগ্রহ করে ব্রাউজারের পপ-আপ অনুমতি দিয়ে আবার চেষ্টা করুন।');
-      }
-
-      try {
-        popup.document.title = 'Hasib Learn — LinkedIn Sign In';
-        popup.document.body.innerHTML =
-          '<div style="font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#07181e;color:#e2e8f0;text-align:center;padding:24px;"><div><div style="font-size:18px;font-weight:700;color:#10b981;margin-bottom:8px;">Hasib Learn</div><div style="font-size:14px;opacity:0.85;">LinkedIn-এর সাথে সংযুক্ত হচ্ছে...</div></div></div>';
-      } catch {}
-
-      let authUrl = '';
-      try {
-        const urlRes = await safeApiFetch('/api/auth/oauth/linkedin/url', { method: 'GET' });
-        if (!urlRes.ok || !urlRes.data?.authUrl) {
-          try {
-            popup.close();
-          } catch {}
-          if (urlRes.data?.code === 'linkedin_not_configured') {
-            throw new Error(
-              'LinkedIn OAuth এখনো কনফিগার করা হয়নি। সার্ভার সেটিংসে LINKEDIN_CLIENT_ID ও LINKEDIN_CLIENT_SECRET যোগ করুন।'
-            );
-          }
-          throw new Error(
-            this.getApiError(urlRes.data, urlRes.status, 'LinkedIn সাইন-ইন শুরু করা যায়নি। পুনরায় চেষ্টা করুন।')
-          );
-        }
-        authUrl = urlRes.data.authUrl;
-      } catch (err) {
+  private async formatSocialAuthErrorBangla(err: any): Promise<string> {
+    const code = typeof err?.code === 'string' ? err.code : '';
+    if (code === 'auth/account-exists-with-different-credential' && auth) {
+      const conflictEmail = typeof err?.customData?.email === 'string' ? err.customData.email.trim() : '';
+      if (conflictEmail) {
         try {
-          popup.close();
+          const methods = await fetchSignInMethodsForEmail(auth, conflictEmail);
+          const methodLabels: string[] = [];
+          if (methods.includes('google.com')) methodLabels.push('Google');
+          if (methods.includes('facebook.com')) methodLabels.push('Facebook');
+          if (methods.includes('github.com')) methodLabels.push('GitHub');
+          if (methods.includes('password')) methodLabels.push('ইমেইল ও পাসওয়ার্ড');
+          if (methodLabels.length > 0) {
+            return `এই ইমেইল (${conflictEmail}) দিয়ে ইতোমধ্যে ${methodLabels.join(' অথবা ')} অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে ওই মাধ্যমে লগইন করুন।`;
+          }
         } catch {}
-        throw err;
       }
+      return 'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি মাধ্যমে (Google/Facebook/GitHub/ইমেইল) অ্যাকাউন্ট তৈরি আছে। অনুগ্রহ করে পূর্বের মাধ্যম দিয়ে লগইন করুন।';
+    }
+    if (code.startsWith('auth/')) {
+      return getBengaliAuthErrorMessage(err);
+    }
+    const rawMsg = typeof err?.message === 'string' ? err.message.trim() : '';
+    if (rawMsg && /[\u0980-\u09FF]/.test(rawMsg)) {
+      return rawMsg;
+    }
+    return 'সোশ্যাল সাইন-ইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+  }
 
-      return await new Promise<SocialLoginResult>((resolve, reject) => {
-        let settled = false;
-        let pollTimer: number | null = null;
-        let closeGraceTimer: number | null = null;
-        let timeoutTimer: number | null = null;
+  private async exchangeFirebaseSocialIdToken(
+    firebaseUser: any,
+    provider: SocialAuthProvider
+  ): Promise<SocialLoginResult> {
+    const idToken = await firebaseUser.getIdToken(true);
+    const res = await safeApiFetch('/api/auth/social-login', {
+      method: 'POST',
+      body: JSON.stringify({ idToken }),
+    });
 
-        const cleanup = () => {
-          window.removeEventListener('message', handleMessage);
-          if (pollTimer !== null) window.clearInterval(pollTimer);
-          if (closeGraceTimer !== null) window.clearTimeout(closeGraceTimer);
-          if (timeoutTimer !== null) window.clearTimeout(timeoutTimer);
-        };
+    if (res.ok && res.data?.success && res.data?.user) {
+      const serverProvider = res.data?.provider;
+      const resolvedProvider: SocialAuthProvider =
+        serverProvider === 'facebook' || serverProvider === 'github' || serverProvider === 'google'
+          ? serverProvider
+          : provider;
+      const normalized = await this.completeServerLoginSession(
+        res.data.user,
+        res.data.authToken,
+        res.data.customToken,
+        { isSocialLogin: true }
+      );
+      return {
+        user: normalized,
+        isNewUser: Boolean(res.data.isNewUser),
+        rollNumber: res.data.rollNumber || normalized.rollNumber || '',
+        provider: resolvedProvider,
+      };
+    }
 
-        const handleMessage = async (event: MessageEvent) => {
-          if (event.origin !== window.location.origin) return;
-          const data = event.data;
-          if (!data || typeof data !== 'object') return;
+    if (auth) {
+      await signOut(auth).catch(() => {});
+    }
+    throw new Error(
+      this.getApiError(
+        res.data,
+        res.status,
+        'Google, Facebook বা GitHub দিয়ে সাইন-ইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
+      )
+    );
+  }
 
-          if (data.type === 'HASIBLEARN_OAUTH_SUCCESS' && data.payload?.user) {
-            if (settled) return;
-            settled = true;
-            cleanup();
-            try {
-              if (!popup.closed) popup.close();
-            } catch {}
-            try {
-              const payload = data.payload;
-              const normalized = await this.completeServerLoginSession(
-                payload.user,
-                payload.authToken,
-                payload.customToken
-              );
-              resolve({
-                user: normalized,
-                isNewUser: Boolean(payload.isNewUser),
-                rollNumber: payload.rollNumber || normalized.rollNumber || '',
-                provider: 'linkedin',
-              });
-            } catch (sessionErr) {
-              reject(sessionErr);
-            }
-          } else if (data.type === 'HASIBLEARN_OAUTH_ERROR') {
-            if (settled) return;
-            settled = true;
-            cleanup();
-            try {
-              if (!popup.closed) popup.close();
-            } catch {}
-            reject(new Error(data.message || 'LinkedIn সাইন-ইন সম্পন্ন করা যায়নি।'));
-          }
-        };
+  private async resolvePendingSocialRedirect(): Promise<void> {
+    if (!isFirebaseConfigured || !auth) return;
+    let pendingProvider: SocialAuthProvider = 'google';
+    try {
+      const stored = sessionStorage.getItem('hasiblearn_pending_social_redirect');
+      if (stored === 'facebook' || stored === 'github' || stored === 'google') {
+        pendingProvider = stored;
+      }
+    } catch {}
 
-        window.addEventListener('message', handleMessage);
+    try {
+      const redirectCred = await getRedirectResult(auth);
+      try {
+        sessionStorage.removeItem('hasiblearn_pending_social_redirect');
+      } catch {}
+      if (!redirectCred?.user) return;
 
-        pollTimer = window.setInterval(() => {
-          if (settled) return;
-          if (popup.closed && closeGraceTimer === null) {
-            closeGraceTimer = window.setTimeout(() => {
-              if (!settled) {
-                settled = true;
-                cleanup();
-                reject(new Error('LinkedIn সাইন-ইন বাতিল করা হয়েছে।'));
-              }
-            }, 1200);
-          }
-        }, 400);
+      this.socialLoginInFlight = true;
+      const providerId =
+        redirectCred.providerId ||
+        redirectCred.user.providerData?.[0]?.providerId ||
+        '';
+      const signInProviderId: SocialAuthProvider =
+        providerId === 'facebook.com'
+          ? 'facebook'
+          : providerId === 'github.com'
+          ? 'github'
+          : providerId === 'google.com'
+          ? 'google'
+          : pendingProvider;
+      await this.exchangeFirebaseSocialIdToken(redirectCred.user, signInProviderId);
+    } catch (err: any) {
+      try {
+        sessionStorage.removeItem('hasiblearn_pending_social_redirect');
+      } catch {}
+      this.lastSocialRedirectError = await this.formatSocialAuthErrorBangla(err);
+      this.notifyListeners();
+    } finally {
+      this.socialLoginInFlight = false;
+    }
+  }
 
-        timeoutTimer = window.setTimeout(() => {
-          if (!settled) {
-            settled = true;
-            cleanup();
-            try {
-              if (!popup.closed) popup.close();
-            } catch {}
-            reject(new Error('LinkedIn সাইন-ইনের সময়সীমা শেষ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'));
-          }
-        }, 5 * 60 * 1000);
-
-        try {
-          popup.location.href = authUrl;
-        } catch {
-          settled = true;
-          cleanup();
-          try {
-            popup.close();
-          } catch {}
-          reject(new Error('LinkedIn লগইন পেজ খোলা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'));
-        }
-      });
+  public async loginWithSocialProvider(provider: SocialAuthProvider): Promise<SocialLoginResult> {
+    if (provider !== 'google' && provider !== 'facebook' && provider !== 'github') {
+      throw new Error('শুধুমাত্র Google, Facebook অথবা GitHub অ্যাকাউন্ট দিয়ে লগইন সমর্থিত।');
     }
 
     if (!isFirebaseConfigured || !auth) {
       throw new Error('Firebase Authentication সঠিকভাবে কনফিগার করা নেই।');
     }
 
-    let authProvider:
-      | GoogleAuthProvider
-      | GithubAuthProvider
-      | FacebookAuthProvider
-      | TwitterAuthProvider
-      | OAuthProvider;
+    let authProvider: GoogleAuthProvider | FacebookAuthProvider | GithubAuthProvider;
     if (provider === 'google') {
       authProvider = new GoogleAuthProvider();
+      authProvider.addScope('profile');
+      authProvider.addScope('email');
       authProvider.setCustomParameters({ prompt: 'select_account' });
-    } else if (provider === 'github') {
-      authProvider = new GithubAuthProvider();
-      authProvider.addScope('read:user');
-      authProvider.addScope('user:email');
     } else if (provider === 'facebook') {
       authProvider = new FacebookAuthProvider();
       authProvider.addScope('email');
       authProvider.addScope('public_profile');
-    } else if (provider === 'twitter') {
-      authProvider = new TwitterAuthProvider();
+      authProvider.setCustomParameters({ display: 'popup' });
     } else {
-      authProvider = new OAuthProvider('apple.com');
-      authProvider.addScope('email');
-      authProvider.addScope('name');
+      authProvider = new GithubAuthProvider();
+      authProvider.addScope('read:user');
+      authProvider.addScope('user:email');
     }
 
+    this.socialLoginInFlight = true;
     try {
-      const credential = await signInWithPopup(auth, authProvider);
-      const idToken = await credential.user.getIdToken(true);
-
-      const res = await safeApiFetch('/api/auth/social-login', {
-        method: 'POST',
-        body: JSON.stringify({
-          idToken,
-          provider,
-          displayName: credential.user.displayName || undefined,
-          email: credential.user.email || undefined,
-          photoURL: credential.user.photoURL || undefined,
-        }),
-      });
-
-      if (res.ok && res.data?.success && res.data?.user) {
-        const normalized = await this.completeServerLoginSession(
-          res.data.user,
-          res.data.authToken,
-          res.data.customToken
-        );
-        return {
-          user: normalized,
-          isNewUser: Boolean(res.data.isNewUser),
-          rollNumber: res.data.rollNumber || normalized.rollNumber || '',
-          provider,
-        };
+      let credential;
+      try {
+        credential = await signInWithPopup(auth, authProvider);
+      } catch (popupErr: any) {
+        const code = popupErr?.code || '';
+        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+          try {
+            sessionStorage.setItem('hasiblearn_pending_social_redirect', provider);
+          } catch {}
+          await signInWithRedirect(auth, authProvider);
+          throw new Error('পপ-আপ ব্লক থাকায় রিডাইরেক্টের মাধ্যমে লগইন শুরু করা হচ্ছে...');
+        }
+        throw popupErr;
       }
 
-      throw new Error(
-        this.getApiError(res.data, res.status, 'সোশ্যাল সাইন-ইন সম্পন্ন করা যায়নি। পুনরায় চেষ্টা করুন।')
-      );
+      return await this.exchangeFirebaseSocialIdToken(credential.user, provider);
     } catch (err: any) {
-      const code = err?.code;
-      if (typeof code === 'string' && code.startsWith('auth/')) {
-        throw new Error(getBengaliAuthErrorMessage(err));
-      }
-      throw err instanceof Error
-        ? err
-        : new Error('সোশ্যাল সাইন-ইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।');
+      const banglaMessage = await this.formatSocialAuthErrorBangla(err);
+      throw new Error(banglaMessage);
+    } finally {
+      this.socialLoginInFlight = false;
     }
   }
 

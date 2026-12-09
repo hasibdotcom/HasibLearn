@@ -15,11 +15,13 @@ import {
   signInWithPhoneNumber,
   signInWithCustomToken,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  fetchSignInMethodsForEmail,
+  linkWithCredential,
   GoogleAuthProvider,
-  GithubAuthProvider,
   FacebookAuthProvider,
-  TwitterAuthProvider,
-  OAuthProvider,
+  GithubAuthProvider,
   RecaptchaVerifier,
   ConfirmationResult,
   ActionCodeSettings,
@@ -263,11 +265,13 @@ export {
   signInWithPhoneNumber,
   signInWithCustomToken,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  fetchSignInMethodsForEmail,
+  linkWithCredential,
   GoogleAuthProvider,
-  GithubAuthProvider,
   FacebookAuthProvider,
-  TwitterAuthProvider,
-  OAuthProvider,
+  GithubAuthProvider,
   RecaptchaVerifier,
   updateFirebaseProfile,
   doc,
@@ -331,15 +335,21 @@ export function getBengaliAuthErrorMessage(error: any): string {
     case 'auth/network-request-failed':
       return 'ইন্টারনেট সংযোগে সমস্যা দেখা দিয়েছে। আপনার নেটওয়ার্ক কানেকশন চেক করুন।';
     case 'auth/popup-closed-by-user':
-      return 'লগইন পপ-আপ উইন্ডোটি সম্পন্ন করার আগেই বন্ধ করা হয়েছে।';
+      return 'লগইন পপ-আপ উইন্ডোটি সম্পন্ন করার আগেই বন্ধ করা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
     case 'auth/cancelled-popup-request':
       return 'আগের লগইন অনুরোধটি বাতিল হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।';
     case 'auth/popup-blocked':
-      return 'ব্রাউজারে পপ-আপ ব্লক করা আছে। দয়া করে ব্রাউজার সেটিংসে পপ-আপ অনুমোদন দিন।';
+      return 'ব্রাউজারে পপ-আপ ব্লক করা আছে। অনুগ্রহ করে পপ-আপ অনুমতি দিয়ে পুনরায় চেষ্টা করুন।';
+    case 'auth/user-cancelled':
+      return 'সোশ্যাল লগইন অনুমতি বাতিল করা হয়েছে।';
     case 'auth/account-exists-with-different-credential':
-      return 'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি লগইন মাধ্যমে অ্যাকাউন্ট তৈরি আছে। পূর্বের মাধ্যম বা ইমেইল-পাসওয়ার্ড ব্যবহার করে লগইন করুন।';
+      return 'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি লগইন মাধ্যমে অ্যাকাউন্ট তৈরি আছে। পূর্বের মাধ্যম বা ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।';
+    case 'auth/credential-already-in-use':
+      return 'এই Google, Facebook বা GitHub অ্যাকাউন্টটি ইতোমধ্যে অন্য একটি ব্যবহারকারীর সাথে যুক্ত রয়েছে।';
     case 'auth/operation-not-allowed':
-      return 'ফায়ারবেস কনসোলে এই লগইন পদ্ধতিটি (Provider) এখনো সক্রিয় করা হয়নি। Firebase Console -> Authentication -> Sign-in method থেকে এটি সক্রিয় করুন।';
+      return 'Firebase Console-এ এই লগইন পদ্ধতিটি (Google / Facebook / GitHub) এখনো সক্রিয় করা হয়নি। Authentication -> Sign-in method থেকে এটি সক্রিয় করুন।';
+    case 'auth/operation-not-supported-in-this-environment':
+      return 'এই ব্রাউজার বা অ্যাপ পরিবেশে পপ-আপ লগইন সমর্থিত নয়। অনুগ্রহ করে স্ট্যান্ডার্ড ব্রাউজারে চেষ্টা করুন।';
     case 'auth/app-not-authorized':
       return 'এই ডোমেইনটি Firebase Console-এর Authorized Domains তালিকায় যুক্ত নেই।';
     case 'auth/unauthorized-domain':
@@ -348,7 +358,7 @@ export function getBengaliAuthErrorMessage(error: any): string {
       if (message.includes('reCAPTCHA')) {
         return 'reCAPTCHA ভেরিফিকেশনে সমস্যা হয়েছে। আবার চেষ্টা করুন।';
       }
-      return message || 'অনাকাঙ্ক্ষিত ত্রুটি দেখা দিয়েছে। আবার চেষ্টা করুন।';
+      return 'লগইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
   }
 }
 

@@ -2547,6 +2547,26 @@ async function findUserByAnyIdentifier(query: {
           cacheUserLookup(built);
           return built;
         }
+        try {
+          const linkedSnap = await usersCol.where('socialUids', 'array-contains', targetUid).limit(1).get();
+          if (!linkedSnap.empty) {
+            const doc = linkedSnap.docs[0];
+            const d = doc.data() as any;
+            let userRoll = extractRollNumberFromUserData(d);
+            if (!userRoll) {
+              try {
+                const regSnap = await adminFs.collection('roll_registry').where('uid', '==', doc.id).limit(1).get();
+                if (!regSnap.empty) {
+                  const r = regSnap.docs[0].data()?.rollNumber || regSnap.docs[0].id;
+                  if (r && isValidRollNumber(r)) userRoll = normalizeRollNumber(r);
+                }
+              } catch {}
+            }
+            const built = buildUserFromDoc(doc.id, d, userRoll || '');
+            cacheUserLookup(built);
+            return built;
+          }
+        } catch {}
       }
 
       // B. Query by rollNumber (Exact and HL- prefix)
@@ -2636,7 +2656,9 @@ async function findUserByAnyIdentifier(query: {
     const uPhone2 = normalizePhoneNumber(u.phoneNumber || '');
     const uUid = (u.uid || u.id || '').trim();
 
-    if (targetUid && uUid === targetUid) return true;
+    const uSocialUids: string[] = Array.isArray((u as any).socialUids) ? (u as any).socialUids : [];
+
+    if (targetUid && (uUid === targetUid || uSocialUids.includes(targetUid))) return true;
     if (cleanRoll && (uRoll === cleanRoll || uRoll === `HL-${cleanRoll}`)) return true;
     if (cleanEmail && uEmail === cleanEmail) return true;
     if (cleanPhone && (uPhone1 === cleanPhone || uPhone2 === cleanPhone)) return true;
@@ -12522,59 +12544,27 @@ app.post('/api/auth/logout', async (req, res) => {
 });
 
 // ============================================================================
-// 🌐 SOCIAL ACCOUNT CREATION & SIGN-IN (Google, GitHub, Facebook, Apple, LinkedIn)
+// 🌐 SOCIAL ACCOUNT CREATION & SIGN-IN (Google, Facebook & GitHub Only)
 // ============================================================================
-function escapeHtmlForOAuthCallback(input: unknown): string {
-  return String(input ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+const ALLOWED_SOCIAL_FIREBASE_PROVIDERS = new Set(['google.com', 'facebook.com', 'github.com']);
 
-function resolveRequestAppOrigin(req: express.Request): string {
-  const rawHost = String(req.headers['x-forwarded-host'] || req.get('host') || '')
-    .split(',')[0]
-    .trim();
-  const rawProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https')
-    .split(',')[0]
-    .trim();
-  const isCloudHost =
-    rawHost.includes('.run.app') ||
-    rawHost.includes('.onrender.com') ||
-    rawHost.includes('.web.app') ||
-    rawHost.includes('.firebaseapp.com');
-  const proto = isCloudHost ? 'https' : rawProto || 'http';
-  if (rawHost) {
-    return `${proto}://${rawHost}`.replace(/\/+$/, '');
+function normalizeVerifiedSocialProvider(
+  rawProvider: unknown
+): 'google.com' | 'facebook.com' | 'github.com' | null {
+  const clean = typeof rawProvider === 'string' ? rawProvider.trim().toLowerCase() : '';
+  if (clean === 'google.com' || clean === 'facebook.com' || clean === 'github.com') {
+    return clean;
   }
-  const envOrigin = (process.env.APP_URL || process.env.PUBLIC_APP_URL || 'http://localhost:3000')
-    .trim()
-    .replace(/\/+$/, '');
-  return envOrigin;
-}
-
-const linkedInOAuthStateStore = new Map<
-  string,
-  { origin: string; redirectUri: string; createdAt: number }
->();
-
-function pruneExpiredLinkedInStates() {
-  const cutoff = Date.now() - 10 * 60 * 1000;
-  for (const [k, v] of linkedInOAuthStateStore.entries()) {
-    if (v.createdAt < cutoff) {
-      linkedInOAuthStateStore.delete(k);
-    }
-  }
+  return null;
 }
 
 async function resolveOrProvisionSocialUser(params: {
-  uidHint?: string;
+  firebaseUid: string;
   email?: string;
+  emailVerified: boolean;
   name?: string;
   photoURL?: string;
-  provider: string;
+  provider: 'google.com' | 'facebook.com' | 'github.com';
 }): Promise<
   | {
       ok: true;
@@ -12586,45 +12576,131 @@ async function resolveOrProvisionSocialUser(params: {
     }
   | { ok: false; statusCode: number; error: string }
 > {
-  const cleanEmail = params.email ? normalizeEmail(params.email) : '';
-  const cleanName = cleanInvisibleChars(params.name || '').trim() || (cleanEmail ? cleanEmail.split('@')[0] : 'Hasib Learn Student');
-  const cleanPhoto = typeof params.photoURL === 'string' ? params.photoURL.trim() : '';
-  const adminFs = getAdminFirestore();
-  const adminAuth = getAdminAuth();
-  const nowIso = new Date().toISOString();
-
-  let existingUser: StoredUser | null = null;
-  if (params.uidHint || cleanEmail) {
-    existingUser = await findUserByAnyIdentifier({
-      uid: params.uidHint,
-      email: cleanEmail || undefined,
-    });
+  const cleanFirebaseUid = cleanInvisibleChars(params.firebaseUid || '').trim();
+  if (!cleanFirebaseUid || cleanFirebaseUid.includes('/')) {
+    return {
+      ok: false,
+      statusCode: 400,
+      error: 'অবৈধ ফায়ারবেস ব্যবহারকারী শনাক্তকরণ। অনুগ্রহ করে আবার চেষ্টা করুন।',
+    };
   }
 
-  if (existingUser && ((existingUser as any).isDeleted || existingUser.status === 'suspended')) {
+  const cleanEmail = params.email ? normalizeEmail(params.email) : '';
+  const cleanName =
+    cleanInvisibleChars(params.name || '').trim() ||
+    (cleanEmail ? cleanEmail.split('@')[0] : 'Hasib Learn Student');
+  const cleanPhoto =
+    typeof params.photoURL === 'string' && /^https?:\/\//i.test(params.photoURL.trim())
+      ? params.photoURL.trim().slice(0, 500)
+      : '';
+
+  // Security Policy: Admin & Super Admin accounts MUST NEVER authenticate or gain privileges via social login.
+  if (cleanFirebaseUid === ADMIN_UID || (cleanEmail && isAdminEmail(cleanEmail))) {
     return {
       ok: false,
       statusCode: 403,
-      error: 'এই অ্যাকাউন্টটি স্থগিত বা মুছে ফেলা হয়েছে। সহায়তার জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।',
+      error:
+        'অ্যাডমিন বা সুপার অ্যাডমিন অ্যাকাউন্টে Google, Facebook বা GitHub দিয়ে লগইন অনুমোদিত নয়। অনুগ্রহ করে ইমেইল, পাসওয়ার্ড ও OTP ব্যবহার করে সাইন-ইন করুন।',
     };
+  }
+
+  const adminFs = isFirestoreQuotaCooldownActive() ? null : getAdminFirestore();
+  const adminAuth = getAdminAuth();
+  const nowIso = new Date().toISOString();
+
+  // 1. First try finding exact user by Firebase UID (or previously linked socialUids)
+  let existingUser: StoredUser | null = await findUserByAnyIdentifier({
+    uid: cleanFirebaseUid,
+  });
+
+  // 2. If not found by UID and email is present, verify email ownership safely before linking
+  if (!existingUser && cleanEmail) {
+    const userByEmail = await findUserByAnyIdentifier({
+      email: cleanEmail,
+    });
+    if (userByEmail) {
+      if (!params.emailVerified) {
+        return {
+          ok: false,
+          statusCode: 409,
+          error:
+            'এই ইমেইল দিয়ে ইতোমধ্যে একটি অ্যাকাউন্ট রয়েছে, তবে সোশ্যাল অ্যাকাউন্টে ইমেইলটি ভেরিফাইড নয়। অনুগ্রহ করে আপনার পূর্বের লগইন মাধ্যম বা পাসওয়ার্ড দিয়ে সাইন-ইন করুন।',
+        };
+      }
+      existingUser = userByEmail;
+    }
+  }
+
+  if (existingUser) {
+    if ((existingUser as any).isDeleted || existingUser.status === 'suspended' || existingUser.isSuspended) {
+      return {
+        ok: false,
+        statusCode: 403,
+        error: 'এই অ্যাকাউন্টটি স্থগিত বা মুছে ফেলা হয়েছে। সহায়তার জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।',
+      };
+    }
+
+    // Never allow social login into an existing Admin / Super Admin account
+    if (
+      existingUser.role === 'admin' ||
+      existingUser.uid === ADMIN_UID ||
+      existingUser.id === ADMIN_UID ||
+      isAdminEmail(existingUser.email)
+    ) {
+      return {
+        ok: false,
+        statusCode: 403,
+        error:
+          'অ্যাডমিন বা সুপার অ্যাডমিন অ্যাকাউন্টে সোশ্যাল লগইন অনুমোদিত নয়। অনুগ্রহ করে ইমেইল, পাসওয়ার্ড ও OTP ব্যবহার করে সাইন-ইন করুন।',
+      };
+    }
   }
 
   let finalUser: StoredUser;
   let isNewUser = false;
 
   if (existingUser) {
-    const resolvedUid = existingUser.uid || existingUser.id || params.uidHint || `usr_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
-    const isAdminAcct = isAdminEmail(cleanEmail || existingUser.email);
+    const resolvedUid = existingUser.uid || existingUser.id || cleanFirebaseUid;
     let cleanRoll = existingUser.rollNumber || '';
     if (!cleanRoll) {
-      if (isAdminAcct) {
-        cleanRoll = 'HL-000001';
-      } else if (adminFs) {
-        cleanRoll = await allocateAndReserveRollNumber(adminFs, resolvedUid);
+      if (adminFs) {
+        try {
+          cleanRoll = await allocateAndReserveRollNumber(adminFs, resolvedUid);
+        } catch {
+          if (isProduction()) {
+            return {
+              ok: false,
+              statusCode: 500,
+              error: 'রোল নম্বর নির্ধারণে সমস্যা হয়েছে। অনুগ্রহ করে একটু পর আবার চেষ্টা করুন।',
+            };
+          }
+          cleanRoll = await getNextUniqueRollNumber();
+        }
       } else {
         cleanRoll = await getNextUniqueRollNumber();
       }
     }
+
+    const existingLinkedProviders: string[] = Array.isArray((existingUser as any).linkedProviders)
+      ? (existingUser as any).linkedProviders
+      : [];
+    const existingSocialUids: string[] = Array.isArray((existingUser as any).socialUids)
+      ? (existingUser as any).socialUids
+      : [];
+    const mergedLinkedProviders = Array.from(
+      new Set([
+        ...existingLinkedProviders,
+        ...(existingUser.provider ? [String(existingUser.provider)] : []),
+        params.provider,
+      ])
+    ).filter(Boolean);
+    const mergedSocialUids = Array.from(
+      new Set([...existingSocialUids, cleanFirebaseUid, resolvedUid])
+    ).filter(Boolean);
+
+    // Strictly preserve existing student/teacher role, roll number, and profile data without elevation
+    const preservedRole: 'student' | 'teacher' =
+      existingUser.role === 'teacher' ? 'teacher' : 'student';
 
     finalUser = {
       ...existingUser,
@@ -12637,51 +12713,72 @@ async function resolveOrProvisionSocialUser(params: {
       phoneNumber: existingUser.phoneNumber || existingUser.phone || '',
       photoURL: existingUser.photoURL || cleanPhoto || existingUser.avatarUrl || '',
       avatarUrl: existingUser.avatarUrl || cleanPhoto || existingUser.photoURL || '',
-      role: isAdminAcct ? 'admin' : existingUser.role || 'student',
-      isPremium: Boolean(isAdminAcct || existingUser.isPremium),
+      role: preservedRole,
+      isPremium: Boolean(existingUser.isPremium),
       provider: existingUser.provider || params.provider,
+      linkedProviders: mergedLinkedProviders,
+      socialUids: mergedSocialUids,
       updatedAt: nowIso,
       lastLoginAt: nowIso,
-    };
+    } as StoredUser & { linkedProviders: string[]; socialUids: string[] };
 
     if (adminFs) {
-      await adminFs.collection('users').doc(resolvedUid).set(
-        {
-          id: finalUser.id,
-          uid: resolvedUid,
-          rollNumber: cleanRoll,
-          name: finalUser.name,
-          email: finalUser.email,
-          phone: finalUser.phone,
-          phoneNumber: finalUser.phoneNumber,
-          photoURL: finalUser.photoURL,
-          avatarUrl: finalUser.avatarUrl,
-          role: finalUser.role,
-          isPremium: finalUser.isPremium,
-          provider: finalUser.provider,
-          updatedAt: nowIso,
-          lastLoginAt: nowIso,
-        },
-        { merge: true }
-      );
-      await adminFs.collection('roll_registry').doc(cleanRoll).set(
-        { uid: resolvedUid, rollNumber: cleanRoll, updatedAt: nowIso },
-        { merge: true }
-      );
+      try {
+        await adminFs.collection('users').doc(resolvedUid).set(
+          {
+            id: finalUser.id,
+            uid: resolvedUid,
+            rollNumber: cleanRoll,
+            name: finalUser.name,
+            email: finalUser.email,
+            phone: finalUser.phone,
+            phoneNumber: finalUser.phoneNumber,
+            photoURL: finalUser.photoURL,
+            avatarUrl: finalUser.avatarUrl,
+            role: preservedRole,
+            isPremium: finalUser.isPremium,
+            provider: finalUser.provider,
+            linkedProviders: mergedLinkedProviders,
+            socialUids: mergedSocialUids,
+            updatedAt: nowIso,
+            lastLoginAt: nowIso,
+          },
+          { merge: true }
+        );
+        await adminFs.collection('roll_registry').doc(cleanRoll).set(
+          { uid: resolvedUid, rollNumber: cleanRoll, updatedAt: nowIso },
+          { merge: true }
+        );
+      } catch (fsErr: any) {
+        if (isProduction()) {
+          return {
+            ok: false,
+            statusCode: 500,
+            error: 'সার্ভার ডাটাবেস সংযোগে সমস্যা হয়েছে। অনুগ্রহ করে পরে আবার চেষ্টা করুন।',
+          };
+        }
+        console.warn('[HasibLearn Social] Dev Firestore merge skipped:', fsErr?.message);
+      }
     }
     await saveUserDocument(finalUser);
   } else {
     isNewUser = true;
-    const isAdminAcct = isAdminEmail(cleanEmail);
-    const newUid =
-      (params.uidHint && !params.uidHint.includes('/') ? params.uidHint : '') ||
-      `usr_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const newUid = cleanFirebaseUid;
 
     let cleanRoll = '';
-    if (isAdminAcct) {
-      cleanRoll = 'HL-000001';
-    } else if (adminFs) {
-      cleanRoll = await allocateAndReserveRollNumber(adminFs, newUid);
+    if (adminFs) {
+      try {
+        cleanRoll = await allocateAndReserveRollNumber(adminFs, newUid);
+      } catch {
+        if (isProduction()) {
+          return {
+            ok: false,
+            statusCode: 500,
+            error: 'স্থায়ী রোল নম্বর বরাদ্দ করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          };
+        }
+        cleanRoll = await getNextUniqueRollNumber();
+      }
     } else {
       cleanRoll = await getNextUniqueRollNumber();
     }
@@ -12699,13 +12796,16 @@ async function resolveOrProvisionSocialUser(params: {
       phoneNumber: '',
       photoURL: resolvedAvatar,
       avatarUrl: resolvedAvatar,
-      role: isAdminAcct ? 'admin' : 'student',
+      // Security Policy: Social login new accounts are ALWAYS standard Students
+      role: 'student',
       provider: params.provider,
+      linkedProviders: [params.provider],
+      socialUids: [newUid],
       classLevel: 'HSC 2026',
       targetExam: 'HSC 2026',
       institution: '',
       preferredLanguage: 'English',
-      isPremium: isAdminAcct,
+      isPremium: false,
       points: 0,
       rank: 0,
       streakDays: 0,
@@ -12716,14 +12816,25 @@ async function resolveOrProvisionSocialUser(params: {
       createdAt: nowIso,
       updatedAt: nowIso,
       lastLoginAt: nowIso,
-    };
+    } as StoredUser & { linkedProviders: string[]; socialUids: string[] };
 
     if (adminFs) {
-      await adminFs.collection('users').doc(newUid).set(finalUser, { merge: true });
-      await adminFs.collection('roll_registry').doc(cleanRoll).set(
-        { uid: newUid, rollNumber: cleanRoll, createdAt: nowIso },
-        { merge: true }
-      );
+      try {
+        await adminFs.collection('users').doc(newUid).set(finalUser, { merge: true });
+        await adminFs.collection('roll_registry').doc(cleanRoll).set(
+          { uid: newUid, rollNumber: cleanRoll, createdAt: nowIso },
+          { merge: true }
+        );
+      } catch (fsErr: any) {
+        if (isProduction()) {
+          return {
+            ok: false,
+            statusCode: 500,
+            error: 'সার্ভার ডাটাবেস সংযোগে সমস্যা হয়েছে। অনুগ্রহ করে পরে আবার চেষ্টা করুন।',
+          };
+        }
+        console.warn('[HasibLearn Social] Dev Firestore create skipped:', fsErr?.message);
+      }
     } else if (isProduction()) {
       return {
         ok: false,
@@ -12745,7 +12856,7 @@ async function resolveOrProvisionSocialUser(params: {
   cacheUserLookup(finalUser);
 
   let customToken: string | undefined;
-  if (adminAuth && finalUser.uid) {
+  if (adminAuth && finalUser.uid && finalUser.uid !== cleanFirebaseUid) {
     try {
       customToken = await adminAuth.createCustomToken(finalUser.uid, {
         role: finalUser.role,
@@ -12767,11 +12878,11 @@ async function resolveOrProvisionSocialUser(params: {
   };
 }
 
-// 1. Firebase-backed Social Login / Signup (Google, GitHub, Facebook, Apple)
+// 1. Firebase-backed Social Login / Signup (Google, Facebook & GitHub Only)
 app.post('/api/auth/social-login', async (req, res) => {
   try {
-    const { idToken, provider, displayName, photoURL } = req.body || {};
-    if (!idToken || typeof idToken !== 'string') {
+    const { idToken } = req.body || {};
+    if (!idToken || typeof idToken !== 'string' || idToken.trim().length < 20) {
       return res.status(400).json({
         success: false,
         error: 'সোশ্যাল ভেরিফিকেশন টোকেন পাওয়া যায়নি। আবার চেষ্টা করুন।',
@@ -12788,28 +12899,30 @@ app.post('/api/auth/social-login', async (req, res) => {
 
     let decoded: any;
     try {
-      decoded = await adminAuth.verifyIdToken(idToken);
-    } catch (verifyErr: any) {
+      decoded = await adminAuth.verifyIdToken(idToken.trim(), true);
+    } catch {
       return res.status(401).json({
         success: false,
-        error: 'সোশ্যাল লগইন টোকেন যাচাই করা যায়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন।',
+        error: 'সোশ্যাল লগইন টোকেন যাচাই করা যায়নি বা মেয়াদ শেষ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।',
       });
     }
 
-    const cleanProvider =
-      typeof provider === 'string' && provider.trim()
-        ? provider.trim().toLowerCase()
-        : String(decoded?.firebase?.sign_in_provider || 'google').toLowerCase();
+    const verifiedProvider = normalizeVerifiedSocialProvider(decoded?.firebase?.sign_in_provider);
+    if (!verifiedProvider || !ALLOWED_SOCIAL_FIREBASE_PROVIDERS.has(verifiedProvider)) {
+      return res.status(400).json({
+        success: false,
+        error: 'শুধুমাত্র Google, Facebook অথবা GitHub অ্যাকাউন্ট দিয়ে সোশ্যাল লগইন অনুমোদিত।',
+      });
+    }
 
-    const safeBodyName = typeof displayName === 'string' ? displayName.trim().slice(0, 120) : '';
-    const safeBodyPhoto = typeof photoURL === 'string' && /^https?:\/\//i.test(photoURL.trim()) ? photoURL.trim().slice(0, 500) : '';
-
+    // Security: Always source identity fields from the verified Firebase ID token, never client claims/roles/rolls
     const result = await resolveOrProvisionSocialUser({
-      uidHint: decoded.uid,
-      email: decoded.email || '',
-      name: decoded.name || safeBodyName || '',
-      photoURL: decoded.picture || safeBodyPhoto || '',
-      provider: cleanProvider,
+      firebaseUid: String(decoded.uid || ''),
+      email: typeof decoded.email === 'string' ? decoded.email : '',
+      emailVerified: Boolean(decoded.email_verified),
+      name: typeof decoded.name === 'string' ? decoded.name : '',
+      photoURL: typeof decoded.picture === 'string' ? decoded.picture : '',
+      provider: verifiedProvider,
     });
 
     if (result.ok === false) {
@@ -12819,6 +12932,13 @@ app.post('/api/auth/social-login', async (req, res) => {
       });
     }
 
+    const clientProvider =
+      verifiedProvider === 'facebook.com'
+        ? 'facebook'
+        : verifiedProvider === 'github.com'
+        ? 'github'
+        : 'google';
+
     return res.json({
       success: true,
       user: sanitizeUserForResponse({ ...result.user, rank: result.liveRank }),
@@ -12826,280 +12946,17 @@ app.post('/api/auth/social-login', async (req, res) => {
       authToken: result.authToken,
       customToken: result.customToken,
       isNewUser: result.isNewUser,
-      provider: cleanProvider,
+      provider: clientProvider,
       message: result.isNewUser
         ? `স্বাগতম! আপনার Hasib Learn অ্যাকাউন্ট তৈরি হয়েছে (রোল: ${result.user.rollNumber})।`
         : 'সফলভাবে সাইন-ইন সম্পন্ন হয়েছে!',
     });
   } catch (err: any) {
-    console.error('[HasibLearn Social Login Error]:', err);
+    console.error('[HasibLearn Social Login Error]:', err?.message || 'Unexpected error');
     return res.status(500).json({
       success: false,
       error: 'সোশ্যাল লগইন সম্পন্ন করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
     });
-  }
-});
-
-// 2. LinkedIn OpenID Connect Authorization URL Generator
-app.get('/api/auth/oauth/linkedin/url', (req, res) => {
-  pruneExpiredLinkedInStates();
-  const origin = resolveRequestAppOrigin(req);
-  const redirectUri = `${origin}/auth/linkedin/callback`;
-  const clientId = (process.env.LINKEDIN_CLIENT_ID || '').trim();
-  const clientSecret = (process.env.LINKEDIN_CLIENT_SECRET || '').trim();
-
-  if (!clientId || !clientSecret) {
-    return res.status(503).json({
-      success: false,
-      code: 'linkedin_not_configured',
-      redirectUri,
-      error:
-        'LinkedIn দিয়ে লগইন চালু করতে সার্ভারে LINKEDIN_CLIENT_ID এবং LINKEDIN_CLIENT_SECRET সেট করতে হবে।',
-    });
-  }
-
-  const state = crypto.randomBytes(24).toString('hex');
-  linkedInOAuthStateStore.set(state, {
-    origin,
-    redirectUri,
-    createdAt: Date.now(),
-  });
-
-  res.cookie('hl_li_state', state, {
-    httpOnly: true,
-    secure: origin.startsWith('https://'),
-    sameSite: 'none',
-    maxAge: 10 * 60 * 1000,
-    path: '/',
-  });
-
-  const params = new URLSearchParams({
-    response_type: 'code',
-    client_id: clientId,
-    redirect_uri: redirectUri,
-    state,
-    scope: 'openid profile email',
-  });
-
-  return res.json({
-    success: true,
-    authUrl: `https://www.linkedin.com/oauth/v2/authorization?${params.toString()}`,
-    redirectUri,
-  });
-});
-
-// 3. LinkedIn OpenID Connect OAuth Callback (Popup Handler)
-app.get(['/auth/linkedin/callback', '/auth/linkedin/callback/'], async (req, res) => {
-  const fallbackOrigin = resolveRequestAppOrigin(req);
-  const renderPopupHtml = (payloadObj: Record<string, any>, targetOrigin: string, heading: string, subtitle: string) => {
-    const safeOrigin = JSON.stringify(targetOrigin || fallbackOrigin).replace(/</g, '\\u003c');
-    const safePayload = JSON.stringify(payloadObj).replace(/</g, '\\u003c');
-    return `<!DOCTYPE html>
-<html lang="bn">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hasib Learn — LinkedIn</title>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 24px; text-align: center; }
-    .card { max-width: 380px; background: #1e293b; border: 1px solid #334155; border-radius: 20px; padding: 24px; }
-    h1 { font-size: 16px; margin: 0 0 8px; }
-    p { font-size: 13px; color: #cbd5e1; margin: 0; line-height: 1.5; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>${escapeHtmlForOAuthCallback(heading)}</h1>
-    <p>${escapeHtmlForOAuthCallback(subtitle)}</p>
-  </div>
-  <script>
-    (function() {
-      try {
-        if (window.opener && !window.opener.closed) {
-          window.opener.postMessage(${safePayload}, ${safeOrigin});
-        }
-      } catch (e) {}
-      setTimeout(function() { try { window.close(); } catch (e) {} }, 350);
-    })();
-  </script>
-</body>
-</html>`;
-  };
-
-  try {
-    pruneExpiredLinkedInStates();
-    const { code, state, error, error_description } = req.query as Record<string, string | undefined>;
-
-    if (error) {
-      return res.status(400).send(
-        renderPopupHtml(
-          {
-            type: 'HASIBLEARN_OAUTH_ERROR',
-            provider: 'linkedin',
-            error: error_description || 'LinkedIn লগইন বাতিল করা হয়েছে।',
-          },
-          fallbackOrigin,
-          'LinkedIn লগইন সম্পন্ন হয়নি',
-          error_description || 'আপনি এই উইন্ডোটি বন্ধ করে আবার চেষ্টা করতে পারেন।'
-        )
-      );
-    }
-
-    const storedState = state ? linkedInOAuthStateStore.get(state) : undefined;
-    if (state) linkedInOAuthStateStore.delete(state);
-    const cookieHeader = String(req.headers.cookie || '');
-    const cookieMatch = cookieHeader.match(/(?:^|;\s*)hl_li_state=([^;]+)/);
-    const cookieState = cookieMatch ? decodeURIComponent(cookieMatch[1]) : '';
-
-    if (!state || (!storedState && (!cookieState || cookieState !== state))) {
-      return res.status(400).send(
-        renderPopupHtml(
-          {
-            type: 'HASIBLEARN_OAUTH_ERROR',
-            provider: 'linkedin',
-            error: 'সিকিউরিটি স্টেট যাচাই ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
-          },
-          fallbackOrigin,
-          'সিকিউরিটি যাচাই ব্যর্থ',
-          'অনুগ্রহ করে পুনরায় LinkedIn দিয়ে সাইন-ইন চেষ্টা করুন।'
-        )
-      );
-    }
-
-    if (!code) {
-      return res.status(400).send(
-        renderPopupHtml(
-          {
-            type: 'HASIBLEARN_OAUTH_ERROR',
-            provider: 'linkedin',
-            error: 'LinkedIn অথোরাইজেশন কোড পাওয়া যায়নি।',
-          },
-          storedState?.origin || fallbackOrigin,
-          'অথোরাইজেশন কোড পাওয়া যায়নি',
-          'অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
-        )
-      );
-    }
-
-    const clientId = (process.env.LINKEDIN_CLIENT_ID || '').trim();
-    const clientSecret = (process.env.LINKEDIN_CLIENT_SECRET || '').trim();
-    const targetOrigin = storedState?.origin || fallbackOrigin;
-    const redirectUri = storedState?.redirectUri || `${targetOrigin}/auth/linkedin/callback`;
-
-    if (!clientId || !clientSecret) {
-      return res.status(503).send(
-        renderPopupHtml(
-          {
-            type: 'HASIBLEARN_OAUTH_ERROR',
-            provider: 'linkedin',
-            error: 'LinkedIn API credentials সার্ভারে সেট করা নেই।',
-          },
-          targetOrigin,
-          'LinkedIn কনফিগারেশন অনুপস্থিত',
-          'অ্যাডমিন সেটিংস থেকে LinkedIn Client ID ও Secret যুক্ত করুন।'
-        )
-      );
-    }
-
-    const tokenRes = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        code,
-        redirect_uri: redirectUri,
-        client_id: clientId,
-        client_secret: clientSecret,
-      }).toString(),
-    });
-    const tokenJson: any = await tokenRes.json().catch(() => ({}));
-    if (!tokenRes.ok || !tokenJson.access_token) {
-      return res.status(400).send(
-        renderPopupHtml(
-          {
-            type: 'HASIBLEARN_OAUTH_ERROR',
-            provider: 'linkedin',
-            error: tokenJson?.error_description || 'LinkedIn এক্সেস টোকেন পাওয়া যায়নি।',
-          },
-          targetOrigin,
-          'LinkedIn টোকেন ত্রুটি',
-          tokenJson?.error_description || 'অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
-        )
-      );
-    }
-
-    const profileRes = await fetch('https://api.linkedin.com/v2/userinfo', {
-      headers: { Authorization: `Bearer ${tokenJson.access_token}` },
-    });
-    const profileJson: any = await profileRes.json().catch(() => ({}));
-    if (!profileRes.ok || !profileJson?.sub) {
-      return res.status(400).send(
-        renderPopupHtml(
-          {
-            type: 'HASIBLEARN_OAUTH_ERROR',
-            provider: 'linkedin',
-            error: 'LinkedIn প্রোফাইল তথ্য পড়া যায়নি।',
-          },
-          targetOrigin,
-          'প্রোফাইল তথ্য পাওয়া যায়নি',
-          'অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
-        )
-      );
-    }
-
-    const provisionRes = await resolveOrProvisionSocialUser({
-      uidHint: `li_${profileJson.sub}`,
-      email: profileJson.email || '',
-      name: profileJson.name || `${profileJson.given_name || ''} ${profileJson.family_name || ''}`.trim(),
-      photoURL: profileJson.picture || '',
-      provider: 'linkedin',
-    });
-
-    if (provisionRes.ok === false) {
-      return res.status(provisionRes.statusCode).send(
-        renderPopupHtml(
-          {
-            type: 'HASIBLEARN_OAUTH_ERROR',
-            provider: 'linkedin',
-            error: provisionRes.error,
-          },
-          targetOrigin,
-          'লগইন সম্পন্ন হয়নি',
-          provisionRes.error
-        )
-      );
-    }
-
-    return res.send(
-      renderPopupHtml(
-        {
-          type: 'HASIBLEARN_OAUTH_SUCCESS',
-          provider: 'linkedin',
-          user: sanitizeUserForResponse({ ...provisionRes.user, rank: provisionRes.liveRank }),
-          rollNumber: provisionRes.user.rollNumber,
-          authToken: provisionRes.authToken,
-          customToken: provisionRes.customToken,
-          isNewUser: provisionRes.isNewUser,
-        },
-        targetOrigin,
-        'LinkedIn লগইন সফল হয়েছে!',
-        'আপনাকে Hasib Learn অ্যাপে নিয়ে যাওয়া হচ্ছে...'
-      )
-    );
-  } catch (err: any) {
-    console.error('[HasibLearn LinkedIn Callback Error]:', err);
-    return res.status(500).send(
-      renderPopupHtml(
-        {
-          type: 'HASIBLEARN_OAUTH_ERROR',
-          provider: 'linkedin',
-          error: 'LinkedIn লগইনে অপ্রত্যাশিত ত্রুটি দেখা দিয়েছে।',
-        },
-        fallbackOrigin,
-        'সার্ভার ত্রুটি',
-        'অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।'
-      )
-    );
   }
 });
 

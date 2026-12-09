@@ -72,15 +72,10 @@ export interface UserProfile {
     | 'otp'
     | 'google'
     | 'google.com'
-    | 'github'
-    | 'github.com'
     | 'facebook'
     | 'facebook.com'
-    | 'twitter'
-    | 'twitter.com'
-    | 'linkedin'
-    | 'apple'
-    | 'apple.com'
+    | 'github'
+    | 'github.com'
     | 'custom';
   avatarUrl?: string;
   classLevel: string; // e.g., 'Class 10 (SSC)', 'HSC 2026', 'Admission', 'BCS/Job'
