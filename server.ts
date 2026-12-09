@@ -2437,8 +2437,71 @@ async function findUserByIdentifierStrict(identifier: string, method?: 'email' |
       const r = extractRollNumberFromUserData(match) || (match.email === 'hasibdotcom2025@gmail.com' ? 'HL-000001' : '');
       if (r) match.rollNumber = r;
       cacheUserLookup(match);
+      return match;
     }
-    return match;
+
+    // Fallback: Check Firebase Authentication directly for Email/Password or social accounts created in Firebase Console
+    const adminAuth = getAdminAuth();
+    if (adminAuth) {
+      try {
+        const fbUser = await adminAuth.getUserByEmail(cleanId.toLowerCase());
+        if (fbUser?.uid) {
+          const isOwner = fbUser.uid === ADMIN_UID || (fbUser.email || '').toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
+          let existingRoll = isOwner ? 'HL-000001' : '';
+          if (!existingRoll && adminFs) {
+            try {
+              const regSnap = await adminFs.collection('roll_registry').where('uid', '==', fbUser.uid).limit(1).get();
+              if (!regSnap.empty) {
+                const r = regSnap.docs[0].data()?.rollNumber || regSnap.docs[0].id;
+                if (r && isValidRollNumber(r)) existingRoll = normalizeRollNumber(r);
+              }
+            } catch {}
+          }
+          const providerIds = Array.isArray(fbUser.providerData)
+            ? fbUser.providerData.map((p) => p?.providerId).filter(Boolean)
+            : [];
+          const primaryProvider = providerIds.includes('password')
+            ? 'password'
+            : (providerIds[0] || 'password');
+          const resolvedEmail = (fbUser.email || cleanId).toLowerCase().trim();
+          const built: StoredUser & { linkedProviders?: string[] } = {
+            id: fbUser.uid,
+            uid: fbUser.uid,
+            rollNumber: existingRoll,
+            name: fbUser.displayName || resolvedEmail.split('@')[0] || 'Student',
+            email: resolvedEmail,
+            phone: fbUser.phoneNumber || '',
+            phoneNumber: fbUser.phoneNumber || '',
+            photoURL: fbUser.photoURL || '',
+            avatarUrl: fbUser.photoURL || '',
+            role: isAdminEmail(resolvedEmail) ? 'admin' : 'student',
+            status: fbUser.disabled ? 'suspended' : 'active',
+            provider: primaryProvider,
+            linkedProviders: providerIds,
+            classLevel: 'HSC 2026',
+            targetExam: 'University Admission',
+            institution: '',
+            isPremium: isAdminEmail(resolvedEmail),
+            points: 0,
+            rank: 0,
+            streakDays: 0,
+            examsTaken: 0,
+            questionsSolved: 0,
+            avgAccuracy: 0,
+            joinedDate: 'আজ',
+            createdAt: fbUser.metadata?.creationTime ? new Date(fbUser.metadata.creationTime).toISOString() : new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            lastLoginAt: new Date().toISOString(),
+          };
+          return built;
+        }
+      } catch (fbLookupErr: any) {
+        if (fbLookupErr?.code && fbLookupErr.code !== 'auth/user-not-found') {
+          console.warn('[HasibLearn Auth] Firebase Auth lookup notice:', fbLookupErr?.message);
+        }
+      }
+    }
+    return null;
   } else {
     const match =
       users.find((u) => {
@@ -11300,10 +11363,23 @@ async function checkEmailAndPhoneAvailability(
       try {
         const fbUser = await adminAuth.getUserByEmail(cleanEmail.toLowerCase());
         if (fbUser) {
+          const providerNames = (fbUser.providerData || [])
+            .map((p) => {
+              if (p?.providerId === 'google.com') return 'Google';
+              if (p?.providerId === 'facebook.com') return 'Facebook';
+              if (p?.providerId === 'github.com') return 'GitHub';
+              return '';
+            })
+            .filter(Boolean);
+          const hasPasswordProvider = (fbUser.providerData || []).some((p) => p?.providerId === 'password');
+          const msg =
+            !hasPasswordProvider && providerNames.length > 0
+              ? `An account already exists with this email via ${providerNames.join(' / ')}. Please sign in using ${providerNames[0]} below.`
+              : 'An account already exists with this email address. Only one account is allowed per email.';
           return {
             available: false,
             field: 'email',
-            message: 'An account already exists with this email address. Only one account is allowed per email.',
+            message: msg,
           };
         }
       } catch (err: any) {
@@ -11948,6 +12024,7 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
     }
 
     // Also sync to Firebase Auth user account if Admin Auth is available and email exists
+    let customToken: string | undefined = undefined;
     const adminAuth = getAdminAuth();
     if (adminAuth && resolvedEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resolvedEmail)) {
       try {
@@ -11956,11 +12033,29 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
           email: resolvedEmail,
           password: password,
           displayName: newUser.name,
+          emailVerified: true,
         });
         console.log(`[HasibLearn Registration] Firebase Auth user created for UID: ${newUid}`);
       } catch (fbAuthErr: any) {
-        console.warn('[HasibLearn Registration] Firebase Auth createUser notice:', fbAuthErr?.message);
+        if (fbAuthErr?.code === 'auth/email-already-exists') {
+          try {
+            const existingFb = await adminAuth.getUserByEmail(resolvedEmail);
+            await adminAuth.updateUser(existingFb.uid, {
+              password: password,
+              displayName: newUser.name,
+              emailVerified: true,
+            });
+          } catch {}
+        } else {
+          console.warn('[HasibLearn Registration] Firebase Auth createUser notice:', fbAuthErr?.message);
+        }
       }
+      try {
+        customToken = await adminAuth.createCustomToken(newUid, {
+          role: newUser.role,
+          rollNumber: cleanRoll,
+        });
+      } catch {}
     }
 
     // In non-production sandbox mode, persist to local store
@@ -11981,6 +12076,7 @@ app.post('/api/auth/otp/verify-signup', async (req, res) => {
       user: sanitizeUserForResponse(newUser),
       rollNumber: cleanRoll,
       authToken,
+      customToken,
       message: 'Congratulations! Your account and permanent Roll Number have been created.',
     });
   } catch (err: any) {
@@ -12185,6 +12281,25 @@ app.post('/api/auth/otp/request-login-otp', async (req, res) => {
       const isPasswordValid = await verifyUserPasswordAuthoritative(user, password);
 
       if (!isPasswordValid) {
+        const hasPasswordHash = Boolean(user.passwordHash || (user as any).password_hash);
+        const socialProviders = new Set<string>();
+        const userProviders = [
+          String(user.provider || '').toLowerCase(),
+          ...(Array.isArray((user as any).linkedProviders) ? (user as any).linkedProviders.map((p: any) => String(p).toLowerCase()) : []),
+        ];
+        if (userProviders.includes('google') || userProviders.includes('google.com')) socialProviders.add('Google');
+        if (userProviders.includes('facebook') || userProviders.includes('facebook.com')) socialProviders.add('Facebook');
+        if (userProviders.includes('github') || userProviders.includes('github.com')) socialProviders.add('GitHub');
+
+        if (!hasPasswordHash && socialProviders.size > 0 && !userProviders.includes('password')) {
+          const providerText = Array.from(socialProviders).join(' / ');
+          return res.status(400).json({
+            success: false,
+            error: `This account uses ${providerText} sign-in and has no password set yet. Please use ${providerText} below or click Forgot Password to set one.`,
+            message: `This account uses ${providerText} sign-in and has no password set yet. Please use ${providerText} below or click Forgot Password to set one.`,
+          });
+        }
+
         // ❌ PASSWORD WRONG: Record failed attempt for brute-force tracking and REJECT
         const attemptResult = await recordFailedLoginAttempt(lockoutKey, effectiveId);
         const remainingMsg = attemptResult.locked
@@ -12331,7 +12446,21 @@ app.post('/api/auth/otp/verify-login', async (req, res) => {
       user.role = 'admin';
       user.isPremium = true;
     }
+    const adminFs = isFirestoreQuotaCooldownActive() ? null : getAdminFirestore();
+    if (!user.rollNumber) {
+      if (user.uid === ADMIN_UID || user.id === ADMIN_UID || (user.email || '').toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
+        user.rollNumber = 'HL-000001';
+      } else if (adminFs && (user.uid || user.id)) {
+        try {
+          user.rollNumber = await allocateAndReserveRollNumber(adminFs, user.uid || user.id);
+        } catch {}
+      }
+      if (!user.rollNumber) {
+        user.rollNumber = await getNextUniqueRollNumber();
+      }
+    }
     await saveUserDocument(user, {
+      rollNumber: user.rollNumber,
       lastLoginAt,
       ...(user.role === 'admin' ? { role: 'admin', isPremium: true } : {}),
     });
@@ -12900,11 +13029,28 @@ app.post('/api/auth/social-login', async (req, res) => {
     let decoded: any;
     try {
       decoded = await adminAuth.verifyIdToken(idToken.trim(), true);
-    } catch {
-      return res.status(401).json({
-        success: false,
-        error: 'সোশ্যাল লগইন টোকেন যাচাই করা যায়নি বা মেয়াদ শেষ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।',
-      });
+    } catch (verifyErr: any) {
+      const errCode = String(verifyErr?.code || '');
+      const errMsg = String(verifyErr?.message || '');
+      const isRevocationIamIssue =
+        errCode === 'auth/insufficient-permission' ||
+        errMsg.includes('PERMISSION_DENIED') ||
+        errMsg.includes('Insufficient permission');
+      if (isRevocationIamIssue) {
+        try {
+          decoded = await adminAuth.verifyIdToken(idToken.trim(), false);
+        } catch {
+          return res.status(401).json({
+            success: false,
+            error: 'সোশ্যাল লগইন টোকেন যাচাই করা যায়নি বা মেয়াদ শেষ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।',
+          });
+        }
+      } else {
+        return res.status(401).json({
+          success: false,
+          error: 'সোশ্যাল লগইন টোকেন যাচাই করা যায়নি বা মেয়াদ শেষ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।',
+        });
+      }
     }
 
     const verifiedProvider = normalizeVerifiedSocialProvider(decoded?.firebase?.sign_in_provider);
@@ -12915,10 +13061,17 @@ app.post('/api/auth/social-login', async (req, res) => {
       });
     }
 
+    const tokenEmail =
+      typeof decoded.email === 'string' && decoded.email.trim()
+        ? decoded.email
+        : Array.isArray(decoded?.firebase?.identities?.email) && decoded.firebase.identities.email[0]
+        ? String(decoded.firebase.identities.email[0])
+        : '';
+
     // Security: Always source identity fields from the verified Firebase ID token, never client claims/roles/rolls
     const result = await resolveOrProvisionSocialUser({
       firebaseUid: String(decoded.uid || ''),
-      email: typeof decoded.email === 'string' ? decoded.email : '',
+      email: tokenEmail,
       emailVerified: Boolean(decoded.email_verified),
       name: typeof decoded.name === 'string' ? decoded.name : '',
       photoURL: typeof decoded.picture === 'string' ? decoded.picture : '',

@@ -20,6 +20,7 @@ import {
   signInWithRedirect,
   getRedirectResult,
   fetchSignInMethodsForEmail,
+  linkWithCredential,
   GoogleAuthProvider,
   FacebookAuthProvider,
   GithubAuthProvider,
@@ -216,6 +217,11 @@ class AuthService implements IAuthService {
   private socialLoginInFlight = false;
   private lastSocialRedirectError = '';
   private pendingRedirectPromise: Promise<void> | null = null;
+  private pendingLinkCredential: {
+    email: string;
+    credential: any;
+    sourceProvider: SocialAuthProvider;
+  } | null = null;
 
   constructor() {
     this.init();
@@ -641,6 +647,47 @@ class AuthService implements IAuthService {
           console.warn('[HasibLearn Auth] Permanent roll resolution warning on doc initialization:', rErr);
         }
 
+        // Re-check Firestore because /api/auth/resolve-permanent-roll persists users/{uid} server-side via Admin SDK
+        try {
+          const refreshedSnap = await getDoc(userDocRef);
+          if (refreshedSnap.exists()) {
+            const refreshedData = refreshedSnap.data() as Partial<UserProfile> & Record<string, any>;
+            return {
+              id: uid,
+              uid: uid,
+              rollNumber:
+                refreshedData.rollNumber ||
+                permanentRoll ||
+                (isOwnerAdmin ? 'HL-000001' : ''),
+              name:
+                refreshedData.name ||
+                fbUser.displayName ||
+                (isAdminUser ? 'হাসিবুল হাসান (Admin)' : fbUser.email?.split('@')[0] || 'শিক্ষার্থী'),
+              email: refreshedData.email || fbUser.email || '',
+              phoneNumber: refreshedData.phoneNumber || refreshedData.phone || fbUser.phoneNumber || '',
+              phone: refreshedData.phoneNumber || refreshedData.phone || fbUser.phoneNumber || '',
+              photoURL: refreshedData.photoURL || refreshedData.avatarUrl || fbUser.photoURL || '',
+              avatarUrl: refreshedData.photoURL || refreshedData.avatarUrl || fbUser.photoURL || '',
+              provider: refreshedData.provider || (fbUser.providerData?.[0]?.providerId as any) || 'password',
+              role: isAdminUser ? 'admin' : (refreshedData.role || 'student'),
+              classLevel: refreshedData.classLevel || 'HSC 2026',
+              targetExam: refreshedData.targetExam || 'বিশ্ববিদ্যালয় ভর্তি',
+              institution: refreshedData.institution || (isAdminUser ? 'Hasib Learn Admin' : ''),
+              isPremium: isAdminUser ? true : Boolean(refreshedData.isPremium),
+              points: typeof refreshedData.points === 'number' ? refreshedData.points : 0,
+              rank: typeof refreshedData.rank === 'number' ? refreshedData.rank : 0,
+              streakDays: typeof refreshedData.streakDays === 'number' ? refreshedData.streakDays : 0,
+              examsTaken: typeof refreshedData.examsTaken === 'number' ? refreshedData.examsTaken : 0,
+              questionsSolved: typeof refreshedData.questionsSolved === 'number' ? refreshedData.questionsSolved : 0,
+              avgAccuracy: typeof refreshedData.avgAccuracy === 'number' ? refreshedData.avgAccuracy : 0,
+              joinedDate: refreshedData.joinedDate || 'আজ',
+              createdAt: refreshedData.createdAt || now,
+              updatedAt: refreshedData.updatedAt || now,
+              lastLoginAt: now,
+            };
+          }
+        } catch {}
+
         const initialProfile: UserProfile = {
           id: uid,
           uid: uid,
@@ -668,12 +715,6 @@ class AuthService implements IAuthService {
           updatedAt: now,
           lastLoginAt: now,
         };
-
-        try {
-          await setDoc(userDocRef, initialProfile, { merge: true });
-        } catch (setErr) {
-          console.warn('[HasibLearn Auth] Could not persist newly synced user doc in Firestore:', setErr);
-        }
 
         return initialProfile;
       }
@@ -1702,6 +1743,7 @@ class AuthService implements IAuthService {
 
   async logout(): Promise<void> {
     this.resetOtpCeremonyHold();
+    this.pendingLinkCredential = null;
     this.setLogoutFlag();
     try {
       localStorage.removeItem('hasiblearn_auth_token');
@@ -1851,11 +1893,12 @@ class AuthService implements IAuthService {
       void progressGamificationService.syncFromBackend(user.uid || user.id);
       this.syncUserEntitlement();
 
-      if (isFirebaseConfigured && db && user?.uid) {
+      if (isFirebaseConfigured && auth && res.data.customToken) {
         try {
-          const userDocRef = doc(db, 'users', user.uid);
-          await setDoc(userDocRef, { ...user, rollNumber: res.data.rollNumber }, { merge: true });
-        } catch {}
+          await signInWithCustomToken(auth, res.data.customToken);
+        } catch (fbErr) {
+          console.warn('[HasibLearn Auth] Signup Firebase custom token sync notice:', fbErr);
+        }
       }
 
       this.notifyListeners();
@@ -2086,7 +2129,15 @@ class AuthService implements IAuthService {
 
     if (isFirebaseConfigured && auth && customToken) {
       try {
-        await signInWithCustomToken(auth, customToken);
+        const syncedCred = await signInWithCustomToken(auth, customToken);
+        const pendingLink = this.pendingLinkCredential;
+        const userEmail = (syncedCred?.user?.email || normalizedUser.email || '').trim().toLowerCase();
+        if (pendingLink && userEmail && pendingLink.email === userEmail && syncedCred?.user) {
+          try {
+            await linkWithCredential(syncedCred.user, pendingLink.credential);
+          } catch {}
+          this.pendingLinkCredential = null;
+        }
       } catch (fbErr) {
         console.warn('Firebase custom token session sync notice:', fbErr);
       }
@@ -2102,24 +2153,80 @@ class AuthService implements IAuthService {
     return err;
   }
 
-  private async formatSocialAuthErrorBangla(err: any): Promise<string> {
+  private getProviderDisplayLabel(providerId: string): string {
+    const clean = (providerId || '').toLowerCase();
+    if (clean === 'google.com' || clean === 'google') return 'Google';
+    if (clean === 'facebook.com' || clean === 'facebook') return 'Facebook';
+    if (clean === 'github.com' || clean === 'github') return 'GitHub';
+    if (clean === 'password') return 'ইমেইল ও পাসওয়ার্ড';
+    return '';
+  }
+
+  private async formatSocialAuthErrorBangla(err: any, attemptedProvider?: SocialAuthProvider): Promise<string> {
     const code = typeof err?.code === 'string' ? err.code : '';
     if (code === 'auth/account-exists-with-different-credential' && auth) {
-      const conflictEmail = typeof err?.customData?.email === 'string' ? err.customData.email.trim() : '';
-      if (conflictEmail) {
+      const tokenResp = err?.customData?._tokenResponse;
+      const conflictEmail = (
+        (typeof err?.customData?.email === 'string' ? err.customData.email : '') ||
+        (typeof tokenResp?.email === 'string' ? tokenResp.email : '')
+      ).trim().toLowerCase();
+
+      const pendingCred =
+        GoogleAuthProvider.credentialFromError(err) ||
+        FacebookAuthProvider.credentialFromError(err) ||
+        GithubAuthProvider.credentialFromError(err) ||
+        null;
+
+      if (conflictEmail && pendingCred && attemptedProvider) {
+        this.pendingLinkCredential = {
+          email: conflictEmail,
+          credential: pendingCred,
+          sourceProvider: attemptedProvider,
+        };
+      }
+
+      const detectedMethods = new Set<string>();
+      const verifiedFromToken = Array.isArray(tokenResp?.verifiedProvider)
+        ? tokenResp.verifiedProvider
+        : Array.isArray(tokenResp?.allProviders)
+        ? tokenResp.allProviders
+        : [];
+      for (const m of verifiedFromToken) {
+        if (typeof m === 'string' && m.trim()) detectedMethods.add(m.trim());
+      }
+
+      if (conflictEmail && detectedMethods.size === 0) {
         try {
           const methods = await fetchSignInMethodsForEmail(auth, conflictEmail);
-          const methodLabels: string[] = [];
-          if (methods.includes('google.com')) methodLabels.push('Google');
-          if (methods.includes('facebook.com')) methodLabels.push('Facebook');
-          if (methods.includes('github.com')) methodLabels.push('GitHub');
-          if (methods.includes('password')) methodLabels.push('ইমেইল ও পাসওয়ার্ড');
-          if (methodLabels.length > 0) {
-            return `এই ইমেইল (${conflictEmail}) দিয়ে ইতোমধ্যে ${methodLabels.join(' অথবা ')} অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে ওই মাধ্যমে লগইন করুন।`;
+          for (const m of methods) {
+            if (typeof m === 'string' && m.trim()) detectedMethods.add(m.trim());
           }
         } catch {}
       }
-      return 'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি মাধ্যমে (Google/Facebook/GitHub/ইমেইল) অ্যাকাউন্ট তৈরি আছে। অনুগ্রহ করে পূর্বের মাধ্যম দিয়ে লগইন করুন।';
+
+      const methodLabels = Array.from(
+        new Set(Array.from(detectedMethods).map((m) => this.getProviderDisplayLabel(m)).filter(Boolean))
+      );
+
+      if (methodLabels.length > 0) {
+        const attemptedLabel = attemptedProvider ? this.getProviderDisplayLabel(attemptedProvider) : '';
+        const linkNote =
+          pendingCred && attemptedLabel && methodLabels.some((m) => m !== 'ইমেইল ও পাসওয়ার্ড')
+            ? ` (এরপর ${attemptedLabel} স্বয়ংক্রিয়ভাবে যুক্ত হয়ে যাবে)`
+            : '';
+        return `এই ইমেইল (${conflictEmail}) দিয়ে ইতোমধ্যে ${methodLabels.join(' অথবা ')} অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে ওই মাধ্যমে লগইন করুন${linkNote}।`;
+      }
+
+      return 'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি মাধ্যমে (Google, Facebook, GitHub বা ইমেইল ও পাসওয়ার্ড) অ্যাকাউন্ট তৈরি আছে। অনুগ্রহ করে পূর্বের মাধ্যম দিয়ে লগইন করুন।';
+    }
+    if (code === 'auth/unauthorized-domain' || code === 'auth/app-not-authorized') {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      return host
+        ? `এই ডোমেইনটি (${host}) Firebase Console-এর Authentication -> Settings -> Authorized domains তালিকায় যুক্ত নেই। ডোমেইনটি যুক্ত করলে এটি সাথে সাথে কাজ করবে।`
+        : 'এই ডোমেইনটি Firebase Console-এর Authorized Domains তালিকায় যুক্ত নেই।';
+    }
+    if (code === 'auth/invalid-credential') {
+      return 'OAuth প্রোভাইডার কনফিগারেশনে সমস্যা হয়েছে। অনুগ্রহ করে Firebase Console-এ Facebook/GitHub App ID ও App Secret যাচাই করুন।';
     }
     if (code.startsWith('auth/')) {
       return getBengaliAuthErrorMessage(err);
@@ -2208,7 +2315,7 @@ class AuthService implements IAuthService {
       try {
         sessionStorage.removeItem('hasiblearn_pending_social_redirect');
       } catch {}
-      this.lastSocialRedirectError = await this.formatSocialAuthErrorBangla(err);
+      this.lastSocialRedirectError = await this.formatSocialAuthErrorBangla(err, pendingProvider);
       this.notifyListeners();
     } finally {
       this.socialLoginInFlight = false;
@@ -2249,6 +2356,22 @@ class AuthService implements IAuthService {
       } catch (popupErr: any) {
         const code = popupErr?.code || '';
         if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+          const isInIframe =
+            typeof window !== 'undefined' &&
+            (() => {
+              try {
+                return window.self !== window.top;
+              } catch {
+                return true;
+              }
+            })();
+
+          if (isInIframe) {
+            throw new Error(
+              'পপ-আপ ব্লক থাকায় লগইন উইন্ডো খোলা যায়নি। ব্রাউজার সেটিংস থেকে Pop-ups অনুমতি দিন অথবা অ্যাপটি নতুন ট্যাবে খুলে চেষ্টা করুন।'
+            );
+          }
+
           try {
             sessionStorage.setItem('hasiblearn_pending_social_redirect', provider);
           } catch {}
@@ -2258,9 +2381,26 @@ class AuthService implements IAuthService {
         throw popupErr;
       }
 
+      const pendingLink = this.pendingLinkCredential;
+      const signedInEmail = (credential.user?.email || '').trim().toLowerCase();
+      if (
+        pendingLink &&
+        pendingLink.sourceProvider !== provider &&
+        signedInEmail &&
+        pendingLink.email === signedInEmail
+      ) {
+        try {
+          await linkWithCredential(credential.user, pendingLink.credential);
+        } catch {
+          // Non-fatal if already linked or provider policy restricts linking
+        } finally {
+          this.pendingLinkCredential = null;
+        }
+      }
+
       return await this.exchangeFirebaseSocialIdToken(credential.user, provider);
     } catch (err: any) {
-      const banglaMessage = await this.formatSocialAuthErrorBangla(err);
+      const banglaMessage = await this.formatSocialAuthErrorBangla(err, provider);
       throw new Error(banglaMessage);
     } finally {
       this.socialLoginInFlight = false;

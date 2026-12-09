@@ -1,1 +1,29 @@
-[]
+[
+  {
+    "id": "LhT8G4h3fQZj36k4hN9ZKZkdqfg2",
+    "uid": "LhT8G4h3fQZj36k4hN9ZKZkdqfg2",
+    "rollNumber": "HL-000001",
+    "name": "হাসিবুল হাসান (Admin)",
+    "email": "hasibdotcom2025@gmail.com",
+    "phone": "",
+    "phoneNumber": "",
+    "role": "admin",
+    "provider": "otp",
+    "classLevel": "সকল শ্রেণি",
+    "targetExam": "সকল পরীক্ষা",
+    "institution": "Hasib Learn Admin HQ",
+    "isPremium": true,
+    "points": 0,
+    "rank": 0,
+    "streakDays": 0,
+    "examsTaken": 0,
+    "questionsSolved": 0,
+    "avgAccuracy": 0,
+    "joinedDate": "০১ জানুয়ারি ২০২৫",
+    "createdAt": "2025-01-01T00:00:00.000Z",
+    "updatedAt": "2026-12-09T12:33:23.984Z",
+    "lastLoginAt": "2026-12-09T12:33:23.984Z",
+    "passwordHash": "",
+    "passwordSalt": ""
+  }
+]

@@ -1,5 +1,15 @@
 [
   {
+    "id": "evt_1796819603900_qo3x",
+    "timestamp": "2026-12-09T12:33:23.900Z",
+    "category": "auth",
+    "severity": "warning",
+    "moduleName": "Authentication/OTP",
+    "messageBn": "POST /api/api/auth/social-login → HTTP 400",
+    "endpoint": "/api/api/auth/social-login",
+    "statusCode": 400
+  },
+  {
     "id": "evt_1796812435290_24ib",
     "timestamp": "2026-12-09T10:33:55.290Z",
     "category": "auth",
