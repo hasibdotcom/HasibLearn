@@ -554,6 +554,10 @@ public class MainActivity extends BridgeActivity {
                     "com.microsoft.office.outlook",
                     "com.yahoo.mobile.client.android.mail",
                     "com.samsung.android.email.provider",
+                    "com.coloros.mail",
+                    "com.heytap.mail",
+                    "com.oppo.mail",
+                    "com.miui.email",
                     "com.android.email"
                 };
                 for (String pkg : emailPackages) {
@@ -719,6 +723,10 @@ public class MainActivity extends BridgeActivity {
             "com.microsoft.office.outlook",
             "com.yahoo.mobile.client.android.mail",
             "com.samsung.android.email.provider",
+            "com.coloros.mail",
+            "com.heytap.mail",
+            "com.oppo.mail",
+            "com.miui.email",
             "com.android.email"
         };
         for (String pkg : emailPackages) {
@@ -730,6 +738,14 @@ public class MainActivity extends BridgeActivity {
                 }
             } catch (Exception ignored) {}
         }
+
+        try {
+            Intent mailtoIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("mailto:"));
+            mailtoIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (mailtoIntent.resolveActivity(getPackageManager()) != null) {
+                return mailtoIntent;
+            }
+        } catch (Exception ignored) {}
 
         if (inboxUrl != null && (inboxUrl.startsWith("https://") || inboxUrl.startsWith("http://"))) {
             Intent webIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(inboxUrl));
@@ -785,6 +801,12 @@ public class MainActivity extends BridgeActivity {
             }
             PendingIntent openAppPendingIntent = PendingIntent.getActivity(this, 2001, launchAppIntent, flags);
 
+            Intent inboxIntent = resolveExternalInboxIntent(rawInboxUrl);
+            PendingIntent inboxPendingIntent = null;
+            if (inboxIntent != null) {
+                inboxPendingIntent = PendingIntent.getActivity(this, 2002, inboxIntent, flags);
+            }
+
             NotificationCompat.Builder builder = new NotificationCompat.Builder(this, OTP_NOTIFICATION_CHANNEL_ID)
                 .setSmallIcon(R.mipmap.ic_launcher_round)
                 .setColor(Color.parseColor("#059669"))
@@ -799,7 +821,7 @@ public class MainActivity extends BridgeActivity {
                 .setAutoCancel(true)
                 .setWhen(System.currentTimeMillis())
                 .setShowWhen(true)
-                .setContentIntent(openAppPendingIntent);
+                .setContentIntent(inboxPendingIntent != null ? inboxPendingIntent : openAppPendingIntent);
 
             try {
                 Bitmap largeIcon = BitmapFactory.decodeResource(getResources(), R.mipmap.ic_launcher);
@@ -808,10 +830,9 @@ public class MainActivity extends BridgeActivity {
                 }
             } catch (Exception ignored) {}
 
-            Intent inboxIntent = resolveExternalInboxIntent(rawInboxUrl);
-            if (inboxIntent != null) {
-                PendingIntent inboxPendingIntent = PendingIntent.getActivity(this, 2002, inboxIntent, flags);
+            if (inboxPendingIntent != null) {
                 builder.addAction(0, safeActionLabel, inboxPendingIntent);
+                builder.addAction(0, "Enter OTP", openAppPendingIntent);
             }
 
             int notifId = Math.abs(safeTag.hashCode());

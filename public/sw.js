@@ -48,25 +48,45 @@ self.addEventListener('notificationclick', (event) => {
 
   event.waitUntil(
     (async () => {
-      if (action === 'open-inbox' && typeof data.inboxUrl === 'string' && data.inboxUrl) {
+      const nativeAppUrl = typeof data.nativeAppUrl === 'string' ? data.nativeAppUrl : '';
+      const webInboxUrl = typeof data.inboxUrl === 'string' ? data.inboxUrl : '';
+      const isNativeMobileTarget =
+        Boolean(nativeAppUrl) &&
+        !nativeAppUrl.startsWith('http://') &&
+        !nativeAppUrl.startsWith('https://');
+
+      // Desktop browsers where target is webmail: clicking "Open Email App" opens webmail directly
+      if (!isNativeMobileTarget && action === 'open-inbox' && webInboxUrl) {
         try {
-          await self.clients.openWindow(data.inboxUrl);
+          await self.clients.openWindow(webInboxUrl);
           return;
         } catch (_) {}
       }
 
+      // Mobile (Android/iOS): focus app client and signal it to launch the phone's native Email/SMS app
       try {
         const windowClients = await self.clients.matchAll({
           type: 'window',
           includeUncontrolled: true,
         });
         for (const client of windowClients) {
+          if ('postMessage' in client) {
+            client.postMessage({
+              type: 'OPEN_NATIVE_INBOX',
+              channel: data.channel || 'email',
+              recipientEmail: data.recipientEmail || '',
+              nativeAppUrl: nativeAppUrl,
+              inboxUrl: webInboxUrl,
+            });
+          }
           if ('focus' in client) {
             await client.focus();
             return;
           }
         }
-        await self.clients.openWindow('/');
+        const channelParam = encodeURIComponent(data.channel || 'email');
+        const targetParam = encodeURIComponent(data.recipientEmail || '');
+        await self.clients.openWindow(`/?openInbox=1&channel=${channelParam}&target=${targetParam}`);
       } catch (_) {}
     })()
   );

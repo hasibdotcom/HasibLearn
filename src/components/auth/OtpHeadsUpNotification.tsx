@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { BellRing, ChevronDown, ChevronUp, ExternalLink, X } from 'lucide-react';
 import { HasibLearnLogo } from '../common/HasibLearnLogo';
 import {
-  getSafeInboxHref,
+  getNativeInboxLaunchHref,
   OsNotificationStatus,
   OtpHeadsUpNotificationItem,
   otpHeadsUpService,
@@ -29,8 +29,9 @@ const PhoneNotificationOtpCard: React.FC<NotificationCardProps> = ({
   onDismiss,
 }) => {
   const isEmail = item.channel === 'email';
-  const inboxHref = getSafeInboxHref(item.channel, item.recipientEmail);
-  const actionLabel = isEmail ? 'Open Inbox' : 'Open Messages';
+  const inboxHref = getNativeInboxLaunchHref(item.channel, item.recipientEmail);
+  const isHttpHref = inboxHref.startsWith('http://') || inboxHref.startsWith('https://');
+  const actionLabel = isEmail ? 'Open Email App' : 'Open Messages';
   const [requestingOs, setRequestingOs] = useState(false);
 
   const standaloneUrl = typeof window !== 'undefined' ? window.location.href : '/';
@@ -171,8 +172,8 @@ const PhoneNotificationOtpCard: React.FC<NotificationCardProps> = ({
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <a
                 href={inboxHref}
-                target="_blank"
-                rel="noopener noreferrer"
+                target={isHttpHref ? '_blank' : undefined}
+                rel={isHttpHref ? 'noopener noreferrer' : undefined}
                 onClick={handleOpenInbox}
                 className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#EFEFEF] hover:bg-[#E4E6EA] active:scale-[0.98] dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white text-[12.5px] font-semibold transition-all cursor-pointer"
               >

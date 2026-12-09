@@ -3003,15 +3003,15 @@ async function sendOtpEmail(
 
   const baseSubject =
     type === 'forgot_password'
-      ? 'Hasib Learn — পাসওয়ার্ড রিসেট ওটিপি (OTP) কোড'
+      ? `Hasib Learn: ${code} is your Password Reset OTP`
       : type === 'login'
-      ? 'Hasib Learn — লগইন ভেরিফিকেশন ওটিপি (OTP) কোড'
-      : 'Hasib Learn — ইমেইল ভেরিফিকেশন ওটিপি (OTP) কোড';
+      ? `Hasib Learn: ${code} is your Login OTP`
+      : `Hasib Learn: ${code} is your Verification OTP`;
 
   // Unique timestamp + ref tag prevents Gmail/Inbox conversation stacking so the newest OTP always arrives separately
   const subject = `${baseSubject} [${sentTimeDhaka} · #${emailRefToken}]`;
 
-  const plainText = `আপনার Hasib Learn ওটিপি কোড: ${code} (সময়: ${sentTimeDhaka}, রেফ: #${emailRefToken})। মেয়াদ ৫ মিনিট। এটি কারো সাথে শেয়ার করবেন না।`;
+  const plainText = `Your Hasib Learn OTP is ${code} (Account: ${toEmail}, Time: ${sentTimeDhaka}, Ref: #${emailRefToken}). Valid for 5 minutes. Never share this code with anyone.`;
 
   const logoCandidates = [
     path.join(process.cwd(), 'public', 'assets', 'branding', 'hasiblearn-logo-icon-64.png'),
@@ -3073,6 +3073,10 @@ async function sendOtpEmail(
     <title>${subject}</title>
   </head>
   <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #ecf7f3; color: #0f172a;">
+    <div style="display:none;font-size:1px;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;mso-hide:all;">
+      Your Hasib Learn OTP is ${code} (for ${String(toEmail || '').replace(/[&<>"']/g, '')}). Valid for 5 minutes. Never share this verification code with anyone.
+      &nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+    </div>
     <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #ecf7f3; padding: 14px 10px;">
       <tr>
         <td align="center">

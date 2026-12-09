@@ -50,6 +50,10 @@
         <package android:name="com.microsoft.office.outlook" />
         <package android:name="com.yahoo.mobile.client.android.mail" />
         <package android:name="com.samsung.android.email.provider" />
+        <package android:name="com.coloros.mail" />
+        <package android:name="com.heytap.mail" />
+        <package android:name="com.oppo.mail" />
+        <package android:name="com.miui.email" />
         <package android:name="com.android.email" />
         <intent>
             <action android:name="android.intent.action.MAIN" />

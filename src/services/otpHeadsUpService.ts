@@ -100,15 +100,15 @@ const getEnglishSubtitle = (
   maskedRecipient: string
 ): string => {
   if (channel === 'phone') {
-    return `We sent a 6-digit verification code to ${maskedRecipient}. Check your SMS inbox.`;
+    return `We sent a 6-digit code to ${maskedRecipient}. Check your SMS notification or tap Open Messages.`;
   }
   if (purpose === 'forgot_password') {
-    return `We sent a 6-digit reset code to ${maskedRecipient}. Check your Inbox or Spam folder.`;
+    return `A 6-digit reset code arrived at ${maskedRecipient}. View it in your Email app notification or tap Open Email App.`;
   }
   if (purpose === 'login') {
-    return `A 6-digit sign-in code arrived at ${maskedRecipient}. Check your Inbox or Spam folder.`;
+    return `A 6-digit sign-in code arrived at ${maskedRecipient}. View it in your Email app notification or tap Open Email App.`;
   }
-  return `A 6-digit verification code was sent to ${maskedRecipient}. Check your Inbox or Spam folder.`;
+  return `A 6-digit verification code was sent to ${maskedRecipient}. View it in your Email app notification or tap Open Email App.`;
 };
 
 const formatDhakaTimeNow = (): string => {
@@ -148,6 +148,46 @@ export const getSafeInboxHref = (channel: 'email' | 'phone', recipientEmail: str
   return 'https://mail.google.com/';
 };
 
+export const getNativeInboxLaunchHref = (
+  channel: 'email' | 'phone',
+  recipientEmail: string
+): string => {
+  if (channel === 'phone') {
+    return 'sms:';
+  }
+
+  const webFallback = getSafeInboxHref(channel, recipientEmail);
+  if (typeof navigator === 'undefined') return webFallback;
+
+  const ua = navigator.userAgent || '';
+  if (/android/i.test(ua)) {
+    const clean = (recipientEmail || '').trim().toLowerCase();
+    const domain = clean.includes('@') ? clean.split('@')[1] || '' : '';
+
+    // Directly open Android's native Email app (Gmail or default Mail client), never Chrome webmail
+    if (domain === 'gmail.com' || domain === 'googlemail.com') {
+      return `intent:#Intent;package=com.google.android.gm;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;S.browser_fallback_url=${encodeURIComponent(
+        webFallback
+      )};end`;
+    }
+
+    return `intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.APP_EMAIL;S.browser_fallback_url=${encodeURIComponent(
+      webFallback
+    )};end`;
+  }
+
+  if (/iphone|ipad|ipod/i.test(ua)) {
+    const clean = (recipientEmail || '').trim().toLowerCase();
+    const domain = clean.includes('@') ? clean.split('@')[1] || '' : '';
+    if (domain === 'gmail.com' || domain === 'googlemail.com') {
+      return 'googlegmail://';
+    }
+    return 'message://';
+  }
+
+  return webFallback;
+};
+
 class OtpHeadsUpService {
   private items: OtpHeadsUpNotificationItem[] = [];
   private listeners: Listener[] = [];
@@ -155,6 +195,11 @@ class OtpHeadsUpService {
   private totalCount = 0;
   private lastOsItem: OtpHeadsUpNotificationItem | null = null;
   private focusSyncBound = false;
+  private swInboxBound = false;
+
+  constructor() {
+    this.bindServiceWorkerInboxListener();
+  }
 
   private getNativeBridge(): NativeSystemBarBridge | null {
     if (typeof window === 'undefined') return null;
@@ -163,11 +208,72 @@ class OtpHeadsUpService {
       bridge &&
       (typeof bridge.showNotificationWithAction === 'function' ||
         typeof bridge.showNotification === 'function' ||
-        typeof bridge.areNotificationsEnabled === 'function')
+        typeof bridge.areNotificationsEnabled === 'function' ||
+        typeof bridge.openEmailApp === 'function')
     ) {
       return bridge;
     }
     return null;
+  }
+
+  private bindServiceWorkerInboxListener(): void {
+    if (this.swInboxBound || typeof window === 'undefined') return;
+    this.swInboxBound = true;
+
+    try {
+      if ('serviceWorker' in navigator && typeof navigator.serviceWorker.addEventListener === 'function') {
+        navigator.serviceWorker.addEventListener('message', (event: MessageEvent) => {
+          const msg = event.data;
+          if (!msg || msg.type !== 'OPEN_NATIVE_INBOX') return;
+          const channel: 'email' | 'phone' = msg.channel === 'phone' ? 'phone' : 'email';
+          const recipientEmail = typeof msg.recipientEmail === 'string' ? msg.recipientEmail : '';
+          if (this.items.length === 0 && this.lastOsItem) {
+            this.items = [{ ...this.lastOsItem, createdAt: Date.now() }];
+            this.emit();
+          }
+          this.launchNativeInbox(channel, recipientEmail);
+        });
+      }
+    } catch {}
+
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('openInbox') === '1') {
+        const channelParam = params.get('channel') === 'phone' ? 'phone' : 'email';
+        const targetParam = params.get('target') || '';
+        window.setTimeout(() => {
+          this.launchNativeInbox(channelParam, targetParam);
+        }, 120);
+      }
+    } catch {}
+  }
+
+  public launchNativeInbox(channel: 'email' | 'phone', recipientEmail: string): boolean {
+    if (typeof window === 'undefined') return false;
+
+    const bridge = this.getNativeBridge();
+    if (channel === 'email' && typeof bridge?.openEmailApp === 'function') {
+      try {
+        bridge.openEmailApp();
+        return true;
+      } catch {}
+    }
+    if (channel === 'phone' && typeof bridge?.openSmsApp === 'function') {
+      try {
+        bridge.openSmsApp();
+        return true;
+      } catch {}
+    }
+
+    const nativeHref = getNativeInboxLaunchHref(channel, recipientEmail);
+    if (!nativeHref.startsWith('http://') && !nativeHref.startsWith('https://')) {
+      try {
+        window.location.assign(nativeHref);
+        return true;
+      } catch {}
+    }
+
+    return false;
   }
 
   private isEmbeddedIframe(): boolean {
@@ -223,6 +329,7 @@ class OtpHeadsUpService {
   }
 
   public subscribe(listener: Listener): () => void {
+    this.bindServiceWorkerInboxListener();
     this.listeners.push(listener);
     listener([...this.items]);
     return () => {
@@ -260,6 +367,7 @@ class OtpHeadsUpService {
   public async requestNotificationPermissionSafely(): Promise<OsNotificationStatus> {
     if (typeof window === 'undefined') return 'unsupported';
     this.bindFocusStatusSync();
+    this.bindServiceWorkerInboxListener();
 
     const bridge = this.getNativeBridge();
     if (bridge) {
@@ -393,7 +501,8 @@ class OtpHeadsUpService {
 
     this.lastOsItem = item;
     const inboxUrl = getSafeInboxHref(item.channel, item.recipientEmail);
-    const actionLabel = item.channel === 'email' ? 'Open Inbox' : 'Open Messages';
+    const nativeAppUrl = getNativeInboxLaunchHref(item.channel, item.recipientEmail);
+    const actionLabel = item.channel === 'email' ? 'Open Email App' : 'Open Messages';
     const tag = `hasiblearn-otp-${item.purpose}`;
 
     // 1. Native Android APK Notification Channel (Appears outside app in phone notification shade & lockscreen)
@@ -438,7 +547,12 @@ class OtpHeadsUpService {
       renotify: true,
       silent: false,
       vibrate: [120, 60, 120],
-      data: { inboxUrl },
+      data: {
+        inboxUrl,
+        nativeAppUrl,
+        channel: item.channel,
+        recipientEmail: item.recipientEmail,
+      },
     };
 
     try {
@@ -478,12 +592,13 @@ class OtpHeadsUpService {
       notif.onclick = () => {
         try {
           window.focus();
+          this.launchNativeInbox(item.channel, item.recipientEmail);
           notif.close();
         } catch {}
       };
       this.emitStatus('granted');
     } catch {
-      // Ignore environments where window.Notification constructor is disallowed (e.g. Android WebView without SW)
+      // Ignore environments where window.Notification constructor is disallowed
     }
   }
 
