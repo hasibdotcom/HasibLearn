@@ -3,7 +3,7 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import {
   authService,
   SocialAuthProvider,
-  SocialLoginResult,
+  SocialInitiationResult,
 } from '../../services/authService';
 
 interface SocialLoginRowProps {
@@ -11,7 +11,7 @@ interface SocialLoginRowProps {
   mode?: 'login' | 'signup';
   disabled?: boolean;
   onStart?: (provider: SocialAuthProvider) => void;
-  onSuccess?: (result: SocialLoginResult) => void;
+  onSuccess?: (result: SocialInitiationResult) => void;
   onError?: (message: string) => void;
 }
 

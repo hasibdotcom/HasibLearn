@@ -34,6 +34,9 @@ interface GlassyOtpCardProps {
   subtitle?: string;
   embedded?: boolean;
   draftKey?: string;
+  language?: 'en' | 'bn';
+  backLabel?: string;
+  showFullIdentifier?: boolean;
 }
 
 /**
@@ -66,7 +69,11 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
   subtitle = 'A 6-digit verification code was sent to:',
   embedded = false,
   draftKey,
+  language = 'en',
+  backLabel,
+  showFullIdentifier = false,
 }) => {
+  const isBn = language === 'bn';
   const resolvedOtpDraftKey =
     draftKey ||
     `otp_digits_${(identifier || 'default').trim().toLowerCase().replace(/[^a-z0-9@._-]/g, '_')}`;
@@ -226,7 +233,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
             <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center shrink-0 group-hover:border-emerald-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-all">
               <ArrowLeft className="w-3.5 h-3.5" />
             </div>
-            <span className="whitespace-nowrap">Back</span>
+            <span className="whitespace-nowrap">{isBn ? 'ফিরে যান' : 'Back'}</span>
           </button>
 
           <div className="flex items-center gap-2 min-w-0">
@@ -255,7 +262,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
               <OtpVideoVerificationStage
                 isLoading={isLoading}
                 isVerified={isSuccessAnimated}
-                language="en"
+                language={language}
               />
             </motion.div>
           ) : (
@@ -290,12 +297,16 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                     <Phone className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   )}
                   <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300 tracking-wide text-xs break-all">
-                    {maskIdentifier(identifier)}
+                    {showFullIdentifier ? identifier : maskIdentifier(identifier)}
                   </span>
                 </div>
 
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
-                  {isEmail
+                  {isBn
+                    ? isEmail
+                      ? 'ইনবক্সে কোড না পেলে অনুগ্রহ করে ইমেইলের Spam বা Junk ফোল্ডার চেক করুন।'
+                      : '৬ সংখ্যার ভেরিফিকেশন কোডের জন্য আপনার মোবাইলের SMS ইনবক্স চেক করুন।'
+                    : isEmail
                     ? 'If you don’t see it in your Inbox, please check your Spam or Junk folder.'
                     : 'Check your mobile SMS inbox for the 6-digit verification code.'}
                 </p>
@@ -320,7 +331,13 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                   >
                     <BellRing className="w-3.5 h-3.5 shrink-0" />
                     <span>
-                      {enablingOsNotif ? 'Enabling alerts...' : 'Show Alerts in Phone Notification Shade'}
+                      {isBn
+                        ? enablingOsNotif
+                          ? 'অ্যালার্ট চালু হচ্ছে...'
+                          : 'ফোনের নোটিফিকেশনে ওটিপি অ্যালার্ট দেখুন'
+                        : enablingOsNotif
+                        ? 'Enabling alerts...'
+                        : 'Show Alerts in Phone Notification Shade'}
                     </span>
                   </button>
                 )}
@@ -332,14 +349,20 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                     rel="noopener noreferrer"
                     className="mt-2 inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 border border-emerald-200/80 dark:border-emerald-500/30 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
                   >
-                    <span>Open Full Browser Tab for System Alerts</span>
+                    <span>
+                      {isBn
+                        ? 'সিস্টেম অ্যালার্টের জন্য নতুন ব্রাউজার ট্যাবে খুলুন'
+                        : 'Open Full Browser Tab for System Alerts'}
+                    </span>
                     <ExternalLink className="w-3 h-3 shrink-0" />
                   </a>
                 )}
 
                 {osNotifStatus === 'denied' && (
                   <p className="mt-1.5 text-[10.5px] text-slate-400 dark:text-slate-500 leading-snug">
-                    System notifications are blocked. Allow Notifications in site/app settings to receive alerts outside the app.
+                    {isBn
+                      ? 'সিস্টেম নোটিফিকেশন বন্ধ রয়েছে। অ্যাপের বাইরে ওটিপি অ্যালার্ট পেতে ব্রাউজার সেটিংস থেকে Notification অনুমতি দিন।'
+                      : 'System notifications are blocked. Allow Notifications in site/app settings to receive alerts outside the app.'}
                   </p>
                 )}
               </div>
@@ -372,7 +395,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                 <div className="py-2 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-[11px]">
                     <span className="font-bold text-slate-700 dark:text-slate-200">
-                      Enter 6-digit security code
+                      {isBn ? '৬ সংখ্যার ভেরিফিকেশন কোড লিখুন' : 'Enter 6-digit security code'}
                     </span>
                     {filledCount > 0 && (
                       <button
@@ -381,7 +404,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/35 text-[11px] font-semibold transition-colors cursor-pointer"
                       >
                         <X className="w-3 h-3 shrink-0" />
-                        <span>Clear</span>
+                        <span>{isBn ? 'মুছুন' : 'Clear'}</span>
                       </button>
                     )}
                   </div>
@@ -394,7 +417,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                     isLoading={isLoading}
                     isVerified={isSuccessAnimated}
                     hasError={hasShaked}
-                    ariaLabelPrefix="Digit"
+                    ariaLabelPrefix={isBn ? 'ডিজিট' : 'Digit'}
                   />
                 </div>
 
@@ -404,18 +427,24 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                     <OtpVideoCountdownRing
                       seconds={countdown}
                       totalSeconds={60}
-                      label="Resend code in"
+                      label={isBn ? 'পুনরায় কোড পাঠাতে' : 'Resend code in'}
                     />
                   ) : (
                     <p className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-center gap-1">
-                      <span>Didn&apos;t receive the code?</span>
+                      <span>{isBn ? 'কোড পাননি?' : "Didn't receive the code?"}</span>
                       <button
                         type="button"
                         onClick={handleResendClick}
                         disabled={isResending}
                         className="inline-flex items-center min-h-[34px] px-2 py-1 rounded-xl font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/35 underline underline-offset-4 transition-colors cursor-pointer disabled:opacity-50"
                       >
-                        {isResending ? 'Sending new OTP...' : 'Resend OTP'}
+                        {isBn
+                          ? isResending
+                            ? 'নতুন ওটিপি পাঠানো হচ্ছে...'
+                            : 'আবার ওটিপি পাঠান'
+                          : isResending
+                          ? 'Sending new OTP...'
+                          : 'Resend OTP'}
                       </button>
                     </p>
                   )}
@@ -431,7 +460,9 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent skew-x-[-20deg] animate-shimmer"
                   />
-                  <span className="relative z-10">Verify OTP &amp; Continue</span>
+                  <span className="relative z-10">
+                    {isBn ? 'ওটিপি যাচাই করে এগিয়ে যান' : 'Verify OTP & Continue'}
+                  </span>
                   <ArrowRight className="relative z-10 w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform" />
                 </button>
 
@@ -444,7 +475,10 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                     className="text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors cursor-pointer inline-flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <ArrowLeft className="w-3 h-3 shrink-0" />
-                    <span>Change email or mobile number</span>
+                    <span>
+                      {backLabel ||
+                        (isBn ? 'অন্য মাধ্যমে ফিরে যান' : 'Change email or mobile number')}
+                    </span>
                   </button>
                 </div>
               </form>

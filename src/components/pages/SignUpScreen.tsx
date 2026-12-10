@@ -13,7 +13,7 @@ import {
   Check,
 } from 'lucide-react';
 import { ScreenType, UserProfile } from '../../types';
-import { authService } from '../../services/authService';
+import { authService, PendingSocialChallenge } from '../../services/authService';
 import { navigationService } from '../../services/navigationService';
 import { warmUpBackend } from '../../services/apiConfig';
 import { otpHeadsUpService } from '../../services/otpHeadsUpService';
@@ -102,11 +102,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     'personal',
     { storage: 'session' }
   );
-  const [pendingSocialMeta, setPendingSocialMeta] = useState<{
-    user: UserProfile;
-    isNewUser: boolean;
-    rollNumber: string;
-  } | null>(null);
+  const [pendingSocialChallenge, setPendingSocialChallenge] =
+    useState<PendingSocialChallenge | null>(() => authService.getPendingSocialChallenge?.() || null);
 
   // Sign Up Fields: Full Name, Email, Gender, Preparation Topic (+ custom write-in), Password & Confirm Password
   const [name, setName] = usePersistentDraft<string>('auth_signup_name', '');
@@ -163,7 +160,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
 
   // Normalize any legacy cached 'academic' draft step or stale 'social_email_otp' step without active state
   useEffect(() => {
-    if ((step as string) === 'academic' || (step === 'social_email_otp' && !pendingSocialMeta)) {
+    if ((step as string) === 'academic' || (step === 'social_email_otp' && !pendingSocialChallenge)) {
       setStep('personal');
     }
     if (targetExam && !PREPARATION_OPTIONS.includes(targetExam)) {
@@ -175,7 +172,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
         setTargetExam(PREPARATION_OPTIONS[0]);
       }
     }
-  }, [step, pendingSocialMeta, setStep, targetExam, setTargetExam, setCustomTargetExam]);
+  }, [step, pendingSocialChallenge, setStep, targetExam, setTargetExam, setCustomTargetExam]);
 
   useEffect(() => {
     warmUpBackend();
@@ -183,14 +180,32 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     if (redirectErr) {
       setErrorMsg(redirectErr);
     }
+    const existingPending = authService.getPendingSocialChallenge?.();
+    if (existingPending) {
+      if (!hasCeremonyHoldRef.current) {
+        hasCeremonyHoldRef.current = true;
+        authService.beginOtpCeremonyHold();
+      }
+      setPendingSocialChallenge(existingPending);
+      setStep('social_email_otp');
+    }
     const unsub = authService.onAuthStateChanged(() => {
       const lateRedirectErr = authService.consumeLastSocialRedirectError?.();
       if (lateRedirectErr) {
         setErrorMsg(lateRedirectErr);
       }
+      const pending = authService.getPendingSocialChallenge?.();
+      if (pending) {
+        if (!hasCeremonyHoldRef.current) {
+          hasCeremonyHoldRef.current = true;
+          authService.beginOtpCeremonyHold();
+        }
+        setPendingSocialChallenge(pending);
+        setStep('social_email_otp');
+      }
     });
     return () => unsub();
-  }, []);
+  }, [setStep]);
 
   useEffect(() => {
     return () => {
@@ -1013,34 +1028,15 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         authService.beginOtpCeremonyHold();
                       }
                     }}
-                    onSuccess={({ user, isNewUser, rollNumber, needsEmailOtpVerification }) => {
+                    onSuccess={({ challenge }) => {
                       setErrorMsg('');
                       typedNameGuardRef.current = '';
                       typedEmailGuardRef.current = '';
                       typedCustomPrepGuardRef.current = '';
                       clearDraftsByPrefix('auth_signup_');
                       clearDraftsByPrefix('otp_signup_', 'session');
-                      if (needsEmailOtpVerification && !user.email) {
-                        setPendingSocialMeta({
-                          user,
-                          isNewUser,
-                          rollNumber: rollNumber || user.rollNumber || '',
-                        });
-                        setStep('social_email_otp');
-                        return;
-                      }
-                      if (isNewUser) {
-                        setCreatedUser(user);
-                        setAssignedRoll(rollNumber || user.rollNumber || '');
-                        setStatusMsg('Account created successfully!');
-                        setStep('success');
-                      } else {
-                        if (hasCeremonyHoldRef.current) {
-                          hasCeremonyHoldRef.current = false;
-                          authService.endOtpCeremonyHold();
-                        }
-                        onSignUpSuccess(user);
-                      }
+                      setPendingSocialChallenge(challenge);
+                      setStep('social_email_otp');
                     }}
                     onError={(msg) => {
                       if (hasCeremonyHoldRef.current) {
@@ -1069,17 +1065,15 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
               </div>
             )}
 
-            {/* STEP 2b: Email OTP Fallback when Facebook did not return an email */}
-            {step === 'social_email_otp' && pendingSocialMeta && (
+            {/* STEP 2b: Mandatory Bengali Email OTP Verification for Social Sign-Up / Account Merge */}
+            {step === 'social_email_otp' && pendingSocialChallenge && (
               <SocialEmailOtpFallback
-                user={pendingSocialMeta.user}
-                onVerified={(updatedUser) => {
-                  const wasNew = pendingSocialMeta.isNewUser;
-                  const roll = pendingSocialMeta.rollNumber || updatedUser.rollNumber || '';
-                  setPendingSocialMeta(null);
-                  if (wasNew) {
-                    setCreatedUser(updatedUser);
-                    setAssignedRoll(roll);
+                challenge={pendingSocialChallenge}
+                onVerified={(result) => {
+                  setPendingSocialChallenge(null);
+                  if (result.isNewUser) {
+                    setCreatedUser(result.user);
+                    setAssignedRoll(result.rollNumber || result.user.rollNumber || '');
                     setStatusMsg('Account created successfully!');
                     setStep('success');
                   } else {
@@ -1087,24 +1081,19 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                       hasCeremonyHoldRef.current = false;
                       authService.endOtpCeremonyHold();
                     }
-                    onSignUpSuccess(updatedUser);
+                    onSignUpSuccess(result.user);
                   }
                 }}
-                onSkip={() => {
-                  const meta = pendingSocialMeta;
-                  setPendingSocialMeta(null);
-                  if (meta.isNewUser) {
-                    setCreatedUser(meta.user);
-                    setAssignedRoll(meta.rollNumber || meta.user.rollNumber || '');
-                    setStatusMsg('Account created successfully!');
-                    setStep('success');
-                  } else {
-                    if (hasCeremonyHoldRef.current) {
-                      hasCeremonyHoldRef.current = false;
-                      authService.endOtpCeremonyHold();
-                    }
-                    onSignUpSuccess(meta.user);
+                onCancel={() => {
+                  void authService.cancelPendingSocialChallenge();
+                  if (hasCeremonyHoldRef.current) {
+                    hasCeremonyHoldRef.current = false;
+                    authService.endOtpCeremonyHold();
                   }
+                  setPendingSocialChallenge(null);
+                  setErrorMsg('');
+                  setStatusMsg('');
+                  setStep('personal');
                 }}
               />
             )}

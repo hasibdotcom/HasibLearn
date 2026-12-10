@@ -232,7 +232,7 @@ const rateLimitMap = new Map<string, RateLimitRecord>();
 // ============================================================================
 // 🔒 PRODUCTION-GRADE PERSISTENT, CONCURRENCY-SAFE OTP SECURITY ARCHITECTURE
 // ============================================================================
-export type OtpPurpose = 'signup' | 'login' | 'recovery' | 'password_reset' | 'phone_change' | 'email_verify';
+export type OtpPurpose = 'signup' | 'login' | 'recovery' | 'password_reset' | 'phone_change' | 'email_verify' | 'social_login_otp' | 'social_email_link';
 
 export interface StoredOtpSession {
   docId: string;
@@ -2685,26 +2685,48 @@ async function findUserByAnyIdentifier(query: {
         }
       }
 
-      // C. Query by email
+      // C. Query by email (case-insensitive across email, emailLower, and Firebase Auth UID)
       if (cleanEmail) {
-        const qSnap = await usersCol.where('email', '==', cleanEmail).limit(1).get();
-        if (!qSnap.empty) {
-          const doc = qSnap.docs[0];
-          const d = doc.data() as any;
+        let qSnap = await usersCol.where('email', '==', cleanEmail).limit(1).get();
+        if (qSnap.empty) {
+          qSnap = await usersCol.where('emailLower', '==', cleanEmail).limit(1).get();
+        }
+        let matchedDoc: FirebaseFirestore.DocumentSnapshot | null = !qSnap.empty ? qSnap.docs[0] : null;
+        if (!matchedDoc) {
+          const authSdk = getAdminAuth();
+          if (authSdk) {
+            try {
+              const fbUserByEmail = await authSdk.getUserByEmail(cleanEmail);
+              if (fbUserByEmail?.uid) {
+                const candidateDoc = await usersCol.doc(fbUserByEmail.uid).get();
+                if (candidateDoc.exists) {
+                  matchedDoc = candidateDoc;
+                } else {
+                  const linkedByFbUid = await usersCol.where('socialUids', 'array-contains', fbUserByEmail.uid).limit(1).get();
+                  if (!linkedByFbUid.empty) {
+                    matchedDoc = linkedByFbUid.docs[0];
+                  }
+                }
+              }
+            } catch {}
+          }
+        }
+        if (matchedDoc && matchedDoc.exists) {
+          const d = matchedDoc.data() as any;
           let userRoll = extractRollNumberFromUserData(d);
           if (!userRoll) {
             try {
-              const regSnap = await adminFs.collection('roll_registry').where('uid', '==', doc.id).limit(1).get();
+              const regSnap = await adminFs.collection('roll_registry').where('uid', '==', matchedDoc.id).limit(1).get();
               if (!regSnap.empty) {
                 const r = regSnap.docs[0].data()?.rollNumber || regSnap.docs[0].id;
                 if (r && isValidRollNumber(r)) userRoll = normalizeRollNumber(r);
               }
             } catch {}
           }
-          if (!userRoll && (cleanEmail === 'hasibdotcom2025@gmail.com' || doc.id === 'LhT8G4h3fQZj36k4hN9ZKZkdqfg2')) {
+          if (!userRoll && (cleanEmail === 'hasibdotcom2025@gmail.com' || matchedDoc.id === 'LhT8G4h3fQZj36k4hN9ZKZkdqfg2')) {
             userRoll = 'HL-000001';
           }
-          const built = buildUserFromDoc(doc.id, d, userRoll, undefined, cleanEmail);
+          const built = buildUserFromDoc(matchedDoc.id, d, userRoll, undefined, cleanEmail);
           cacheUserLookup(built);
           return built;
         }
@@ -2841,7 +2863,7 @@ async function saveUserDocument(
         'avatarUrl', 'userAvatarUrl', 'photoURL', 'dateOfBirth', 'department', 'preferredSubjects',
         'preferredLanguage', 'learningGoal', 'bio', 'upazila', 'district', 'division',
         'capitalCity', 'country', 'address', 'gender', 'guardianPhone',
-        'showOnPublicLeaderboard', 'provider', 'linkedProviders', 'socialUids',
+        'showOnPublicLeaderboard', 'provider', 'linkedProviders', 'socialUids', 'emailLower', 'emailVerified',
       ];
       const adminFields = options?.allowAdminStatsUpdate
         ? [
@@ -12726,7 +12748,7 @@ app.post('/api/auth/logout', async (req, res) => {
 });
 
 // ============================================================================
-// 🌐 SOCIAL ACCOUNT CREATION & SIGN-IN (Google, Facebook & GitHub Only)
+// 🌐 SOCIAL ACCOUNT CREATION, OTP VERIFICATION & SEAMLESS MERGING (Google, Facebook & GitHub)
 // ============================================================================
 const ALLOWED_SOCIAL_FIREBASE_PROVIDERS = new Set(['google.com', 'facebook.com', 'github.com']);
 
@@ -12734,14 +12756,94 @@ function normalizeVerifiedSocialProvider(
   rawProvider: unknown
 ): 'google.com' | 'facebook.com' | 'github.com' | null {
   const clean = typeof rawProvider === 'string' ? rawProvider.trim().toLowerCase() : '';
-  if (clean === 'google.com' || clean === 'facebook.com' || clean === 'github.com') {
-    return clean;
-  }
+  if (clean === 'google.com' || clean === 'google') return 'google.com';
+  if (clean === 'facebook.com' || clean === 'facebook') return 'facebook.com';
+  if (clean === 'github.com' || clean === 'github') return 'github.com';
   return null;
 }
 
-async function resolveOrProvisionSocialUser(params: {
+function toClientSocialProviderName(
+  provider: 'google.com' | 'facebook.com' | 'github.com'
+): 'google' | 'facebook' | 'github' {
+  if (provider === 'facebook.com') return 'facebook';
+  if (provider === 'github.com') return 'github';
+  return 'google';
+}
+
+function normalizeProviderTagForList(raw: unknown): string {
+  const clean = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  if (!clean) return '';
+  if (clean === 'google.com' || clean === 'google') return 'google';
+  if (clean === 'facebook.com' || clean === 'facebook') return 'facebook';
+  if (clean === 'github.com' || clean === 'github') return 'github';
+  return clean;
+}
+
+interface SocialChallengeTokenPayload {
+  email: string;
   firebaseUid: string;
+  provider: 'google.com' | 'facebook.com' | 'github.com';
+  name: string;
+  photoURL: string;
+  conflictFallback: boolean;
+  iat: number;
+  exp: number;
+}
+
+function generateSocialChallengeToken(payload: {
+  email: string;
+  firebaseUid: string;
+  provider: 'google.com' | 'facebook.com' | 'github.com';
+  name: string;
+  photoURL: string;
+  conflictFallback?: boolean;
+}): string {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const fullPayload: SocialChallengeTokenPayload = {
+    email: normalizeEmail(payload.email),
+    firebaseUid: cleanInvisibleChars(payload.firebaseUid || '').trim(),
+    provider: payload.provider,
+    name: cleanInvisibleChars(payload.name || '').trim(),
+    photoURL: typeof payload.photoURL === 'string' ? payload.photoURL.trim().slice(0, 500) : '',
+    conflictFallback: Boolean(payload.conflictFallback),
+    iat: nowSec,
+    exp: nowSec + 15 * 60, // 15 minutes
+  };
+  const b64 = Buffer.from(JSON.stringify(fullPayload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', OTP_SERVER_PEPPER).update(`social_otp:${b64}`).digest('base64url');
+  return `hlsc_${b64}.${sig}`;
+}
+
+function verifySocialChallengeToken(token?: string): SocialChallengeTokenPayload | null {
+  if (!token || typeof token !== 'string' || !token.startsWith('hlsc_')) return null;
+  const parts = token.slice(5).split('.');
+  if (parts.length !== 2) return null;
+  const [b64, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', OTP_SERVER_PEPPER).update(`social_otp:${b64}`).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(b64, 'base64url').toString('utf8')) as SocialChallengeTokenPayload;
+    if (!parsed?.exp || parsed.exp < Math.floor(Date.now() / 1000)) {
+      return null;
+    }
+    const normProvider = normalizeVerifiedSocialProvider(parsed.provider);
+    if (!normProvider || !parsed.email) return null;
+    return {
+      ...parsed,
+      email: normalizeEmail(parsed.email),
+      provider: normProvider,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function resolveOrProvisionSocialUser(params: {
+  firebaseUid?: string;
   email?: string;
   emailVerified: boolean;
   name?: string;
@@ -12754,12 +12856,13 @@ async function resolveOrProvisionSocialUser(params: {
       authToken: string;
       customToken?: string;
       isNewUser: boolean;
+      linkedExistingAccount: boolean;
       liveRank: number;
     }
   | { ok: false; statusCode: number; error: string }
 > {
   const cleanFirebaseUid = cleanInvisibleChars(params.firebaseUid || '').trim();
-  if (!cleanFirebaseUid || cleanFirebaseUid.includes('/')) {
+  if (cleanFirebaseUid.includes('/')) {
     return {
       ok: false,
       statusCode: 400,
@@ -12768,6 +12871,15 @@ async function resolveOrProvisionSocialUser(params: {
   }
 
   const cleanEmail = params.email ? normalizeEmail(params.email) : '';
+  if (!cleanFirebaseUid && !cleanEmail) {
+    return {
+      ok: false,
+      statusCode: 400,
+      error: 'ব্যবহারকারী শনাক্তকরণের জন্য ইমেইল বা প্রোভাইডার তথ্য প্রয়োজন।',
+    };
+  }
+
+  const clientProvider = toClientSocialProviderName(params.provider);
   const cleanName =
     cleanInvisibleChars(params.name || '').trim() ||
     (cleanEmail ? cleanEmail.split('@')[0] : 'Hasib Learn Student');
@@ -12790,27 +12902,15 @@ async function resolveOrProvisionSocialUser(params: {
   const adminAuth = getAdminAuth();
   const nowIso = new Date().toISOString();
 
-  // 1. First try finding exact user by Firebase UID (or previously linked socialUids)
-  let existingUser: StoredUser | null = await findUserByAnyIdentifier({
-    uid: cleanFirebaseUid,
-  });
+  // 1. Look up existing user by EMAIL (case-insensitive) FIRST so matching accounts merge seamlessly
+  let existingUser: StoredUser | null = null;
+  if (cleanEmail) {
+    existingUser = await findUserByAnyIdentifier({ email: cleanEmail });
+  }
 
-  // 2. If not found by UID and email is present, verify email ownership safely before linking
-  if (!existingUser && cleanEmail) {
-    const userByEmail = await findUserByAnyIdentifier({
-      email: cleanEmail,
-    });
-    if (userByEmail) {
-      if (!params.emailVerified) {
-        return {
-          ok: false,
-          statusCode: 409,
-          error:
-            'এই ইমেইল দিয়ে ইতোমধ্যে একটি অ্যাকাউন্ট রয়েছে, তবে সোশ্যাল অ্যাকাউন্টে ইমেইলটি ভেরিফাইড নয়। অনুগ্রহ করে আপনার পূর্বের লগইন মাধ্যম বা পাসওয়ার্ড দিয়ে সাইন-ইন করুন।',
-        };
-      }
-      existingUser = userByEmail;
-    }
+  // 2. Fallback lookup by Firebase/Social UID only if no user matched by email
+  if (!existingUser && cleanFirebaseUid) {
+    existingUser = await findUserByAnyIdentifier({ uid: cleanFirebaseUid });
   }
 
   if (existingUser) {
@@ -12840,20 +12940,11 @@ async function resolveOrProvisionSocialUser(params: {
 
   let finalUser: StoredUser;
   let isNewUser = false;
+  let linkedExistingAccount = false;
 
   if (existingUser) {
-    const resolvedUid = existingUser.uid || existingUser.id || cleanFirebaseUid;
-    if (cleanEmail && (!existingUser.email || existingUser.email.trim().toLowerCase() !== cleanEmail)) {
-      const otherByEmail = await findUserByAnyIdentifier({ email: cleanEmail });
-      if (otherByEmail && (otherByEmail.uid || otherByEmail.id) !== resolvedUid) {
-        return {
-          ok: false,
-          statusCode: 409,
-          error:
-            'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি অ্যাকাউন্ট রয়েছে। ডুপ্লিকেট অ্যাকাউন্ট এড়াতে অনুগ্রহ করে ওই ইমেইলের মূল অ্যাকাউন্ট দিয়ে লগইন করুন।',
-        };
-      }
-    }
+    linkedExistingAccount = true;
+    const resolvedUid = existingUser.uid || existingUser.id || cleanFirebaseUid || `hl_social_${crypto.randomUUID()}`;
     let cleanRoll = existingUser.rollNumber || '';
     if (!cleanRoll) {
       if (adminFs) {
@@ -12882,18 +12973,19 @@ async function resolveOrProvisionSocialUser(params: {
       : [];
     const mergedLinkedProviders = Array.from(
       new Set([
-        ...existingLinkedProviders,
-        ...(existingUser.provider ? [String(existingUser.provider)] : []),
-        params.provider,
+        ...existingLinkedProviders.map((p) => normalizeProviderTagForList(p)),
+        normalizeProviderTagForList(existingUser.provider),
+        clientProvider,
       ])
     ).filter(Boolean);
     const mergedSocialUids = Array.from(
-      new Set([...existingSocialUids, cleanFirebaseUid, resolvedUid])
+      new Set([...existingSocialUids, ...(cleanFirebaseUid ? [cleanFirebaseUid] : []), resolvedUid])
     ).filter(Boolean);
 
     // Strictly preserve existing student/teacher role, roll number, and profile data without elevation
     const preservedRole: 'student' | 'teacher' =
       existingUser.role === 'teacher' ? 'teacher' : 'student';
+    const resolvedEmail = cleanEmail || normalizeEmail(existingUser.email || '');
 
     finalUser = {
       ...existingUser,
@@ -12901,19 +12993,21 @@ async function resolveOrProvisionSocialUser(params: {
       uid: resolvedUid,
       rollNumber: cleanRoll,
       name: existingUser.name || cleanName,
-      email: existingUser.email || cleanEmail,
+      email: resolvedEmail,
+      emailLower: resolvedEmail,
+      emailVerified: Boolean(params.emailVerified || (existingUser as any).emailVerified || resolvedEmail),
       phone: existingUser.phone || existingUser.phoneNumber || '',
       phoneNumber: existingUser.phoneNumber || existingUser.phone || '',
       photoURL: existingUser.photoURL || cleanPhoto || existingUser.avatarUrl || '',
       avatarUrl: existingUser.avatarUrl || cleanPhoto || existingUser.photoURL || '',
       role: preservedRole,
       isPremium: Boolean(existingUser.isPremium),
-      provider: existingUser.provider || params.provider,
+      provider: existingUser.provider || clientProvider,
       linkedProviders: mergedLinkedProviders,
       socialUids: mergedSocialUids,
       updatedAt: nowIso,
       lastLoginAt: nowIso,
-    } as StoredUser & { linkedProviders: string[]; socialUids: string[] };
+    } as StoredUser & { linkedProviders: string[]; socialUids: string[]; emailLower?: string; emailVerified?: boolean };
 
     if (adminFs) {
       try {
@@ -12924,6 +13018,8 @@ async function resolveOrProvisionSocialUser(params: {
             rollNumber: cleanRoll,
             name: finalUser.name,
             email: finalUser.email,
+            emailLower: resolvedEmail,
+            emailVerified: true,
             phone: finalUser.phone,
             phoneNumber: finalUser.phoneNumber,
             photoURL: finalUser.photoURL,
@@ -12953,6 +13049,18 @@ async function resolveOrProvisionSocialUser(params: {
         console.warn('[HasibLearn Social] Dev Firestore merge skipped:', fsErr?.message);
       }
     }
+
+    if (!isProduction()) {
+      const users = getStoredUsers();
+      const idx = users.findIndex((u) => (u.uid || u.id) === resolvedUid);
+      if (idx !== -1) {
+        users[idx] = { ...users[idx], ...finalUser };
+      } else {
+        users.push(finalUser);
+      }
+      saveStoredUsers(users);
+    }
+
     await saveUserDocument(finalUser, {
       name: finalUser.name,
       photoURL: finalUser.photoURL,
@@ -12960,11 +13068,13 @@ async function resolveOrProvisionSocialUser(params: {
       provider: finalUser.provider,
       linkedProviders: mergedLinkedProviders,
       socialUids: mergedSocialUids,
+      emailLower: resolvedEmail,
+      emailVerified: true,
       lastLoginAt: nowIso,
     } as any);
   } else {
     isNewUser = true;
-    const newUid = cleanFirebaseUid;
+    const newUid = cleanFirebaseUid || `hl_social_${crypto.randomUUID()}`;
 
     let cleanRoll = '';
     if (adminFs) {
@@ -12993,14 +13103,16 @@ async function resolveOrProvisionSocialUser(params: {
       rollNumber: cleanRoll,
       name: cleanName,
       email: cleanEmail,
+      emailLower: cleanEmail,
+      emailVerified: Boolean(params.emailVerified && cleanEmail),
       phone: '',
       phoneNumber: '',
       photoURL: resolvedAvatar,
       avatarUrl: resolvedAvatar,
       // Security Policy: Social login new accounts are ALWAYS standard Students
       role: 'student',
-      provider: params.provider,
-      linkedProviders: [params.provider],
+      provider: clientProvider,
+      linkedProviders: [clientProvider],
       socialUids: [newUid],
       classLevel: 'HSC 2026',
       targetExam: 'HSC 2026',
@@ -13017,7 +13129,7 @@ async function resolveOrProvisionSocialUser(params: {
       createdAt: nowIso,
       updatedAt: nowIso,
       lastLoginAt: nowIso,
-    } as StoredUser & { linkedProviders: string[]; socialUids: string[] };
+    } as StoredUser & { linkedProviders: string[]; socialUids: string[]; emailLower?: string; emailVerified?: boolean };
 
     if (adminFs) {
       try {
@@ -13057,7 +13169,7 @@ async function resolveOrProvisionSocialUser(params: {
   cacheUserLookup(finalUser);
 
   let customToken: string | undefined;
-  if (adminAuth && finalUser.uid && finalUser.uid !== cleanFirebaseUid) {
+  if (adminAuth && finalUser.uid && (!cleanFirebaseUid || finalUser.uid !== cleanFirebaseUid)) {
     try {
       customToken = await adminAuth.createCustomToken(finalUser.uid, {
         role: finalUser.role,
@@ -13080,11 +13192,350 @@ async function resolveOrProvisionSocialUser(params: {
     authToken,
     customToken,
     isNewUser,
+    linkedExistingAccount,
     liveRank,
   };
 }
 
-// 1. Firebase-backed Social Login / Signup (Google, Facebook & GitHub Only)
+// 1. Social Auth Step 1: Request Mandatory Email OTP before granting portal access
+app.post('/api/auth/social/request-otp', async (req, res) => {
+  try {
+    const {
+      idToken,
+      email: rawBodyEmail,
+      provider: rawProvider,
+      name: rawBodyName,
+      photoURL: rawBodyPhoto,
+      providerUid: rawBodyUid,
+      conflictFallback,
+    } = req.body || {};
+
+    let verifiedProvider = normalizeVerifiedSocialProvider(rawProvider);
+    let firebaseUid = cleanInvisibleChars(typeof rawBodyUid === 'string' ? rawBodyUid : '').trim();
+    let tokenEmail = '';
+    let resolvedName = cleanInvisibleChars(typeof rawBodyName === 'string' ? rawBodyName : '').trim();
+    let resolvedPhoto = typeof rawBodyPhoto === 'string' ? rawBodyPhoto.trim() : '';
+    let hasVerifiedIdToken = false;
+
+    const adminAuth = getAdminAuth();
+    if (typeof idToken === 'string' && idToken.trim().length >= 20) {
+      if (!adminAuth) {
+        return res.status(503).json({
+          success: false,
+          error: 'ফায়ারবেস অ্যাডমিন SDK সক্রিয় নয়। অনুগ্রহ করে সার্ভার কনফিগারেশন যাচাই করুন।',
+        });
+      }
+
+      let decoded: any;
+      try {
+        decoded = await adminAuth.verifyIdToken(idToken.trim(), true);
+      } catch (verifyErr: any) {
+        const errCode = String(verifyErr?.code || '');
+        const errMsg = String(verifyErr?.message || '');
+        const isRevocationIamIssue =
+          errCode === 'auth/insufficient-permission' ||
+          errMsg.includes('PERMISSION_DENIED') ||
+          errMsg.includes('Insufficient permission');
+        if (isRevocationIamIssue) {
+          try {
+            decoded = await adminAuth.verifyIdToken(idToken.trim(), false);
+          } catch {
+            return res.status(401).json({
+              success: false,
+              error: 'সোশ্যাল লগইন টোকেন যাচাই করা যায়নি বা মেয়াদ শেষ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।',
+            });
+          }
+        } else {
+          return res.status(401).json({
+            success: false,
+            error: 'সোশ্যাল লগইন টোকেন যাচাই করা যায়নি বা মেয়াদ শেষ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।',
+          });
+        }
+      }
+
+      const tokenProvider = normalizeVerifiedSocialProvider(decoded?.firebase?.sign_in_provider);
+      if (tokenProvider) {
+        verifiedProvider = tokenProvider;
+      }
+      firebaseUid = String(decoded.uid || firebaseUid || '').trim();
+      tokenEmail =
+        typeof decoded.email === 'string' && decoded.email.trim()
+          ? normalizeEmail(decoded.email)
+          : Array.isArray(decoded?.firebase?.identities?.email) && decoded.firebase.identities.email[0]
+          ? normalizeEmail(String(decoded.firebase.identities.email[0]))
+          : '';
+      if (typeof decoded.name === 'string' && decoded.name.trim()) {
+        resolvedName = cleanInvisibleChars(decoded.name).trim();
+      }
+      if (typeof decoded.picture === 'string' && decoded.picture.trim()) {
+        resolvedPhoto = decoded.picture.trim();
+      }
+      hasVerifiedIdToken = true;
+    } else if (!conflictFallback) {
+      return res.status(400).json({
+        success: false,
+        error: 'সোশ্যাল ভেরিফিকেশন টোকেন পাওয়া যায়নি। আবার চেষ্টা করুন।',
+      });
+    }
+
+    if (!verifiedProvider || !ALLOWED_SOCIAL_FIREBASE_PROVIDERS.has(verifiedProvider)) {
+      return res.status(400).json({
+        success: false,
+        error: 'শুধুমাত্র Google, Facebook অথবা GitHub অ্যাকাউন্ট দিয়ে সোশ্যাল লগইন অনুমোদিত।',
+      });
+    }
+
+    const bodyEmail = typeof rawBodyEmail === 'string' ? normalizeEmail(rawBodyEmail) : '';
+    const targetEmail = tokenEmail || bodyEmail;
+
+    if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+      return res.status(400).json({
+        success: false,
+        needsEmailInput: true,
+        error: 'ইমেইল ভেরিফিকেশন ওটিপি পাঠানোর জন্য অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।',
+      });
+    }
+
+    if (firebaseUid === ADMIN_UID || isAdminEmail(targetEmail)) {
+      return res.status(403).json({
+        success: false,
+        error:
+          'অ্যাডমিন বা সুপার অ্যাডমিন অ্যাকাউন্টে Google, Facebook বা GitHub দিয়ে লগইন অনুমোদিত নয়। অনুগ্রহ করে ইমেইল, পাসওয়ার্ড ও OTP ব্যবহার করে সাইন-ইন করুন।',
+      });
+    }
+
+    const rateCheck = await checkAndApplyOtpRateLimits('social_login_otp', targetEmail);
+    if (!rateCheck.allowed) {
+      return res.status(rateCheck.statusCode || 429).json({
+        success: false,
+        error: rateCheck.error,
+        waitSeconds: rateCheck.waitSeconds,
+        retryAfterSeconds: rateCheck.waitSeconds,
+      });
+    }
+
+    const code = crypto.randomInt(100000, 1000000).toString();
+    const dispatchResult = await dispatchAuthOtp(targetEmail, 'email', code, 'login');
+    if (!dispatchResult.sent) {
+      return res.status(400).json({
+        success: false,
+        error: dispatchResult.message,
+      });
+    }
+
+    await createAndPersistOtpSession({
+      purpose: 'social_login_otp',
+      identifier: targetEmail,
+      method: 'email',
+      code,
+    });
+
+    const challengeToken = generateSocialChallengeToken({
+      email: targetEmail,
+      firebaseUid,
+      provider: verifiedProvider,
+      name: resolvedName,
+      photoURL: resolvedPhoto,
+      conflictFallback: !hasVerifiedIdToken,
+    });
+
+    const emailDeliveryPayload = dispatchResult.emailDelivery || {
+      channel: 'email' as const,
+      purpose: 'login',
+      recipientMasked: maskIdentifier(targetEmail),
+      senderName: 'Hasib Learn',
+      senderEmail: 'hasiblearnsupport@gmail.com',
+      subject: 'Hasib Learn — ভেরিফিকেশন ওটিপি (OTP) কোড',
+      referenceId: '',
+      sentTimeDhaka: '',
+      headingText: '',
+      subtitleText: '',
+      expiryText: '৫ মিনিট',
+      provider: 'email_service',
+      deliveredAt: new Date().toISOString(),
+    };
+
+    return res.status(200).json({
+      success: true,
+      email: targetEmail,
+      provider: toClientSocialProviderName(verifiedProvider),
+      expiresInSeconds: 300,
+      challengeToken,
+      emailDelivery: emailDeliveryPayload,
+      message: `${targetEmail} ঠিকানায় ৬ সংখ্যার ভেরিফিকেশন ওটিপি পাঠানো হয়েছে।`,
+    });
+  } catch (err: any) {
+    console.error('[HasibLearn Social OTP Request Error]:', err?.message || err);
+    return res.status(500).json({
+      success: false,
+      error: 'ইমেইল ভেরিফিকেশন ওটিপি পাঠাতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+    });
+  }
+});
+
+// 2. Social Auth Step 2: Verify Email OTP, merge matching account by email (case-insensitive) or create new student
+app.post('/api/auth/social/verify-otp', async (req, res) => {
+  try {
+    const {
+      email: rawEmail,
+      code: rawCode,
+      challengeToken,
+      idToken,
+      provider: rawProvider,
+      name: rawName,
+      photoURL: rawPhoto,
+    } = req.body || {};
+
+    const cleanEmail = typeof rawEmail === 'string' ? normalizeEmail(rawEmail) : '';
+    const cleanCode = String(rawCode || '').trim();
+
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({
+        success: false,
+        error: 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।',
+      });
+    }
+    if (!cleanCode || cleanCode.length !== 6 || !/^\d{6}$/.test(cleanCode)) {
+      return res.status(400).json({
+        success: false,
+        error: 'সঠিক ৬ সংখ্যার ওটিপি কোড প্রদান করুন।',
+      });
+    }
+
+    if (isAdminEmail(cleanEmail)) {
+      return res.status(403).json({
+        success: false,
+        error:
+          'অ্যাডমিন বা সুপার অ্যাডমিন অ্যাকাউন্টে Google, Facebook বা GitHub দিয়ে লগইন অনুমোদিত নয়।',
+      });
+    }
+
+    let trustedUid = '';
+    let trustedProvider = normalizeVerifiedSocialProvider(rawProvider);
+    let trustedName = cleanInvisibleChars(typeof rawName === 'string' ? rawName : '').trim();
+    let trustedPhoto = typeof rawPhoto === 'string' ? rawPhoto.trim() : '';
+
+    const parsedChallenge = verifySocialChallengeToken(challengeToken);
+    if (parsedChallenge) {
+      if (parsedChallenge.email !== cleanEmail) {
+        return res.status(403).json({
+          success: false,
+          error: 'ইমেইল ঠিকানার সাথে ভেরিফিকেশন সেশনের অমিল রয়েছে। অনুগ্রহ করে নতুন ওটিপি পাঠান।',
+        });
+      }
+      trustedUid = parsedChallenge.firebaseUid || '';
+      trustedProvider = parsedChallenge.provider;
+      if (parsedChallenge.name) trustedName = parsedChallenge.name;
+      if (parsedChallenge.photoURL) trustedPhoto = parsedChallenge.photoURL;
+    }
+
+    // If Firebase idToken is also available, verify it as an extra trust anchor
+    const adminAuth = getAdminAuth();
+    if (typeof idToken === 'string' && idToken.trim().length >= 20 && adminAuth) {
+      try {
+        let decoded: any;
+        try {
+          decoded = await adminAuth.verifyIdToken(idToken.trim(), true);
+        } catch (verifyErr: any) {
+          const errCode = String(verifyErr?.code || '');
+          const errMsg = String(verifyErr?.message || '');
+          if (
+            errCode === 'auth/insufficient-permission' ||
+            errMsg.includes('PERMISSION_DENIED') ||
+            errMsg.includes('Insufficient permission')
+          ) {
+            decoded = await adminAuth.verifyIdToken(idToken.trim(), false);
+          } else {
+            throw verifyErr;
+          }
+        }
+        if (decoded?.uid) trustedUid = String(decoded.uid);
+        const tokenProvider = normalizeVerifiedSocialProvider(decoded?.firebase?.sign_in_provider);
+        if (tokenProvider) trustedProvider = tokenProvider;
+        if (typeof decoded?.name === 'string' && decoded.name.trim()) {
+          trustedName = cleanInvisibleChars(decoded.name).trim();
+        }
+        if (typeof decoded?.picture === 'string' && decoded.picture.trim()) {
+          trustedPhoto = decoded.picture.trim();
+        }
+      } catch {
+        if (!parsedChallenge) {
+          return res.status(401).json({
+            success: false,
+            error: 'সোশ্যাল লগইন সেশনের মেয়াদ শেষ হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।',
+          });
+        }
+      }
+    } else if (!parsedChallenge) {
+      return res.status(401).json({
+        success: false,
+        error: 'ভেরিফিকেশন সেশন পাওয়া যায়নি বা মেয়াদ শেষ হয়েছে। অনুগ্রহ করে পুনরায় ওটিপি পাঠান।',
+      });
+    }
+
+    if (!trustedProvider || !ALLOWED_SOCIAL_FIREBASE_PROVIDERS.has(trustedProvider)) {
+      return res.status(400).json({
+        success: false,
+        error: 'অবৈধ সোশ্যাল লগইন প্রোভাইডার।',
+      });
+    }
+
+    const verification = await verifyAndConsumeOtpAtomic({
+      purpose: 'social_login_otp',
+      identifier: cleanEmail,
+      code: cleanCode,
+    });
+
+    if (!verification.success) {
+      return res.status(verification.statusCode || 400).json({
+        success: false,
+        error: verification.error,
+        remainingAttempts: verification.remainingAttempts,
+      });
+    }
+
+    // OTP verified -> Look up existing user by email (case-insensitive) first and merge or create
+    const result = await resolveOrProvisionSocialUser({
+      firebaseUid: trustedUid,
+      email: cleanEmail,
+      emailVerified: true,
+      name: trustedName,
+      photoURL: trustedPhoto,
+      provider: trustedProvider,
+    });
+
+    if (result.ok === false) {
+      return res.status(result.statusCode).json({
+        success: false,
+        error: result.error,
+      });
+    }
+
+    const clientProvider = toClientSocialProviderName(trustedProvider);
+
+    return res.json({
+      success: true,
+      user: sanitizeUserForResponse({ ...result.user, rank: result.liveRank }),
+      rollNumber: result.user.rollNumber,
+      authToken: result.authToken,
+      customToken: result.customToken,
+      isNewUser: result.isNewUser,
+      linkedExistingAccount: result.linkedExistingAccount,
+      provider: clientProvider,
+      message: result.isNewUser
+        ? `স্বাগতম! আপনার Hasib Learn অ্যাকাউন্ট তৈরি হয়েছে (রোল: ${result.user.rollNumber})।`
+        : 'ইমেইল যাচাই ও অ্যাকাউন্ট সংযুক্তি সফলভাবে সম্পন্ন হয়েছে!',
+    });
+  } catch (err: any) {
+    console.error('[HasibLearn Social OTP Verify Error]:', err?.message || err);
+    return res.status(500).json({
+      success: false,
+      error: 'ওটিপি যাচাই করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+    });
+  }
+});
+
+// Legacy direct social login endpoint (aligned to merge by email without 409 blocks)
 app.post('/api/auth/social-login', async (req, res) => {
   try {
     const { idToken } = req.body || {};
@@ -13145,7 +13596,6 @@ app.post('/api/auth/social-login', async (req, res) => {
         ? String(decoded.firebase.identities.email[0])
         : '';
 
-    // Security: Always source identity fields from the verified Firebase ID token, never client claims/roles/rolls
     const result = await resolveOrProvisionSocialUser({
       firebaseUid: String(decoded.uid || ''),
       email: tokenEmail,
@@ -13162,12 +13612,7 @@ app.post('/api/auth/social-login', async (req, res) => {
       });
     }
 
-    const clientProvider =
-      verifiedProvider === 'facebook.com'
-        ? 'facebook'
-        : verifiedProvider === 'github.com'
-        ? 'github'
-        : 'google';
+    const clientProvider = toClientSocialProviderName(verifiedProvider);
 
     return res.json({
       success: true,
@@ -13176,6 +13621,7 @@ app.post('/api/auth/social-login', async (req, res) => {
       authToken: result.authToken,
       customToken: result.customToken,
       isNewUser: result.isNewUser,
+      linkedExistingAccount: result.linkedExistingAccount,
       provider: clientProvider,
       needsEmailOtpVerification: !result.user.email,
       message: result.isNewUser
@@ -13191,7 +13637,7 @@ app.post('/api/auth/social-login', async (req, res) => {
   }
 });
 
-// 1b. Social Email Fallback: Request 6-digit OTP when Facebook/Social provider did not provide an email
+// 1b. Social Email Fallback (Authenticated): Request 6-digit OTP & merge cleanly without 409 blocking
 app.post('/api/auth/social/request-email-otp', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const authCtx = req.auth!;
@@ -13212,39 +13658,14 @@ app.post('/api/auth/social/request-email-otp', requireAuth, async (req: Authenti
       });
     }
 
-    // Duplicate prevention: ensure no other user owns this email
-    const existingByEmail = await findUserByAnyIdentifier({ email: cleanEmail });
-    if (existingByEmail && (existingByEmail.uid || existingByEmail.id) !== authCtx.uid) {
-      return res.status(409).json({
-        success: false,
-        error: 'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি HasibLearn অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে ওই অ্যাকাউন্ট দিয়ে লগইন করুন।',
-      });
-    }
-
-    const adminAuth = getAdminAuth();
-    if (adminAuth) {
-      try {
-        const fbExisting = await adminAuth.getUserByEmail(cleanEmail);
-        if (fbExisting && fbExisting.uid !== authCtx.uid) {
-          return res.status(409).json({
-            success: false,
-            error: 'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি অ্যাকাউন্ট নিবন্ধিত রয়েছে।',
-          });
-        }
-      } catch (err: any) {
-        if (err?.code && err.code !== 'auth/user-not-found') {
-          console.warn('[Social Email OTP] Firebase email check notice:', err?.message);
-        }
-      }
-    }
-
     const scopedIdentifier = `${authCtx.uid}|${cleanEmail}`;
     const rateCheck = await checkAndApplyOtpRateLimits('social_email_link', scopedIdentifier);
     if (!rateCheck.allowed) {
       return res.status(rateCheck.statusCode || 429).json({
         success: false,
         error: rateCheck.error,
-        retryAfterSeconds: rateCheck.retryAfterSeconds,
+        waitSeconds: rateCheck.waitSeconds,
+        retryAfterSeconds: rateCheck.waitSeconds,
       });
     }
 
@@ -13264,14 +13685,20 @@ app.post('/api/auth/social/request-email-otp', requireAuth, async (req: Authenti
       code,
     });
 
-    const emailDeliveryPayload = {
+    const emailDeliveryPayload = dispatchResult.emailDelivery || {
       channel: 'email' as const,
-      recipientEmail: cleanEmail,
-      recipientMasked: maskEmailForClient(cleanEmail),
-      sentAt: new Date().toISOString(),
-      expiresInSeconds: 300,
-      provider: dispatchResult.provider || 'email',
-      ...(dispatchResult.otpPreview ? { otpPreview: dispatchResult.otpPreview } : {}),
+      purpose: 'signup',
+      recipientMasked: maskIdentifier(cleanEmail),
+      senderName: 'Hasib Learn',
+      senderEmail: 'hasiblearnsupport@gmail.com',
+      subject: 'Hasib Learn — ভেরিফিকেশন ওটিপি (OTP) কোড',
+      referenceId: '',
+      sentTimeDhaka: '',
+      headingText: '',
+      subtitleText: '',
+      expiryText: '৫ মিনিট',
+      provider: 'email_service',
+      deliveredAt: new Date().toISOString(),
     };
 
     return res.status(200).json({
@@ -13289,7 +13716,7 @@ app.post('/api/auth/social/request-email-otp', requireAuth, async (req: Authenti
   }
 });
 
-// 1c. Social Email Fallback: Verify 6-digit OTP and save verified email to profile
+// 1c. Social Email Fallback (Authenticated): Verify 6-digit OTP and merge/save verified email to profile
 app.post('/api/auth/social/verify-email-otp', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const authCtx = req.auth!;
@@ -13317,14 +13744,6 @@ app.post('/api/auth/social/verify-email-otp', requireAuth, async (req: Authentic
       });
     }
 
-    const existingByEmail = await findUserByAnyIdentifier({ email: cleanEmail });
-    if (existingByEmail && (existingByEmail.uid || existingByEmail.id) !== authCtx.uid) {
-      return res.status(409).json({
-        success: false,
-        error: 'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে ওই অ্যাকাউন্ট দিয়ে লগইন করুন।',
-      });
-    }
-
     const verification = await verifyAndConsumeOtpAtomic({
       purpose: 'social_email_link',
       identifier: `${authCtx.uid}|${cleanEmail}`,
@@ -13339,71 +13758,30 @@ app.post('/api/auth/social/verify-email-otp', requireAuth, async (req: Authentic
       });
     }
 
-    const user = await findUserByAnyIdentifier({ uid: authCtx.uid });
-    if (!user) {
-      return res.status(404).json({
+    const currentSocialUser = await findUserByAnyIdentifier({ uid: authCtx.uid });
+    const rawProvider = currentSocialUser?.provider || 'facebook';
+    const normProvider = normalizeVerifiedSocialProvider(rawProvider) || 'facebook.com';
+    const mergeRes = await resolveOrProvisionSocialUser({
+      firebaseUid: authCtx.uid,
+      email: cleanEmail,
+      emailVerified: true,
+      name: currentSocialUser?.name,
+      photoURL: currentSocialUser?.photoURL || currentSocialUser?.avatarUrl,
+      provider: normProvider,
+    });
+
+    if (mergeRes.ok === false) {
+      return res.status(mergeRes.statusCode).json({
         success: false,
-        error: 'ব্যবহারকারীর অ্যাকাউন্ট খুঁজে পাওয়া যায়নি।',
+        error: mergeRes.error,
       });
     }
 
-    const nowIso = new Date().toISOString();
-    const updatedUser: StoredUser = {
-      ...user,
-      email: cleanEmail,
-      updatedAt: nowIso,
-    };
-
-    const adminFs = isFirestoreQuotaCooldownActive() ? null : getAdminFirestore();
-    if (adminFs) {
-      try {
-        await adminFs.collection('users').doc(authCtx.uid).set(
-          {
-            email: cleanEmail,
-            emailVerified: true,
-            updatedAt: nowIso,
-          },
-          { merge: true }
-        );
-      } catch (fsErr: any) {
-        console.warn('[Social Email Verify] Firestore email save notice:', fsErr?.message);
-      }
-    }
-
-    const adminAuth = getAdminAuth();
-    if (adminAuth) {
-      try {
-        await adminAuth.updateUser(authCtx.uid, {
-          email: cleanEmail,
-          emailVerified: true,
-        });
-      } catch (fbErr: any) {
-        console.warn('[Social Email Verify] Firebase Auth email sync notice:', fbErr?.message);
-      }
-    }
-
-    if (!isProduction()) {
-      const users = getStoredUsers();
-      const idx = users.findIndex((u) => (u.uid || u.id) === authCtx.uid);
-      if (idx !== -1) {
-        users[idx] = { ...users[idx], email: cleanEmail, updatedAt: nowIso };
-        saveStoredUsers(users);
-      }
-    }
-
-    invalidateUserLookupCaches(user);
-    cacheUserLookup(updatedUser);
-
-    const authToken = generateServerAuthToken(updatedUser);
-    let liveRank = 0;
-    try {
-      liveRank = await computeRankForUser(updatedUser.uid, updatedUser.role);
-    } catch {}
-
     return res.json({
       success: true,
-      user: sanitizeUserForResponse({ ...updatedUser, rank: liveRank }),
-      authToken,
+      user: sanitizeUserForResponse({ ...mergeRes.user, rank: mergeRes.liveRank }),
+      authToken: mergeRes.authToken,
+      customToken: mergeRes.customToken,
       message: 'ইমেইল সফলভাবে যাচাই ও প্রোফাইলে সংরক্ষণ করা হয়েছে!',
     });
   } catch (err: any) {

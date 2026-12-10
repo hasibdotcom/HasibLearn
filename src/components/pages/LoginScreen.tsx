@@ -10,7 +10,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { ScreenType, UserProfile } from '../../types';
-import { authService } from '../../services/authService';
+import { authService, PendingSocialChallenge } from '../../services/authService';
 import { navigationService } from '../../services/navigationService';
 import { isNativeApiBaseUrlMissing, warmUpBackend } from '../../services/apiConfig';
 import { otpHeadsUpService } from '../../services/otpHeadsUpService';
@@ -55,7 +55,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   // Two-step mandatory OTP flow: Step 1 (Credentials) -> Step 2 (6-digit OTP)
   // Kept in React state so OTP step always has matching in-memory password for Resend OTP
   const [step, setStep] = useState<'credentials' | 'otp' | 'social_email_otp'>('credentials');
-  const [pendingSocialEmailUser, setPendingSocialEmailUser] = useState<UserProfile | null>(null);
+  const [pendingSocialChallenge, setPendingSocialChallenge] =
+    useState<PendingSocialChallenge | null>(() => authService.getPendingSocialChallenge?.() || null);
   const [submittedIdentifier, setSubmittedIdentifier, clearSubmittedIdDraft] =
     usePersistentDraft<string>('auth_login_submitted_id', '', { storage: 'session' });
 
@@ -102,10 +103,28 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     if (redirectErr) {
       setErrorMsg(redirectErr);
     }
+    const existingPending = authService.getPendingSocialChallenge?.();
+    if (existingPending) {
+      if (!hasCeremonyHoldRef.current) {
+        hasCeremonyHoldRef.current = true;
+        authService.beginOtpCeremonyHold();
+      }
+      setPendingSocialChallenge(existingPending);
+      setStep('social_email_otp');
+    }
     const unsub = authService.onAuthStateChanged(() => {
       const lateRedirectErr = authService.consumeLastSocialRedirectError?.();
       if (lateRedirectErr) {
         setErrorMsg(lateRedirectErr);
+      }
+      const pending = authService.getPendingSocialChallenge?.();
+      if (pending) {
+        if (!hasCeremonyHoldRef.current) {
+          hasCeremonyHoldRef.current = true;
+          authService.beginOtpCeremonyHold();
+        }
+        setPendingSocialChallenge(pending);
+        setStep('social_email_otp');
       }
     });
     return () => unsub();
@@ -366,25 +385,27 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           {/* Balanced Content Body */}
           <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col justify-center">
             <div className="w-full">
-              {step === 'social_email_otp' && pendingSocialEmailUser ? (
+              {step === 'social_email_otp' && pendingSocialChallenge ? (
                 <SocialEmailOtpFallback
-                  user={pendingSocialEmailUser}
-                  onVerified={(updatedUser) => {
+                  challenge={pendingSocialChallenge}
+                  onVerified={(result) => {
                     if (hasCeremonyHoldRef.current) {
                       hasCeremonyHoldRef.current = false;
                       authService.endOtpCeremonyHold();
                     }
-                    setPendingSocialEmailUser(null);
-                    onLoginSuccess(updatedUser);
+                    setPendingSocialChallenge(null);
+                    onLoginSuccess(result.user);
                   }}
-                  onSkip={() => {
-                    const activeUser = pendingSocialEmailUser;
+                  onCancel={() => {
+                    void authService.cancelPendingSocialChallenge();
                     if (hasCeremonyHoldRef.current) {
                       hasCeremonyHoldRef.current = false;
                       authService.endOtpCeremonyHold();
                     }
-                    setPendingSocialEmailUser(null);
-                    if (activeUser) onLoginSuccess(activeUser);
+                    setPendingSocialChallenge(null);
+                    setErrorMsg('');
+                    setSuccessMsg('');
+                    setStep('credentials');
                   }}
                 />
               ) : step === 'otp' ? (
@@ -587,21 +608,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                           authService.beginOtpCeremonyHold();
                         }
                       }}
-                      onSuccess={({ user, needsEmailOtpVerification }) => {
+                      onSuccess={({ challenge }) => {
                         setErrorMsg('');
                         setSuccessMsg('');
                         typedIdentifierGuardRef.current = '';
                         clearDraftsByPrefix('auth_login_', 'session');
-                        if (needsEmailOtpVerification && !user.email) {
-                          setPendingSocialEmailUser(user);
-                          setStep('social_email_otp');
-                        } else {
-                          if (hasCeremonyHoldRef.current) {
-                            hasCeremonyHoldRef.current = false;
-                            authService.endOtpCeremonyHold();
-                          }
-                          onLoginSuccess(user);
-                        }
+                        setPendingSocialChallenge(challenge);
+                        setStep('social_email_otp');
                       }}
                       onError={(msg) => {
                         if (hasCeremonyHoldRef.current) {

@@ -1,1 +1,30 @@
-{}
+{
+  "9df614624d2c04dfeec8954e45ff1dce4a302f0317c7e71fc96719a1f56aab75": {
+    "docId": "9df614624d2c04dfeec8954e45ff1dce4a302f0317c7e71fc96719a1f56aab75",
+    "hashedCode": "b96eb25c32e5788c0324b5e2f1bfca4ea361b3abe92ef223f1f4ed27e4418dc5",
+    "salt": "dfd9ec8baf2c2bfea32d4f37a0ea4c6ceae4b9f41bca92a0ec96bda1b924b22b",
+    "expiresAt": 1796922151677,
+    "attempts": 0,
+    "consumed": false,
+    "verified": false,
+    "purpose": "social_login_otp",
+    "identifier": "verify.social.otp.test@example.com",
+    "method": "email",
+    "createdAt": 1796921851677,
+    "updatedAt": "2026-12-10T16:57:31.677Z"
+  },
+  "4129e0e602c95fa5cf2cb6394efc779b0a0f625464bf3021683ad3832d4ed7d9": {
+    "docId": "4129e0e602c95fa5cf2cb6394efc779b0a0f625464bf3021683ad3832d4ed7d9",
+    "hashedCode": "b54558b4b6f5b2da074f8ddde5c810af67803d992589352f56bb73232c72a130",
+    "salt": "d7ae73495a44dec1070a324f5333575149df812e50339b2e6925a04010de0854",
+    "expiresAt": 1796922219798,
+    "attempts": 1,
+    "consumed": false,
+    "verified": false,
+    "purpose": "social_login_otp",
+    "identifier": "verify.social.otp.test2@example.com",
+    "method": "email",
+    "createdAt": 1796921919798,
+    "updatedAt": "2026-12-10T16:58:39.834Z"
+  }
+}

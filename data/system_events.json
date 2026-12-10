@@ -1,5 +1,75 @@
 [
   {
+    "id": "evt_1796921919897_qw78",
+    "timestamp": "2026-12-10T16:58:39.897Z",
+    "category": "auth",
+    "severity": "warning",
+    "moduleName": "Authentication/OTP",
+    "messageBn": "POST /api/api/auth/social/request-otp → HTTP 429",
+    "endpoint": "/api/api/auth/social/request-otp",
+    "statusCode": 429
+  },
+  {
+    "id": "evt_1796921919835_w7oz",
+    "timestamp": "2026-12-10T16:58:39.835Z",
+    "category": "auth",
+    "severity": "warning",
+    "moduleName": "Authentication/OTP",
+    "messageBn": "POST /api/api/auth/social/verify-otp → HTTP 400",
+    "endpoint": "/api/api/auth/social/verify-otp",
+    "statusCode": 400
+  },
+  {
+    "id": "evt_1796921919009_epgw",
+    "timestamp": "2026-12-10T16:58:39.009Z",
+    "category": "auth",
+    "severity": "warning",
+    "moduleName": "Authentication/OTP",
+    "messageBn": "POST /api/api/auth/social/request-otp → HTTP 403",
+    "endpoint": "/api/api/auth/social/request-otp",
+    "statusCode": 403
+  },
+  {
+    "id": "evt_1796921919003_w6bj",
+    "timestamp": "2026-12-10T16:58:39.003Z",
+    "category": "auth",
+    "severity": "warning",
+    "moduleName": "Authentication/OTP",
+    "messageBn": "POST /api/api/auth/social/request-otp → HTTP 400",
+    "endpoint": "/api/api/auth/social/request-otp",
+    "statusCode": 400
+  },
+  {
+    "id": "evt_1796921851680_jggz",
+    "timestamp": "2026-12-10T16:57:31.680Z",
+    "category": "auth",
+    "severity": "critical",
+    "moduleName": "Authentication/OTP",
+    "messageBn": "POST /api/api/auth/social/request-otp → HTTP 500",
+    "endpoint": "/api/api/auth/social/request-otp",
+    "statusCode": 500
+  },
+  {
+    "id": "evt_1796921850880_8s38",
+    "timestamp": "2026-12-10T16:57:30.880Z",
+    "category": "auth",
+    "severity": "warning",
+    "moduleName": "Authentication/OTP",
+    "messageBn": "POST /api/api/auth/social/request-otp → HTTP 403",
+    "endpoint": "/api/api/auth/social/request-otp",
+    "statusCode": 403
+  },
+  {
+    "id": "evt_1796921850875_mmjl",
+    "timestamp": "2026-12-10T16:57:30.875Z",
+    "category": "auth",
+    "severity": "warning",
+    "moduleName": "Authentication/OTP",
+    "messageBn": "POST /api/api/auth/social/request-otp → HTTP 400",
+    "endpoint": "/api/api/auth/social/request-otp",
+    "statusCode": 400
+  },
+  {
     "id": "evt_1796919193446_3fjf",
     "timestamp": "2026-12-10T16:13:13.446Z",
     "category": "auth",

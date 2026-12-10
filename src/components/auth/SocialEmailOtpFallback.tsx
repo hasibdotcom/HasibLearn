@@ -1,32 +1,57 @@
-import React, { useState } from 'react';
-import { Mail, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { UserProfile } from '../../types';
-import { authService } from '../../services/authService';
+import React, { useState, useEffect } from 'react';
+import { Mail, ArrowRight, ArrowLeft, AlertCircle, CheckCircle2 } from 'lucide-react';
+import {
+  authService,
+  PendingSocialChallenge,
+  SocialAuthProvider,
+  SocialLoginResult,
+} from '../../services/authService';
 import { otpHeadsUpService } from '../../services/otpHeadsUpService';
 import { normalizeEmail, isValidEmail } from '../../utils/authValidation';
 import { GlassyOtpCard } from './GlassyOtpCard';
 
 interface SocialEmailOtpFallbackProps {
-  user: UserProfile;
-  onVerified: (updatedUser: UserProfile) => void;
-  onSkip: () => void;
+  challenge: PendingSocialChallenge;
+  onVerified: (result: SocialLoginResult) => void;
+  onCancel: () => void;
+}
+
+function getSocialProviderName(provider: SocialAuthProvider): string {
+  if (provider === 'facebook') return 'Facebook';
+  if (provider === 'github') return 'GitHub';
+  return 'Google';
 }
 
 /**
- * Fallback email verification step shown ONLY when Facebook (or another OAuth provider)
- * completes authentication without providing an email address.
+ * Mandatory Bengali Email OTP verification gate for Google, Facebook, and GitHub sign-in/sign-up.
+ * - If the provider returned no email (e.g. Facebook/GitHub with private email), prompts inline in Bengali.
+ * - Otherwise transitions directly to the 6-digit OTP verification step showing the target email.
  */
 export const SocialEmailOtpFallback: React.FC<SocialEmailOtpFallbackProps> = ({
-  user,
+  challenge,
   onVerified,
-  onSkip,
+  onCancel,
 }) => {
-  const [subStep, setSubStep] = useState<'email' | 'otp'>('email');
-  const [emailInput, setEmailInput] = useState('');
-  const [submittedEmail, setSubmittedEmail] = useState('');
+  const [subStep, setSubStep] = useState<'email' | 'otp'>(
+    challenge.otpSent && challenge.email ? 'otp' : 'email'
+  );
+  const [emailInput, setEmailInput] = useState(challenge.email || '');
+  const [submittedEmail, setSubmittedEmail] = useState(challenge.email || '');
+  const [challengeToken, setChallengeToken] = useState(challenge.challengeToken || '');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [statusMsg, setStatusMsg] = useState('');
+  const [statusMsg, setStatusMsg] = useState(challenge.otpStatusMessage || '');
+
+  useEffect(() => {
+    setSubStep(challenge.otpSent && challenge.email ? 'otp' : 'email');
+    setEmailInput(challenge.email || '');
+    setSubmittedEmail(challenge.email || '');
+    setChallengeToken(challenge.challengeToken || '');
+    setStatusMsg(challenge.otpStatusMessage || '');
+    setErrorMsg('');
+  }, [challenge]);
+
+  const providerLabel = getSocialProviderName(challenge.provider);
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,12 +69,17 @@ export const SocialEmailOtpFallback: React.FC<SocialEmailOtpFallbackProps> = ({
 
     setIsLoading(true);
     try {
-      const res = await authService.requestSocialEmailOtp(cleanEmail);
-      setSubmittedEmail(cleanEmail);
+      const res = await authService.requestSocialOtp(cleanEmail, {
+        ...challenge,
+        email: cleanEmail,
+        challengeToken,
+      });
+      setSubmittedEmail(res.email);
+      setChallengeToken(res.challengeToken);
       setStatusMsg(res.message);
       setSubStep('otp');
     } catch (err: any) {
-      setErrorMsg(err?.message || 'ইমেইল ভেরিফিকেশন ওটিপি পাঠানো যায়নি।');
+      setErrorMsg(err?.message || 'ইমেইল ভেরিফিকেশন ওটিপি পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।');
     } finally {
       setIsLoading(false);
     }
@@ -61,11 +91,11 @@ export const SocialEmailOtpFallback: React.FC<SocialEmailOtpFallbackProps> = ({
     setStatusMsg('');
     setIsLoading(true);
     try {
-      const updatedUser = await authService.verifySocialEmailOtp(submittedEmail, code);
+      const result = await authService.verifySocialOtp(submittedEmail, code, challengeToken);
       otpHeadsUpService.dismissAll();
-      onVerified(updatedUser);
+      onVerified(result);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'ভুল ওটিপি কোড প্রদান করেছেন।');
+      setErrorMsg(err?.message || 'ভুল ওটিপি কোড প্রদান করেছেন। অনুগ্রহ করে আবার চেষ্টা করুন।');
       throw err;
     } finally {
       setIsLoading(false);
@@ -79,10 +109,15 @@ export const SocialEmailOtpFallback: React.FC<SocialEmailOtpFallbackProps> = ({
     await otpHeadsUpService.requestNotificationPermissionSafely();
     setIsLoading(true);
     try {
-      const res = await authService.requestSocialEmailOtp(submittedEmail);
+      const res = await authService.requestSocialOtp(submittedEmail, {
+        ...challenge,
+        email: submittedEmail,
+        challengeToken,
+      });
+      setChallengeToken(res.challengeToken);
       setStatusMsg(res.message);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'পুনরায় ওটিপি পাঠানো যায়নি।');
+      setErrorMsg(err?.message || 'পুনরায় ওটিপি পাঠানো যায়নি। অনুগ্রহ করে একটু পর চেষ্টা করুন।');
       throw err;
     } finally {
       setIsLoading(false);
@@ -94,16 +129,27 @@ export const SocialEmailOtpFallback: React.FC<SocialEmailOtpFallbackProps> = ({
       <div className="hl-auth-step-enter">
         <GlassyOtpCard
           embedded={true}
-          draftKey={`otp_social_email_${(user.uid || user.id || 'default').toLowerCase()}`}
+          language="bn"
+          showFullIdentifier={true}
+          draftKey={`otp_social_${challenge.provider}_${(submittedEmail || 'default').toLowerCase()}`}
           identifier={submittedEmail}
-          title="Verify Email Address"
-          subtitle="Enter the 6-digit verification code sent to:"
+          title="ইমেইল ওটিপি যাচাইকরণ"
+          subtitle={`${providerLabel} দিয়ে অ্যাকাউন্ট যাচাই করতে নিচের ইমেইলে পাঠানো ৬ সংখ্যার ওটিপি কোডটি লিখুন:`}
+          backLabel={
+            !challenge.email
+              ? 'ইমেইল ঠিকানা পরিবর্তন করুন'
+              : 'অন্য মাধ্যমে লগইন করুন / ফিরে যান'
+          }
           onVerify={handleVerifyOtp}
           onResend={handleResendOtp}
           onBack={() => {
-            setSubStep('email');
-            setErrorMsg('');
-            setStatusMsg('');
+            if (!challenge.email) {
+              setSubStep('email');
+              setErrorMsg('');
+              setStatusMsg('');
+            } else {
+              onCancel();
+            }
           }}
           isLoading={isLoading}
           errorMessage={errorMsg}
@@ -117,11 +163,11 @@ export const SocialEmailOtpFallback: React.FC<SocialEmailOtpFallbackProps> = ({
     <div className="hl-auth-step-enter">
       <div className="mb-3">
         <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
-          Verify Your Email<span className="hl-color-flow-text">.</span>
+          ইমেইল যাচাইকরণ<span className="hl-color-flow-text">.</span>
         </h2>
-        <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-          Welcome, <span className="font-semibold text-slate-700 dark:text-slate-200">{user.name || 'Student'}</span>!
-          Facebook did not provide an email address. Verify your email via 6-digit OTP to link it securely to your profile.
+        <p className="text-[11.5px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+          স্বাগতম, <span className="font-semibold text-slate-800 dark:text-white">{challenge.name || 'শিক্ষার্থী'}</span>!{' '}
+          {providerLabel} থেকে আপনার ইমেইল ঠিকানা পাওয়া যায়নি। নিরাপত্তার জন্য আপনার ইমেইল লিখুন—৬ সংখ্যার ওটিপি যাচাই শেষে আপনার অ্যাকাউন্ট স্বয়ংক্রিয়ভাবে সংযুক্ত হয়ে যাবে।
         </p>
       </div>
 
@@ -142,7 +188,7 @@ export const SocialEmailOtpFallback: React.FC<SocialEmailOtpFallbackProps> = ({
       <form onSubmit={handleSendOtp} className="space-y-3">
         <div>
           <label className="block text-[11.5px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            Email Address
+            আপনার ইমেইল ঠিকানা
           </label>
           <div className="relative flex items-center">
             <Mail className="w-4 h-4 text-emerald-600 dark:text-emerald-400 absolute left-3 pointer-events-none" />
@@ -166,7 +212,7 @@ export const SocialEmailOtpFallback: React.FC<SocialEmailOtpFallbackProps> = ({
           disabled={isLoading}
           className="w-full h-10 rounded-xl bg-gradient-to-r from-[#0A5363] via-[#0F766E] to-[#10B981] hover:brightness-105 text-white font-bold text-xs sm:text-sm shadow-[0_10px_22px_-8px_rgba(16,185,129,0.55)] flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60"
         >
-          <span>{isLoading ? 'Sending OTP...' : 'Send Verification OTP'}</span>
+          <span>{isLoading ? 'ওটিপি পাঠানো হচ্ছে...' : 'ওটিপি কোড পাঠান'}</span>
           {!isLoading && <ArrowRight className="w-4 h-4" />}
         </button>
       </form>
@@ -174,11 +220,12 @@ export const SocialEmailOtpFallback: React.FC<SocialEmailOtpFallbackProps> = ({
       <div className="mt-3 text-center">
         <button
           type="button"
-          onClick={onSkip}
+          onClick={onCancel}
           disabled={isLoading}
-          className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 underline underline-offset-2 transition-colors cursor-pointer"
+          className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 inline-flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
         >
-          Skip for now &amp; continue
+          <ArrowLeft className="w-3 h-3 shrink-0" />
+          <span>অন্য মাধ্যমে লগইন করুন / ফিরে যান</span>
         </button>
       </div>
     </div>

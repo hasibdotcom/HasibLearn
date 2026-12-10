@@ -19,7 +19,6 @@ import {
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
-  fetchSignInMethodsForEmail,
   linkWithCredential,
   GoogleAuthProvider,
   FacebookAuthProvider,
@@ -55,11 +54,29 @@ import { getDefaultAvatarForUser } from '../constants/defaultAvatars';
 
 export type SocialAuthProvider = 'google' | 'facebook' | 'github';
 
+export interface PendingSocialChallenge {
+  provider: SocialAuthProvider;
+  email: string;
+  name: string;
+  avatarUrl: string;
+  providerUid: string;
+  otpSent: boolean;
+  otpStatusMessage?: string;
+  challengeToken?: string;
+  conflictFallback?: boolean;
+}
+
+export interface SocialInitiationResult {
+  requiresOtp: true;
+  challenge: PendingSocialChallenge;
+}
+
 export interface SocialLoginResult {
   user: UserProfile;
   isNewUser: boolean;
   rollNumber: string;
   provider: SocialAuthProvider;
+  linkedExistingAccount?: boolean;
   needsEmailOtpVerification?: boolean;
 }
 
@@ -182,6 +199,20 @@ export interface IAuthService {
   resetOtpCeremonyHold(): void;
   isOtpCeremonyHoldActive(): boolean;
   onOtpCeremonyHoldChange(callback: (holding: boolean) => void): () => void;
+  loginWithSocialProvider(provider: SocialAuthProvider): Promise<SocialInitiationResult>;
+  requestSocialOtp(
+    email: string,
+    challenge?: PendingSocialChallenge
+  ): Promise<{
+    success: boolean;
+    email: string;
+    challengeToken: string;
+    message: string;
+    expiresInSeconds: number;
+  }>;
+  verifySocialOtp(email: string, code: string, challengeToken?: string): Promise<SocialLoginResult>;
+  getPendingSocialChallenge(): PendingSocialChallenge | null;
+  cancelPendingSocialChallenge(): Promise<void>;
 }
 
 const LOCAL_USER_STORAGE_KEY = 'hasiblearn_auth_user_v2';
@@ -218,6 +249,8 @@ class AuthService implements IAuthService {
   private socialLoginInFlight = false;
   private lastSocialRedirectError = '';
   private pendingRedirectPromise: Promise<void> | null = null;
+  private pendingSocialChallenge: PendingSocialChallenge | null = null;
+  private pendingSocialIdToken: string | null = null;
   private pendingLinkCredential: {
     email: string;
     credential: any;
@@ -364,7 +397,7 @@ class AuthService implements IAuthService {
           } catch {}
           this.pendingRedirectPromise = null;
         }
-        if (this.socialLoginInFlight) {
+        if (this.socialLoginInFlight || this.pendingSocialChallenge) {
           return;
         }
         if (
@@ -1751,6 +1784,8 @@ class AuthService implements IAuthService {
 
   async logout(): Promise<void> {
     this.resetOtpCeremonyHold();
+    this.pendingSocialChallenge = null;
+    this.pendingSocialIdToken = null;
     this.pendingLinkCredential = null;
     this.setLogoutFlag();
     try {
@@ -2161,6 +2196,19 @@ class AuthService implements IAuthService {
     return err;
   }
 
+  public getPendingSocialChallenge(): PendingSocialChallenge | null {
+    return this.pendingSocialChallenge ? { ...this.pendingSocialChallenge } : null;
+  }
+
+  public async cancelPendingSocialChallenge(): Promise<void> {
+    this.pendingSocialChallenge = null;
+    this.pendingSocialIdToken = null;
+    this.pendingLinkCredential = null;
+    if (isFirebaseConfigured && auth?.currentUser && !this.currentUser) {
+      await signOut(auth).catch(() => {});
+    }
+  }
+
   private getProviderDisplayLabel(providerId: string): string {
     const clean = (providerId || '').toLowerCase();
     if (clean === 'google.com' || clean === 'google') return 'Google';
@@ -2172,61 +2220,6 @@ class AuthService implements IAuthService {
 
   private async formatSocialAuthErrorBangla(err: any, attemptedProvider?: SocialAuthProvider): Promise<string> {
     const code = typeof err?.code === 'string' ? err.code : '';
-    if (code === 'auth/account-exists-with-different-credential' && auth) {
-      const tokenResp = err?.customData?._tokenResponse;
-      const conflictEmail = (
-        (typeof err?.customData?.email === 'string' ? err.customData.email : '') ||
-        (typeof tokenResp?.email === 'string' ? tokenResp.email : '')
-      ).trim().toLowerCase();
-
-      const pendingCred =
-        GoogleAuthProvider.credentialFromError(err) ||
-        FacebookAuthProvider.credentialFromError(err) ||
-        GithubAuthProvider.credentialFromError(err) ||
-        null;
-
-      if (conflictEmail && pendingCred && attemptedProvider) {
-        this.pendingLinkCredential = {
-          email: conflictEmail,
-          credential: pendingCred,
-          sourceProvider: attemptedProvider,
-        };
-      }
-
-      const detectedMethods = new Set<string>();
-      const verifiedFromToken = Array.isArray(tokenResp?.verifiedProvider)
-        ? tokenResp.verifiedProvider
-        : Array.isArray(tokenResp?.allProviders)
-        ? tokenResp.allProviders
-        : [];
-      for (const m of verifiedFromToken) {
-        if (typeof m === 'string' && m.trim()) detectedMethods.add(m.trim());
-      }
-
-      if (conflictEmail && detectedMethods.size === 0) {
-        try {
-          const methods = await fetchSignInMethodsForEmail(auth, conflictEmail);
-          for (const m of methods) {
-            if (typeof m === 'string' && m.trim()) detectedMethods.add(m.trim());
-          }
-        } catch {}
-      }
-
-      const methodLabels = Array.from(
-        new Set(Array.from(detectedMethods).map((m) => this.getProviderDisplayLabel(m)).filter(Boolean))
-      );
-
-      if (methodLabels.length > 0) {
-        const attemptedLabel = attemptedProvider ? this.getProviderDisplayLabel(attemptedProvider) : '';
-        const linkNote =
-          pendingCred && attemptedLabel
-            ? ` (এরপর ${attemptedLabel} স্বয়ংক্রিয়ভাবে যুক্ত হয়ে যাবে)`
-            : '';
-        return `এই ইমেইল (${conflictEmail}) দিয়ে ইতোমধ্যে ${methodLabels.join(' অথবা ')} অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে ওই মাধ্যমে লগইন করুন${linkNote}।`;
-      }
-
-      return 'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি মাধ্যমে (Google, Facebook, GitHub বা ইমেইল ও পাসওয়ার্ড) অ্যাকাউন্ট তৈরি আছে। অনুগ্রহ করে পূর্বের মাধ্যম দিয়ে লগইন করুন।';
-    }
     if (code === 'auth/unauthorized-domain' || code === 'auth/app-not-authorized') {
       const host = typeof window !== 'undefined' ? window.location.hostname : '';
       return host
@@ -2253,47 +2246,132 @@ class AuthService implements IAuthService {
     return 'সোশ্যাল সাইন-ইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
   }
 
-  private async exchangeFirebaseSocialIdToken(
+  private async prepareSocialOtpFromFirebaseUser(
     firebaseUser: any,
-    provider: SocialAuthProvider
-  ): Promise<SocialLoginResult> {
-    const idToken = await firebaseUser.getIdToken(true);
-    const res = await safeApiFetch('/api/auth/social-login', {
-      method: 'POST',
-      body: JSON.stringify({ idToken }),
-    });
+    provider: SocialAuthProvider,
+    tokenResponse?: any
+  ): Promise<SocialInitiationResult> {
+    const providerEmail = Array.isArray(firebaseUser?.providerData)
+      ? firebaseUser.providerData.find((p: any) => typeof p?.email === 'string' && p.email.trim())?.email || ''
+      : '';
+    const tokenRespEmail = typeof tokenResponse?.email === 'string' ? tokenResponse.email : '';
+    const extractedEmail = normalizeEmail(firebaseUser?.email || providerEmail || tokenRespEmail || '');
 
-    if (res.ok && res.data?.success && res.data?.user) {
-      const serverProvider = res.data?.provider;
-      const resolvedProvider: SocialAuthProvider =
-        serverProvider === 'facebook' || serverProvider === 'github' || serverProvider === 'google'
-          ? serverProvider
-          : provider;
-      const normalized = await this.completeServerLoginSession(
-        res.data.user,
-        res.data.authToken,
-        res.data.customToken,
-        { isSocialLogin: true }
+    if (firebaseUser?.uid === ADMIN_UID || (extractedEmail && isAdminEmail(extractedEmail))) {
+      await this.cancelPendingSocialChallenge();
+      if (auth) {
+        await signOut(auth).catch(() => {});
+      }
+      throw new Error(
+        'অ্যাডমিন বা সুপার অ্যাডমিন অ্যাকাউন্টে Google, Facebook বা GitHub দিয়ে লগইন অনুমোদিত নয়। অনুগ্রহ করে ইমেইল, পাসওয়ার্ড ও OTP ব্যবহার করুন।'
       );
-      return {
-        user: normalized,
-        isNewUser: Boolean(res.data.isNewUser),
-        rollNumber: res.data.rollNumber || normalized.rollNumber || '',
-        provider: resolvedProvider,
-        needsEmailOtpVerification: Boolean(res.data.needsEmailOtpVerification || !normalized.email),
+    }
+
+    const idToken = await firebaseUser.getIdToken(true);
+    this.pendingSocialIdToken = idToken;
+
+    const cleanName = String(
+      firebaseUser?.displayName || tokenResponse?.fullName || tokenResponse?.displayName || 'শিক্ষার্থী'
+    ).trim();
+    const cleanPhoto = String(firebaseUser?.photoURL || tokenResponse?.photoUrl || '').trim();
+
+    const baseChallenge: PendingSocialChallenge = {
+      provider,
+      email: extractedEmail,
+      name: cleanName || 'শিক্ষার্থী',
+      avatarUrl: cleanPhoto,
+      providerUid: String(firebaseUser?.uid || ''),
+      otpSent: false,
+      conflictFallback: false,
+    };
+    this.pendingSocialChallenge = baseChallenge;
+
+    if (extractedEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(extractedEmail)) {
+      try {
+        await this.requestSocialOtp(extractedEmail, baseChallenge);
+        return {
+          requiresOtp: true,
+          challenge: this.pendingSocialChallenge!,
+        };
+      } catch (otpErr) {
+        await this.cancelPendingSocialChallenge();
+        throw otpErr;
+      }
+    }
+
+    // Provider (e.g., Facebook/GitHub with private email) did not supply an email address -> inline Bengali prompt
+    return {
+      requiresOtp: true,
+      challenge: { ...baseChallenge },
+    };
+  }
+
+  private async prepareSocialOtpFromConflictError(
+    err: any,
+    attemptedProvider: SocialAuthProvider
+  ): Promise<SocialInitiationResult> {
+    const tokenResp = err?.customData?._tokenResponse;
+    const conflictEmail = normalizeEmail(
+      (typeof err?.customData?.email === 'string' ? err.customData.email : '') ||
+        (typeof tokenResp?.email === 'string' ? tokenResp.email : '') ||
+        ''
+    );
+
+    if (conflictEmail && isAdminEmail(conflictEmail)) {
+      await this.cancelPendingSocialChallenge();
+      throw new Error(
+        'অ্যাডমিন বা সুপার অ্যাডমিন অ্যাকাউন্টে Google, Facebook বা GitHub দিয়ে লগইন অনুমোদিত নয়। অনুগ্রহ করে ইমেইল, পাসওয়ার্ড ও OTP ব্যবহার করুন।'
+      );
+    }
+
+    const pendingCred =
+      GoogleAuthProvider.credentialFromError(err) ||
+      FacebookAuthProvider.credentialFromError(err) ||
+      GithubAuthProvider.credentialFromError(err) ||
+      null;
+
+    if (conflictEmail && pendingCred) {
+      this.pendingLinkCredential = {
+        email: conflictEmail,
+        credential: pendingCred,
+        sourceProvider: attemptedProvider,
       };
     }
 
-    if (auth) {
-      await signOut(auth).catch(() => {});
+    this.pendingSocialIdToken = null;
+    const cleanName = String(
+      tokenResp?.fullName || tokenResp?.displayName || err?.customData?.displayName || 'শিক্ষার্থী'
+    ).trim();
+    const cleanPhoto = String(tokenResp?.photoUrl || '').trim();
+
+    const baseChallenge: PendingSocialChallenge = {
+      provider: attemptedProvider,
+      email: conflictEmail,
+      name: cleanName || 'শিক্ষার্থী',
+      avatarUrl: cleanPhoto,
+      providerUid: '',
+      otpSent: false,
+      conflictFallback: true,
+    };
+    this.pendingSocialChallenge = baseChallenge;
+
+    if (conflictEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(conflictEmail)) {
+      try {
+        await this.requestSocialOtp(conflictEmail, baseChallenge);
+        return {
+          requiresOtp: true,
+          challenge: this.pendingSocialChallenge!,
+        };
+      } catch (otpErr) {
+        await this.cancelPendingSocialChallenge();
+        throw otpErr;
+      }
     }
-    throw new Error(
-      this.getApiError(
-        res.data,
-        res.status,
-        'Google, Facebook বা GitHub দিয়ে সাইন-ইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
-      )
-    );
+
+    return {
+      requiresOtp: true,
+      challenge: { ...baseChallenge },
+    };
   }
 
   private async resolvePendingSocialRedirect(): Promise<void> {
@@ -2326,11 +2404,28 @@ class AuthService implements IAuthService {
           : providerId === 'google.com'
           ? 'google'
           : pendingProvider;
-      await this.exchangeFirebaseSocialIdToken(redirectCred.user, signInProviderId);
+
+      await this.prepareSocialOtpFromFirebaseUser(
+        redirectCred.user,
+        signInProviderId,
+        (redirectCred as any)?._tokenResponse
+      );
+      this.notifyListeners();
     } catch (err: any) {
       try {
         sessionStorage.removeItem('hasiblearn_pending_social_redirect');
       } catch {}
+      if (err?.code === 'auth/account-exists-with-different-credential') {
+        try {
+          await this.prepareSocialOtpFromConflictError(err, pendingProvider);
+          this.notifyListeners();
+          return;
+        } catch (conflictOtpErr: any) {
+          this.lastSocialRedirectError = await this.formatSocialAuthErrorBangla(conflictOtpErr, pendingProvider);
+          this.notifyListeners();
+          return;
+        }
+      }
       this.lastSocialRedirectError = await this.formatSocialAuthErrorBangla(err, pendingProvider);
       this.notifyListeners();
     } finally {
@@ -2338,7 +2433,7 @@ class AuthService implements IAuthService {
     }
   }
 
-  public async loginWithSocialProvider(provider: SocialAuthProvider): Promise<SocialLoginResult> {
+  public async loginWithSocialProvider(provider: SocialAuthProvider): Promise<SocialInitiationResult> {
     if (provider !== 'google' && provider !== 'facebook' && provider !== 'github') {
       throw new Error('শুধুমাত্র Google, Facebook অথবা GitHub অ্যাকাউন্ট দিয়ে লগইন সমর্থিত।');
     }
@@ -2368,12 +2463,17 @@ class AuthService implements IAuthService {
     }
 
     this.socialLoginInFlight = true;
+    this.pendingSocialChallenge = null;
+    this.pendingSocialIdToken = null;
     try {
       let credential;
       try {
         credential = await signInWithPopup(auth, authProvider);
       } catch (popupErr: any) {
         const code = popupErr?.code || '';
+        if (code === 'auth/account-exists-with-different-credential') {
+          return await this.prepareSocialOtpFromConflictError(popupErr, provider);
+        }
         if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
           const isInIframe =
             typeof window !== 'undefined' &&
@@ -2400,24 +2500,11 @@ class AuthService implements IAuthService {
         throw popupErr;
       }
 
-      const pendingLink = this.pendingLinkCredential;
-      const signedInEmail = (credential.user?.email || '').trim().toLowerCase();
-      if (
-        pendingLink &&
-        pendingLink.sourceProvider !== provider &&
-        signedInEmail &&
-        pendingLink.email === signedInEmail
-      ) {
-        try {
-          await linkWithCredential(credential.user, pendingLink.credential);
-        } catch {
-          // Non-fatal if already linked or provider policy restricts linking
-        } finally {
-          this.pendingLinkCredential = null;
-        }
-      }
-
-      return await this.exchangeFirebaseSocialIdToken(credential.user, provider);
+      return await this.prepareSocialOtpFromFirebaseUser(
+        credential.user,
+        provider,
+        (credential as any)?._tokenResponse
+      );
     } catch (err: any) {
       const banglaMessage = await this.formatSocialAuthErrorBangla(err, provider);
       throw new Error(banglaMessage);
@@ -2427,8 +2514,151 @@ class AuthService implements IAuthService {
   }
 
   /**
-   * Fallback when Facebook/Social Login succeeds without returning an email:
-   * sends a 6-digit OTP to the user-entered email and saves it once verified.
+   * Mandatory Email OTP dispatch for Google, Facebook, and GitHub sign-in/sign-up.
+   */
+  public async requestSocialOtp(
+    email: string,
+    challengeOverride?: PendingSocialChallenge
+  ): Promise<{
+    success: boolean;
+    email: string;
+    challengeToken: string;
+    message: string;
+    expiresInSeconds: number;
+  }> {
+    const cleanEmail = normalizeEmail(email || '');
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new Error('অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।');
+    }
+
+    if (isAdminEmail(cleanEmail)) {
+      throw new Error(
+        'অ্যাডমিন বা সুপার অ্যাডমিন অ্যাকাউন্টে Google, Facebook বা GitHub দিয়ে লগইন অনুমোদিত নয়।'
+      );
+    }
+
+    const active = challengeOverride || this.pendingSocialChallenge;
+    if (!active) {
+      throw new Error('সোশ্যাল লগইন সেশন পাওয়া যায়নি। অনুগ্রহ করে আবার লগইন বাটনে ক্লিক করুন।');
+    }
+
+    const res = await safeApiFetch('/api/auth/social/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: cleanEmail,
+        provider: active.provider,
+        name: active.name,
+        photoURL: active.avatarUrl,
+        providerUid: active.providerUid,
+        idToken: this.pendingSocialIdToken || undefined,
+        conflictFallback: Boolean(active.conflictFallback || !this.pendingSocialIdToken),
+      }),
+    });
+
+    if (res.ok && res.data?.success) {
+      const sentEmail = normalizeEmail(res.data.email || cleanEmail);
+      const challengeToken = String(res.data.challengeToken || '');
+      const statusMessage =
+        res.data.message || `${sentEmail} ঠিকানায় ৬ সংখ্যার ভেরিফিকেশন ওটিপি পাঠানো হয়েছে।`;
+
+      this.pendingSocialChallenge = {
+        ...active,
+        email: sentEmail,
+        otpSent: true,
+        otpStatusMessage: statusMessage,
+        challengeToken,
+      };
+
+      otpHeadsUpService.pushOtpArrival({
+        channel: 'email',
+        purpose: 'login',
+        recipient: sentEmail,
+        emailDelivery: res.data?.emailDelivery,
+        serverMessage: statusMessage,
+      });
+
+      return {
+        success: true,
+        email: sentEmail,
+        challengeToken,
+        message: statusMessage,
+        expiresInSeconds: res.data.expiresInSeconds || 300,
+      };
+    }
+
+    throw new Error(
+      this.getApiError(res.data, res.status, 'ইমেইল ভেরিফিকেশন ওটিপি পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।')
+    );
+  }
+
+  /**
+   * Verifies the 6-digit Email OTP, merges existing matching accounts by email (case-insensitive)
+   * or creates a new student account, and completes the authenticated session.
+   */
+  public async verifySocialOtp(
+    email: string,
+    code: string,
+    challengeTokenOverride?: string
+  ): Promise<SocialLoginResult> {
+    const cleanEmail = normalizeEmail(email || '');
+    const cleanCode = (code || '').trim();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new Error('অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।');
+    }
+    if (!cleanCode || cleanCode.length !== 6) {
+      throw new Error('সঠিক ৬ সংখ্যার ওটিপি কোড প্রদান করুন।');
+    }
+
+    const active = this.pendingSocialChallenge;
+    const resolvedToken = challengeTokenOverride || active?.challengeToken || '';
+
+    const res = await safeApiFetch('/api/auth/social/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: cleanEmail,
+        code: cleanCode,
+        challengeToken: resolvedToken || undefined,
+        idToken: this.pendingSocialIdToken || undefined,
+        provider: active?.provider,
+        name: active?.name,
+        photoURL: active?.avatarUrl,
+      }),
+    });
+
+    if (res.ok && res.data?.success && res.data?.user) {
+      const serverProvider = res.data?.provider;
+      const resolvedProvider: SocialAuthProvider =
+        serverProvider === 'facebook' || serverProvider === 'github' || serverProvider === 'google'
+          ? serverProvider
+          : active?.provider || 'google';
+
+      this.pendingSocialChallenge = null;
+      this.pendingSocialIdToken = null;
+
+      const normalized = await this.completeServerLoginSession(
+        res.data.user,
+        res.data.authToken,
+        res.data.customToken,
+        { isSocialLogin: true }
+      );
+
+      return {
+        user: normalized,
+        isNewUser: Boolean(res.data.isNewUser),
+        rollNumber: res.data.rollNumber || normalized.rollNumber || '',
+        provider: resolvedProvider,
+        linkedExistingAccount: Boolean(res.data.linkedExistingAccount),
+        needsEmailOtpVerification: false,
+      };
+    }
+
+    throw new Error(
+      this.getApiError(res.data, res.status, 'ভুল ওটিপি কোড প্রদান করেছেন। অনুগ্রহ করে আবার চেষ্টা করুন।')
+    );
+  }
+
+  /**
+   * Legacy helper kept for backward compatibility.
    */
   public async requestSocialEmailOtp(
     email: string
