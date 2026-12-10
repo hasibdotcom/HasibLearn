@@ -91,14 +91,19 @@ export function isNativeApiBaseUrlMissing(): boolean {
 }
 
 export function getApiBaseUrl(): string {
+  const isNative = isNativePlatformContext();
   // 1. Dynamic runtime user override (critical for testing on Android device without rebuilding APK)
+  // Ignore plain http:// overrides on HTTPS web origins since browsers block Mixed Content requests
   const custom = getCustomApiUrl();
   if (custom) {
-    return custom;
+    const isUnsafeHttpOnHttpsWeb =
+      !isNative && isRemoteHttpsOriginContext() && custom.toLowerCase().startsWith('http://');
+    if (!isUnsafeHttpOnHttpsWeb) {
+      return custom;
+    }
   }
 
   const envUrl = sanitize(import.meta.env.VITE_API_BASE_URL);
-  const isNative = isNativePlatformContext();
 
   // 2. Web browser environments (non-Capacitor native app) OR Capacitor loading live remote HTTPS Render app:
   // Prefer same-origin relative URLs ("") when served by Express/Render/AI Studio,
@@ -158,6 +163,7 @@ export interface ApiFetchOptions extends RequestInit {
   timeoutMs?: number;
   _retriedAuth?: boolean;
   _coldRetryCount?: number;
+  _networkRetryCount?: number;
   _triedFallbackBase?: boolean;
   _explicitUrl?: string;
 }
@@ -330,8 +336,21 @@ export async function safeApiFetch(
       trimmedRaw.startsWith('<html');
 
     if (isHtmlResponse && (endpoint.startsWith('/api/') || url.includes('/api/'))) {
-      // 1. If a relative same-origin /api call hit a static/SPA HTML 404 on a non-backend origin,
-      //    automatically fall back to configured VITE_API_BASE_URL (e.g. Render backend) once.
+      const coldRetryCount = options._coldRetryCount || 0;
+      const isGatewayStarting = response.status === 502 || response.status === 503 || response.status === 504;
+
+      // 1. On transient 502/503/504 proxy wake-up HTML pages, retry same target first before cross-origin fallback
+      if (isGatewayStarting && coldRetryCount < 2) {
+        const delayMs = coldRetryCount === 0 ? 1500 : 2600;
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        return safeApiFetch(endpoint, {
+          ...options,
+          _coldRetryCount: coldRetryCount + 1,
+        });
+      }
+
+      // 2. If a relative same-origin /api call hit a static/SPA HTML 404 on a non-backend origin,
+      //    fall back to configured VITE_API_BASE_URL (e.g. Render backend) once.
       const envUrl = sanitize(import.meta.env.VITE_API_BASE_URL).replace(/\/+$/, '');
       if (
         !options._triedFallbackBase &&
@@ -359,10 +378,9 @@ export async function safeApiFetch(
         }
       }
 
-      // 2. If Render / proxy is waking up (502/503/504 or HTML wake-up splash), retry automatically
-      const coldRetryCount = options._coldRetryCount || 0;
+      // 3. Otherwise retry HTML proxy response up to 2 times
       if (coldRetryCount < 2) {
-        const delayMs = coldRetryCount === 0 ? 1600 : 2800;
+        const delayMs = coldRetryCount === 0 ? 1500 : 2600;
         await new Promise((resolve) => setTimeout(resolve, delayMs));
         return safeApiFetch(endpoint, {
           ...options,
@@ -370,6 +388,7 @@ export async function safeApiFetch(
         });
       }
 
+      console.warn('[HasibLearn API] HTML response received for API endpoint:', url, 'HTTP', response.status);
       const htmlDiagnostic = isNativePlatformContext()
         ? 'অ্যাপ সার্ভারের সাথে সঠিক API সংযোগ পাওয়া যায়নি (সার্ভার URL ভুল বা ব্যাকএন্ড বন্ধ রয়েছে)। অনুগ্রহ করে সার্ভার সংযোগ সেটিংস পরীক্ষা করুন।'
         : 'ব্যাকএন্ড সার্ভার থেকে সঠিক রেসপন্স পাওয়া যায়নি (সার্ভার চালু হচ্ছে অথবা অস্থায়ীভাবে অনুপলব্ধ)। অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।';
@@ -394,7 +413,7 @@ export async function safeApiFetch(
       (endpoint.startsWith('/api/') || url.includes('/api/'))
     ) {
       const coldRetryCount = options._coldRetryCount || 0;
-      const delayMs = coldRetryCount === 0 ? 1600 : 2800;
+      const delayMs = coldRetryCount === 0 ? 1500 : 2600;
       await new Promise((resolve) => setTimeout(resolve, delayMs));
       return safeApiFetch(endpoint, {
         ...options,
@@ -471,6 +490,68 @@ export async function safeApiFetch(
     }
 
     const deviceOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const isApiEndpoint = endpoint.startsWith('/api/') || url.includes('/api/');
+    const netRetries = options._networkRetryCount || 0;
+    const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+
+    if (!deviceOffline && isApiEndpoint) {
+      // 1. If a web browser has a stale/unreachable custom API URL configured, recover cleanly to same-origin
+      if (!isNativePlatformContext() && getCustomApiUrl() && !options._explicitUrl && netRetries < 2) {
+        return safeApiFetch(endpoint, {
+          ...options,
+          _explicitUrl: cleanEndpoint,
+          _networkRetryCount: netRetries + 1,
+        });
+      }
+
+      // 2. If cross-origin fallback to VITE_API_BASE_URL was blocked (CORS/CSP/iframe) or dropped,
+      //    wait briefly and fall back to relative same-origin endpoint
+      if (options._triedFallbackBase && options._explicitUrl && options._explicitUrl !== cleanEndpoint && netRetries < 2) {
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        return safeApiFetch(endpoint, {
+          ...options,
+          _explicitUrl: cleanEndpoint,
+          _networkRetryCount: netRetries + 1,
+        });
+      }
+
+      // 3. Retry transient network drops (e.g., server restart or connection switch) up to 2 times
+      if (netRetries < 2) {
+        const delayMs = netRetries === 0 ? 1200 : 2200;
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+
+        if (netRetries === 1 && url.startsWith('/') && !options._triedFallbackBase) {
+          const envUrl = sanitize(import.meta.env.VITE_API_BASE_URL).replace(/\/+$/, '');
+          if (envUrl && /^https?:\/\//i.test(envUrl)) {
+            let envOrigin = '';
+            try {
+              envOrigin = new URL(envUrl).origin;
+            } catch {}
+            const currentOrigin = typeof window !== 'undefined' ? window.location?.origin || '' : '';
+            if (envOrigin && envOrigin !== currentOrigin) {
+              const fallbackUrl =
+                envUrl.endsWith('/api') && cleanEndpoint.startsWith('/api')
+                  ? `${envUrl}${cleanEndpoint.substring(4)}`
+                  : `${envUrl}${cleanEndpoint}`;
+              return safeApiFetch(endpoint, {
+                ...options,
+                _triedFallbackBase: true,
+                _explicitUrl: fallbackUrl,
+                _networkRetryCount: netRetries + 1,
+              });
+            }
+          }
+        }
+
+        return safeApiFetch(endpoint, {
+          ...options,
+          _networkRetryCount: netRetries + 1,
+        });
+      }
+    }
+
+    console.warn('[HasibLearn API] Network failure for endpoint:', url, networkErr?.message || networkErr);
+
     const netMsg = deviceOffline
       ? 'আপনার ডিভাইসে ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। অনুগ্রহ করে Wi-Fi বা মোবাইল ডেটা চালু করে আবার চেষ্টা করুন।'
       : 'ব্যাকএন্ড সার্ভারে সংযোগ করা যাচ্ছে না। আপনার ইন্টারনেট সচল থাকলেও সার্ভার সাময়িকভাবে বন্ধ থাকতে পারে বা সার্ভার URL সঠিক নয়।';

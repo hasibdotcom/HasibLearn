@@ -171,7 +171,12 @@ app.use((req, res, next) => {
       if (/^ais-(?:dev|pre)-[a-z0-9-]+\.[a-z0-9-]+\.run\.app$/.test(hostname)) {
         return true;
       }
-      if (hostname === 'aistudio.google.com' || hostname.endsWith('.aistudio.google.com')) {
+      if (
+        hostname === 'aistudio.google.com' ||
+        hostname.endsWith('.aistudio.google.com') ||
+        hostname.endsWith('.scf.usercontent.goog') ||
+        hostname.endsWith('.googleusercontent.com')
+      ) {
         return true;
       }
     }
