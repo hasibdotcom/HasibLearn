@@ -16211,30 +16211,61 @@ async function startServer() {
   });
 
   // Public Legal & Meta App Verification Pages (accessible without login before SPA/Vite catch-all)
-  const renderLegalPageHtml = (title: string, bodyHtml: string) => `<!DOCTYPE html>
+  const renderLegalPageHtml = (opts: {
+    title: string;
+    description: string;
+    canonicalPath: string;
+    hostOrigin: string;
+    bodyHtml: string;
+  }) => {
+    const canonicalUrl = `${opts.hostOrigin}${opts.canonicalPath}`;
+    return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${title} | HasibLearn</title>
+  <title>${opts.title} | HasibLearn</title>
+  <meta name="description" content="${opts.description}" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="${canonicalUrl}" />
+  <meta property="og:site_name" content="HasibLearn" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="${opts.title} | HasibLearn" />
+  <meta property="og:description" content="${opts.description}" />
+  <meta property="og:url" content="${canonicalUrl}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; line-height: 1.65; }
-    .wrap { max-width: 780px; margin: 40px auto; padding: 32px 24px; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.05); }
-    .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; color: #059669; margin-bottom: 12px; }
-    h1 { font-size: 26px; margin: 8px 0 4px; color: #0f172a; }
-    h2 { font-size: 17px; margin: 24px 0 8px; color: #065f46; }
+    body { margin: 0; font-family: "Plus Jakarta Sans", "Noto Sans Bengali", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; line-height: 1.7; }
+    .wrap { max-width: 820px; margin: 36px auto; padding: 32px 26px; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.05); }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 19px; color: #059669; }
+    .back-link { font-size: 13px; color: #059669; font-weight: 600; text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    h1 { font-size: 26px; margin: 6px 0 4px; color: #0f172a; line-height: 1.3; }
+    h2 { font-size: 17px; margin: 22px 0 8px; color: #065f46; }
     p, li { font-size: 15px; color: #334155; }
-    ul { padding-left: 20px; }
-    .meta { font-size: 13px; color: #64748b; margin-bottom: 20px; }
+    ul, ol { padding-left: 22px; }
+    li { margin-bottom: 8px; }
+    .meta { font-size: 13px; color: #64748b; margin-bottom: 18px; }
+    .lang-box { margin-top: 18px; padding: 18px 20px; border-radius: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; }
+    .lang-box h2 { margin-top: 0; color: #065f46; }
+    .contact-card { margin-top: 18px; padding: 14px 18px; border-radius: 12px; background: #f8fafc; border: 1px solid #cbd5e1; font-size: 14px; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 5px; font-size: 13px; color: #0f172a; }
     .footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 13px; color: #64748b; }
     a { color: #059669; text-decoration: none; font-weight: 600; }
     a:hover { text-decoration: underline; }
+    @media (max-width: 640px) { .wrap { margin: 16px 12px; padding: 22px 16px; } h1 { font-size: 22px; } }
   </style>
 </head>
 <body>
   <main class="wrap">
-    <div class="brand">HasibLearn</div>
-    ${bodyHtml}
+    <div class="topbar">
+      <div class="brand">HasibLearn</div>
+      <a class="back-link" href="/">Back to HasibLearn App</a>
+    </div>
+    ${opts.bodyHtml}
     <div class="footer">
       &copy; ${new Date().getFullYear()} HasibLearn. Contact: <a href="mailto:hasibdotcom2025@gmail.com">hasibdotcom2025@gmail.com</a> &middot;
       <a href="/privacy-policy">Privacy Policy</a> &middot;
@@ -16244,14 +16275,30 @@ async function startServer() {
   </main>
 </body>
 </html>`;
+  };
 
-  app.get(['/privacy-policy', '/privacy', '/privacy-policy.html'], (_req, res) => {
+  const resolvePublicHttpsOrigin = (req: express.Request): string => {
+    const configuredPublic = String(process.env.PUBLIC_APP_URL || '').trim().replace(/\/+$/, '');
+    const hostHeader = String(req.headers['x-forwarded-host'] || req.get('host') || '').split(',')[0].trim();
+    if (!hostHeader || /^(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(hostHeader)) {
+      return configuredPublic || 'https://hasiblearn.onrender.com';
+    }
+    const rawProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim().toLowerCase();
+    const scheme = rawProto === 'http' ? 'https' : rawProto || 'https';
+    return `${scheme}://${hostHeader}`;
+  };
+
+  app.get(['/privacy-policy', '/privacy-policy/', '/privacy', '/privacy/', '/privacy-policy.html'], (req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('X-Robots-Tag', 'all');
     return res.status(200).send(
-      renderLegalPageHtml(
-        'Privacy Policy',
-        `<h1>Privacy Policy</h1>
+      renderLegalPageHtml({
+        title: 'Privacy Policy',
+        description: 'HasibLearn Privacy Policy explaining how student profile, Facebook Login, Google Login, Email OTP, and learning progress data are protected.',
+        canonicalPath: '/privacy-policy',
+        hostOrigin: resolvePublicHttpsOrigin(req),
+        bodyHtml: `<h1>Privacy Policy</h1>
         <p class="meta">Last Updated: December 2026 &middot; HasibLearn Educational Platform</p>
         <p>HasibLearn ("we", "our", or "us") respects your privacy and is committed to protecting the personal data of students, teachers, and visitors using our web and Android learning platform.</p>
         <h2>1. Information We Collect</h2>
@@ -16271,18 +16318,22 @@ async function startServer() {
         <h2>3. Data Protection &amp; Security</h2>
         <p>Authentication tokens are verified server-side, passwords are stored using cryptographic hashing, and database access is restricted by strict security rules.</p>
         <h2>4. Data Retention &amp; Deletion</h2>
-        <p>You may request deletion of your HasibLearn account and associated Facebook/Google/Email data at any time. Follow the instructions at <a href="/data-deletion">/data-deletion</a> or email <a href="mailto:hasibdotcom2025@gmail.com">hasibdotcom2025@gmail.com</a>.</p>`
-      )
+        <p>You may request deletion of your HasibLearn account and associated Facebook, Google, GitHub, or Email data at any time. Follow the step-by-step instructions at <a href="/data-deletion">/data-deletion</a> or email <a href="mailto:hasibdotcom2025@gmail.com">hasibdotcom2025@gmail.com</a>.</p>`,
+      })
     );
   });
 
-  app.get(['/terms', '/terms-of-service'], (_req, res) => {
+  app.get(['/terms', '/terms/', '/terms-of-service', '/terms-of-service/'], (req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('X-Robots-Tag', 'all');
     return res.status(200).send(
-      renderLegalPageHtml(
-        'Terms of Service',
-        `<h1>Terms of Service</h1>
+      renderLegalPageHtml({
+        title: 'Terms of Service',
+        description: 'HasibLearn Terms of Service for students, educators, and platform users.',
+        canonicalPath: '/terms',
+        hostOrigin: resolvePublicHttpsOrigin(req),
+        bodyHtml: `<h1>Terms of Service</h1>
         <p class="meta">Last Updated: December 2026 &middot; HasibLearn Educational Platform</p>
         <p>By accessing or creating an account on HasibLearn, you agree to use the platform solely for lawful educational and exam preparation purposes.</p>
         <h2>1. Accounts &amp; Roll Numbers</h2>
@@ -16292,28 +16343,56 @@ async function startServer() {
           <li>Only one account should be maintained per verified email address.</li>
         </ul>
         <h2>2. Acceptable Use</h2>
-        <p>Do not attempt unauthorized access, scrape exam banks, impersonate administrators/teachers, or disrupt platform services.</p>`
-      )
+        <p>Do not attempt unauthorized access, scrape exam banks, impersonate administrators/teachers, or disrupt platform services.</p>`,
+      })
     );
   });
 
-  app.get(['/data-deletion', '/user-data-deletion'], (_req, res) => {
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=300');
-    return res.status(200).send(
-      renderLegalPageHtml(
-        'User Data Deletion Instructions',
-        `<h1>User Data Deletion Instructions</h1>
-        <p class="meta">HasibLearn &middot; Facebook &amp; Account Data Removal</p>
-        <p>If you signed in to HasibLearn using Facebook, Google, GitHub, or Email and want your account data removed:</p>
-        <ol>
-          <li>To disconnect Facebook Login directly from Facebook: open <strong>Facebook Settings &amp; Privacy &rarr; Settings &rarr; Apps and Websites</strong>, select <strong>HasibLearn</strong>, and click <strong>Remove</strong>.</li>
-          <li>To permanently delete your HasibLearn profile, email, and learning history from our servers, send a request from your registered email (or include your Student Roll Number) to <a href="mailto:hasibdotcom2025@gmail.com">hasibdotcom2025@gmail.com</a>.</li>
-        </ol>
-        <p>Verified deletion requests are processed within 7 business days.</p>`
-      )
-    );
-  });
+  app.get(
+    ['/data-deletion', '/data-deletion/', '/data-deletion.html', '/user-data-deletion', '/user-data-deletion/'],
+    (req, res) => {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.setHeader('X-Robots-Tag', 'all');
+      return res.status(200).send(
+        renderLegalPageHtml({
+          title: 'User Data Deletion Instructions',
+          description:
+            'Official English and Bengali instructions for permanently deleting your HasibLearn account and Facebook/Google/Email personal data.',
+          canonicalPath: '/data-deletion',
+          hostOrigin: resolvePublicHttpsOrigin(req),
+          bodyHtml: `<h1>User Data Deletion Instructions</h1>
+          <p class="meta">HasibLearn &middot; Facebook Login &amp; Personal Account Data Removal (English &amp; বাংলা)</p>
+          <p>HasibLearn provides a clear, straightforward way for all users to disconnect third-party logins and permanently delete their account and personal data.</p>
+
+          <h2>English Instructions: How to Delete Your Data</h2>
+          <ol>
+            <li><strong>Remove Facebook Login Access (Optional):</strong> Open your Facebook account and go to <strong>Settings &amp; Privacy &rarr; Settings &rarr; Apps and Websites</strong>. Locate <strong>HasibLearn</strong> in the active list and click <strong>Remove</strong>.</li>
+            <li><strong>Request Full Account &amp; Data Deletion from HasibLearn:</strong> Send an email to <a href="mailto:hasibdotcom2025@gmail.com">hasibdotcom2025@gmail.com</a> with the subject line <code>Account &amp; Data Deletion Request</code> from your registered email address (or include your registered phone number and Student Roll Number such as <code>HL-xxxxxx</code>).</li>
+            <li><strong>Data That Will Be Deleted:</strong> Your full name, email address, mobile number, profile photo, social provider link (Facebook/Google/GitHub), student roll record, saved bookmarks, and exam/quiz history.</li>
+            <li><strong>Processing Timeline:</strong> Verified deletion requests are completed permanently within <strong>7 business days</strong>, and you will receive a confirmation reply by email.</li>
+          </ol>
+
+          <div class="lang-box" lang="bn">
+            <h2>বাংলা নির্দেশনা: অ্যাকাউন্ট ও ব্যক্তিগত ডেটা মুছে ফেলার নিয়ম</h2>
+            <p>HasibLearn-এ আপনার Facebook, Google, GitHub অথবা ইমেইল দিয়ে তৈরি অ্যাকাউন্ট ও সকল ব্যক্তিগত তথ্য স্থায়ীভাবে মুছে ফেলতে চাইলে নিচের ধাপগুলো অনুসরণ করুন:</p>
+            <ol>
+              <li><strong>Facebook সংযোগ বিচ্ছিন্ন করতে চাইলে:</strong> আপনার Facebook অ্যাকাউন্ট থেকে <strong>Settings &amp; Privacy &rarr; Settings &rarr; Apps and Websites</strong> মেনুতে যান, সেখান থেকে <strong>HasibLearn</strong> নির্বাচন করে <strong>Remove</strong> বাটনে ক্লিক করুন।</li>
+              <li><strong>HasibLearn সার্ভার থেকে সকল তথ্য স্থায়ীভাবে মুছতে:</strong> আপনার নিবন্ধিত ইমেইল ঠিকানা থেকে (অথবা আপনার নিবন্ধিত মোবাইল নম্বর ও স্টুডেন্ট রোল নম্বর যেমন <code>HL-xxxxxx</code> উল্লেখ করে) <a href="mailto:hasibdotcom2025@gmail.com">hasibdotcom2025@gmail.com</a> ঠিকানায় <code>Account &amp; Data Deletion Request</code> বিষয় লিখে একটি ইমেইল পাঠান।</li>
+              <li><strong>যেসব তথ্য স্থায়ীভাবে মুছে ফেলা হবে:</strong> আপনার নাম, ইমেইল, মোবাইল নম্বর, প্রোফাইল ছবি, Facebook/Google/GitHub লিংকড অ্যাকাউন্ট তথ্য, বুকমার্ক এবং পরীক্ষার ফলাফল ও ইতিহাস।</li>
+              <li><strong>সময়সীমা:</strong> অনুরোধ যাচাইয়ের পর সর্বোচ্চ <strong>৭ কর্মদিবসের (7 business days)</strong> মধ্যে আপনার সকল ব্যক্তিগত ডেটা স্থায়ীভাবে মুছে ফেলা হবে এবং ইমেইলের মাধ্যমে আপনাকে জানানো হবে।</li>
+            </ol>
+          </div>
+
+          <div class="contact-card">
+            <strong>Data Protection Support / সহায়তা যোগাযোগ:</strong>
+            <a href="mailto:hasibdotcom2025@gmail.com">hasibdotcom2025@gmail.com</a> &middot;
+            See also our <a href="/privacy-policy">Privacy Policy</a>.
+          </div>`,
+        })
+      );
+    }
+  );
 
   // 404 Catch-All for undefined /api/* routes so API clients NEVER receive HTML index.html
   app.all('/api/*', (req, res) => {

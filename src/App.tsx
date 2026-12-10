@@ -77,6 +77,11 @@ import { EduOfficerCategoryScreen } from './components/pages/EduOfficerCategoryS
 import { JudicialServiceCategoryScreen } from './components/pages/JudicialServiceCategoryScreen';
 import { AdmissionCategoryScreen } from './components/pages/AdmissionCategoryScreen';
 import { DynamicCategoryHubScreen, CategoryHubContext } from './components/pages/DynamicCategoryHubScreen';
+import {
+  PublicLegalPage,
+  PublicLegalKind,
+  resolvePublicLegalKindFromPath,
+} from './components/pages/PublicLegalPage';
 import { UniversalModal } from './components/common/UniversalModal';
 import { navigationService } from './services/navigationService';
 
@@ -141,6 +146,32 @@ export default function App() {
     });
     return () => unsubSettings();
   }, []);
+
+  const [publicLegalKind, setPublicLegalKind] = useState<PublicLegalKind | null>(() =>
+    typeof window !== 'undefined' ? resolvePublicLegalKindFromPath(window.location.pathname) : null
+  );
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setPublicLegalKind(resolvePublicLegalKindFromPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  if (publicLegalKind) {
+    return (
+      <PublicLegalPage
+        kind={publicLegalKind}
+        onNavigateApp={() => {
+          try {
+            window.history.pushState(null, '', '/');
+          } catch {}
+          setPublicLegalKind(null);
+        }}
+      />
+    );
+  }
 
   return (
     <MotionConfig reducedMotion={reduceMotionEnabled ? 'always' : 'never'}>
