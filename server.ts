@@ -58,6 +58,7 @@ export function resolveServerPort(
 
 const { port: PORT, reason: PORT_REASON } = resolveServerPort();
 const app = express();
+app.set('trust proxy', 1);
 
 // Production & Capacitor CORS Middleware
 app.use((req, res, next) => {
@@ -16216,7 +16217,9 @@ async function startServer() {
     res.setHeader('Cache-Control', 'public, max-age=3600');
     return res
       .status(200)
-      .send('User-agent: *\nAllow: /\n\nUser-agent: facebookexternalhit\nAllow: /\n\nUser-agent: Facebot\nAllow: /\n');
+      .send(
+        'User-agent: facebookexternalhit\nAllow: /\n\nUser-agent: Facebot\nAllow: /\n\nUser-agent: meta-externalagent\nAllow: /\n\nUser-agent: *\nAllow: /\n'
+      );
   });
 
   const renderLegalPageHtml = (opts: {
