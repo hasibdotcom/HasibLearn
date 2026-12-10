@@ -12,7 +12,7 @@ import {
 import { ScreenType, UserProfile } from '../../types';
 import { authService } from '../../services/authService';
 import { navigationService } from '../../services/navigationService';
-import { isNativeApiBaseUrlMissing } from '../../services/apiConfig';
+import { isNativeApiBaseUrlMissing, warmUpBackend } from '../../services/apiConfig';
 import { otpHeadsUpService } from '../../services/otpHeadsUpService';
 import { normalizeIdentifier, toEnglishAuthMessage } from '../../utils/authValidation';
 import { useEditablePage } from '../../hooks/useEditablePage';
@@ -93,6 +93,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   }, [initialMessage]);
 
   useEffect(() => {
+    warmUpBackend();
     removeDraft('auth_login_step', 'session');
     removeDraft('auth_login_identifier', 'local');
     removeDraft('auth_login_pw', 'local');
@@ -608,6 +609,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                           authService.endOtpCeremonyHold();
                         }
                         setSuccessMsg('');
+                        if (
+                          isNativeApiBaseUrlMissing() ||
+                          msg.includes('ব্যাকএন্ড') ||
+                          msg.includes('সার্ভারে সংযোগ') ||
+                          msg.includes('সার্ভার থেকে') ||
+                          msg.toLowerCase().includes('server')
+                        ) {
+                          setShowServerHint(true);
+                        }
                         setErrorMsg(msg);
                         triggerShake();
                       }}

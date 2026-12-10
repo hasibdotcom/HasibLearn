@@ -157,6 +157,9 @@ export function getApiUrl(endpoint: string): string {
 export interface ApiFetchOptions extends RequestInit {
   timeoutMs?: number;
   _retriedAuth?: boolean;
+  _coldRetryCount?: number;
+  _triedFallbackBase?: boolean;
+  _explicitUrl?: string;
 }
 
 export interface ApiResponse<T = any> {
@@ -190,6 +193,26 @@ export async function getActiveAuthToken(forceRefresh = false): Promise<string |
   return null;
 }
 
+let lastWarmUpAt = 0;
+
+/**
+ * Lightweight background ping to wake up Render Free Plan / cold containers early
+ * (e.g., when Login/SignUp mounts or when a user starts Google/Facebook/GitHub sign-in).
+ */
+export function warmUpBackend(force = false): void {
+  if (typeof window === 'undefined') return;
+  const now = Date.now();
+  if (!force && now - lastWarmUpAt < 20000) return;
+  lastWarmUpAt = now;
+
+  const primaryHealthUrl = getApiUrl('/api/health');
+  fetch(primaryHealthUrl, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  }).catch(() => {});
+}
+
 /**
  * Safe fetch wrapper that handles network errors, cold-start timeouts, CORS failures,
  * missing native API base URL, 401 token refresh retry, and non-JSON responses.
@@ -198,7 +221,7 @@ export async function safeApiFetch(
   endpoint: string,
   options: ApiFetchOptions = {}
 ): Promise<ApiResponse> {
-  const url = getApiUrl(endpoint);
+  const url = options._explicitUrl || getApiUrl(endpoint);
   // Allow sufficient time (35s default) for Render Free Plan cold-start wake-up
   const timeoutMs = options.timeoutMs || 35000;
 
@@ -307,6 +330,46 @@ export async function safeApiFetch(
       trimmedRaw.startsWith('<html');
 
     if (isHtmlResponse && (endpoint.startsWith('/api/') || url.includes('/api/'))) {
+      // 1. If a relative same-origin /api call hit a static/SPA HTML 404 on a non-backend origin,
+      //    automatically fall back to configured VITE_API_BASE_URL (e.g. Render backend) once.
+      const envUrl = sanitize(import.meta.env.VITE_API_BASE_URL).replace(/\/+$/, '');
+      if (
+        !options._triedFallbackBase &&
+        !options._explicitUrl &&
+        url.startsWith('/') &&
+        envUrl &&
+        /^https?:\/\//i.test(envUrl)
+      ) {
+        let envOrigin = '';
+        try {
+          envOrigin = new URL(envUrl).origin;
+        } catch {}
+        const currentOrigin = typeof window !== 'undefined' ? window.location?.origin || '' : '';
+        if (envOrigin && envOrigin !== currentOrigin) {
+          const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+          const fallbackUrl =
+            envUrl.endsWith('/api') && cleanEndpoint.startsWith('/api')
+              ? `${envUrl}${cleanEndpoint.substring(4)}`
+              : `${envUrl}${cleanEndpoint}`;
+          return safeApiFetch(endpoint, {
+            ...options,
+            _triedFallbackBase: true,
+            _explicitUrl: fallbackUrl,
+          });
+        }
+      }
+
+      // 2. If Render / proxy is waking up (502/503/504 or HTML wake-up splash), retry automatically
+      const coldRetryCount = options._coldRetryCount || 0;
+      if (coldRetryCount < 2) {
+        const delayMs = coldRetryCount === 0 ? 1600 : 2800;
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        return safeApiFetch(endpoint, {
+          ...options,
+          _coldRetryCount: coldRetryCount + 1,
+        });
+      }
+
       const htmlDiagnostic = isNativePlatformContext()
         ? 'অ্যাপ সার্ভারের সাথে সঠিক API সংযোগ পাওয়া যায়নি (সার্ভার URL ভুল বা ব্যাকএন্ড বন্ধ রয়েছে)। অনুগ্রহ করে সার্ভার সংযোগ সেটিংস পরীক্ষা করুন।'
         : 'ব্যাকএন্ড সার্ভার থেকে সঠিক রেসপন্স পাওয়া যায়নি (সার্ভার চালু হচ্ছে অথবা অস্থায়ীভাবে অনুপলব্ধ)। অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।';
@@ -322,6 +385,21 @@ export async function safeApiFetch(
         rawText,
         url,
       };
+    }
+
+    // Retry transient non-HTML 502/503/504 cold-start gateway responses up to 2 times
+    if (
+      (response.status === 502 || response.status === 503 || response.status === 504) &&
+      (options._coldRetryCount || 0) < 2 &&
+      (endpoint.startsWith('/api/') || url.includes('/api/'))
+    ) {
+      const coldRetryCount = options._coldRetryCount || 0;
+      const delayMs = coldRetryCount === 0 ? 1600 : 2800;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      return safeApiFetch(endpoint, {
+        ...options,
+        _coldRetryCount: coldRetryCount + 1,
+      });
     }
 
     // Normalize response contract

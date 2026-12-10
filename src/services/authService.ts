@@ -1,6 +1,6 @@
 import { UserProfile, UserRole } from '../types';
 import { entitlementService } from './entitlementService';
-import { getApiUrl, safeApiFetch } from './apiConfig';
+import { getApiUrl, safeApiFetch, warmUpBackend } from './apiConfig';
 import { progressGamificationService } from './progressGamificationService';
 import { otpHeadsUpService } from './otpHeadsUpService';
 import { clearDraftsByPrefix } from '../utils/draftStorage';
@@ -2346,6 +2346,9 @@ class AuthService implements IAuthService {
     if (!isFirebaseConfigured || !auth) {
       throw new Error('Firebase Authentication সঠিকভাবে কনফিগার করা নেই।');
     }
+
+    // Pre-warm backend while the user completes the Google/Facebook/GitHub sign-in popup
+    warmUpBackend();
 
     let authProvider: GoogleAuthProvider | FacebookAuthProvider | GithubAuthProvider;
     if (provider === 'google') {

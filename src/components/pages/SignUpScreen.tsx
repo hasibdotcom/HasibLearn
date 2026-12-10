@@ -15,6 +15,7 @@ import {
 import { ScreenType, UserProfile } from '../../types';
 import { authService } from '../../services/authService';
 import { navigationService } from '../../services/navigationService';
+import { warmUpBackend } from '../../services/apiConfig';
 import { otpHeadsUpService } from '../../services/otpHeadsUpService';
 import {
   cleanInvisibleChars,
@@ -177,6 +178,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   }, [step, pendingSocialMeta, setStep, targetExam, setTargetExam, setCustomTargetExam]);
 
   useEffect(() => {
+    warmUpBackend();
     const redirectErr = authService.consumeLastSocialRedirectError?.();
     if (redirectErr) {
       setErrorMsg(redirectErr);
