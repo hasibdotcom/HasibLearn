@@ -16211,6 +16211,14 @@ async function startServer() {
   });
 
   // Public Legal & Meta App Verification Pages (accessible without login before SPA/Vite catch-all)
+  app.get('/robots.txt', (_req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res
+      .status(200)
+      .send('User-agent: *\nAllow: /\n\nUser-agent: facebookexternalhit\nAllow: /\n\nUser-agent: Facebot\nAllow: /\n');
+  });
+
   const renderLegalPageHtml = (opts: {
     title: string;
     description: string;
@@ -16219,6 +16227,7 @@ async function startServer() {
     bodyHtml: string;
   }) => {
     const canonicalUrl = `${opts.hostOrigin}${opts.canonicalPath}`;
+    const ogImageUrl = `${opts.hostOrigin}/assets/branding/og-share-card.png?v=20261205`;
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16230,9 +16239,16 @@ async function startServer() {
   <link rel="canonical" href="${canonicalUrl}" />
   <meta property="og:site_name" content="HasibLearn" />
   <meta property="og:type" content="website" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:locale:alternate" content="bn_BD" />
   <meta property="og:title" content="${opts.title} | HasibLearn" />
   <meta property="og:description" content="${opts.description}" />
   <meta property="og:url" content="${canonicalUrl}" />
+  <meta property="og:image" content="${ogImageUrl}" />
+  <meta property="og:image:secure_url" content="${ogImageUrl}" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
