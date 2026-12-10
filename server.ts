@@ -60,6 +60,29 @@ const { port: PORT, reason: PORT_REASON } = resolveServerPort();
 const app = express();
 app.set('trust proxy', 1);
 
+// Temporary Safe Diagnostic Logger for Meta Crawler Routes (runs before all middleware/routes)
+const META_CRAWLER_DIAG_PATHS = new Set(['/data-deletion', '/privacy', '/privacy-policy', '/terms']);
+app.use((req, res, next) => {
+  const normalizedPath = (req.path || '/').replace(/\/+$/, '').toLowerCase() || '/';
+  if (!META_CRAWLER_DIAG_PATHS.has(normalizedPath)) {
+    return next();
+  }
+  const userAgent = req.get('user-agent') || '';
+  res.on('finish', () => {
+    console.log(
+      JSON.stringify({
+        tag: 'META_CRAWLER_DIAG',
+        timestamp: new Date().toISOString(),
+        method: req.method,
+        path: req.originalUrl,
+        userAgent,
+        status: res.statusCode,
+      })
+    );
+  });
+  return next();
+});
+
 // Production & Capacitor CORS Middleware
 app.use((req, res, next) => {
   const origin = req.headers.origin;
