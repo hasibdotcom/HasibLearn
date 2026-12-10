@@ -27,6 +27,7 @@ import {
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { WaterDropletsBackground } from '../auth/WaterDropletsBackground';
 import { SocialLoginRow } from '../auth/SocialLoginRow';
+import { SocialEmailOtpFallback } from '../auth/SocialEmailOtpFallback';
 import { GlassyOtpCard } from '../auth/GlassyOtpCard';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
 import { getDefaultAvatarForUser } from '../../constants/defaultAvatars';
@@ -94,12 +95,17 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     }
   );
 
-  // Flow steps: 'personal' (1) -> 'otp' (2) -> 'success' (3)
-  const [step, setStep] = usePersistentDraft<'personal' | 'otp' | 'success'>(
+  // Flow steps: 'personal' (1) -> 'otp' (2) -> 'social_email_otp' (fallback) -> 'success' (3)
+  const [step, setStep] = usePersistentDraft<'personal' | 'otp' | 'social_email_otp' | 'success'>(
     'auth_signup_step',
     'personal',
     { storage: 'session' }
   );
+  const [pendingSocialMeta, setPendingSocialMeta] = useState<{
+    user: UserProfile;
+    isNewUser: boolean;
+    rollNumber: string;
+  } | null>(null);
 
   // Sign Up Fields: Full Name, Email, Gender, Preparation Topic (+ custom write-in), Password & Confirm Password
   const [name, setName] = usePersistentDraft<string>('auth_signup_name', '');
@@ -154,9 +160,9 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   const [statusMsg, setStatusMsg] = useState('');
   const [hasShaked, setHasShaked] = useState(false);
 
-  // Normalize any legacy cached 'academic' draft step or outdated Bengali targetExam preset
+  // Normalize any legacy cached 'academic' draft step or stale 'social_email_otp' step without active state
   useEffect(() => {
-    if ((step as string) === 'academic') {
+    if ((step as string) === 'academic' || (step === 'social_email_otp' && !pendingSocialMeta)) {
       setStep('personal');
     }
     if (targetExam && !PREPARATION_OPTIONS.includes(targetExam)) {
@@ -168,13 +174,20 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
         setTargetExam(PREPARATION_OPTIONS[0]);
       }
     }
-  }, [step, setStep, targetExam, setTargetExam, setCustomTargetExam]);
+  }, [step, pendingSocialMeta, setStep, targetExam, setTargetExam, setCustomTargetExam]);
 
   useEffect(() => {
     const redirectErr = authService.consumeLastSocialRedirectError?.();
     if (redirectErr) {
       setErrorMsg(redirectErr);
     }
+    const unsub = authService.onAuthStateChanged(() => {
+      const lateRedirectErr = authService.consumeLastSocialRedirectError?.();
+      if (lateRedirectErr) {
+        setErrorMsg(lateRedirectErr);
+      }
+    });
+    return () => unsub();
   }, []);
 
   useEffect(() => {
@@ -998,13 +1011,22 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         authService.beginOtpCeremonyHold();
                       }
                     }}
-                    onSuccess={({ user, isNewUser, rollNumber }) => {
+                    onSuccess={({ user, isNewUser, rollNumber, needsEmailOtpVerification }) => {
                       setErrorMsg('');
                       typedNameGuardRef.current = '';
                       typedEmailGuardRef.current = '';
                       typedCustomPrepGuardRef.current = '';
                       clearDraftsByPrefix('auth_signup_');
                       clearDraftsByPrefix('otp_signup_', 'session');
+                      if (needsEmailOtpVerification && !user.email) {
+                        setPendingSocialMeta({
+                          user,
+                          isNewUser,
+                          rollNumber: rollNumber || user.rollNumber || '',
+                        });
+                        setStep('social_email_otp');
+                        return;
+                      }
                       if (isNewUser) {
                         setCreatedUser(user);
                         setAssignedRoll(rollNumber || user.rollNumber || '');
@@ -1043,6 +1065,46 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                   </p>
                 </div>
               </div>
+            )}
+
+            {/* STEP 2b: Email OTP Fallback when Facebook did not return an email */}
+            {step === 'social_email_otp' && pendingSocialMeta && (
+              <SocialEmailOtpFallback
+                user={pendingSocialMeta.user}
+                onVerified={(updatedUser) => {
+                  const wasNew = pendingSocialMeta.isNewUser;
+                  const roll = pendingSocialMeta.rollNumber || updatedUser.rollNumber || '';
+                  setPendingSocialMeta(null);
+                  if (wasNew) {
+                    setCreatedUser(updatedUser);
+                    setAssignedRoll(roll);
+                    setStatusMsg('Account created successfully!');
+                    setStep('success');
+                  } else {
+                    if (hasCeremonyHoldRef.current) {
+                      hasCeremonyHoldRef.current = false;
+                      authService.endOtpCeremonyHold();
+                    }
+                    onSignUpSuccess(updatedUser);
+                  }
+                }}
+                onSkip={() => {
+                  const meta = pendingSocialMeta;
+                  setPendingSocialMeta(null);
+                  if (meta.isNewUser) {
+                    setCreatedUser(meta.user);
+                    setAssignedRoll(meta.rollNumber || meta.user.rollNumber || '');
+                    setStatusMsg('Account created successfully!');
+                    setStep('success');
+                  } else {
+                    if (hasCeremonyHoldRef.current) {
+                      hasCeremonyHoldRef.current = false;
+                      authService.endOtpCeremonyHold();
+                    }
+                    onSignUpSuccess(meta.user);
+                  }
+                }}
+              />
             )}
 
             {/* STEP 2: OTP Verification (Embedded cleanly inside SignUp card to avoid double card) */}

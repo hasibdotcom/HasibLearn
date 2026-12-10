@@ -1,5 +1,35 @@
 [
   {
+    "id": "evt_1796907608818_s5lk",
+    "timestamp": "2026-12-10T13:00:08.818Z",
+    "category": "auth",
+    "severity": "warning",
+    "moduleName": "Authentication/OTP",
+    "messageBn": "POST /api/api/auth/social-login → HTTP 400",
+    "endpoint": "/api/api/auth/social-login",
+    "statusCode": 400
+  },
+  {
+    "id": "evt_1796907608795_tlfa",
+    "timestamp": "2026-12-10T13:00:08.795Z",
+    "category": "auth",
+    "severity": "warning",
+    "moduleName": "Authentication/OTP",
+    "messageBn": "POST /api/api/auth/social-login → HTTP 400",
+    "endpoint": "/api/api/auth/social-login",
+    "statusCode": 400
+  },
+  {
+    "id": "evt_1796903589916_lry8",
+    "timestamp": "2026-12-10T11:53:09.916Z",
+    "category": "auth",
+    "severity": "warning",
+    "moduleName": "Authentication/OTP",
+    "messageBn": "POST /api/api/auth/social-login → HTTP 400",
+    "endpoint": "/api/api/auth/social-login",
+    "statusCode": 400
+  },
+  {
     "id": "evt_1796819603900_qo3x",
     "timestamp": "2026-12-09T12:33:23.900Z",
     "category": "auth",

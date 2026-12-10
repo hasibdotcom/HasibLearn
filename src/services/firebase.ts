@@ -354,6 +354,14 @@ export function getBengaliAuthErrorMessage(error: any): string {
       return 'এই ডোমেইনটি Firebase Console-এর Authorized Domains তালিকায় যুক্ত নেই।';
     case 'auth/unauthorized-domain':
       return 'এই ডোমেইনটি Firebase Console-এর Authorized Domains তালিকায় যুক্ত নেই।';
+    case 'auth/internal-error':
+      return 'সোশ্যাল অথেনটিকেশন কনফিগারেশন বা সংযোগে ত্রুটি হয়েছে। অনুগ্রহ করে Firebase Console-এ প্রোভাইডার সেটিংস যাচাই করুন।';
+    case 'auth/redirect-cancelled-by-user':
+      return 'সোশ্যাল লগইন প্রক্রিয়া সম্পূর্ণ হওয়ার আগেই বাতিল করা হয়েছে।';
+    case 'auth/redirect-operation-pending':
+      return 'একটি সোশ্যাল লগইন প্রক্রিয়া চলমান আছে। অনুগ্রহ করে অপেক্ষা করুন।';
+    case 'auth/rejected-credential':
+      return 'প্রোভাইডার ক্রেডেনশিয়ালটি গ্রহণ করা যায়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন।';
     default:
       if (message.includes('reCAPTCHA')) {
         return 'reCAPTCHA ভেরিফিকেশনে সমস্যা হয়েছে। আবার চেষ্টা করুন।';

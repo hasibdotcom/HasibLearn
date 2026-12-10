@@ -19,6 +19,7 @@ import { useEditablePage } from '../../hooks/useEditablePage';
 import { GlassyOtpCard } from '../auth/GlassyOtpCard';
 import { WaterDropletsBackground } from '../auth/WaterDropletsBackground';
 import { SocialLoginRow } from '../auth/SocialLoginRow';
+import { SocialEmailOtpFallback } from '../auth/SocialEmailOtpFallback';
 import { ApiServerSettingsModal } from '../common/ApiServerSettingsModal';
 import { HasibLearnLogo } from '../common/HasibLearnLogo';
 import { PasswordInput } from '../common/PasswordInput';
@@ -53,7 +54,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
   // Two-step mandatory OTP flow: Step 1 (Credentials) -> Step 2 (6-digit OTP)
   // Kept in React state so OTP step always has matching in-memory password for Resend OTP
-  const [step, setStep] = useState<'credentials' | 'otp'>('credentials');
+  const [step, setStep] = useState<'credentials' | 'otp' | 'social_email_otp'>('credentials');
+  const [pendingSocialEmailUser, setPendingSocialEmailUser] = useState<UserProfile | null>(null);
   const [submittedIdentifier, setSubmittedIdentifier, clearSubmittedIdDraft] =
     usePersistentDraft<string>('auth_login_submitted_id', '', { storage: 'session' });
 
@@ -99,6 +101,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     if (redirectErr) {
       setErrorMsg(redirectErr);
     }
+    const unsub = authService.onAuthStateChanged(() => {
+      const lateRedirectErr = authService.consumeLastSocialRedirectError?.();
+      if (lateRedirectErr) {
+        setErrorMsg(lateRedirectErr);
+      }
+    });
+    return () => unsub();
   }, []);
 
   useEffect(() => {
@@ -356,7 +365,28 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           {/* Balanced Content Body */}
           <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col justify-center">
             <div className="w-full">
-              {step === 'otp' ? (
+              {step === 'social_email_otp' && pendingSocialEmailUser ? (
+                <SocialEmailOtpFallback
+                  user={pendingSocialEmailUser}
+                  onVerified={(updatedUser) => {
+                    if (hasCeremonyHoldRef.current) {
+                      hasCeremonyHoldRef.current = false;
+                      authService.endOtpCeremonyHold();
+                    }
+                    setPendingSocialEmailUser(null);
+                    onLoginSuccess(updatedUser);
+                  }}
+                  onSkip={() => {
+                    const activeUser = pendingSocialEmailUser;
+                    if (hasCeremonyHoldRef.current) {
+                      hasCeremonyHoldRef.current = false;
+                      authService.endOtpCeremonyHold();
+                    }
+                    setPendingSocialEmailUser(null);
+                    if (activeUser) onLoginSuccess(activeUser);
+                  }}
+                />
+              ) : step === 'otp' ? (
                 <div className="hl-auth-step-enter">
                   <GlassyOtpCard
                     embedded={true}
@@ -548,14 +578,35 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       className="mb-2"
                       mode="login"
                       disabled={isLoading || isCompletingOtp}
-                      onSuccess={({ user }) => {
+                      onStart={() => {
+                        setErrorMsg('');
+                        setSuccessMsg('');
+                        if (!hasCeremonyHoldRef.current) {
+                          hasCeremonyHoldRef.current = true;
+                          authService.beginOtpCeremonyHold();
+                        }
+                      }}
+                      onSuccess={({ user, needsEmailOtpVerification }) => {
                         setErrorMsg('');
                         setSuccessMsg('');
                         typedIdentifierGuardRef.current = '';
                         clearDraftsByPrefix('auth_login_', 'session');
-                        onLoginSuccess(user);
+                        if (needsEmailOtpVerification && !user.email) {
+                          setPendingSocialEmailUser(user);
+                          setStep('social_email_otp');
+                        } else {
+                          if (hasCeremonyHoldRef.current) {
+                            hasCeremonyHoldRef.current = false;
+                            authService.endOtpCeremonyHold();
+                          }
+                          onLoginSuccess(user);
+                        }
                       }}
                       onError={(msg) => {
+                        if (hasCeremonyHoldRef.current) {
+                          hasCeremonyHoldRef.current = false;
+                          authService.endOtpCeremonyHold();
+                        }
                         setSuccessMsg('');
                         setErrorMsg(msg);
                         triggerShake();

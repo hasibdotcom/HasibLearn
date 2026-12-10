@@ -60,6 +60,7 @@ export interface SocialLoginResult {
   isNewUser: boolean;
   rollNumber: string;
   provider: SocialAuthProvider;
+  needsEmailOtpVerification?: boolean;
 }
 
 export interface IAuthService {
@@ -578,7 +579,14 @@ class AuthService implements IAuthService {
 
   private saveRegisteredUserLocal(user: UserProfile) {
     try {
-      const list = this.getRegisteredUsersLocal().filter((u) => u.email?.toLowerCase() !== user.email?.toLowerCase());
+      const targetUid = (user.uid || user.id || '').trim();
+      const targetEmail = (user.email || '').trim().toLowerCase();
+      const list = this.getRegisteredUsersLocal().filter((u) => {
+        const uUid = (u.uid || u.id || '').trim();
+        if (targetUid && uUid && uUid === targetUid) return false;
+        if (targetEmail && (u.email || '').trim().toLowerCase() === targetEmail) return false;
+        return true;
+      });
       list.push(user);
       localStorage.setItem(LOCAL_REGISTERED_USERS_KEY, JSON.stringify(list));
     } catch (e) {
@@ -2211,7 +2219,7 @@ class AuthService implements IAuthService {
       if (methodLabels.length > 0) {
         const attemptedLabel = attemptedProvider ? this.getProviderDisplayLabel(attemptedProvider) : '';
         const linkNote =
-          pendingCred && attemptedLabel && methodLabels.some((m) => m !== 'ইমেইল ও পাসওয়ার্ড')
+          pendingCred && attemptedLabel
             ? ` (এরপর ${attemptedLabel} স্বয়ংক্রিয়ভাবে যুক্ত হয়ে যাবে)`
             : '';
         return `এই ইমেইল (${conflictEmail}) দিয়ে ইতোমধ্যে ${methodLabels.join(' অথবা ')} অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে ওই মাধ্যমে লগইন করুন${linkNote}।`;
@@ -2226,12 +2234,19 @@ class AuthService implements IAuthService {
         : 'এই ডোমেইনটি Firebase Console-এর Authorized Domains তালিকায় যুক্ত নেই।';
     }
     if (code === 'auth/invalid-credential') {
-      return 'OAuth প্রোভাইডার কনফিগারেশনে সমস্যা হয়েছে। অনুগ্রহ করে Firebase Console-এ Facebook/GitHub App ID ও App Secret যাচাই করুন।';
+      return 'OAuth প্রোভাইডার কনফিগারেশনে সমস্যা হয়েছে। অনুগ্রহ করে Firebase Console-এ Google/Facebook/GitHub App ID ও App Secret যাচাই করুন।';
+    }
+    if (code === 'auth/operation-not-allowed') {
+      const providerLabel = attemptedProvider ? this.getProviderDisplayLabel(attemptedProvider) : 'সোশ্যাল';
+      return `Firebase Console-এ ${providerLabel} সাইন-ইন প্রোভাইডারটি এখনো চালু নেই বা সঠিকভাবে কনফিগার করা হয়নি।`;
+    }
+    const rawMsg = typeof err?.message === 'string' ? err.message.trim() : '';
+    if (rawMsg.toLowerCase().includes('invalid scopes') && attemptedProvider === 'facebook') {
+      return 'Facebook-এ email permission এখনো Testing মোডে থাকায় অনুমোদিত Developer/Test User অ্যাকাউন্ট দিয়ে লগইন করুন অথবা নিচে ইমেইল ও OTP দিয়ে লগইন করুন।';
     }
     if (code.startsWith('auth/')) {
       return getBengaliAuthErrorMessage(err);
     }
-    const rawMsg = typeof err?.message === 'string' ? err.message.trim() : '';
     if (rawMsg && /[\u0980-\u09FF]/.test(rawMsg)) {
       return rawMsg;
     }
@@ -2265,6 +2280,7 @@ class AuthService implements IAuthService {
         isNewUser: Boolean(res.data.isNewUser),
         rollNumber: res.data.rollNumber || normalized.rollNumber || '',
         provider: resolvedProvider,
+        needsEmailOtpVerification: Boolean(res.data.needsEmailOtpVerification || !normalized.email),
       };
     }
 
@@ -2405,6 +2421,77 @@ class AuthService implements IAuthService {
     } finally {
       this.socialLoginInFlight = false;
     }
+  }
+
+  /**
+   * Fallback when Facebook/Social Login succeeds without returning an email:
+   * sends a 6-digit OTP to the user-entered email and saves it once verified.
+   */
+  public async requestSocialEmailOtp(
+    email: string
+  ): Promise<{ success: boolean; message: string; expiresInSeconds: number }> {
+    const cleanEmail = normalizeEmail(email || '');
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new Error('অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।');
+    }
+
+    const res = await safeApiFetch('/api/auth/social/request-email-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email: cleanEmail }),
+    });
+
+    if (res.ok && res.data?.success) {
+      otpHeadsUpService.pushOtpArrival({
+        channel: 'email',
+        purpose: 'signup',
+        recipient: cleanEmail,
+        emailDelivery: res.data?.emailDelivery,
+        serverMessage: res.data?.message,
+      });
+      return {
+        success: true,
+        message: res.data.message || `${cleanEmail} ঠিকানায় ৬ সংখ্যার ওটিপি পাঠানো হয়েছে।`,
+        expiresInSeconds: res.data.expiresInSeconds || 300,
+      };
+    }
+
+    throw new Error(
+      this.getApiError(res.data, res.status, 'ইমেইল ভেরিফিকেশন ওটিপি পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।')
+    );
+  }
+
+  public async verifySocialEmailOtp(email: string, code: string): Promise<UserProfile> {
+    const cleanEmail = normalizeEmail(email || '');
+    const cleanCode = (code || '').trim();
+    if (!cleanEmail || !cleanCode) {
+      throw new Error('ইমেইল ও ওটিপি কোড উভয়ই প্রদান করুন।');
+    }
+
+    const res = await safeApiFetch('/api/auth/social/verify-email-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email: cleanEmail, code: cleanCode }),
+    });
+
+    if (res.ok && res.data?.success && res.data?.user) {
+      const updatedUser: UserProfile = {
+        ...(this.currentUser || {}),
+        ...res.data.user,
+      };
+      this.currentUser = updatedUser;
+      if (res.data.authToken) {
+        try {
+          localStorage.setItem('hasiblearn_auth_token', res.data.authToken);
+        } catch {}
+      }
+      this.saveCachedUser(updatedUser);
+      this.saveRegisteredUserLocal(updatedUser);
+      this.notifyListeners();
+      return updatedUser;
+    }
+
+    throw new Error(
+      this.getApiError(res.data, res.status, 'ভুল ওটিপি কোড প্রদান করেছেন। অনুগ্রহ করে আবার চেষ্টা করুন।')
+    );
   }
 
   public async loginWithPassword(identifier: string, password: string): Promise<UserProfile> {

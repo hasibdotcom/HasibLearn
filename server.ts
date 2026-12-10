@@ -2767,32 +2767,35 @@ async function findUserByAnyIdentifier(query: {
 // Update user in Firestore and local store (STRICT IMMUTABILITY ENFORCED)
 async function saveUserDocument(
   user: StoredUser,
-  updates: Partial<StoredUser>,
+  updates: Partial<StoredUser> = {},
   options?: { allowAdminStatsUpdate?: boolean }
 ): Promise<void> {
+  const safeUpdates: Partial<StoredUser> =
+    updates && typeof updates === 'object' ? { ...updates } : {};
+
   // CRITICAL: Permanent Roll Number Immutability Rule
   // Roll Number is permanently fixed upon account creation. Any attempt to mutate or update it is strictly deleted!
-  if (updates.rollNumber && normalizeRollNumber(updates.rollNumber) !== normalizeRollNumber(user.rollNumber)) {
-    console.warn(`[Security Alert] Blocked attempt to mutate permanent rollNumber from ${user.rollNumber} to ${updates.rollNumber}`);
+  if (safeUpdates.rollNumber && normalizeRollNumber(safeUpdates.rollNumber) !== normalizeRollNumber(user.rollNumber)) {
+    console.warn(`[Security Alert] Blocked attempt to mutate permanent rollNumber from ${user.rollNumber} to ${safeUpdates.rollNumber}`);
   }
-  delete (updates as any).rollNumber;
+  delete (safeUpdates as any).rollNumber;
 
   // Role is NEVER mutated through saveUserDocument; role updates use dedicated role endpoints
-  delete (updates as any).role;
-  delete (updates as any).currentEntitlement;
+  delete (safeUpdates as any).role;
+  delete (safeUpdates as any).currentEntitlement;
 
   if (!options?.allowAdminStatsUpdate) {
     // Strictly strip privileged and sensitive fields from caller updates
-    delete (updates as any).isPremium;
-    delete (updates as any).points;
-    delete (updates as any).rank;
-    delete (updates as any).tier;
-    delete (updates as any).subscriptionStatus;
+    delete (safeUpdates as any).isPremium;
+    delete (safeUpdates as any).points;
+    delete (safeUpdates as any).rank;
+    delete (safeUpdates as any).tier;
+    delete (safeUpdates as any).subscriptionStatus;
   }
 
   const updatedUser: StoredUser = {
     ...user,
-    ...updates,
+    ...safeUpdates,
     rollNumber: user.rollNumber,
     updatedAt: new Date().toISOString(),
   };
@@ -2809,7 +2812,7 @@ async function saveUserDocument(
         'avatarUrl', 'userAvatarUrl', 'photoURL', 'dateOfBirth', 'department', 'preferredSubjects',
         'preferredLanguage', 'learningGoal', 'bio', 'upazila', 'district', 'division',
         'capitalCity', 'country', 'address', 'gender', 'guardianPhone',
-        'showOnPublicLeaderboard',
+        'showOnPublicLeaderboard', 'provider', 'linkedProviders', 'socialUids',
       ];
       const adminFields = options?.allowAdminStatsUpdate
         ? [
@@ -2820,21 +2823,21 @@ async function saveUserDocument(
           ]
         : [];
       for (const field of [...standardFields, ...adminFields]) {
-        if ((updates as any)[field] !== undefined) {
-          fsPayload[field] = (updates as any)[field];
+        if ((safeUpdates as any)[field] !== undefined) {
+          fsPayload[field] = (safeUpdates as any)[field];
         }
       }
-      if (updates.passwordHash) {
-        fsPayload.passwordHash = updates.passwordHash;
-        fsPayload.password_hash = updates.passwordHash;
+      if (safeUpdates.passwordHash) {
+        fsPayload.passwordHash = safeUpdates.passwordHash;
+        fsPayload.password_hash = safeUpdates.passwordHash;
       }
-      if (updates.passwordSalt) {
-        fsPayload.passwordSalt = updates.passwordSalt;
-        fsPayload.password_salt = updates.passwordSalt;
+      if (safeUpdates.passwordSalt) {
+        fsPayload.passwordSalt = safeUpdates.passwordSalt;
+        fsPayload.password_salt = safeUpdates.passwordSalt;
       }
-      if (updates.phone !== undefined) {
-        fsPayload.phone = updates.phone;
-        fsPayload.phoneNumber = updates.phone;
+      if (safeUpdates.phone !== undefined) {
+        fsPayload.phone = safeUpdates.phone;
+        fsPayload.phoneNumber = safeUpdates.phone;
       }
       await docRef.set(fsPayload, { merge: true });
     } catch (fsErr: any) {
@@ -2845,7 +2848,7 @@ async function saveUserDocument(
   // Also sync to local store in development
   if (!isProduction()) {
     const users = getStoredUsers();
-    const idx = users.findIndex((u) => (u.uid || u.id) === (user.uid || user.id) || u.rollNumber === user.rollNumber);
+    const idx = users.findIndex((u) => (u.uid || u.id) === (user.uid || user.id) || (user.rollNumber && u.rollNumber === user.rollNumber));
     if (idx !== -1) {
       users[idx] = { ...users[idx], ...updatedUser };
       saveStoredUsers(users);
@@ -4044,19 +4047,32 @@ app.post('/api/auth/resolve-permanent-roll', async (req, res) => {
 
     let existingRoll = '';
     let existingDoc: any = null;
+    let canonicalUid = targetUid;
 
     // 1. Check Super Admin Hardcoded Roll
     if (isSuperAdminUser) {
       existingRoll = 'HL-000001';
     }
 
-    // 2. Check Firestore users collection by UID
+    // 2. Check Firestore users collection by UID (or linked socialUids)
     if (!existingRoll && adminFs && targetUid) {
       try {
         const userDoc = await adminFs.collection('users').doc(targetUid).get();
         if (userDoc.exists) {
+          canonicalUid = userDoc.id;
           existingDoc = userDoc.data();
           existingRoll = extractRollNumberFromUserData(existingDoc);
+        } else {
+          const linkedSnap = await adminFs
+            .collection('users')
+            .where('socialUids', 'array-contains', targetUid)
+            .limit(1)
+            .get();
+          if (!linkedSnap.empty) {
+            canonicalUid = linkedSnap.docs[0].id;
+            existingDoc = linkedSnap.docs[0].data();
+            existingRoll = extractRollNumberFromUserData(existingDoc);
+          }
         }
       } catch (err: any) {
         console.warn('[Roll Resolver] Error querying users doc by UID:', err?.message);
@@ -4068,6 +4084,7 @@ app.post('/api/auth/resolve-permanent-roll', async (req, res) => {
       try {
         const qSnap = await adminFs.collection('users').where('email', '==', cleanEmail).limit(1).get();
         if (!qSnap.empty) {
+          canonicalUid = qSnap.docs[0].id;
           existingDoc = qSnap.docs[0].data();
           existingRoll = extractRollNumberFromUserData(existingDoc);
         }
@@ -4077,9 +4094,9 @@ app.post('/api/auth/resolve-permanent-roll', async (req, res) => {
     }
 
     // 4. Check roll_registry by UID
-    if (!existingRoll && adminFs && targetUid) {
+    if (!existingRoll && adminFs && canonicalUid) {
       try {
-        const regSnap = await adminFs.collection('roll_registry').where('uid', '==', targetUid).limit(1).get();
+        const regSnap = await adminFs.collection('roll_registry').where('uid', '==', canonicalUid).limit(1).get();
         if (!regSnap.empty) {
           const r = regSnap.docs[0].data()?.rollNumber || regSnap.docs[0].id;
           if (r && isValidRollNumber(r)) {
@@ -4094,8 +4111,15 @@ app.post('/api/auth/resolve-permanent-roll', async (req, res) => {
     // 5. Check local store if in dev mode
     if (!existingRoll && !isProduction()) {
       const users = getStoredUsers();
-      const local = users.find((u) => (targetUid && (u.uid === targetUid || u.id === targetUid)) || (cleanEmail && u.email?.toLowerCase() === cleanEmail));
+      const local = users.find((u) => {
+        const uSocialUids: string[] = Array.isArray((u as any).socialUids) ? (u as any).socialUids : [];
+        return (
+          (targetUid && (u.uid === targetUid || u.id === targetUid || uSocialUids.includes(targetUid))) ||
+          (cleanEmail && u.email?.toLowerCase() === cleanEmail)
+        );
+      });
       if (local) {
+        canonicalUid = local.uid || local.id || canonicalUid;
         existingRoll = extractRollNumberFromUserData(local);
       }
     }
@@ -4107,8 +4131,8 @@ app.post('/api/auth/resolve-permanent-roll', async (req, res) => {
     if (!finalRoll) {
       if (isSuperAdminUser) {
         finalRoll = 'HL-000001';
-      } else if (adminFs && targetUid) {
-        finalRoll = await allocateAndReserveRollNumber(adminFs, targetUid);
+      } else if (adminFs && canonicalUid) {
+        finalRoll = await allocateAndReserveRollNumber(adminFs, canonicalUid);
         newlyAllocated = true;
       } else {
         // Fallback in local sandbox mode
@@ -4118,10 +4142,10 @@ app.post('/api/auth/resolve-permanent-roll', async (req, res) => {
       }
     }
 
-    // 7. Synchronize canonical rollNumber into users/{targetUid} via Admin SDK
-    if (adminFs && targetUid && finalRoll) {
+    // 7. Synchronize canonical rollNumber into users/{canonicalUid} via Admin SDK
+    if (adminFs && canonicalUid && finalRoll) {
       try {
-        const userDocRef = adminFs.collection('users').doc(targetUid);
+        const userDocRef = adminFs.collection('users').doc(canonicalUid);
         const patchData: Record<string, any> = {
           rollNumber: finalRoll,
           updatedAt: new Date().toISOString(),
@@ -4140,7 +4164,7 @@ app.post('/api/auth/resolve-permanent-roll', async (req, res) => {
 
         // Also ensure roll_registry record is present
         await adminFs.collection('roll_registry').doc(finalRoll).set({
-          uid: targetUid,
+          uid: canonicalUid,
           rollNumber: finalRoll,
           createdAt: existingDoc?.createdAt || new Date().toISOString(),
           status: 'assigned',
@@ -12790,6 +12814,17 @@ async function resolveOrProvisionSocialUser(params: {
 
   if (existingUser) {
     const resolvedUid = existingUser.uid || existingUser.id || cleanFirebaseUid;
+    if (cleanEmail && (!existingUser.email || existingUser.email.trim().toLowerCase() !== cleanEmail)) {
+      const otherByEmail = await findUserByAnyIdentifier({ email: cleanEmail });
+      if (otherByEmail && (otherByEmail.uid || otherByEmail.id) !== resolvedUid) {
+        return {
+          ok: false,
+          statusCode: 409,
+          error:
+            'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি অ্যাকাউন্ট রয়েছে। ডুপ্লিকেট অ্যাকাউন্ট এড়াতে অনুগ্রহ করে ওই ইমেইলের মূল অ্যাকাউন্ট দিয়ে লগইন করুন।',
+        };
+      }
+    }
     let cleanRoll = existingUser.rollNumber || '';
     if (!cleanRoll) {
       if (adminFs) {
@@ -12889,7 +12924,15 @@ async function resolveOrProvisionSocialUser(params: {
         console.warn('[HasibLearn Social] Dev Firestore merge skipped:', fsErr?.message);
       }
     }
-    await saveUserDocument(finalUser);
+    await saveUserDocument(finalUser, {
+      name: finalUser.name,
+      photoURL: finalUser.photoURL,
+      avatarUrl: finalUser.avatarUrl,
+      provider: finalUser.provider,
+      linkedProviders: mergedLinkedProviders,
+      socialUids: mergedSocialUids,
+      lastLoginAt: nowIso,
+    } as any);
   } else {
     isNewUser = true;
     const newUid = cleanFirebaseUid;
@@ -12973,11 +13016,11 @@ async function resolveOrProvisionSocialUser(params: {
     }
 
     if (!isProduction()) {
-      const users = getStoredUsers();
+      const users = getStoredUsers().filter((u) => (u.uid || u.id) !== (finalUser.uid || finalUser.id));
       users.push(finalUser);
       saveStoredUsers(users);
     } else {
-      await saveUserDocument(finalUser);
+      await saveUserDocument(finalUser, { lastLoginAt: nowIso });
     }
   }
 
@@ -12995,7 +13038,12 @@ async function resolveOrProvisionSocialUser(params: {
   }
 
   const authToken = generateServerAuthToken(finalUser);
-  const liveRank = await computeRankForUser(finalUser.uid, finalUser.role);
+  let liveRank = 0;
+  try {
+    liveRank = await computeRankForUser(finalUser.uid, finalUser.role);
+  } catch (rankErr: any) {
+    console.warn('[HasibLearn Social] Rank computation warning:', rankErr?.message);
+  }
 
   return {
     ok: true,
@@ -13100,6 +13148,7 @@ app.post('/api/auth/social-login', async (req, res) => {
       customToken: result.customToken,
       isNewUser: result.isNewUser,
       provider: clientProvider,
+      needsEmailOtpVerification: !result.user.email,
       message: result.isNewUser
         ? `স্বাগতম! আপনার Hasib Learn অ্যাকাউন্ট তৈরি হয়েছে (রোল: ${result.user.rollNumber})।`
         : 'সফলভাবে সাইন-ইন সম্পন্ন হয়েছে!',
@@ -13109,6 +13158,230 @@ app.post('/api/auth/social-login', async (req, res) => {
     return res.status(500).json({
       success: false,
       error: 'সোশ্যাল লগইন সম্পন্ন করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+    });
+  }
+});
+
+// 1b. Social Email Fallback: Request 6-digit OTP when Facebook/Social provider did not provide an email
+app.post('/api/auth/social/request-email-otp', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const authCtx = req.auth!;
+    const rawEmail = req.body?.email;
+    const cleanEmail = typeof rawEmail === 'string' ? normalizeEmail(rawEmail) : '';
+
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({
+        success: false,
+        error: 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।',
+      });
+    }
+
+    if (isAdminEmail(cleanEmail)) {
+      return res.status(403).json({
+        success: false,
+        error: 'অ্যাডমিন ইমেইল সোশ্যাল অ্যাকাউন্টের সাথে যুক্ত করা যাবে না।',
+      });
+    }
+
+    // Duplicate prevention: ensure no other user owns this email
+    const existingByEmail = await findUserByAnyIdentifier({ email: cleanEmail });
+    if (existingByEmail && (existingByEmail.uid || existingByEmail.id) !== authCtx.uid) {
+      return res.status(409).json({
+        success: false,
+        error: 'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি HasibLearn অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে ওই অ্যাকাউন্ট দিয়ে লগইন করুন।',
+      });
+    }
+
+    const adminAuth = getAdminAuth();
+    if (adminAuth) {
+      try {
+        const fbExisting = await adminAuth.getUserByEmail(cleanEmail);
+        if (fbExisting && fbExisting.uid !== authCtx.uid) {
+          return res.status(409).json({
+            success: false,
+            error: 'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি অ্যাকাউন্ট নিবন্ধিত রয়েছে।',
+          });
+        }
+      } catch (err: any) {
+        if (err?.code && err.code !== 'auth/user-not-found') {
+          console.warn('[Social Email OTP] Firebase email check notice:', err?.message);
+        }
+      }
+    }
+
+    const scopedIdentifier = `${authCtx.uid}|${cleanEmail}`;
+    const rateCheck = await checkAndApplyOtpRateLimits('social_email_link', scopedIdentifier);
+    if (!rateCheck.allowed) {
+      return res.status(rateCheck.statusCode || 429).json({
+        success: false,
+        error: rateCheck.error,
+        retryAfterSeconds: rateCheck.retryAfterSeconds,
+      });
+    }
+
+    const code = crypto.randomInt(100000, 1000000).toString();
+    const dispatchResult = await dispatchAuthOtp(cleanEmail, 'email', code, 'signup');
+    if (!dispatchResult.sent) {
+      return res.status(400).json({
+        success: false,
+        error: dispatchResult.message,
+      });
+    }
+
+    await createAndPersistOtpSession({
+      purpose: 'social_email_link',
+      identifier: scopedIdentifier,
+      method: 'email',
+      code,
+    });
+
+    const emailDeliveryPayload = {
+      channel: 'email' as const,
+      recipientEmail: cleanEmail,
+      recipientMasked: maskEmailForClient(cleanEmail),
+      sentAt: new Date().toISOString(),
+      expiresInSeconds: 300,
+      provider: dispatchResult.provider || 'email',
+      ...(dispatchResult.otpPreview ? { otpPreview: dispatchResult.otpPreview } : {}),
+    };
+
+    return res.status(200).json({
+      success: true,
+      expiresInSeconds: 300,
+      emailDelivery: emailDeliveryPayload,
+      message: `${cleanEmail} ঠিকানায় ৬ সংখ্যার ভেরিফিকেশন ওটিপি পাঠানো হয়েছে।`,
+    });
+  } catch (err: any) {
+    console.error('[HasibLearn Social Email OTP Request Error]:', err?.message || err);
+    return res.status(500).json({
+      success: false,
+      error: 'ইমেইল ভেরিফিকেশন ওটিপি পাঠাতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+    });
+  }
+});
+
+// 1c. Social Email Fallback: Verify 6-digit OTP and save verified email to profile
+app.post('/api/auth/social/verify-email-otp', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const authCtx = req.auth!;
+    const rawEmail = req.body?.email;
+    const rawCode = req.body?.code;
+    const cleanEmail = typeof rawEmail === 'string' ? normalizeEmail(rawEmail) : '';
+    const cleanCode = String(rawCode || '').trim();
+
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({
+        success: false,
+        error: 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।',
+      });
+    }
+    if (!cleanCode || cleanCode.length < 4) {
+      return res.status(400).json({
+        success: false,
+        error: 'অনুগ্রহ করে ৬ সংখ্যার সঠিক ওটিপি কোড লিখুন।',
+      });
+    }
+    if (isAdminEmail(cleanEmail)) {
+      return res.status(403).json({
+        success: false,
+        error: 'অ্যাডমিন ইমেইল সোশ্যাল অ্যাকাউন্টের সাথে যুক্ত করা যাবে না।',
+      });
+    }
+
+    const existingByEmail = await findUserByAnyIdentifier({ email: cleanEmail });
+    if (existingByEmail && (existingByEmail.uid || existingByEmail.id) !== authCtx.uid) {
+      return res.status(409).json({
+        success: false,
+        error: 'এই ইমেইল দিয়ে ইতোমধ্যে অন্য একটি অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে ওই অ্যাকাউন্ট দিয়ে লগইন করুন।',
+      });
+    }
+
+    const verification = await verifyAndConsumeOtpAtomic({
+      purpose: 'social_email_link',
+      identifier: `${authCtx.uid}|${cleanEmail}`,
+      code: cleanCode,
+    });
+
+    if (!verification.success) {
+      return res.status(verification.statusCode || 400).json({
+        success: false,
+        error: verification.error,
+        remainingAttempts: verification.remainingAttempts,
+      });
+    }
+
+    const user = await findUserByAnyIdentifier({ uid: authCtx.uid });
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: 'ব্যবহারকারীর অ্যাকাউন্ট খুঁজে পাওয়া যায়নি।',
+      });
+    }
+
+    const nowIso = new Date().toISOString();
+    const updatedUser: StoredUser = {
+      ...user,
+      email: cleanEmail,
+      updatedAt: nowIso,
+    };
+
+    const adminFs = isFirestoreQuotaCooldownActive() ? null : getAdminFirestore();
+    if (adminFs) {
+      try {
+        await adminFs.collection('users').doc(authCtx.uid).set(
+          {
+            email: cleanEmail,
+            emailVerified: true,
+            updatedAt: nowIso,
+          },
+          { merge: true }
+        );
+      } catch (fsErr: any) {
+        console.warn('[Social Email Verify] Firestore email save notice:', fsErr?.message);
+      }
+    }
+
+    const adminAuth = getAdminAuth();
+    if (adminAuth) {
+      try {
+        await adminAuth.updateUser(authCtx.uid, {
+          email: cleanEmail,
+          emailVerified: true,
+        });
+      } catch (fbErr: any) {
+        console.warn('[Social Email Verify] Firebase Auth email sync notice:', fbErr?.message);
+      }
+    }
+
+    if (!isProduction()) {
+      const users = getStoredUsers();
+      const idx = users.findIndex((u) => (u.uid || u.id) === authCtx.uid);
+      if (idx !== -1) {
+        users[idx] = { ...users[idx], email: cleanEmail, updatedAt: nowIso };
+        saveStoredUsers(users);
+      }
+    }
+
+    invalidateUserLookupCaches(user);
+    cacheUserLookup(updatedUser);
+
+    const authToken = generateServerAuthToken(updatedUser);
+    let liveRank = 0;
+    try {
+      liveRank = await computeRankForUser(updatedUser.uid, updatedUser.role);
+    } catch {}
+
+    return res.json({
+      success: true,
+      user: sanitizeUserForResponse({ ...updatedUser, rank: liveRank }),
+      authToken,
+      message: 'ইমেইল সফলভাবে যাচাই ও প্রোফাইলে সংরক্ষণ করা হয়েছে!',
+    });
+  } catch (err: any) {
+    console.error('[HasibLearn Social Email OTP Verify Error]:', err?.message || err);
+    return res.status(500).json({
+      success: false,
+      error: 'ইমেইল ওটিপি যাচাই করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
     });
   }
 });
@@ -15935,6 +16208,111 @@ async function startServer() {
     } catch {
       return res.status(500).json({ error: 'সাবস্ক্রিপশন প্ল্যান মুছতে ব্যর্থ হয়েছে।' });
     }
+  });
+
+  // Public Legal & Meta App Verification Pages (accessible without login before SPA/Vite catch-all)
+  const renderLegalPageHtml = (title: string, bodyHtml: string) => `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${title} | HasibLearn</title>
+  <style>
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; line-height: 1.65; }
+    .wrap { max-width: 780px; margin: 40px auto; padding: 32px 24px; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.05); }
+    .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; color: #059669; margin-bottom: 12px; }
+    h1 { font-size: 26px; margin: 8px 0 4px; color: #0f172a; }
+    h2 { font-size: 17px; margin: 24px 0 8px; color: #065f46; }
+    p, li { font-size: 15px; color: #334155; }
+    ul { padding-left: 20px; }
+    .meta { font-size: 13px; color: #64748b; margin-bottom: 20px; }
+    .footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 13px; color: #64748b; }
+    a { color: #059669; text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="brand">HasibLearn</div>
+    ${bodyHtml}
+    <div class="footer">
+      &copy; ${new Date().getFullYear()} HasibLearn. Contact: <a href="mailto:hasibdotcom2025@gmail.com">hasibdotcom2025@gmail.com</a> &middot;
+      <a href="/privacy-policy">Privacy Policy</a> &middot;
+      <a href="/terms">Terms of Service</a> &middot;
+      <a href="/data-deletion">Data Deletion</a>
+    </div>
+  </main>
+</body>
+</html>`;
+
+  app.get(['/privacy-policy', '/privacy', '/privacy-policy.html'], (_req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.status(200).send(
+      renderLegalPageHtml(
+        'Privacy Policy',
+        `<h1>Privacy Policy</h1>
+        <p class="meta">Last Updated: December 2026 &middot; HasibLearn Educational Platform</p>
+        <p>HasibLearn ("we", "our", or "us") respects your privacy and is committed to protecting the personal data of students, teachers, and visitors using our web and Android learning platform.</p>
+        <h2>1. Information We Collect</h2>
+        <ul>
+          <li><strong>Account &amp; Profile Details:</strong> Full name, email address, profile photo, gender, study category, and a permanent unique student roll number (e.g., <code>HL-xxxxxx</code>).</li>
+          <li><strong>Authentication Providers:</strong> When you sign in using Email &amp; Password (with OTP verification), Google Login, Facebook Login (<code>email</code> and <code>public_profile</code> scopes), or GitHub Login, we receive only your verified identity details (name, email if granted, profile avatar, and provider user ID).</li>
+          <li><strong>Learning Progress:</strong> Exam attempts, quiz results, study streak, and bookmarks needed to track your educational performance.</li>
+        </ul>
+        <h2>2. How We Use Your Information</h2>
+        <ul>
+          <li>To create and maintain your HasibLearn student account and assign your permanent roll number.</li>
+          <li>To authenticate your sessions securely via Firebase Authentication and prevent duplicate accounts.</li>
+          <li>To send one-time verification codes (OTP) for account security and email verification.</li>
+          <li>To display exam rankings, certificates, and personalized study materials.</li>
+        </ul>
+        <p>We <strong>never sell, rent, or trade</strong> your personal information or email address to third parties or advertisers.</p>
+        <h2>3. Data Protection &amp; Security</h2>
+        <p>Authentication tokens are verified server-side, passwords are stored using cryptographic hashing, and database access is restricted by strict security rules.</p>
+        <h2>4. Data Retention &amp; Deletion</h2>
+        <p>You may request deletion of your HasibLearn account and associated Facebook/Google/Email data at any time. Follow the instructions at <a href="/data-deletion">/data-deletion</a> or email <a href="mailto:hasibdotcom2025@gmail.com">hasibdotcom2025@gmail.com</a>.</p>`
+      )
+    );
+  });
+
+  app.get(['/terms', '/terms-of-service'], (_req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.status(200).send(
+      renderLegalPageHtml(
+        'Terms of Service',
+        `<h1>Terms of Service</h1>
+        <p class="meta">Last Updated: December 2026 &middot; HasibLearn Educational Platform</p>
+        <p>By accessing or creating an account on HasibLearn, you agree to use the platform solely for lawful educational and exam preparation purposes.</p>
+        <h2>1. Accounts &amp; Roll Numbers</h2>
+        <ul>
+          <li>Each student is assigned a unique permanent roll number upon registration.</li>
+          <li>You are responsible for safeguarding your password and OTP verification codes.</li>
+          <li>Only one account should be maintained per verified email address.</li>
+        </ul>
+        <h2>2. Acceptable Use</h2>
+        <p>Do not attempt unauthorized access, scrape exam banks, impersonate administrators/teachers, or disrupt platform services.</p>`
+      )
+    );
+  });
+
+  app.get(['/data-deletion', '/user-data-deletion'], (_req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.status(200).send(
+      renderLegalPageHtml(
+        'User Data Deletion Instructions',
+        `<h1>User Data Deletion Instructions</h1>
+        <p class="meta">HasibLearn &middot; Facebook &amp; Account Data Removal</p>
+        <p>If you signed in to HasibLearn using Facebook, Google, GitHub, or Email and want your account data removed:</p>
+        <ol>
+          <li>To disconnect Facebook Login directly from Facebook: open <strong>Facebook Settings &amp; Privacy &rarr; Settings &rarr; Apps and Websites</strong>, select <strong>HasibLearn</strong>, and click <strong>Remove</strong>.</li>
+          <li>To permanently delete your HasibLearn profile, email, and learning history from our servers, send a request from your registered email (or include your Student Roll Number) to <a href="mailto:hasibdotcom2025@gmail.com">hasibdotcom2025@gmail.com</a>.</li>
+        </ol>
+        <p>Verified deletion requests are processed within 7 business days.</p>`
+      )
+    );
   });
 
   // 404 Catch-All for undefined /api/* routes so API clients NEVER receive HTML index.html
