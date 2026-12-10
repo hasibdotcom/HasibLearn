@@ -90,24 +90,75 @@ export function isNativeApiBaseUrlMissing(): boolean {
   return !custom && !envUrl;
 }
 
+function getConfiguredEnvApiBase(): string {
+  const envUrl = sanitize(import.meta.env.VITE_API_BASE_URL).replace(/\/+$/, '');
+  if (!envUrl || !/^https?:\/\//i.test(envUrl)) return '';
+  try {
+    new URL(envUrl);
+    return envUrl;
+  } catch {
+    return '';
+  }
+}
+
+function isStaticOnlyWebHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const host = (window.location?.hostname || '').toLowerCase();
+    return (
+      host.endsWith('.web.app') ||
+      host.endsWith('.firebaseapp.com') ||
+      /^ais-pre-[a-z0-9-]+\.[a-z0-9-]+\.run\.app$/.test(host)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function buildApiUrlWithBase(base: string, endpoint: string): string {
+  const cleanBase = (base || '').trim().replace(/\/+$/, '');
+  const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+
+  if (!cleanBase) {
+    return path;
+  }
+
+  if (cleanBase.endsWith('/api') && path.startsWith('/api')) {
+    return `${cleanBase}${path.substring(4)}`;
+  }
+
+  return `${cleanBase}${path}`;
+}
+
 export function getApiBaseUrl(): string {
   const isNative = isNativePlatformContext();
+  const envUrl = getConfiguredEnvApiBase();
+
   // 1. Dynamic runtime user override (critical for testing on Android device without rebuilding APK)
-  // Ignore plain http:// overrides on HTTPS web origins since browsers block Mixed Content requests
+  // Ignore plain http:// overrides on HTTPS web origins since browsers block Mixed Content requests,
+  // and ignore custom overrides pointing to static-only web hosts that lack Express /api routes.
   const custom = getCustomApiUrl();
   if (custom) {
     const isUnsafeHttpOnHttpsWeb =
       !isNative && isRemoteHttpsOriginContext() && custom.toLowerCase().startsWith('http://');
-    if (!isUnsafeHttpOnHttpsWeb) {
+    let pointsToStaticHost = false;
+    if (!isNative && typeof window !== 'undefined') {
+      try {
+        const parsedCustomHost = new URL(custom).hostname.toLowerCase();
+        pointsToStaticHost =
+          parsedCustomHost.endsWith('.web.app') ||
+          parsedCustomHost.endsWith('.firebaseapp.com') ||
+          /^ais-pre-[a-z0-9-]+\.[a-z0-9-]+\.run\.app$/.test(parsedCustomHost);
+      } catch {}
+    }
+    if (!isUnsafeHttpOnHttpsWeb && !pointsToStaticHost) {
       return custom;
     }
   }
 
-  const envUrl = sanitize(import.meta.env.VITE_API_BASE_URL);
-
   // 2. Web browser environments (non-Capacitor native app) OR Capacitor loading live remote HTTPS Render app:
-  // Prefer same-origin relative URLs ("") when served by Express/Render/AI Studio,
-  // unless hosted on static Firebase Hosting (*.web.app / *.firebaseapp.com) with explicit remote VITE_API_BASE_URL.
+  // Prefer same-origin relative URLs ("") when served by Express/Render/AI Studio dev,
+  // unless hosted on static-only hosts (*.web.app / *.firebaseapp.com / ais-pre-*) where VITE_API_BASE_URL is required.
   if (!isNative || isRemoteHttpsOriginContext()) {
     if (typeof window !== 'undefined' && window.location?.origin && envUrl) {
       try {
@@ -115,9 +166,8 @@ export function getApiBaseUrl(): string {
         if (parsedEnv.origin === window.location.origin) {
           return '';
         }
-        const host = window.location.hostname.toLowerCase();
-        if (host.endsWith('.web.app') || host.endsWith('.firebaseapp.com')) {
-          return envUrl.replace(/\/+$/, '');
+        if (isStaticOnlyWebHost()) {
+          return envUrl;
         }
       } catch {
         // Ignore malformed envUrl on web and fall back to same-origin
@@ -131,11 +181,37 @@ export function getApiBaseUrl(): string {
     if (typeof window !== 'undefined' && window.location?.origin && envUrl.startsWith(window.location.origin)) {
       return '';
     }
-    return envUrl.replace(/\/+$/, '');
+    return envUrl;
   }
 
   // 4. Native platform without VITE_API_BASE_URL or custom URL
   return '';
+}
+
+const SAME_ORIGIN_BASE_KEY = '__SAME_ORIGIN__';
+
+function getCandidateApiBases(): string[] {
+  const primary = getApiBaseUrl();
+  const candidates: string[] = [primary];
+
+  if (!isNativePlatformContext()) {
+    if (primary && !isStaticOnlyWebHost()) {
+      candidates.push('');
+    }
+    const envUrl = getConfiguredEnvApiBase();
+    if (envUrl) {
+      let envOrigin = '';
+      try {
+        envOrigin = new URL(envUrl).origin;
+      } catch {}
+      const currentOrigin = typeof window !== 'undefined' ? window.location?.origin || '' : '';
+      if (envOrigin && envOrigin !== currentOrigin && !candidates.includes(envUrl)) {
+        candidates.push(envUrl);
+      }
+    }
+  }
+
+  return candidates;
 }
 
 /**
@@ -144,19 +220,7 @@ export function getApiBaseUrl(): string {
  * Example: getApiUrl('/api/auth/otp/request-login-otp')
  */
 export function getApiUrl(endpoint: string): string {
-  const base = getApiBaseUrl().replace(/\/+$/, '');
-  const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-
-  if (!base) {
-    return path;
-  }
-
-  // Prevent duplicate /api/api if base already ends with /api
-  if (base.endsWith('/api') && path.startsWith('/api')) {
-    return `${base}${path.substring(4)}`;
-  }
-
-  return `${base}${path}`;
+  return buildApiUrlWithBase(getApiBaseUrl(), endpoint);
 }
 
 export interface ApiFetchOptions extends RequestInit {
@@ -164,8 +228,9 @@ export interface ApiFetchOptions extends RequestInit {
   _retriedAuth?: boolean;
   _coldRetryCount?: number;
   _networkRetryCount?: number;
-  _triedFallbackBase?: boolean;
-  _explicitUrl?: string;
+  _activeBase?: string;
+  _failedBases?: string[];
+  _usedCustomOverride?: boolean;
 }
 
 export interface ApiResponse<T = any> {
@@ -217,6 +282,23 @@ export function warmUpBackend(force = false): void {
     headers: { Accept: 'application/json' },
     cache: 'no-store',
   }).catch(() => {});
+
+  const envUrl = getConfiguredEnvApiBase();
+  if (envUrl && !isNativePlatformContext()) {
+    try {
+      const envOrigin = new URL(envUrl).origin;
+      if (envOrigin && envOrigin !== window.location?.origin) {
+        const envHealthUrl = buildApiUrlWithBase(envUrl, '/api/health');
+        if (envHealthUrl !== primaryHealthUrl) {
+          fetch(envHealthUrl, {
+            method: 'GET',
+            headers: { Accept: 'application/json' },
+            cache: 'no-store',
+          }).catch(() => {});
+        }
+      }
+    } catch {}
+  }
 }
 
 /**
@@ -227,12 +309,21 @@ export async function safeApiFetch(
   endpoint: string,
   options: ApiFetchOptions = {}
 ): Promise<ApiResponse> {
-  const url = options._explicitUrl || getApiUrl(endpoint);
+  const isApiPath = endpoint.startsWith('/api/') || endpoint.startsWith('api/');
+  const primaryBase = getApiBaseUrl();
+  const activeBase = options._activeBase !== undefined ? options._activeBase : primaryBase;
+  const activeBaseKey = activeBase || SAME_ORIGIN_BASE_KEY;
+  const failedBases = Array.isArray(options._failedBases) ? options._failedBases : [];
+  const usedCustomOverride =
+    options._usedCustomOverride !== undefined
+      ? options._usedCustomOverride
+      : Boolean(!isNativePlatformContext() && getCustomApiUrl() && activeBase && activeBase === getCustomApiUrl());
+  const url = buildApiUrlWithBase(activeBase, endpoint);
   // Allow sufficient time (35s default) for Render Free Plan cold-start wake-up
   const timeoutMs = options.timeoutMs || 35000;
 
   // Fail fast with an honest message in native APK if no backend URL is configured at all
-  if ((endpoint.startsWith('/api/') || endpoint.startsWith('api/')) && isNativeApiBaseUrlMissing()) {
+  if (isApiPath && isNativeApiBaseUrlMissing()) {
     return {
       ok: false,
       status: 503,
@@ -248,6 +339,17 @@ export async function safeApiFetch(
       url,
     };
   }
+
+  const pickNextFallbackBase = (excludeKeys: string[]): string | null => {
+    const candidates = getCandidateApiBases();
+    for (const cand of candidates) {
+      const key = cand || SAME_ORIGIN_BASE_KEY;
+      if (!excludeKeys.includes(key)) {
+        return cand;
+      }
+    }
+    return null;
+  };
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
@@ -328,62 +430,56 @@ export async function safeApiFetch(
       }
     }
 
-    // Detect if an API call returned HTML (e.g. index.html SPA fallback or proxy error page)
+    // Detect if an API call returned HTML (e.g. index.html SPA fallback, AI Studio cookie check, or proxy error page)
     const trimmedRaw = rawText.trim().toLowerCase();
     const isHtmlResponse =
       contentType.includes('text/html') ||
       trimmedRaw.startsWith('<!doctype html') ||
       trimmedRaw.startsWith('<html');
 
-    if (isHtmlResponse && (endpoint.startsWith('/api/') || url.includes('/api/'))) {
+    if (isHtmlResponse && (isApiPath || url.includes('/api/'))) {
       const coldRetryCount = options._coldRetryCount || 0;
       const isGatewayStarting = response.status === 502 || response.status === 503 || response.status === 504;
+      const nextFailedBases = failedBases.includes(activeBaseKey) ? failedBases : [...failedBases, activeBaseKey];
+      const nextBase = pickNextFallbackBase(nextFailedBases);
 
-      // 1. On transient 502/503/504 proxy wake-up HTML pages, retry same target first before cross-origin fallback
-      if (isGatewayStarting && coldRetryCount < 2) {
-        const delayMs = coldRetryCount === 0 ? 1500 : 2600;
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
-        return safeApiFetch(endpoint, {
-          ...options,
-          _coldRetryCount: coldRetryCount + 1,
-        });
-      }
-
-      // 2. If a relative same-origin /api call hit a static/SPA HTML 404 on a non-backend origin,
-      //    fall back to configured VITE_API_BASE_URL (e.g. Render backend) once.
-      const envUrl = sanitize(import.meta.env.VITE_API_BASE_URL).replace(/\/+$/, '');
-      if (
-        !options._triedFallbackBase &&
-        !options._explicitUrl &&
-        url.startsWith('/') &&
-        envUrl &&
-        /^https?:\/\//i.test(envUrl)
-      ) {
-        let envOrigin = '';
-        try {
-          envOrigin = new URL(envUrl).origin;
-        } catch {}
-        const currentOrigin = typeof window !== 'undefined' ? window.location?.origin || '' : '';
-        if (envOrigin && envOrigin !== currentOrigin) {
-          const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-          const fallbackUrl =
-            envUrl.endsWith('/api') && cleanEndpoint.startsWith('/api')
-              ? `${envUrl}${cleanEndpoint.substring(4)}`
-              : `${envUrl}${cleanEndpoint}`;
+      // 1. On transient 502/503/504 wake-up pages: retry briefly on current target, or switch cleanly to fallback
+      if (isGatewayStarting) {
+        const maxColdRetries = nextBase !== null ? 1 : 3;
+        if (coldRetryCount < maxColdRetries) {
+          const delayMs = coldRetryCount === 0 ? 1500 : coldRetryCount === 1 ? 2800 : 4000;
+          await new Promise((resolve) => setTimeout(resolve, delayMs));
           return safeApiFetch(endpoint, {
             ...options,
-            _triedFallbackBase: true,
-            _explicitUrl: fallbackUrl,
+            _activeBase: activeBase,
+            _failedBases: failedBases,
+            _usedCustomOverride: usedCustomOverride,
+            _coldRetryCount: coldRetryCount + 1,
           });
         }
       }
 
-      // 3. Otherwise retry HTML proxy response up to 2 times
+      // 2. Switch immediately to the next candidate backend base (resetting retry counters for the new target)
+      if (nextBase !== null) {
+        return safeApiFetch(endpoint, {
+          ...options,
+          _activeBase: nextBase,
+          _failedBases: nextFailedBases,
+          _usedCustomOverride: usedCustomOverride,
+          _coldRetryCount: 0,
+          _networkRetryCount: 0,
+        });
+      }
+
+      // 3. No alternate base left: retry transient HTML proxy responses up to 2 times
       if (coldRetryCount < 2) {
-        const delayMs = coldRetryCount === 0 ? 1500 : 2600;
+        const delayMs = coldRetryCount === 0 ? 1500 : 2800;
         await new Promise((resolve) => setTimeout(resolve, delayMs));
         return safeApiFetch(endpoint, {
           ...options,
+          _activeBase: activeBase,
+          _failedBases: failedBases,
+          _usedCustomOverride: usedCustomOverride,
           _coldRetryCount: coldRetryCount + 1,
         });
       }
@@ -410,15 +506,23 @@ export async function safeApiFetch(
     if (
       (response.status === 502 || response.status === 503 || response.status === 504) &&
       (options._coldRetryCount || 0) < 2 &&
-      (endpoint.startsWith('/api/') || url.includes('/api/'))
+      (isApiPath || url.includes('/api/'))
     ) {
       const coldRetryCount = options._coldRetryCount || 0;
       const delayMs = coldRetryCount === 0 ? 1500 : 2600;
       await new Promise((resolve) => setTimeout(resolve, delayMs));
       return safeApiFetch(endpoint, {
         ...options,
+        _activeBase: activeBase,
+        _failedBases: failedBases,
+        _usedCustomOverride: usedCustomOverride,
         _coldRetryCount: coldRetryCount + 1,
       });
+    }
+
+    // If a fallback succeeded while web had a broken custom URL override saved in localStorage, clear it automatically
+    if (usedCustomOverride && activeBase !== getCustomApiUrl() && (response.ok || data !== null)) {
+      clearCustomApiUrl();
     }
 
     // Normalize response contract
@@ -490,62 +594,33 @@ export async function safeApiFetch(
     }
 
     const deviceOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    const isApiEndpoint = endpoint.startsWith('/api/') || url.includes('/api/');
     const netRetries = options._networkRetryCount || 0;
-    const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
 
-    if (!deviceOffline && isApiEndpoint) {
-      // 1. If a web browser has a stale/unreachable custom API URL configured, recover cleanly to same-origin
-      if (!isNativePlatformContext() && getCustomApiUrl() && !options._explicitUrl && netRetries < 2) {
-        return safeApiFetch(endpoint, {
-          ...options,
-          _explicitUrl: cleanEndpoint,
-          _networkRetryCount: netRetries + 1,
-        });
-      }
-
-      // 2. If cross-origin fallback to VITE_API_BASE_URL was blocked (CORS/CSP/iframe) or dropped,
-      //    wait briefly and fall back to relative same-origin endpoint
-      if (options._triedFallbackBase && options._explicitUrl && options._explicitUrl !== cleanEndpoint && netRetries < 2) {
+    if (!deviceOffline && (isApiPath || url.includes('/api/'))) {
+      // Retry transient network drop once on current target before failing over
+      if (netRetries < 1) {
         await new Promise((resolve) => setTimeout(resolve, 1200));
         return safeApiFetch(endpoint, {
           ...options,
-          _explicitUrl: cleanEndpoint,
+          _activeBase: activeBase,
+          _failedBases: failedBases,
+          _usedCustomOverride: usedCustomOverride,
           _networkRetryCount: netRetries + 1,
         });
       }
 
-      // 3. Retry transient network drops (e.g., server restart or connection switch) up to 2 times
-      if (netRetries < 2) {
-        const delayMs = netRetries === 0 ? 1200 : 2200;
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
-
-        if (netRetries === 1 && url.startsWith('/') && !options._triedFallbackBase) {
-          const envUrl = sanitize(import.meta.env.VITE_API_BASE_URL).replace(/\/+$/, '');
-          if (envUrl && /^https?:\/\//i.test(envUrl)) {
-            let envOrigin = '';
-            try {
-              envOrigin = new URL(envUrl).origin;
-            } catch {}
-            const currentOrigin = typeof window !== 'undefined' ? window.location?.origin || '' : '';
-            if (envOrigin && envOrigin !== currentOrigin) {
-              const fallbackUrl =
-                envUrl.endsWith('/api') && cleanEndpoint.startsWith('/api')
-                  ? `${envUrl}${cleanEndpoint.substring(4)}`
-                  : `${envUrl}${cleanEndpoint}`;
-              return safeApiFetch(endpoint, {
-                ...options,
-                _triedFallbackBase: true,
-                _explicitUrl: fallbackUrl,
-                _networkRetryCount: netRetries + 1,
-              });
-            }
-          }
-        }
-
+      // Switch to next unattempted candidate backend base (never bouncing back to a base that returned HTML)
+      const nextFailedBases = failedBases.includes(activeBaseKey) ? failedBases : [...failedBases, activeBaseKey];
+      const nextBase = pickNextFallbackBase(nextFailedBases);
+      if (nextBase !== null) {
+        await new Promise((resolve) => setTimeout(resolve, 800));
         return safeApiFetch(endpoint, {
           ...options,
-          _networkRetryCount: netRetries + 1,
+          _activeBase: nextBase,
+          _failedBases: nextFailedBases,
+          _usedCustomOverride: usedCustomOverride,
+          _coldRetryCount: 0,
+          _networkRetryCount: 0,
         });
       }
     }
@@ -587,19 +662,41 @@ export async function testApiConnection(targetUrl?: string): Promise<{
 
   const startTime = Date.now();
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 6000);
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
 
   try {
     const res = await fetch(testUrl, {
       method: 'GET',
       headers: { Accept: 'application/json' },
+      cache: 'no-store',
       signal: controller.signal,
     });
     clearTimeout(timeoutId);
     const latencyMs = Date.now() - startTime;
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    const text = await res.text().catch(() => '');
+    const trimmed = text.trim().toLowerCase();
+
+    if (contentType.includes('text/html') || trimmed.startsWith('<!doctype html') || trimmed.startsWith('<html')) {
+      return {
+        success: false,
+        latencyMs,
+        message: 'এই URL-এ ব্যাকএন্ড API পাওয়া যায়নি (HTML পেজ রিটার্ন করেছে)',
+      };
+    }
 
     if (res.ok) {
-      const data = await res.json().catch(() => ({}));
+      let data: any = null;
+      try {
+        data = JSON.parse(text);
+      } catch {}
+      if (!data || typeof data !== 'object' || data.status !== 'ok') {
+        return {
+          success: false,
+          latencyMs,
+          message: 'সার্ভার থেকে সঠিক JSON হেলথ রেসপন্স পাওয়া যায়নি',
+        };
+      }
       return {
         success: true,
         latencyMs,
@@ -616,7 +713,7 @@ export async function testApiConnection(targetUrl?: string): Promise<{
   } catch (err: any) {
     clearTimeout(timeoutId);
     if (err.name === 'AbortError') {
-      return { success: false, message: 'সংযোগের সময়সীমা শেষ হয়েছে (Timeout - 6s)' };
+      return { success: false, message: 'সংযোগের সময়সীমা শেষ হয়েছে (Timeout - 8s)' };
     }
     return { success: false, message: err?.message || 'সার্ভারে সংযোগ ব্যর্থ হয়েছে' };
   }

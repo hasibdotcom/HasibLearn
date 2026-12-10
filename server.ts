@@ -16451,6 +16451,17 @@ async function startServer() {
     });
   });
 
+  // Ensure API middleware/body-parser errors return JSON instead of Express HTML error pages
+  app.use('/api', (err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (res.headersSent) return next(err);
+    const status = typeof err?.status === 'number' && err.status >= 400 ? err.status : 500;
+    return res.status(status).json({
+      success: false,
+      error: 'সার্ভারে রিকোয়েস্ট প্রসেস করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+      message: err?.message || 'Internal API error',
+    });
+  });
+
   const isProd = isProduction();
 
   if (!isProd) {
