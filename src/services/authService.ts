@@ -1,6 +1,6 @@
 import { UserProfile, UserRole } from '../types';
 import { entitlementService } from './entitlementService';
-import { getApiUrl, safeApiFetch, warmUpBackend } from './apiConfig';
+import { getApiUrl, isNativePlatformContext, safeApiFetch, warmUpBackend } from './apiConfig';
 import { progressGamificationService } from './progressGamificationService';
 import { otpHeadsUpService } from './otpHeadsUpService';
 import { clearDraftsByPrefix } from '../utils/draftStorage';
@@ -1793,6 +1793,9 @@ class AuthService implements IAuthService {
     } catch {}
     clearDraftsByPrefix('auth_login_');
     clearDraftsByPrefix('otp_login_');
+    clearDraftsByPrefix('auth_signup_');
+    clearDraftsByPrefix('otp_signup_');
+    clearDraftsByPrefix('otp_social_');
     if (isFirebaseConfigured && auth) {
       try {
         await signOut(auth);
@@ -2237,6 +2240,16 @@ class AuthService implements IAuthService {
     if (rawMsg.toLowerCase().includes('invalid scopes') && attemptedProvider === 'facebook') {
       return 'Facebook-এ email permission এখনো Testing মোডে থাকায় অনুমোদিত Developer/Test User অ্যাকাউন্ট দিয়ে লগইন করুন অথবা নিচে ইমেইল ও OTP দিয়ে লগইন করুন।';
     }
+    if (
+      attemptedProvider === 'facebook' &&
+      (code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request' ||
+        code === 'auth/user-cancelled' ||
+        code === 'auth/redirect-cancelled-by-user' ||
+        code === 'auth/internal-error')
+    ) {
+      return 'Facebook লগইন সম্পন্ন হয়নি। আপনার ফোনে Facebook অ্যাপে "Trouble loading" দেখালে Chrome ব্রাউজারে লগইন চেষ্টা করুন অথবা Google, GitHub বা ইমেইল ও OTP দিয়ে লগইন করুন।';
+    }
     if (code.startsWith('auth/')) {
       return getBengaliAuthErrorMessage(err);
     }
@@ -2445,6 +2458,16 @@ class AuthService implements IAuthService {
     // Pre-warm backend while the user completes the Google/Facebook/GitHub sign-in popup
     warmUpBackend();
 
+    const isNativeCapacitor = isNativePlatformContext();
+    const isMobileOrNative =
+      isNativeCapacitor ||
+      (typeof navigator !== 'undefined' &&
+        /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || ''));
+    const supportsInAppFacebookOAuth =
+      isNativeCapacitor &&
+      typeof window !== 'undefined' &&
+      Boolean((window as any)?.HasibSystemBar?.supportsInAppFacebookOAuth?.());
+
     let authProvider: GoogleAuthProvider | FacebookAuthProvider | GithubAuthProvider;
     if (provider === 'google') {
       authProvider = new GoogleAuthProvider();
@@ -2455,7 +2478,9 @@ class AuthService implements IAuthService {
       authProvider = new FacebookAuthProvider();
       authProvider.addScope('email');
       authProvider.addScope('public_profile');
-      authProvider.setCustomParameters({ display: 'popup' });
+      authProvider.setCustomParameters({
+        display: isMobileOrNative ? 'touch' : 'popup',
+      });
     } else {
       authProvider = new GithubAuthProvider();
       authProvider.addScope('read:user');
@@ -2466,6 +2491,22 @@ class AuthService implements IAuthService {
     this.pendingSocialChallenge = null;
     this.pendingSocialIdToken = null;
     try {
+      if (provider === 'facebook' && supportsInAppFacebookOAuth) {
+        try {
+          sessionStorage.setItem('hasiblearn_pending_social_redirect', 'facebook');
+        } catch {}
+        await signInWithRedirect(auth, authProvider);
+        return await new Promise<SocialInitiationResult>((_, reject) => {
+          setTimeout(() => {
+            reject(
+              new Error(
+                'Facebook লগইন পেজ লোড হতে সময় নিচ্ছে। অনুগ্রহ করে আবার চেষ্টা করুন অথবা Google, GitHub বা ইমেইল ও OTP ব্যবহার করুন।'
+              )
+            );
+          }, 12000);
+        });
+      }
+
       let credential;
       try {
         credential = await signInWithPopup(auth, authProvider);

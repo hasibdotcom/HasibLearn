@@ -30,7 +30,7 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
   leftIcon,
   eyeButtonClassName = 'absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors cursor-pointer',
   eyeIconClassName = 'w-4 h-4',
-  placeholder = 'Enter your password',
+  placeholder = '',
   autoComplete = 'off',
   disabled = false,
   required = false,

@@ -212,13 +212,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setSuccessMsg('');
     setShowServerHint(false);
 
+    const domId = identifierInputRef.current?.value;
     const rawId =
-      identifier ||
-      identifierInputRef.current?.value ||
+      (typeof domId === 'string' && domId.length > 0 ? domId : identifier) ||
       typedIdentifierGuardRef.current ||
       '';
     const cleanId = normalizeIdentifier(rawId);
-    const rawPassword = password || passwordInputRef.current?.value || '';
+    const domPassword = passwordInputRef.current?.value;
+    const rawPassword =
+      typeof domPassword === 'string' && domPassword.length > 0 ? domPassword : password || '';
     const cleanPassword = rawPassword.trim();
 
     if (!cleanId) {
@@ -507,7 +509,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                               handleIdentifierChange(val);
                             }
                           }}
-                          placeholder="e.g. student@example.com or 01XXXXXXXXX"
+                          placeholder=""
                           autoComplete="off"
                           autoCorrect="off"
                           autoCapitalize="none"
@@ -545,7 +547,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         value={password}
                         onValueChange={setPassword}
                         onFocus={syncIdentifierFromDom}
-                        placeholder="Enter your password"
+                        placeholder=""
                         autoComplete="off"
                         required
                         leftIcon={

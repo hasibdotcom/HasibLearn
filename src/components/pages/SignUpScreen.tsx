@@ -21,7 +21,6 @@ import {
   cleanInvisibleChars,
   normalizeEmail,
   isValidEmail,
-  getPasswordStrengthChecks,
   validateStrongPassword,
   toEnglishAuthMessage,
 } from '../../utils/authValidation';
@@ -158,9 +157,14 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   const [statusMsg, setStatusMsg] = useState('');
   const [hasShaked, setHasShaked] = useState(false);
 
-  // Normalize any legacy cached 'academic' draft step or stale 'social_email_otp' step without active state
+  // Normalize any legacy cached 'academic' draft step or stale 'otp'/'social_email_otp'/'success' step without active state
   useEffect(() => {
-    if ((step as string) === 'academic' || (step === 'social_email_otp' && !pendingSocialChallenge)) {
+    if (
+      (step as string) === 'academic' ||
+      (step === 'social_email_otp' && !pendingSocialChallenge) ||
+      (step === 'success' && !createdUser) ||
+      (step === 'otp' && !submittedIdentifier)
+    ) {
       setStep('personal');
     }
     if (targetExam && !PREPARATION_OPTIONS.includes(targetExam)) {
@@ -172,7 +176,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
         setTargetExam(PREPARATION_OPTIONS[0]);
       }
     }
-  }, [step, pendingSocialChallenge, setStep, targetExam, setTargetExam, setCustomTargetExam]);
+  }, [step, pendingSocialChallenge, createdUser, submittedIdentifier, setStep, targetExam, setTargetExam, setCustomTargetExam]);
 
   useEffect(() => {
     warmUpBackend();
@@ -219,17 +223,31 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     };
   }, []);
 
-  // Hardware/Edge-Swipe Back handler from OTP step
+  // Hardware/Edge-Swipe Back handler from OTP or Success step
   useEffect(() => {
-    if (step !== 'otp') return;
+    if (step !== 'otp' && step !== 'success') return;
     return navigationService.registerBackHandler(() => {
       if (isLoading || isCompletingOtp) return true;
+      if (step === 'success') {
+        clearDraftsByPrefix('auth_signup_');
+        clearDraftsByPrefix('otp_signup_', 'session');
+        if (hasCeremonyHoldRef.current) {
+          hasCeremonyHoldRef.current = false;
+          authService.endOtpCeremonyHold();
+        }
+        if (createdUser) {
+          onSignUpSuccess(createdUser);
+        } else {
+          setStep('personal');
+        }
+        return true;
+      }
       setErrorMsg('');
       setStatusMsg('');
       setStep('personal');
       return true;
     });
-  }, [step, isLoading, isCompletingOtp, setStep]);
+  }, [step, isLoading, isCompletingOtp, createdUser, onSignUpSuccess, setStep]);
 
   const handleNameChange = useCallback(
     (nextVal: string) => {
@@ -304,8 +322,11 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     setErrorMsg('');
     setStatusMsg('');
 
+    const domNameVal = nameRef.current?.value;
     const cleanName = cleanInvisibleChars(
-      name || nameRef.current?.value || typedNameGuardRef.current || ''
+      (typeof domNameVal === 'string' && domNameVal.length > 0 ? domNameVal : name) ||
+        typedNameGuardRef.current ||
+        ''
     ).trim();
     if (!cleanName || cleanName.length < 2) {
       setErrorMsg('Please enter your full name (at least 2 characters).');
@@ -314,12 +335,15 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       return;
     }
 
+    const domEmailVal = emailRef.current?.value;
     const rawEmail = cleanInvisibleChars(
-      email || emailRef.current?.value || typedEmailGuardRef.current || ''
+      (typeof domEmailVal === 'string' && domEmailVal.length > 0 ? domEmailVal : email) ||
+        typedEmailGuardRef.current ||
+        ''
     );
     const cleanEmail = rawEmail ? normalizeEmail(rawEmail) : '';
     if (!cleanEmail || !isValidEmail(cleanEmail)) {
-      setErrorMsg('Please enter a valid email address (e.g. student@example.com).');
+      setErrorMsg('Please enter a valid email address.');
       triggerShake();
       emailRef.current?.focus();
       return;
@@ -339,7 +363,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       return;
     }
 
-    const rawPw = password || passwordRef.current?.value || '';
+    const domPwVal = passwordRef.current?.value;
+    const rawPw = typeof domPwVal === 'string' && domPwVal.length > 0 ? domPwVal : password || '';
     const pwdCheck = validateStrongPassword(rawPw);
     if (!pwdCheck.valid) {
       setErrorMsg(
@@ -353,7 +378,11 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       return;
     }
 
-    const rawConfirm = confirmPassword || confirmPasswordRef.current?.value || '';
+    const domConfirmVal = confirmPasswordRef.current?.value;
+    const rawConfirm =
+      typeof domConfirmVal === 'string' && domConfirmVal.length > 0
+        ? domConfirmVal
+        : confirmPassword || '';
     if (rawPw !== rawConfirm) {
       setErrorMsg('Password and Confirm Password do not match. Please try again.');
       triggerShake();
@@ -717,7 +746,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                           const val = e.currentTarget.value;
                           if (val.length > 0 && val !== name) handleNameChange(val);
                         }}
-                        placeholder="e.g. Hasibul Hasan"
+                        placeholder=""
                         autoComplete="name"
                         required
                         className="w-full pl-8.5 pr-3 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
@@ -754,7 +783,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                           const val = e.currentTarget.value;
                           if (val.length > 0 && val !== email) handleEmailChange(val);
                         }}
-                        placeholder="student@example.com"
+                        placeholder=""
                         autoComplete="off"
                         autoCorrect="off"
                         autoCapitalize="none"
@@ -861,7 +890,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                             if (val !== customTargetExam) handleCustomPrepChange(val);
                           }}
                           onCompositionEnd={(e) => handleCustomPrepChange(e.currentTarget.value)}
-                          placeholder="Enter your preparation topic (e.g. Auditor / Honours)"
+                          placeholder=""
                           required
                           className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#092026] border border-emerald-200 dark:border-emerald-400/30 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-400"
                         />
@@ -885,7 +914,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         value={password}
                         onValueChange={setPassword}
                         onFocus={syncPendingFieldsFromDom}
-                        placeholder="Min 8 chars (e.g. Aa1@2026)"
+                        placeholder=""
                         autoComplete="off"
                         required
                         minLength={8}
@@ -914,7 +943,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         value={confirmPassword}
                         onValueChange={setConfirmPassword}
                         onFocus={syncPendingFieldsFromDom}
-                        placeholder="Re-enter your password"
+                        placeholder=""
                         autoComplete="off"
                         required
                         minLength={8}
@@ -930,48 +959,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         className="w-full pl-8.5 pr-9 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                       />
                     </div>
-
-                    {/* Slim Non-Truncating 5-Check Strip */}
-                    {(() => {
-                      const pwChecks = getPasswordStrengthChecks(password);
-                      const items = [
-                        { ok: pwChecks.minLength, label: '8+ chars' },
-                        { ok: pwChecks.hasUpper, label: 'A-Z' },
-                        { ok: pwChecks.hasLower, label: 'a-z' },
-                        { ok: pwChecks.hasDigit, label: '0-9' },
-                        { ok: pwChecks.hasSpecial, label: '!@#' },
-                      ];
-                      return (
-                        <div className="flex items-center justify-between gap-1 px-2 py-1 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/70 border border-slate-200/80 dark:border-emerald-400/15">
-                          {items.map((item) => (
-                            <div
-                              key={item.label}
-                              className={`flex items-center justify-center gap-0.5 text-[10px] font-semibold whitespace-nowrap transition-colors duration-200 ${
-                                item.ok
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-slate-400 dark:text-slate-500'
-                              }`}
-                            >
-                              <CheckCircle2
-                                className={`w-2.5 h-2.5 shrink-0 transition-transform duration-200 ${
-                                  item.ok ? 'scale-110' : 'opacity-50'
-                                }`}
-                              />
-                              <span>{item.label}</span>
-                            </div>
-                          ))}
-                        </div>
-                      );
-                    })()}
                   </div>
-
-                  {/* Single-Line Profile Note */}
-                  <p
-                    className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight hl-stagger-enter truncate"
-                    style={{ animationDelay: '170ms' }}
-                  >
-                    Mobile number, date of birth, and academic details can be added later in Profile.
-                  </p>
 
                   {/* Submit Button -> Direct OTP Verification */}
                   <button
@@ -1178,14 +1166,13 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                       </span>
                     </div>
                   )}
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-emerald-400/15">
-                    You can add or update your mobile number, date of birth, and academic details anytime from your Profile.
-                  </p>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => {
+                    clearDraftsByPrefix('auth_signup_');
+                    clearDraftsByPrefix('otp_signup_', 'session');
                     if (hasCeremonyHoldRef.current) {
                       hasCeremonyHoldRef.current = false;
                       authService.endOtpCeremonyHold();

@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Lock, X, CheckCircle, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Lock, X, CheckCircle, AlertCircle } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { authService } from '../../../services/authService';
 import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
 import { PasswordInput } from '../../common/PasswordInput';
-import { getPasswordStrengthChecks, validateStrongPassword } from '../../../utils/authValidation';
+import { validateStrongPassword } from '../../../utils/authValidation';
 import { usePersistentDraft } from '../../../hooks/usePersistentDraft';
 
 interface ChangePasswordModalProps {
@@ -40,8 +40,6 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   const [success, setSuccess] = useState<string | null>(null);
 
   if (!isOpen) return null;
-
-  const pwChecks = getPasswordStrengthChecks(newPassword);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,7 +132,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
               name="hl_change_current_password"
               value={currentPassword}
               onValueChange={setCurrentPassword}
-              placeholder="আপনার বর্তমান পাসওয়ার্ড লিখুন"
+              placeholder=""
               autoComplete="off"
               required
               eyeButtonClassName="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
@@ -145,41 +143,19 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
           {/* New Password */}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)
+              নতুন পাসওয়ার্ড
             </label>
             <PasswordInput
               name="hl_change_new_password"
               value={newPassword}
               onValueChange={setNewPassword}
-              placeholder="যেমন: Hasib@1234"
+              placeholder=""
               autoComplete="new-password"
               required
               minLength={8}
               eyeButtonClassName="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
               className="w-full px-3 py-2.5 pr-10 text-xs rounded-xl border border-slate-200 dark:border-[#27354F] bg-slate-50 dark:bg-[#182238] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-
-            <div className="grid grid-cols-5 gap-1 px-2 py-1.5 rounded-xl bg-slate-50 dark:bg-[#0C1428] border border-slate-200/80 dark:border-[#27354F]">
-              {[
-                { ok: pwChecks.minLength, label: '৮+ অক্ষর' },
-                { ok: pwChecks.hasUpper, label: 'A-Z' },
-                { ok: pwChecks.hasLower, label: 'a-z' },
-                { ok: pwChecks.hasDigit, label: '0-9' },
-                { ok: pwChecks.hasSpecial, label: 'চিহ্ন' },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className={`flex items-center justify-center gap-0.5 text-[10px] font-semibold ${
-                    item.ok
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-slate-400 dark:text-slate-500'
-                  }`}
-                >
-                  <CheckCircle2 className={`w-3 h-3 shrink-0 ${item.ok ? '' : 'opacity-50'}`} />
-                  <span className="truncate">{item.label}</span>
-                </div>
-              ))}
-            </div>
           </div>
 
           {/* Confirm Password */}
@@ -191,7 +167,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
               name="hl_change_confirm_password"
               value={confirmPassword}
               onValueChange={setConfirmPassword}
-              placeholder="নতুন পাসওয়ার্ডটি পুনরায় লিখুন"
+              placeholder=""
               autoComplete="new-password"
               required
               minLength={8}

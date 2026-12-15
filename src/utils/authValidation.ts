@@ -269,6 +269,12 @@ export const toEnglishAuthMessage = (
   if (msg.includes('ভুল ওটিপি') || msg.includes('ভুল বা মেয়াদোত্তীর্ণ OTP') || msg.includes('কোড মেলেনি')) {
     return 'Invalid or expired OTP code. Please check your code and try again.';
   }
+  if (msg.includes('ইতোমধ্যে') && msg.includes('অ্যাকাউন্ট')) {
+    return 'An account already exists with this email or mobile number. Please sign in instead.';
+  }
+  if (msg.includes('লক')) {
+    return 'Your account is temporarily locked due to multiple failed attempts. Please try again later.';
+  }
   if (msg.includes('অতিরিক্ত অনুরোধ') || msg.includes('সাময়িক বিরতি')) {
     return 'Too many requests. Please wait a moment before trying again.';
   }

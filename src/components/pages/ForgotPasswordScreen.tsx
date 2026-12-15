@@ -17,7 +17,6 @@ import { navigationService } from '../../services/navigationService';
 import { otpHeadsUpService } from '../../services/otpHeadsUpService';
 import {
   normalizeIdentifier,
-  getPasswordStrengthChecks,
   validateStrongPassword,
 } from '../../utils/authValidation';
 import { normalizeLocalizedDigits } from '../../utils/otpParser';
@@ -489,7 +488,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                           const norm = normalizeIdentifier(e.target.value);
                           if (norm && norm !== identifier) setIdentifier(norm);
                         }}
-                        placeholder="e.g. student@example.com or 01712345678"
+                        placeholder=""
                         className="w-full pl-10 pr-3.5 py-3 bg-[#F8FAFC] dark:bg-[#051419]/90 hover:bg-white dark:hover:bg-[#0A2229] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-300 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/12 outline-none transition-all"
                         required
                       />
@@ -599,14 +598,14 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                     {/* New Password */}
                     <div className="space-y-1.5">
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                        New Password <span className="text-slate-400 font-normal">(8+ strong)</span> <span className="text-rose-500">*</span>
+                        New Password <span className="text-rose-500">*</span>
                       </label>
                       <PasswordInput
                         name="hl_forgot_new_password"
                         disabled={isLoading}
                         value={newPassword}
                         onValueChange={setNewPassword}
-                        placeholder="Min 8 chars (Aa1@...)"
+                        placeholder=""
                         autoComplete="new-password"
                         required
                         minLength={8}
@@ -618,39 +617,6 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                       />
                     </div>
 
-                    {/* Live Strong Password Checklist */}
-                    {(() => {
-                      const pwChecks = getPasswordStrengthChecks(newPassword);
-                      const items = [
-                        { ok: pwChecks.minLength, label: '8+ chars' },
-                        { ok: pwChecks.hasUpper, label: 'A-Z' },
-                        { ok: pwChecks.hasLower, label: 'a-z' },
-                        { ok: pwChecks.hasDigit, label: '0-9' },
-                        { ok: pwChecks.hasSpecial, label: 'Symbol' },
-                      ];
-                      return (
-                        <div className="grid grid-cols-5 gap-1.5 px-2.5 py-2 rounded-2xl bg-[#F8FAFC] dark:bg-[#051419]/70 border border-slate-200/80 dark:border-emerald-400/15">
-                          {items.map((item) => (
-                            <div
-                              key={item.label}
-                              className={`flex items-center justify-center gap-1 text-[10px] font-semibold transition-colors duration-200 ${
-                                item.ok
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-slate-400 dark:text-slate-500'
-                              }`}
-                            >
-                              <CheckCircle2
-                                className={`w-3 h-3 shrink-0 transition-transform duration-200 ${
-                                  item.ok ? 'scale-110' : 'opacity-50'
-                                }`}
-                              />
-                              <span className="truncate">{item.label}</span>
-                            </div>
-                          ))}
-                        </div>
-                      );
-                    })()}
-
                     {/* Confirm New Password */}
                     <div className="space-y-1.5">
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -661,7 +627,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                         disabled={isLoading}
                         value={confirmNewPassword}
                         onValueChange={setConfirmNewPassword}
-                        placeholder="Re-enter your new password"
+                        placeholder=""
                         autoComplete="new-password"
                         required
                         minLength={8}

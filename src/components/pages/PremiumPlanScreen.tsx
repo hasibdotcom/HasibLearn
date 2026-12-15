@@ -295,7 +295,7 @@ export const PremiumPlanScreen: React.FC<PremiumPlanScreenProps> = ({
           </label>
           <input
             type="text"
-            placeholder="01XXXXXXXXX"
+            placeholder=""
             value={phoneNumber}
             onChange={(e) => setPhoneNumber(e.target.value)}
             className="w-full p-2.5 text-xs font-medium rounded-xl border border-slate-200 outline-none focus:border-amber-500 bg-slate-50 font-mono"

@@ -587,6 +587,23 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
   const isActiveAuthSurface = ['splash', 'login', 'signup', 'forgot_password'].includes(activeScreen);
 
   useEffect(() => {
+    if (
+      (activeScreen === 'course_detail' && !selectedCourse) ||
+      (activeScreen === 'class_detail' && !selectedClass) ||
+      (activeScreen === 'live_class' && !selectedLiveClass) ||
+      ['ai_assistant', 'ai_math', 'ai_study_plan', 'ai_question_generator'].includes(activeScreen)
+    ) {
+      setCurrentScreen('home');
+      setCurrentTab('home');
+      return;
+    }
+    if ((activeScreen === 'exam' && !activeExam) || (activeScreen === 'quiz_result' && !examResult)) {
+      setCurrentScreen('exam_hub');
+      setCurrentTab('exam');
+    }
+  }, [activeScreen, selectedCourse, selectedClass, selectedLiveClass, activeExam, examResult]);
+
+  useEffect(() => {
     const unsub = settingsService.subscribe((s) => {
       setIsDarkMode(s.darkMode);
     });

@@ -64,6 +64,7 @@ public class MainActivity extends BridgeActivity {
 
     private long lastBackPressedMs = 0L;
     private int transientRetryCount = 0;
+    private boolean isInFacebookOAuthFlow = false;
     private Runnable pendingRetryRunnable = null;
     private LinearLayout reconnectingOverlay = null;
     private TextView reconnectingLabel = null;
@@ -95,6 +96,11 @@ public class MainActivity extends BridgeActivity {
                 settings.setCacheMode(WebSettings.LOAD_DEFAULT);
                 settings.setDomStorageEnabled(true);
             }
+            try {
+                CookieManager cookieManager = CookieManager.getInstance();
+                cookieManager.setAcceptCookie(true);
+                cookieManager.setAcceptThirdPartyCookies(webView, true);
+            } catch (Exception ignored) {}
             webView.addJavascriptInterface(new SystemBarBridge(), "HasibSystemBar");
 
             setupReconnectingOverlay(webView);
@@ -211,14 +217,89 @@ public class MainActivity extends BridgeActivity {
             super(bridge);
         }
 
+        private boolean isFacebookOAuthHost(String host) {
+            if (host == null || host.isEmpty()) return false;
+            return host.equals("facebook.com") || host.endsWith(".facebook.com");
+        }
+
+        private boolean isFirebaseAuthHandlerUrl(String host, String fullUrl) {
+            if (host == null || fullUrl == null) return false;
+            boolean isFirebaseHost = host.equals("hasiblearnbd.firebaseapp.com") || host.endsWith(".firebaseapp.com");
+            return isFirebaseHost && fullUrl.contains("/__/auth/");
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            Uri uri = (request != null) ? request.getUrl() : null;
+            if (uri == null) {
+                return super.shouldOverrideUrlLoading(view, request);
+            }
+
+            String scheme = (uri.getScheme() != null) ? uri.getScheme().toLowerCase() : "";
+            String host = (uri.getHost() != null) ? uri.getHost().toLowerCase() : "";
+            String fullUrl = uri.toString();
+
+            if (fullUrl.startsWith(LIVE_PRODUCTION_URL)) {
+                isInFacebookOAuthFlow = false;
+                return super.shouldOverrideUrlLoading(view, request);
+            }
+
+            boolean isFacebookUrl = isFacebookOAuthHost(host);
+            boolean isFirebaseFacebookHandler =
+                isFirebaseAuthHandlerUrl(host, fullUrl) &&
+                (fullUrl.contains("providerId=facebook.com") || isInFacebookOAuthFlow);
+
+            if (isFacebookUrl || isFirebaseFacebookHandler) {
+                isInFacebookOAuthFlow = true;
+                if ("https".equals(scheme) || "http".equals(scheme)) {
+                    // Keep Facebook mobile web OAuth inside WebView instead of handing off to com.facebook.katana
+                    return false;
+                }
+                return true;
+            }
+
+            if (
+                isInFacebookOAuthFlow &&
+                ("fb".equals(scheme) ||
+                    "fbapi".equals(scheme) ||
+                    "fbauth2".equals(scheme) ||
+                    "fb-messenger".equals(scheme) ||
+                    "intent".equals(scheme))
+            ) {
+                return true;
+            }
+
+            return super.shouldOverrideUrlLoading(view, request);
+        }
+
+        @Override
+        public void onPageStarted(WebView view, String url, Bitmap favicon) {
+            super.onPageStarted(view, url, favicon);
+            if (url != null) {
+                if (url.startsWith(LIVE_PRODUCTION_URL)) {
+                    isInFacebookOAuthFlow = false;
+                } else {
+                    try {
+                        Uri parsed = Uri.parse(url);
+                        String host = (parsed.getHost() != null) ? parsed.getHost().toLowerCase() : "";
+                        if (isFacebookOAuthHost(host) || (isFirebaseAuthHandlerUrl(host, url) && url.contains("providerId=facebook.com"))) {
+                            isInFacebookOAuthFlow = true;
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+
         @Override
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             if (url != null && url.startsWith(LIVE_PRODUCTION_URL)) {
+                isInFacebookOAuthFlow = false;
                 transientRetryCount = 0;
                 cancelPendingRetry();
                 hideReconnectingOverlay();
             } else if (url != null && url.contains("offline.html")) {
+                isInFacebookOAuthFlow = false;
                 hideReconnectingOverlay();
             }
         }
@@ -229,7 +310,11 @@ public class MainActivity extends BridgeActivity {
             String failingUrl = (request != null && request.getUrl() != null) ? request.getUrl().toString() : "";
             int errorCode = (error != null) ? error.getErrorCode() : 0;
 
-            if (!isMain || failingUrl.contains("offline.html") || errorCode == ERROR_UNSUPPORTED_SCHEME) {
+            if (errorCode == ERROR_UNSUPPORTED_SCHEME && isInFacebookOAuthFlow) {
+                return;
+            }
+
+            if (!isMain || !failingUrl.startsWith(LIVE_PRODUCTION_URL) || failingUrl.contains("offline.html") || errorCode == ERROR_UNSUPPORTED_SCHEME) {
                 super.onReceivedError(view, request, error);
                 return;
             }
@@ -272,9 +357,9 @@ public class MainActivity extends BridgeActivity {
             String failingUrl = (request != null && request.getUrl() != null) ? request.getUrl().toString() : "";
             int statusCode = (errorResponse != null) ? errorResponse.getStatusCode() : 0;
 
-            // Only intercept main-frame gateway/cold-start HTTP failures (500, 502, 503, 504, Cloudflare 52x)
+            // Only intercept main-frame gateway/cold-start HTTP failures on live production host
             boolean isTransientGatewayError = statusCode == 500 || statusCode == 502 || statusCode == 503 || statusCode == 504 || (statusCode >= 520 && statusCode <= 526);
-            if (!isMain || failingUrl.contains("offline.html")) {
+            if (!isMain || !failingUrl.startsWith(LIVE_PRODUCTION_URL) || failingUrl.contains("offline.html")) {
                 return;
             }
             if (!isTransientGatewayError) {
@@ -316,6 +401,15 @@ public class MainActivity extends BridgeActivity {
                 final String currentUrl = webView.getUrl() != null ? webView.getUrl() : "";
                 if (currentUrl.contains("offline.html")) {
                     handleRootExitPrompt();
+                    return;
+                }
+                if (!currentUrl.isEmpty() && !currentUrl.startsWith(LIVE_PRODUCTION_URL)) {
+                    if (webView.canGoBack()) {
+                        webView.goBack();
+                    } else {
+                        isInFacebookOAuthFlow = false;
+                        webView.loadUrl(LIVE_PRODUCTION_URL);
+                    }
                     return;
                 }
                 webView.evaluateJavascript(
@@ -477,6 +571,11 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public boolean isOnline() {
             return isNetworkAvailable();
+        }
+
+        @JavascriptInterface
+        public boolean supportsInAppFacebookOAuth() {
+            return true;
         }
 
         @JavascriptInterface

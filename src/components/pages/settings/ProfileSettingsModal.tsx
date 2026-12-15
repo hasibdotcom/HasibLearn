@@ -544,7 +544,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="আপনার পূর্ণ নাম"
+                  placeholder=""
                   className={INPUT_CLASS}
                   required
                 />
@@ -559,7 +559,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="01XXXXXXXXX"
+                  placeholder=""
                   className={INPUT_CLASS}
                 />
               </div>
@@ -575,7 +575,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@example.com"
+                  placeholder=""
                   className={INPUT_CLASS}
                   required
                 />
