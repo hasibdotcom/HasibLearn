@@ -30,7 +30,7 @@ export const SafeAvatar: React.FC<SafeAvatarProps> = ({
         alt={alt || name || 'প্রোফাইল ছবি'}
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        className={`${className} object-cover`}
+        className={`${className} object-cover object-top`}
       />
     );
   }

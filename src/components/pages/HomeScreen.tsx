@@ -266,7 +266,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   });
 
   return (
-    <div className="flex-1 bg-[#F1F4F8] dark:bg-[#0B1220] text-[#1F2937] dark:text-slate-100 pb-28 sm:pb-16">
+    <div className={`flex-1 bg-[#F1F4F8] dark:bg-[#0B1220] text-[#1F2937] dark:text-slate-100 ${isAdmin ? 'pb-36 sm:pb-24' : 'pb-28 sm:pb-16'}`}>
       <div className="px-2.5 sm:px-4 pt-2 sm:pt-3 space-y-2.5 sm:space-y-3 max-w-4xl mx-auto">
         {/* Role Switch Callout Banner if Teacher or Admin */}
         {isAdmin && (
@@ -686,7 +686,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         isOpen={showAdminProfileModal}
         onClose={() => setShowAdminProfileModal(false)}
         isAdmin={isAdmin}
-        onOpenSettings={() => onNavigate('settings')}
+        onOpenOwnProfile={() => {
+          try {
+            sessionStorage.setItem('hl_settings_auto_action', 'profile');
+          } catch {}
+          onNavigate('settings');
+        }}
+        onOpenSettings={() => {
+          try {
+            sessionStorage.setItem('hl_settings_auto_action', 'social');
+          } catch {}
+          onNavigate('settings');
+        }}
       />
     </div>
   );

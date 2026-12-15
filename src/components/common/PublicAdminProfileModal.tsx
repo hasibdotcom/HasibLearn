@@ -47,68 +47,68 @@ export function getSocialPlatformMeta(platform: SocialPlatform): {
     case 'facebook':
       return {
         label: 'Facebook',
-        colorClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
+        colorClass: 'bg-[#1877F2] text-white shadow-xs shadow-blue-600/25',
         badgeClass: 'hover:border-blue-400 dark:hover:border-blue-500',
       };
     case 'youtube':
       return {
         label: 'YouTube',
-        colorClass: 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400',
+        colorClass: 'bg-[#E11D48] text-white shadow-xs shadow-rose-600/25',
         badgeClass: 'hover:border-rose-400 dark:hover:border-rose-500',
       };
     case 'instagram':
       return {
         label: 'Instagram',
-        colorClass: 'bg-pink-50 text-pink-600 dark:bg-pink-950/60 dark:text-pink-400',
+        colorClass: 'bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white shadow-xs shadow-pink-600/25',
         badgeClass: 'hover:border-pink-400 dark:hover:border-pink-500',
       };
     case 'telegram':
       return {
         label: 'Telegram',
-        colorClass: 'bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400',
+        colorClass: 'bg-[#0284C7] text-white shadow-xs shadow-sky-600/25',
         badgeClass: 'hover:border-sky-400 dark:hover:border-sky-500',
       };
     case 'whatsapp':
       return {
         label: 'WhatsApp',
-        colorClass: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
+        colorClass: 'bg-[#16A34A] text-white shadow-xs shadow-emerald-600/25',
         badgeClass: 'hover:border-emerald-400 dark:hover:border-emerald-500',
       };
     case 'messenger':
       return {
         label: 'Messenger',
-        colorClass: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400',
+        colorClass: 'bg-gradient-to-tr from-[#006AFF] to-[#A033FF] text-white shadow-xs shadow-indigo-600/25',
         badgeClass: 'hover:border-indigo-400 dark:hover:border-indigo-500',
       };
     case 'linkedin':
       return {
         label: 'LinkedIn',
-        colorClass: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300',
+        colorClass: 'bg-[#0A66C2] text-white shadow-xs shadow-blue-700/25',
         badgeClass: 'hover:border-blue-400 dark:hover:border-blue-500',
       };
     case 'twitter':
       return {
         label: 'X (Twitter)',
-        colorClass: 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white',
+        colorClass: 'bg-slate-900 text-white dark:bg-slate-700 shadow-xs',
         badgeClass: 'hover:border-slate-400 dark:hover:border-slate-500',
       };
     case 'tiktok':
       return {
         label: 'TikTok',
-        colorClass: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
+        colorClass: 'bg-slate-800 text-white dark:bg-slate-700 shadow-xs',
         badgeClass: 'hover:border-slate-400 dark:hover:border-slate-500',
       };
     case 'email':
       return {
         label: 'Email',
-        colorClass: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
+        colorClass: 'bg-[#D97706] text-white shadow-xs shadow-amber-600/25',
         badgeClass: 'hover:border-amber-400 dark:hover:border-amber-500',
       };
     case 'website':
     default:
       return {
         label: 'Website',
-        colorClass: 'bg-teal-50 text-teal-600 dark:bg-teal-950/60 dark:text-teal-400',
+        colorClass: 'bg-[#0D9488] text-white shadow-xs shadow-teal-600/25',
         badgeClass: 'hover:border-teal-400 dark:hover:border-teal-500',
       };
   }
@@ -197,10 +197,10 @@ export const PublicAdminProfileModal: React.FC<PublicAdminProfileModalProps> = (
     >
       <div className="bg-white dark:bg-[#0D1520] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto overscroll-contain shadow-2xl">
         {/* Top Gradient Founder Banner */}
-        <div className="relative bg-gradient-to-br from-[#0A5363] via-[#059669] to-[#10B981] px-4 pt-4 pb-11 text-white">
+        <div className="relative z-0 bg-gradient-to-br from-[#064E3B] via-[#059669] to-[#10B981] px-4 sm:px-5 pt-4 pb-12 text-white">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-white/15 backdrop-blur-xs text-[10.5px] font-bold tracking-wide">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-200" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 backdrop-blur-xs text-[11px] font-bold tracking-wide">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-100" />
               <span>প্রতিষ্ঠাতা ও অ্যাডমিন প্রোফাইল</span>
             </span>
             <button
@@ -215,16 +215,18 @@ export const PublicAdminProfileModal: React.FC<PublicAdminProfileModalProps> = (
         </div>
 
         {/* Profile Identity Block */}
-        <div className="px-4 sm:px-5 pb-5 -mt-8 space-y-4">
+        <div className="relative z-10 px-4 sm:px-5 pb-5 -mt-10 space-y-4">
           <div className="flex items-end gap-3.5">
-            <SafeAvatar
-              name={profile.name}
-              src={avatarSrc}
-              className="w-18 h-18 rounded-2xl border-3 border-white dark:border-[#0D1520] shadow-lg bg-slate-100 shrink-0"
-              fallbackClassName="bg-gradient-to-br from-[#0A5363] to-[#059669] text-white font-black text-2xl"
-            />
+            <div className="relative z-10 w-20 h-20 rounded-2xl p-1 bg-white dark:bg-[#0D1520] shadow-xl ring-1 ring-slate-200/80 dark:ring-slate-700/80 shrink-0">
+              <SafeAvatar
+                name={profile.name}
+                src={avatarSrc}
+                className="w-full h-full rounded-xl"
+                fallbackClassName="bg-gradient-to-br from-[#0A5363] to-[#059669] text-white font-black text-2xl"
+              />
+            </div>
 
-            <div className="min-w-0 flex-1 pt-9">
+            <div className="min-w-0 flex-1 pt-11">
               <div className="flex flex-wrap items-center gap-1.5">
                 <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight break-words">
                   {profile.name}
@@ -312,7 +314,7 @@ export const PublicAdminProfileModal: React.FC<PublicAdminProfileModalProps> = (
                   return (
                     <div
                       key={link.id}
-                      className={`flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50/90 dark:bg-[#111A2E] border border-slate-200/80 dark:border-slate-800 transition-all ${meta.badgeClass}`}
+                      className={`flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-slate-800 shadow-xs transition-all ${meta.badgeClass}`}
                     >
                       <a
                         href={safeHref}
@@ -340,7 +342,7 @@ export const PublicAdminProfileModal: React.FC<PublicAdminProfileModalProps> = (
                           type="button"
                           onClick={() => handleCopy(link.id, link.url)}
                           title="লিংক কপি করুন"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-colors cursor-pointer"
                         >
                           {isCopied ? (
                             <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -353,7 +355,7 @@ export const PublicAdminProfileModal: React.FC<PublicAdminProfileModalProps> = (
                           target="_blank"
                           rel="noopener noreferrer"
                           title="লিংক খুলুন"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-colors"
+                          className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-colors"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>

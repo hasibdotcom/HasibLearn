@@ -273,6 +273,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     settingsService.fetchPublicAdminProfile().catch(() => {});
     settingsService.fetchAppGlobalConfig().catch(() => {});
 
+    try {
+      const autoAction = sessionStorage.getItem('hl_settings_auto_action');
+      if (autoAction) {
+        sessionStorage.removeItem('hl_settings_auto_action');
+        if (autoAction === 'profile') {
+          setShowProfileModal(true);
+        } else if (autoAction === 'social') {
+          setIsManagingSocial(true);
+        }
+      }
+    } catch {}
+
     return () => {
       unsub();
       unsubGlobal();

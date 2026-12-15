@@ -337,7 +337,18 @@ export const TeachersScreen: React.FC<TeachersScreenProps> = ({
         isOpen={showAdminProfileModal}
         onClose={() => setShowAdminProfileModal(false)}
         isAdmin={isAdmin}
-        onOpenSettings={() => onNavigate('settings')}
+        onOpenOwnProfile={() => {
+          try {
+            sessionStorage.setItem('hl_settings_auto_action', 'profile');
+          } catch {}
+          onNavigate('settings');
+        }}
+        onOpenSettings={() => {
+          try {
+            sessionStorage.setItem('hl_settings_auto_action', 'social');
+          } catch {}
+          onNavigate('settings');
+        }}
       />
     </div>
   );
