@@ -38,7 +38,7 @@ interface ProfileSettingsModalProps {
 }
 
 const INPUT_CLASS =
-  'w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-[#24324E] bg-white dark:bg-[#0B1221] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 transition-all';
+  'w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-[#24324E] bg-white dark:bg-[#0B1221] text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal focus:outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 transition-all';
 
 const LABEL_CLASS = 'text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-1';
 
@@ -544,7 +544,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder=""
+                  placeholder="আপনার পূর্ণ নাম"
                   className={INPUT_CLASS}
                   required
                 />
@@ -559,7 +559,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder=""
+                  placeholder="01XXXXXXXXX"
                   className={INPUT_CLASS}
                 />
               </div>
@@ -575,7 +575,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder=""
+                  placeholder="admin@example.com"
                   className={INPUT_CLASS}
                   required
                 />

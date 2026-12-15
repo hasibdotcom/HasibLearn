@@ -201,8 +201,8 @@ export const SocialEmailOtpFallback: React.FC<SocialEmailOtpFallbackProps> = ({
                 setEmailInput(e.target.value);
                 if (errorMsg) setErrorMsg('');
               }}
-              placeholder=""
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white dark:bg-[#05141A] border border-slate-200 dark:border-emerald-400/25 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 outline-none transition-all"
+              placeholder="student@example.com"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white dark:bg-[#05141A] border border-slate-200 dark:border-emerald-400/25 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 outline-none transition-all"
             />
           </div>
         </div>

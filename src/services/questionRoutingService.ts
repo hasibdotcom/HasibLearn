@@ -37,14 +37,16 @@ export const QUESTION_RULE_OPTIONS: Array<{
   },
 ];
 
+export const EXAM_PORTAL_FORMAT_IDS: string[] = ['fmt_f6_combined_mock', 'fmt_f6_create_mock'];
+
 export const EXAM_CATEGORY_PRESETS: ExamCategoryPreset[] = [
-  { id: 'bcs', value: 'BCS', labelBn: 'বিসিএস (BCS)', shortBn: 'BCS', keywords: ['bcs', 'বিসিএস'] },
-  { id: 'primary', value: 'Primary', labelBn: 'প্রাথমিক শিক্ষক (Primary)', shortBn: 'প্রাইমারি', keywords: ['primary', 'প্রাথমিক', 'সহকারী শিক্ষক'] },
+  { id: 'bcs', value: 'BCS', labelBn: 'বিসিএস পরীক্ষা (BCS)', shortBn: 'বিসিএস', keywords: ['bcs', 'বিসিএস'] },
+  { id: 'primary', value: 'Primary', labelBn: 'প্রাইমারি শিক্ষক (Primary)', shortBn: 'প্রাইমারি', keywords: ['primary', 'প্রাথমিক', 'সহকারী শিক্ষক', 'শিক্ষক নিয়োগ', 'teacher'] },
   { id: 'bank', value: 'Bank', labelBn: 'ব্যাংক জবস (Bank)', shortBn: 'ব্যাংক', keywords: ['bank', 'ব্যাংক'] },
-  { id: 'ntrca', value: 'NTRCA', labelBn: 'শিক্ষক নিবন্ধন (NTRCA)', shortBn: 'NTRCA', keywords: ['ntrca', 'নিবন্ধন', 'শিক্ষক'] },
+  { id: 'judicial', value: 'Judicial', labelBn: 'জুডিশিয়াল সার্ভিস (BJS)', shortBn: 'জুডিশিয়াল', keywords: ['judicial', 'bjs', 'জুডিশিয়াল', 'জুডিসিয়াল', 'সহকারী জজ', 'জজ', 'law'] },
+  { id: 'ntrca', value: 'NTRCA', labelBn: 'শিক্ষক নিবন্ধন (NTRCA)', shortBn: 'NTRCA', keywords: ['ntrca', 'নিবন্ধন', 'শিক্ষক নিয়োগ', 'teacher'] },
   { id: 'ministries', value: 'Ministries', labelBn: 'মন্ত্রণালয় ও অধিদপ্তর', shortBn: 'মন্ত্রণালয়', keywords: ['ministry', 'ministries', 'মন্ত্রণালয়', 'অধিদপ্তর', 'নন-ক্যাডার'] },
   { id: 'edu_officer', value: 'Edu Officer', labelBn: 'শিক্ষা অফিসার (ATEO)', shortBn: 'শিক্ষা অফিসার', keywords: ['edu', 'ateo', 'শিক্ষা অফিসার'] },
-  { id: 'judicial', value: 'Judicial', labelBn: 'জুডিশিয়াল সার্ভিস (BJS)', shortBn: 'জুডিশিয়াল', keywords: ['judicial', 'bjs', 'জুডিশিয়াল', 'জজ'] },
   { id: 'admission', value: 'Admission', labelBn: 'বিশ্ববিদ্যালয় ভর্তি (Admission)', shortBn: 'ভর্তি', keywords: ['admission', 'ভর্তি', 'ঢাবি', 'মেডিকেল', 'বুয়েট'] },
   { id: 'hsc', value: 'HSC', labelBn: 'এইচএসসি (HSC)', shortBn: 'HSC', keywords: ['hsc', 'এইচএসসি'] },
   { id: 'ssc', value: 'SSC', labelBn: 'এসএসসি (SSC)', shortBn: 'SSC', keywords: ['ssc', 'এসএসসি'] },
@@ -143,23 +145,48 @@ class QuestionRoutingService {
           f.id.startsWith('adm_') ||
           f.id.startsWith('fmt_job_'))
     );
-    const recentFormats = all.filter((f) => f.categoryGroup === 'recent_affairs' || f.id.startsWith('fmt_f5_'));
-    const academicFormats = all.filter(
+    const studyRoomFormats = all.filter(
       (f) =>
         !bcsFormats.includes(f) &&
         !subjectPrepFormats.includes(f) &&
         !chapterPrepFormats.includes(f) &&
         !jobFormats.includes(f) &&
-        !recentFormats.includes(f) &&
-        (f.categoryGroup === 'academic' || f.categoryGroup === 'board_books' || f.categoryGroup === 'custom')
+        (f.categoryGroup === 'study_room' || f.id.startsWith('fmt_f6_'))
     );
+    const recentFormats = all.filter(
+      (f) =>
+        !bcsFormats.includes(f) &&
+        !subjectPrepFormats.includes(f) &&
+        !chapterPrepFormats.includes(f) &&
+        !jobFormats.includes(f) &&
+        !studyRoomFormats.includes(f) &&
+        (f.categoryGroup === 'recent_affairs' || f.id.startsWith('fmt_f5_'))
+    );
+    const assignedIds = new Set(
+      [...bcsFormats, ...subjectPrepFormats, ...chapterPrepFormats, ...jobFormats, ...studyRoomFormats, ...recentFormats].map(
+        (f) => f.id
+      )
+    );
+    const academicFormats = all.filter((f) => !assignedIds.has(f.id));
 
     const groups: DestinationGroup[] = [
+      {
+        id: 'study_room',
+        titleBn: 'পরীক্ষার পোর্টাল ও স্টাডি রুম',
+        subtitleBn: 'সম্মিলিত মডেল টেস্ট, কাস্টম টেস্ট, ফ্ল্যাশ কার্ড ও কনফিউশন প্রশ্নোত্তর',
+        formats: studyRoomFormats,
+      },
       {
         id: 'bcs',
         titleBn: 'বিসিএস প্রিলিমিনারি (সাল ও বিষয়)',
         subtitleBn: '১০ম-৫০তম বিসিএস ও বিসিএস বিষয়সমূহ',
         formats: bcsFormats,
+      },
+      {
+        id: 'job_solution',
+        titleBn: 'চাকরি ও ভর্তি পরীক্ষা হাব',
+        subtitleBn: 'প্রাইমারি, শিক্ষক নিয়োগ, ব্যাংক, মন্ত্রণালয়, জুডিশিয়াল, ভর্তি',
+        formats: jobFormats,
       },
       {
         id: 'subject_prep',
@@ -172,12 +199,6 @@ class QuestionRoutingService {
         titleBn: 'অধ্যায়ভিত্তিক প্রস্তুতি হাব',
         subtitleBn: 'অধ্যায় ও টপিকভিত্তিক প্রস্তুতি কার্ড',
         formats: chapterPrepFormats,
-      },
-      {
-        id: 'job_solution',
-        titleBn: 'চাকরি ও ভর্তি পরীক্ষা হাব',
-        subtitleBn: 'শিক্ষক নিয়োগ, ব্যাংক, মন্ত্রণালয়, জুডিশিয়াল, ভর্তি',
-        formats: jobFormats,
       },
       {
         id: 'recent',
@@ -205,6 +226,7 @@ class QuestionRoutingService {
     examCategories: string[];
     bcsYears: string[];
     examYears: string[];
+    includeExamPortal?: boolean;
   }): string[] {
     const all = universalFormatService.getAllFormats(true);
     const suggested = new Set<string>();
@@ -216,7 +238,10 @@ class QuestionRoutingService {
 
     const catKeywords = params.examCategories.flatMap((cat) => {
       const preset = EXAM_CATEGORY_PRESETS.find(
-        (p) => p.value.toLowerCase() === cat.toLowerCase() || p.labelBn.toLowerCase() === cat.toLowerCase()
+        (p) =>
+          p.value.toLowerCase() === cat.toLowerCase() ||
+          p.labelBn.toLowerCase() === cat.toLowerCase() ||
+          p.keywords.some((kw) => cat.toLowerCase().includes(kw))
       );
       return preset ? preset.keywords : [cat.toLowerCase()];
     });
@@ -228,6 +253,11 @@ class QuestionRoutingService {
     const yearsEn = params.examYears
       .map((y) => toEnglishDigits(y).match(/20\d{2}|19\d{2}/)?.[0])
       .filter((n): n is string => Boolean(n));
+
+    const hasPrimary = params.examCategories.some((c) => /primary|প্রাথমিক|প্রাইমারি/i.test(c));
+    const hasJudicial = params.examCategories.some((c) => /judicial|bjs|জুডিশি|জুডিসি/i.test(c));
+    const hasBank = params.examCategories.some((c) => /bank|ব্যাংক/i.test(c));
+    const hasBcs = params.examCategories.some((c) => /bcs|বিসিএস/i.test(c));
 
     all.forEach((fmt) => {
       const haystack = `${fmt.id} ${fmt.key} ${fmt.titleBn} ${fmt.titleEn || ''} ${fmt.subtitleBn || ''}`.toLowerCase();
@@ -241,7 +271,6 @@ class QuestionRoutingService {
           fmt.id.startsWith('bcs_subj_')) &&
         subjTokens.some((tok) => haystack.includes(tok.toLowerCase()))
       ) {
-        // Avoid adding all sub-cards unless exam category matches or it's top-level
         const isTopHub =
           fmt.id.startsWith('fmt_subj_prep_') ||
           fmt.id.startsWith('fmt_chap_prep_') ||
@@ -261,8 +290,18 @@ class QuestionRoutingService {
         }
       }
 
-      // 3. Job / Teacher / Bank / Ministry / Judicial / Admission hub root or matching year formats
+      // 3. Job / Teacher / Primary / Bank / Ministry / Judicial / Admission hubs
       if (fmt.id.startsWith('fmt_job_') && catKeywords.some((kw) => haystack.includes(kw))) {
+        suggested.add(fmt.id);
+      }
+      if (hasBcs && fmt.id === 'fmt_job_bcs_preli') suggested.add(fmt.id);
+      if (hasPrimary && (fmt.id === 'fmt_job_teacher_recruit' || fmt.id.startsWith('tr_cat_primary'))) {
+        suggested.add(fmt.id);
+      }
+      if (hasBank && (fmt.id === 'fmt_job_bank_jobs' || fmt.id.startsWith('bank_cat_'))) {
+        suggested.add(fmt.id);
+      }
+      if (hasJudicial && (fmt.id === 'fmt_job_judicial' || fmt.id === 'fmt_subj_prep_law' || fmt.id.startsWith('jud_'))) {
         suggested.add(fmt.id);
       }
 
@@ -275,6 +314,14 @@ class QuestionRoutingService {
         suggested.add(fmt.id);
       }
     });
+
+    if (params.includeExamPortal) {
+      EXAM_PORTAL_FORMAT_IDS.forEach((fid) => {
+        if (all.some((f) => f.id === fid)) {
+          suggested.add(fid);
+        }
+      });
+    }
 
     return Array.from(suggested);
   }

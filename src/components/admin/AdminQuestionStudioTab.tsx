@@ -19,6 +19,9 @@ import {
   HelpCircle,
   Layers,
   FileSpreadsheet,
+  Image as ImageIcon,
+  Video,
+  FileText,
 } from 'lucide-react';
 import {
   MCQQuestion,
@@ -79,7 +82,14 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
   const [formDifficulty, setFormDifficulty] = useState<QuestionDifficulty>('মাঝারি');
   const [formQuestionType, setFormQuestionType] = useState<'previous' | 'practice'>('previous');
   const [formExamCategory, setFormExamCategory] = useState<string>('BCS Preliminary');
+  const [formExamYear, setFormExamYear] = useState<string>('২০২৪');
+  const [formBcsYear, setFormBcsYear] = useState<string>('');
   const [formSource, setFormSource] = useState<string>('');
+  const [formReference, setFormReference] = useState<string>('');
+  const [formTagsInput, setFormTagsInput] = useState<string>('');
+  const [formQuestionImage, setFormQuestionImage] = useState<string>('');
+  const [formVideoSolution, setFormVideoSolution] = useState<string>('');
+  const [formNotePdfRef, setFormNotePdfRef] = useState<string>('');
   const [formQuestionBn, setFormQuestionBn] = useState('');
   const [formOptions, setFormOptions] = useState<[string, string, string, string]>(['', '', '', '']);
   const [formCorrectIndex, setFormCorrectIndex] = useState<number>(0);
@@ -138,7 +148,14 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
     setFormDifficulty('মাঝারি');
     setFormQuestionType('previous');
     setFormExamCategory('BCS Preliminary');
+    setFormExamYear('২০২৪');
+    setFormBcsYear('');
     setFormSource('');
+    setFormReference('');
+    setFormTagsInput('');
+    setFormQuestionImage('');
+    setFormVideoSolution('');
+    setFormNotePdfRef('');
     setFormQuestionBn('');
     setFormOptions(['', '', '', '']);
     setFormCorrectIndex(0);
@@ -162,7 +179,14 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
     setFormDifficulty(q.difficulty || 'মাঝারি');
     setFormQuestionType(q.questionType || 'previous');
     setFormExamCategory(q.examCategory || q.examType || 'BCS Preliminary');
+    setFormExamYear(q.examYear || q.year || '২০২৪');
+    setFormBcsYear(q.bcsYear || q.bcsYears?.[0] || '');
     setFormSource(q.source || '');
+    setFormReference(q.reference || '');
+    setFormTagsInput((q.tags || []).join(', '));
+    setFormQuestionImage(q.questionImage || q.imageUrl || '');
+    setFormVideoSolution(q.videoSolution || '');
+    setFormNotePdfRef(q.notePdfRef || '');
     setFormQuestionBn(q.questionBn || q.questionText || '');
     setFormOptions([
       q.options?.[0] || '',
@@ -230,8 +254,12 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
       const mergedTopicIds = Array.from(new Set([formTopicId, ...formMultiDest.topicIds].filter(Boolean)));
       const mergedSubtopicIds = Array.from(new Set([formSubtopicId, ...formMultiDest.subtopicIds].filter(Boolean)));
       const mergedExamCategories = Array.from(new Set([formExamCategory, ...formMultiDest.examCategories].filter(Boolean)));
-      const mergedBcsYears = Array.from(new Set(formMultiDest.bcsYears.filter(Boolean)));
-      const mergedExamYears = Array.from(new Set(formMultiDest.examYears.filter(Boolean)));
+      const mergedBcsYears = Array.from(new Set([formBcsYear.trim(), ...formMultiDest.bcsYears].filter(Boolean)));
+      const mergedExamYears = Array.from(new Set([formExamYear.trim(), ...formMultiDest.examYears].filter(Boolean)));
+      const parsedTags = formTagsInput
+        .split(',')
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0);
 
       if (editingQuestion) {
         if (!canEdit) {
@@ -252,13 +280,18 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
           examCategories: mergedExamCategories,
           examNames: mergedExamCategories,
           examTypes: mergedExamCategories,
-          bcsYear: mergedBcsYears[0] || editingQuestion.bcsYear,
+          bcsYear: formBcsYear.trim() || mergedBcsYears[0] || editingQuestion.bcsYear,
           bcsYears: mergedBcsYears,
-          examYear: mergedExamYears[0] || editingQuestion.examYear,
+          examYear: formExamYear.trim() || mergedExamYears[0] || editingQuestion.examYear,
           examYears: mergedExamYears,
           targetFormatIds: formMultiDest.targetFormatIds,
           targetExamIds: formMultiDest.targetExamIds,
-          source: formSource,
+          source: formSource.trim(),
+          reference: formReference.trim() || undefined,
+          tags: parsedTags,
+          questionImage: formQuestionImage.trim() || undefined,
+          videoSolution: formVideoSolution.trim() || undefined,
+          notePdfRef: formNotePdfRef.trim() || undefined,
           questionBn: formQuestionBn,
           questionText: formQuestionBn,
           options: formOptions,
@@ -308,13 +341,18 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
             examCategories: mergedExamCategories,
             examNames: mergedExamCategories,
             examTypes: mergedExamCategories,
-            bcsYear: mergedBcsYears[0],
+            bcsYear: formBcsYear.trim() || mergedBcsYears[0],
             bcsYears: mergedBcsYears,
-            examYear: mergedExamYears[0],
+            examYear: formExamYear.trim() || mergedExamYears[0],
             examYears: mergedExamYears,
             targetFormatIds: formMultiDest.targetFormatIds,
             targetExamIds: formMultiDest.targetExamIds,
-            source: formSource,
+            source: formSource.trim(),
+            reference: formReference.trim() || undefined,
+            tags: parsedTags,
+            questionImage: formQuestionImage.trim() || undefined,
+            videoSolution: formVideoSolution.trim() || undefined,
+            notePdfRef: formNotePdfRef.trim() || undefined,
             questionBn: formQuestionBn,
             questionText: formQuestionBn,
             options: formOptions,
@@ -798,84 +836,36 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
         bottomSheetOnMobile
         backdropClassName="bg-black/60 backdrop-blur-xs"
       >
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-4xl max-h-full overflow-y-auto overscroll-contain p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-6 animate-in fade-in zoom-in-95">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 sm:pb-4">
-              <div className="flex items-center gap-2.5 sm:gap-3">
-                <div className="w-8 sm:w-10 h-8 sm:h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center shrink-0">
-                  <BookOpen className="w-4 sm:w-5 h-4 sm:h-5" />
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-4xl max-h-full overflow-y-auto overscroll-contain p-3 sm:p-4 shadow-2xl space-y-3 animate-in fade-in zoom-in-95">
+            {/* Compact Modal Header */}
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <BookOpen className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     {editingQuestion ? 'প্রশ্ন সম্পাদনা স্টুডিও' : 'নতুন প্রশ্ন তৈরি স্টুডিও'}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-slate-500">
-                    KaTeX ফর্মুলা, ৪টি বিকল্প এবং AI কোয়ালিটি ভ্যালিডেশন
+                  <p className="text-[10.5px] text-slate-500">
+                    টপিক, সাবটপিক, সাল, রেফারেন্স, মাল্টি-সেকশন ও KaTeX সাপোর্ট
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4.5 h-4.5" />
               </button>
             </div>
 
-            {/* Form */}
-            <form onSubmit={handleFormSubmit} className="space-y-4 sm:space-y-5">
-              {/* Question Type & Exam Classification */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
-                <div>
-                  <PremiumSelect
-                    label="প্রশ্নের ধরন (Question Type) *"
-                    title="প্রশ্নের ধরন নির্বাচন করুন"
-                    value={formQuestionType}
-                    onChange={(val) => setFormQuestionType(val as 'previous' | 'practice')}
-                    options={[
-                      { value: 'previous', label: 'বিগত পরীক্ষা (Authentic Previous)' },
-                      { value: 'practice', label: 'মডেল অনুশীলন (Practice / Mock)' },
-                    ]}
-                    size="sm"
-                    searchable={false}
-                  />
-                </div>
-                <div>
-                  <PremiumSelect
-                    label="পরীক্ষার ক্যাটাগরি (Exam Category)"
-                    title="পরীক্ষার ক্যাটাগরি নির্বাচন করুন"
-                    value={formExamCategory}
-                    onChange={(val) => setFormExamCategory(String(val))}
-                    options={[
-                      { value: 'BCS Preliminary', label: 'বিসিএস প্রিলিমিনারি (BCS)' },
-                      { value: 'Bank Recruitment', label: 'ব্যাংক নিয়োগ (Bank Exams)' },
-                      { value: 'Primary Teacher', label: 'প্রাথমিক শিক্ষক নিয়োগ (Primary)' },
-                      { value: 'NTRCA Teacher', label: 'শিক্ষক নিবন্ধন (NTRCA)' },
-                      { value: 'Govt Job Exam', label: 'সরকারি চাকরি ও মন্ত্রণালয় (Govt Job)' },
-                      { value: 'University Admission', label: 'বিশ্ববিদ্যালয় ভর্তি (Varsity Admission)' },
-                      { value: 'HSC / SSC', label: 'বোর্ড পরীক্ষা (HSC / SSC)' },
-                    ]}
-                    size="sm"
-                    searchable={false}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    উৎস / সাল / ব্যাচ (Source)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="যেমন: ৪৬তম বিসিএস / ২০২৩"
-                    value={formSource}
-                    onChange={(e) => setFormSource(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              {/* Hierarchy Dropdowns */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
+            {/* Compact Rich Form */}
+            <form onSubmit={handleFormSubmit} className="space-y-3">
+              {/* Hierarchy + Classification Box */}
+              <div className="p-2.5 sm:p-3 bg-slate-50/90 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+                {/* Row 1: Subject -> Topic -> Subtopic */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <PremiumSelect
                     label="বিষয় (Subject) *"
                     title="বিষয় নির্বাচন করুন"
@@ -894,9 +884,6 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                     size="sm"
                     searchable={subjects.length > 5}
                   />
-                </div>
-
-                <div>
                   <PremiumSelect
                     label="টপিক / অধ্যায় (Topic)"
                     title="টপিক নির্বাচন করুন"
@@ -915,9 +902,6 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                     size="sm"
                     searchable={formAvailableTopics.length > 5}
                   />
-                </div>
-
-                <div>
                   <PremiumSelect
                     label="সাবটপিক (Subtopic)"
                     title="সাবটপিক নির্বাচন করুন"
@@ -934,13 +918,67 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                     searchable={formAvailableSubtopics.length > 5}
                   />
                 </div>
-              </div>
 
-              {/* Difficulty & Status */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
+                {/* Row 2: Type + Exam Category + Year + BCS Batch + Difficulty */}
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   <PremiumSelect
-                    label="কঠিনতার মাত্রা (Difficulty)"
+                    label="প্রশ্নের ধরন *"
+                    title="প্রশ্নের ধরন নির্বাচন করুন"
+                    value={formQuestionType}
+                    onChange={(val) => setFormQuestionType(val as 'previous' | 'practice')}
+                    options={[
+                      { value: 'previous', label: 'বিগত পরীক্ষা' },
+                      { value: 'practice', label: 'মডেল অনুশীলন' },
+                    ]}
+                    size="sm"
+                    searchable={false}
+                  />
+                  <PremiumSelect
+                    label="পরীক্ষার ক্যাটাগরি"
+                    title="পরীক্ষার ক্যাটাগরি নির্বাচন করুন"
+                    value={formExamCategory}
+                    onChange={(val) => setFormExamCategory(String(val))}
+                    options={[
+                      { value: 'BCS Preliminary', label: 'বিসিএস (BCS)' },
+                      { value: 'Primary Teacher', label: 'প্রাইমারি শিক্ষক' },
+                      { value: 'Judicial Service', label: 'জুডিশিয়াল সার্ভিস (BJS)' },
+                      { value: 'Bank Recruitment', label: 'ব্যাংক নিয়োগ' },
+                      { value: 'NTRCA Teacher', label: 'শিক্ষক নিবন্ধন' },
+                      { value: 'Ministries', label: 'মন্ত্রণালয় ও অধিদপ্তর' },
+                      { value: 'Edu Officer', label: 'শিক্ষা অফিসার (ATEO)' },
+                      { value: 'Govt Job Exam', label: 'সরকারি চাকরি' },
+                      { value: 'University Admission', label: 'বিশ্ববিদ্যালয় ভর্তি' },
+                      { value: 'HSC / SSC', label: 'HSC / SSC' },
+                    ]}
+                    size="sm"
+                    searchable={false}
+                  />
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      পরীক্ষার সাল
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="যেমন: ২০২৪"
+                      value={formExamYear}
+                      onChange={(e) => setFormExamYear(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:opacity-50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      বিসিএস ব্যাচ
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="যেমন: ৪৬তম BCS"
+                      value={formBcsYear}
+                      onChange={(e) => setFormBcsYear(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:opacity-50"
+                    />
+                  </div>
+                  <PremiumSelect
+                    label="কঠিনতার মাত্রা"
                     title="কঠিনতার মাত্রা নির্বাচন করুন"
                     value={formDifficulty}
                     onChange={(val) => setFormDifficulty(val as QuestionDifficulty)}
@@ -954,26 +992,48 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                   />
                 </div>
 
-                {canPublish && (
+                {/* Row 3: Source + Reference Book/Page + Tags */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div>
-                    <PremiumSelect
-                      label="প্রকাশনা স্ট্যাটাস (Publish Status)"
-                      title="প্রকাশনা স্ট্যাটাস নির্বাচন করুন"
-                      value={formStatus}
-                      onChange={(val) => setFormStatus(val as QuestionStatus)}
-                      options={[
-                        { value: 'published', label: 'সরাসরি প্রকাশিত (Published)' },
-                        { value: 'pending_review', label: 'পেন্ডিং রিভিউ (Pending Review)' },
-                        { value: 'draft', label: 'ড্রাফট (Draft)' },
-                      ]}
-                      size="sm"
-                      searchable={false}
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      উৎস / বোর্ড / সংস্থা
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="যেমন: ঢাকা বোর্ড ২০২৩ / PSC"
+                      value={formSource}
+                      onChange={(e) => setFormSource(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:opacity-50"
                     />
                   </div>
-                )}
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      রেফারেন্স বই / অধ্যায়
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="যেমন: উচ্চতর গণিত ৯ম অধ্যায়, পৃ. ৪২"
+                      value={formReference}
+                      onChange={(e) => setFormReference(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:opacity-50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      ট্যাগসমূহ (কমা দিয়ে)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="যেমন: বীজগণিত, বিসিএস, গুরুত্বপূর্ন"
+                      value={formTagsInput}
+                      onChange={(e) => setFormTagsInput(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:opacity-50"
+                    />
+                  </div>
+                </div>
               </div>
 
-              {/* Multi-Destination Placement Rules */}
+              {/* Multi-Destination Placement Rules (Compact 3-Tab Drawer) */}
               <MultiDestinationSelector
                 value={formMultiDest}
                 onChange={setFormMultiDest}
@@ -982,7 +1042,8 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                 primarySubtopicId={formSubtopicId}
                 primaryQuestionType={formQuestionType}
                 primaryExamCategory={formExamCategory}
-                defaultExpanded={!editingQuestion ? false : true}
+                primaryExamYear={formExamYear}
+                defaultExpanded={false}
               />
 
               {/* Math & Special Symbol Palette */}
@@ -1055,36 +1116,36 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    প্রশ্নের মূল টেক্সট (Question Text in Bengali) *
+                    প্রশ্নের মূল টেক্সট *
                   </label>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    KaTeX ফর্মুলা লিখতে <code className="text-indigo-500 font-mono">$...$</code> ব্যবহার করুন
+                  <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                    KaTeX ফর্মুলা: <code className="text-indigo-500 font-mono">$...$</code>
                   </span>
                 </div>
                 <textarea
                   ref={questionInputRef}
-                  rows={3}
+                  rows={2}
                   value={formQuestionBn}
                   onFocus={() => setActiveMathTarget('question')}
                   onChange={(e) => setFormQuestionBn(e.target.value)}
                   required
-                  placeholder="যেমন: একটি বস্তুকে $20\text{ m/s}$ বেগে খাড়া উপরের দিকে নিক্ষেপ করা হলে সর্বোচ্চ উচ্চতা কত হবে? ($g = 9.8\text{ m/s}^2$)"
-                  className="font-math w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder="যেমন: একটি বস্তুকে $20\text{ m/s}$ বেগে খাড়া উপরের দিকে নিক্ষেপ করা হলে সর্বোচ্চ উচ্চতা কত হবে?"
+                  className="font-math w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 placeholder:opacity-50"
                 />
               </div>
 
-              {/* 4 Options */}
-              <div className="space-y-3">
+              {/* 4 Options Compact 2x2 Grid */}
+              <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-1">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    ৪টি বিকল্প অপশন ও সঠিক উত্তর নির্বাচন *
+                    ৪টি বিকল্প অপশন ও সঠিক উত্তর *
                   </label>
-                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
-                    সঠিক উত্তরের পাশের রেডিও বাটনে ক্লিক করুন
+                  <span className="text-[10.5px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                    সঠিক উত্তরের রেডিও সিলেক্ট করুন
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {formOptions.map((opt, idx) => {
                     const isSelected = formCorrectIndex === idx;
                     const optLabels = ['(ক)', '(খ)', '(গ)', '(ঘ)'];
@@ -1092,28 +1153,23 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                     return (
                       <div
                         key={idx}
-                        className={`p-2.5 sm:p-3 rounded-xl border transition-all ${
+                        className={`p-2 rounded-xl border transition-all flex items-center gap-2 ${
                           isSelected
-                            ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700'
+                            ? 'bg-emerald-50/75 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700'
                             : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
                         }`}
                       >
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                            অপশন {optLabels[idx]}
-                          </span>
-                          <label className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 cursor-pointer">
-                            <input
-                              type="radio"
-                              name="correctAnswerOption"
-                              checked={isSelected}
-                              disabled={!canEditAnswer}
-                              onChange={() => setFormCorrectIndex(idx)}
-                              className="text-emerald-600 focus:ring-emerald-500"
-                            />
-                            <span>সঠিক উত্তর</span>
-                          </label>
-                        </div>
+                        <label className="flex items-center gap-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer shrink-0">
+                          <input
+                            type="radio"
+                            name="correctAnswerOption"
+                            checked={isSelected}
+                            disabled={!canEditAnswer}
+                            onChange={() => setFormCorrectIndex(idx)}
+                            className="accent-emerald-600"
+                          />
+                          <span>{optLabels[idx]}</span>
+                        </label>
                         <input
                           ref={optRef}
                           type="text"
@@ -1125,8 +1181,8 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                             setFormOptions(newOpts);
                           }}
                           required
-                          placeholder={`অপশন ${optLabels[idx]} এর টেক্সট বা KaTeX...`}
-                          className="font-math w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          placeholder={`অপশন ${optLabels[idx]}`}
+                          className="font-math flex-1 px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 placeholder:opacity-50"
                         />
                       </div>
                     );
@@ -1137,35 +1193,69 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
               {/* Explanation */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  ব্যাখ্যা ও গাণিতিক বিশ্লেষণ (Explanation with KaTeX)
+                  ব্যাখ্যা ও গাণিতিক বিশ্লেষণ
                 </label>
                 <textarea
                   ref={explanationInputRef}
-                  rows={3}
+                  rows={2}
                   value={formExplanationBn}
                   disabled={!canEditExplanation}
                   onFocus={() => setActiveMathTarget('explanation')}
                   onChange={(e) => setFormExplanationBn(e.target.value)}
-                  placeholder="ধাপ ১: $H = \frac{u^2}{2g}$ সূত্রে মান বসিয়ে পাই, $H = \frac{20^2}{2 \times 9.8} = 20.4\text{ m}$..."
-                  className="font-math w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder="ধাপ ১: সূত্র ও সংক্ষিপ্ত প্রমাণ লিখুন..."
+                  className="font-math w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 placeholder:opacity-50"
                 />
               </div>
 
-              {/* Real-time Quality Checker Banner */}
-              <div
-                className={`p-3 sm:p-3.5 rounded-xl border space-y-2 ${
-                  currentQualityReport.score >= 80
-                    ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50'
-                    : 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/50'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">
-                      স্বয়ংক্রিয় গুণমান স্কোর:
+              {/* Optional Media & Note PDF Strip */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="relative">
+                  <ImageIcon className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="url"
+                    value={formQuestionImage}
+                    onChange={(e) => setFormQuestionImage(e.target.value)}
+                    placeholder="ছবির URL (ঐচ্ছিক)"
+                    className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] text-slate-900 dark:text-white placeholder:opacity-50"
+                  />
+                </div>
+                <div className="relative">
+                  <Video className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="url"
+                    value={formVideoSolution}
+                    onChange={(e) => setFormVideoSolution(e.target.value)}
+                    placeholder="ভিডিও সমাধান URL (ঐচ্ছিক)"
+                    className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] text-slate-900 dark:text-white placeholder:opacity-50"
+                  />
+                </div>
+                <div className="relative">
+                  <FileText className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={formNotePdfRef}
+                    onChange={(e) => setFormNotePdfRef(e.target.value)}
+                    placeholder="নোট / PDF রেফারেন্স (ঐচ্ছিক)"
+                    className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] text-slate-900 dark:text-white placeholder:opacity-50"
+                  />
+                </div>
+              </div>
+
+              {/* Compact Quality + Publish Status Row */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+                <div
+                  className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 ${
+                    currentQualityReport.score >= 80
+                      ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50'
+                      : 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/50'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-[11px] font-bold text-slate-900 dark:text-white truncate">
+                      গুণমান স্কোর:
                     </span>
                     <span
-                      className={`text-xs px-2 py-0.5 rounded-full font-bold ${
+                      className={`text-[11px] px-1.5 py-0.5 rounded-md font-bold shrink-0 ${
                         currentQualityReport.score >= 80
                           ? 'bg-emerald-600 text-white'
                           : 'bg-amber-600 text-white'
@@ -1174,55 +1264,70 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                       {currentQualityReport.score}/100
                     </span>
                   </div>
-                  <span className="text-[10px] sm:text-[11px] text-slate-500">
-                    {currentQualityReport.hasLatex ? 'KaTeX ডিটেক্টেড' : 'প্লেইন টেক্সট'}
+                  <span className="text-[10px] text-slate-500 shrink-0">
+                    {currentQualityReport.hasLatex ? 'KaTeX সক্রিয়' : 'প্লেইন টেক্সট'}
                   </span>
                 </div>
 
-                {currentQualityReport.issues.length > 0 && (
-                  <div className="space-y-1 pt-1">
-                    {currentQualityReport.issues.map((iss, i) => (
-                      <div
-                        key={i}
-                        className={`text-[11px] flex items-center gap-1.5 ${
-                          iss.type === 'error'
-                            ? 'text-rose-600 dark:text-rose-400 font-bold'
-                            : 'text-amber-700 dark:text-amber-300'
-                        }`}
-                      >
-                        {iss.type === 'error' ? (
-                          <XCircle className="w-3.5 h-3.5 shrink-0" />
-                        ) : (
-                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                        )}
-                        <span>{iss.messageBn}</span>
-                      </div>
-                    ))}
-                  </div>
+                {canPublish && (
+                  <PremiumSelect
+                    title="প্রকাশনা স্ট্যাটাস নির্বাচন করুন"
+                    value={formStatus}
+                    onChange={(val) => setFormStatus(val as QuestionStatus)}
+                    options={[
+                      { value: 'published', label: 'সরাসরি প্রকাশিত (Published)' },
+                      { value: 'pending_review', label: 'পেন্ডিং রিভিউ (Pending Review)' },
+                      { value: 'draft', label: 'ড্রাফট (Draft)' },
+                    ]}
+                    size="sm"
+                    searchable={false}
+                  />
                 )}
               </div>
 
+              {currentQualityReport.issues.length > 0 && (
+                <div className="flex flex-wrap gap-2 px-2 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700">
+                  {currentQualityReport.issues.map((iss, i) => (
+                    <div
+                      key={i}
+                      className={`text-[10.5px] flex items-center gap-1 ${
+                        iss.type === 'error'
+                          ? 'text-rose-600 dark:text-rose-400 font-bold'
+                          : 'text-amber-700 dark:text-amber-300'
+                      }`}
+                    >
+                      {iss.type === 'error' ? (
+                        <XCircle className="w-3 h-3 shrink-0" />
+                      ) : (
+                        <AlertTriangle className="w-3 h-3 shrink-0" />
+                      )}
+                      <span>{iss.messageBn}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {modalError && (
-                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2 font-semibold">
+                <div className="p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2 font-semibold">
                   <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
                   <span>{modalError}</span>
                 </div>
               )}
 
               {/* Form Buttons */}
-              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
                   disabled={saving}
                   onClick={() => setIsModalOpen(false)}
-                  className="w-full sm:w-auto px-4 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold hover:bg-slate-200 cursor-pointer text-center disabled:opacity-50"
+                  className="w-full sm:w-auto px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold hover:bg-slate-200 cursor-pointer text-center disabled:opacity-50"
                 >
                   বাতিল
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="w-full sm:w-auto px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto px-5 py-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Check className="w-4 h-4" />
                   <span>

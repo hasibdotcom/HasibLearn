@@ -81,10 +81,38 @@ class UniversalFormatService {
           this.formats.delete(id);
         });
 
-        // Ensure newly introduced system seeds (e.g., tr_*, bank_*, bcs_*, sp_*, sf_*) exist locally when not trashed
+        // Ensure newly introduced system seeds (e.g., tr_*, bank_*, bcs_*, sp_*, sf_*, fmt_confusion_*) exist locally when not trashed
+        // and backfill studyNotesBn / initial questions if an older cache left them empty
         SEED_UNIVERSAL_FORMATS.forEach((seedFmt) => {
-          if (seedFmt?.id && !this.formats.has(seedFmt.id) && !trashedIds.has(seedFmt.id)) {
+          if (!seedFmt?.id || trashedIds.has(seedFmt.id)) return;
+          const existing = this.formats.get(seedFmt.id);
+          if (!existing) {
             this.formats.set(seedFmt.id, { ...seedFmt });
+            return;
+          }
+          if (existing.isSystemDefault !== false) {
+            const needsQuestions =
+              (!Array.isArray(existing.questions) || existing.questions.length === 0) &&
+              Array.isArray(seedFmt.questions) &&
+              seedFmt.questions.length > 0;
+            const existingNotes = existing.metadata?.studyNotesBn;
+            const seedNotes = seedFmt.metadata?.studyNotesBn;
+            const needsNotes =
+              (!Array.isArray(existingNotes) || existingNotes.length === 0) &&
+              Array.isArray(seedNotes) &&
+              seedNotes.length > 0;
+            if (needsQuestions || needsNotes) {
+              this.formats.set(seedFmt.id, {
+                ...existing,
+                subtitleBn: existing.subtitleBn || seedFmt.subtitleBn,
+                questions: needsQuestions ? [...seedFmt.questions] : existing.questions,
+                metadata: {
+                  ...(seedFmt.metadata || {}),
+                  ...(existing.metadata || {}),
+                  studyNotesBn: needsNotes ? seedNotes : existingNotes,
+                },
+              });
+            }
           }
         });
 

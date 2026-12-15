@@ -156,10 +156,10 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
 
   if (!progress) {
     return (
-      <div className="flex-1 flex items-center justify-center p-8 bg-slate-50">
+      <div className="flex-1 flex items-center justify-center p-8 bg-slate-50 dark:bg-[#0B1220]">
         <div className="flex flex-col items-center gap-3">
           <RefreshCw className="w-8 h-8 text-blue-600 animate-spin" />
-          <p className="text-sm font-bold text-slate-600">শিক্ষার্থীর অগ্রগতি লোড হচ্ছে...</p>
+          <p className="text-sm font-bold text-slate-600 dark:text-slate-300">শিক্ষার্থীর অগ্রগতি লোড হচ্ছে...</p>
         </div>
       </div>
     );
@@ -169,7 +169,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
   const studyMinutesRemainder = progress.totalStudyTimeMinutes % 60;
 
   return (
-    <div className="flex-1 bg-slate-50 pb-16 space-y-4">
+    <div className="flex-1 bg-slate-50 dark:bg-[#0B1220] pb-24 sm:pb-16 space-y-4">
       {/* Top Banner Header */}
       <EditableElement elementKey="progress_top_banner" titleBn="পারফর্মেন্স ও অগ্রগতি ড্যাশবোর্ড হেডার">
       <div className="bg-gradient-to-r from-blue-800 via-indigo-900 to-slate-900 text-white p-5 rounded-b-3xl shadow-md">
@@ -297,7 +297,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
           <div className="space-y-4">
             {/* Daily Goal Card */}
             {dailyGoal && (
-              <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+              <div className="p-4 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
@@ -305,16 +305,16 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-slate-900">আজকের অধ্যয়ন লক্ষ্য (Daily Goal)</h3>
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">আজকের অধ্যয়ন লক্ষ্য (Daily Goal)</h3>
                         <button
                           onClick={() => setShowGoalModal(true)}
-                          className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-0.5"
+                          className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-0.5 cursor-pointer"
                         >
                           <Sliders className="w-3 h-3" />
                           লক্ষ্য পরিবর্তন
                         </button>
                       </div>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         {dailyGoal.completedQuestions}/{dailyGoal.targetQuestions}টি প্রশ্ন •{' '}
                         {dailyGoal.completedStudyMinutes}/{dailyGoal.targetStudyMinutes} মিনিট পড়াশোনা
                       </p>
@@ -373,15 +373,15 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
 
             {/* Weekly Study Streak Visual Tracker */}
             {streak && (
-              <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+              <div className="p-4 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="p-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
                       <Flame className="w-4 h-4 fill-amber-500" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900">সাপ্তাহিক স্ট্রিক ও লার্নিং অ্যাক্টিভিটি</h3>
-                      <p className="text-[11px] text-slate-500">প্রতিদিন পরীক্ষা বা কুইজ দিয়ে স্ট্রিক ধরে রাখুন</p>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">সাপ্তাহিক স্ট্রিক ও লার্নিং অ্যাক্টিভিটি</h3>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">প্রতিদিন পরীক্ষা বা কুইজ দিয়ে স্ট্রিক ধরে রাখুন</p>
                     </div>
                   </div>
                   <span className="text-xs font-bold text-emerald-600 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md">
@@ -422,32 +422,32 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
 
             {/* Extended Metric Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              <div className="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-1">
-                <div className="flex items-center gap-1.5 text-slate-500 text-xs font-semibold">
-                  <Clock className="w-3.5 h-3.5 text-blue-600" />
+              <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-xs font-semibold">
+                  <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                   <span>মোট পড়ার সময়</span>
                 </div>
-                <p className="text-lg font-black text-slate-900">
+                <p className="text-lg font-black text-slate-900 dark:text-white tabular-nums">
                   {studyHours} ঘণ্টা {studyMinutesRemainder} মিনিট
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-1">
-                <div className="flex items-center gap-1.5 text-slate-500 text-xs font-semibold">
-                  <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
+              <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-xs font-semibold">
+                  <BookOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                   <span>কোর্স ও ক্লাস সম্পন্ন</span>
                 </div>
-                <p className="text-lg font-black text-slate-900">
+                <p className="text-lg font-black text-slate-900 dark:text-white tabular-nums">
                   {progress.classesCompleted}টি ক্লাস ({progress.courseCompletionPercentage}%)
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-1">
-                <div className="flex items-center gap-1.5 text-slate-500 text-xs font-semibold">
-                  <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+              <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 space-y-1 col-span-2 sm:col-span-1">
+                <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-xs font-semibold">
+                  <Sparkles className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                   <span>এআই ব্যবহার</span>
                 </div>
-                <p className="text-lg font-black text-slate-900 font-english">
+                <p className="text-lg font-black text-slate-900 dark:text-white font-english tabular-nums">
                   {progress.aiUsageCount}টি ডাউট সমাধান
                 </p>
               </div>
@@ -555,12 +555,12 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
             </div>
 
             {progress.subjectPerformance.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-white border border-slate-200 text-center space-y-2.5">
-                <BookOpen className="w-8 h-8 text-slate-300 mx-auto" />
-                <p className="text-sm font-bold text-slate-800">
+              <div className="p-8 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 text-center space-y-2.5">
+                <BookOpen className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
+                <p className="text-sm font-bold text-slate-800 dark:text-white">
                   এখনো কোনো বিষয়ে প্রশ্ন অনুশীলন বা পরীক্ষা দেওয়া হয়নি
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   পরীক্ষা বা প্রশ্নব্যাংক থেকে প্রশ্ন সমাধান করলে বিষয়ভিত্তিক বিশ্লেষণ এখানে যুক্ত হবে।
                 </p>
                 <button
@@ -576,21 +576,21 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
               return (
                 <div
                   key={subj.subjectId}
-                  className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden"
+                  className="bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden"
                 >
                   {/* Level 1: Subject Header */}
                   <div
                     onClick={() => setExpandedSubjectId(isSubjExpanded ? null : subj.subjectId)}
-                    className="p-4 flex items-center justify-between cursor-pointer hover:bg-slate-50 transition-colors"
+                    className="p-4 flex items-center justify-between cursor-pointer hover:bg-slate-50 dark:hover:bg-[#18233D] transition-colors"
                   >
                     <div className="flex items-center gap-3">
                       <div className={`w-3 h-8 rounded-full ${subj.color}`} />
                       <div>
                         <div className="flex items-center gap-2">
-                          <h4 className="text-sm font-bold text-slate-900">{subj.subjectNameBn}</h4>
-                          <span className="text-[11px] text-slate-500 font-medium">{subj.statusBn}</span>
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-white">{subj.subjectNameBn}</h4>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{subj.statusBn}</span>
                         </div>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                           {subj.questionsAttempted}টি প্রশ্ন • {subj.correct} সঠিক • {subj.wrong} ভুল
                         </p>
                       </div>
@@ -598,7 +598,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
 
                     <div className="flex items-center gap-3">
                       <div className="text-right">
-                        <span className="text-sm font-black font-english text-slate-900">
+                        <span className="text-sm font-black font-english text-slate-900 dark:text-white">
                           {subj.accuracy}%
                         </span>
                         <p className="text-[10px] text-slate-400">নির্ভুলতা</p>
@@ -613,30 +613,30 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
 
                   {/* Level 2: Topics Hierarchy */}
                   {isSubjExpanded && (
-                    <div className="border-t border-slate-100 bg-slate-50/70 p-3 space-y-2.5">
+                    <div className="border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0D1528] p-3 space-y-2.5">
                       {subj.topics.map((topic) => {
                         const isTopExpanded = expandedTopicId === topic.topicId;
                         return (
                           <div
                             key={topic.topicId}
-                            className="bg-white rounded-xl border border-slate-200/90 overflow-hidden"
+                            className="bg-white dark:bg-[#131C31] rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden"
                           >
                             <div
                               onClick={() => setExpandedTopicId(isTopExpanded ? null : topic.topicId)}
-                              className="p-3 flex items-center justify-between cursor-pointer hover:bg-slate-50/50"
+                              className="p-3 flex items-center justify-between cursor-pointer hover:bg-slate-50/50 dark:hover:bg-[#18233D]"
                             >
                               <div className="flex items-center gap-2">
                                 <div className="w-2 h-2 rounded-full bg-indigo-500" />
                                 <div>
-                                  <h5 className="text-xs font-bold text-slate-800">{topic.topicNameBn}</h5>
-                                  <p className="text-[11px] text-slate-500">
+                                  <h5 className="text-xs font-bold text-slate-800 dark:text-slate-100">{topic.topicNameBn}</h5>
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                                     {topic.questionsAttempted}টি প্রশ্ন সমাধান
                                   </p>
                                 </div>
                               </div>
 
                               <div className="flex items-center gap-2">
-                                <span className="text-xs font-bold font-english text-slate-700">
+                                <span className="text-xs font-bold font-english text-slate-700 dark:text-slate-200">
                                   {topic.accuracy}%
                                 </span>
                                 {isTopExpanded ? (
@@ -649,14 +649,14 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
 
                             {/* Level 3: Subtopics Breakdown */}
                             {isTopExpanded && (
-                              <div className="border-t border-slate-100 p-3 space-y-2 bg-slate-50/40">
+                              <div className="border-t border-slate-100 dark:border-slate-800 p-3 space-y-2 bg-slate-50/40 dark:bg-[#0E172A]">
                                 {topic.subtopics.map((st) => (
                                   <div
                                     key={st.subtopicId}
                                     className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-all ${
                                       st.isWeak
                                         ? 'bg-rose-50/50 dark:bg-rose-950/35 border-rose-200 dark:border-rose-800/60'
-                                        : 'bg-white border-slate-200'
+                                        : 'bg-white dark:bg-[#131C31] border-slate-200 dark:border-slate-800'
                                     }`}
                                   >
                                     <div className="space-y-0.5">
@@ -721,10 +721,10 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
         {activeTab === 'charts' && (
           <div className="space-y-4">
             {/* Weekly Accuracy & Score Trend Chart */}
-            <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">সাপ্তাহিক স্কোর ও নির্ভুলতার অগ্রগতি</h3>
-                <p className="text-xs text-slate-500">বিগত ৫ সপ্তাহের ধারাবাহিক পারফর্মেন্স গ্রাফ</p>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">সাপ্তাহিক স্কোর ও নির্ভুলতার অগ্রগতি</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">বিগত ৫ সপ্তাহের ধারাবাহিক পারফর্মেন্স গ্রাফ</p>
               </div>
 
               <div className="h-56 w-full pt-2">
@@ -740,7 +740,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                         <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" strokeOpacity={0.25} />
                     <XAxis dataKey="weekBn" tick={{ fontSize: 11 }} />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
                     <Tooltip />
@@ -769,16 +769,16 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
             </div>
 
             {/* Daily Questions Solved (Correct vs Wrong) */}
-            <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">দৈনিক প্রশ্ন সমাধানের অনুপাত</h3>
-                <p className="text-xs text-slate-500">চলতি সপ্তাহের সঠিক ও ভুল উত্তরের পরিসংখ্যান</p>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">দৈনিক প্রশ্ন সমাধানের অনুপাত</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">চলতি সপ্তাহের সঠিক ও ভুল উত্তরের পরিসংখ্যান</p>
               </div>
 
               <div className="h-52 w-full pt-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={progress.questionsHistory}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" strokeOpacity={0.25} />
                     <XAxis dataKey="dayBn" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip />
@@ -791,16 +791,16 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
             </div>
 
             {/* Monthly Progress Bar Chart */}
-            <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">মাসিক প্রশ্ন অনুশীলন ও স্কোর</h3>
-                <p className="text-xs text-slate-500">মাস অনুযায়ী অনুশীলন করা মোট প্রশ্নের সংখ্যা</p>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">মাসিক প্রশ্ন অনুশীলন ও স্কোর</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">মাস অনুযায়ী অনুশীলন করা মোট প্রশ্নের সংখ্যা</p>
               </div>
 
               <div className="h-48 w-full pt-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={progress.monthlyScoreHistory}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" strokeOpacity={0.25} />
                     <XAxis dataKey="monthBn" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip />
@@ -824,7 +824,7 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                 <button
                   onClick={handleRunAiAnalysis}
                   disabled={isAnalyzing}
-                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isAnalyzing ? 'animate-spin' : ''}`} />
                   <span>পুনরায় বিশ্লেষণ</span>
@@ -836,9 +836,9 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
             </div>
 
             {isAnalyzing ? (
-              <div className="p-10 rounded-2xl bg-white border border-slate-200 text-center space-y-3">
-                <RefreshCw className="w-8 h-8 text-indigo-600 animate-spin mx-auto" />
-                <p className="text-sm font-bold text-slate-800">
+              <div className="p-10 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 text-center space-y-3">
+                <RefreshCw className="w-8 h-8 text-indigo-600 dark:text-indigo-400 animate-spin mx-auto" />
+                <p className="text-sm font-bold text-slate-800 dark:text-white">
                   এআই আপনার দুর্বলতা ও শক্তির পয়েন্টগুলো বিশ্লেষণ করছে...
                 </p>
               </div>
@@ -878,8 +878,8 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                 </div>
 
                 {/* Concrete Recommendations List */}
-                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
-                  <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <div className="p-4 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <Target className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                     <span>নির্দিষ্ট দুর্বল অধ্যায়ের অ্যাকশন প্ল্যান (Actionable Suggestions)</span>
                   </h4>
@@ -888,18 +888,18 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
                     {(aiAnalysis.specificRecommendations || []).map((rec: any, idx: number) => (
                       <div
                         key={idx}
-                        className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        className="p-3 rounded-xl bg-slate-50 dark:bg-[#0D1528] border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                       >
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-slate-900">
+                            <span className="text-xs font-bold text-slate-900 dark:text-white">
                               {rec.subtopicNameBn}
                             </span>
                             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 font-english">
                               {rec.accuracy}% Accuracy
                             </span>
                           </div>
-                          <p className="text-xs text-slate-600">{rec.recommendationBn}</p>
+                          <p className="text-xs text-slate-600 dark:text-slate-300">{rec.recommendationBn}</p>
                         </div>
 
                         <button

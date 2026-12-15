@@ -488,8 +488,8 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                           const norm = normalizeIdentifier(e.target.value);
                           if (norm && norm !== identifier) setIdentifier(norm);
                         }}
-                        placeholder=""
-                        className="w-full pl-10 pr-3.5 py-3 bg-[#F8FAFC] dark:bg-[#051419]/90 hover:bg-white dark:hover:bg-[#0A2229] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-300 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/12 outline-none transition-all"
+                        placeholder="e.g. student@example.com or 01712345678"
+                        className="w-full pl-10 pr-3.5 py-3 bg-[#F8FAFC] dark:bg-[#051419]/90 hover:bg-white dark:hover:bg-[#0A2229] text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal text-sm font-medium rounded-2xl border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-300 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/12 outline-none transition-all"
                         required
                       />
                     </div>
@@ -598,14 +598,14 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                     {/* New Password */}
                     <div className="space-y-1.5">
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                        New Password <span className="text-rose-500">*</span>
+                        New Password <span className="font-normal text-slate-400/40 dark:text-slate-500/35">(8+ strong)</span> <span className="text-rose-500">*</span>
                       </label>
                       <PasswordInput
                         name="hl_forgot_new_password"
                         disabled={isLoading}
                         value={newPassword}
                         onValueChange={setNewPassword}
-                        placeholder=""
+                        placeholder="Min 8 chars (Aa1@...)"
                         autoComplete="new-password"
                         required
                         minLength={8}
@@ -613,7 +613,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                           <Lock className="w-4 h-4 text-emerald-600/80 dark:text-emerald-400/80 group-focus-within:text-emerald-600 transition-colors absolute left-3.5 top-3.5 pointer-events-none" />
                         }
                         eyeButtonClassName="absolute right-3 top-3 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
-                        className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#051419]/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-emerald-400/20 focus:bg-white dark:focus:bg-[#0A2229] group-focus-within:border-emerald-600 dark:group-focus-within:border-emerald-400 group-focus-within:ring-4 group-focus-within:ring-emerald-500/12 outline-none transition-all"
+                        className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#051419]/90 text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal text-sm font-medium rounded-2xl border border-slate-200 dark:border-emerald-400/20 focus:bg-white dark:focus:bg-[#0A2229] group-focus-within:border-emerald-600 dark:group-focus-within:border-emerald-400 group-focus-within:ring-4 group-focus-within:ring-emerald-500/12 outline-none transition-all"
                       />
                     </div>
 
@@ -627,7 +627,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                         disabled={isLoading}
                         value={confirmNewPassword}
                         onValueChange={setConfirmNewPassword}
-                        placeholder=""
+                        placeholder="Re-enter your new password"
                         autoComplete="new-password"
                         required
                         minLength={8}
@@ -637,7 +637,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
                           <KeyRound className="w-4 h-4 text-emerald-600/80 dark:text-emerald-400/80 group-focus-within:text-emerald-600 transition-colors absolute left-3.5 top-3.5 pointer-events-none" />
                         }
                         eyeButtonClassName="absolute right-3 top-3 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
-                        className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#051419]/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium rounded-2xl border border-slate-200 dark:border-emerald-400/20 focus:bg-white dark:focus:bg-[#0A2229] group-focus-within:border-emerald-600 dark:group-focus-within:border-emerald-400 group-focus-within:ring-4 group-focus-within:ring-emerald-500/12 outline-none transition-all"
+                        className="w-full pl-10 pr-10 py-3 bg-[#F8FAFC] dark:bg-[#051419]/90 text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal text-sm font-medium rounded-2xl border border-slate-200 dark:border-emerald-400/20 focus:bg-white dark:focus:bg-[#0A2229] group-focus-within:border-emerald-600 dark:group-focus-within:border-emerald-400 group-focus-within:ring-4 group-focus-within:ring-emerald-500/12 outline-none transition-all"
                       />
                     </div>
                   </div>

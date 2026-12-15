@@ -509,7 +509,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                               handleIdentifierChange(val);
                             }
                           }}
-                          placeholder=""
+                          placeholder="e.g. student@example.com or 01XXXXXXXXX"
                           autoComplete="off"
                           autoCorrect="off"
                           autoCapitalize="none"
@@ -519,7 +519,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                           data-bwignore="true"
                           data-form-type="other"
                           required
-                          className="w-full pl-9 pr-3.5 py-1.5 sm:py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#051419]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
+                          className="w-full pl-9 pr-3.5 py-1.5 sm:py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#051419]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                         />
                       </div>
                     </div>
@@ -547,7 +547,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         value={password}
                         onValueChange={setPassword}
                         onFocus={syncIdentifierFromDom}
-                        placeholder=""
+                        placeholder="Enter your password"
                         autoComplete="off"
                         required
                         leftIcon={
@@ -555,7 +555,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                             <Lock className="w-4 h-4" />
                           </div>
                         }
-                        className="w-full pl-9 pr-10 py-1.5 sm:py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#051419]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
+                        className="w-full pl-9 pr-10 py-1.5 sm:py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#051419]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#0A2229] focus:border-emerald-600 dark:focus:border-emerald-400 text-sm text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                       />
                     </div>
 

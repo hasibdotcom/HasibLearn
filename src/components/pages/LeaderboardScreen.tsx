@@ -20,6 +20,7 @@ import { authService } from '../../services/authService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { sanitizeAvatarSrc } from '../../constants/defaultAvatars';
+import { SafeAvatar } from '../common/SafeAvatar';
 
 interface LeaderboardScreenProps {
   currentUser?: UserProfile | null;
@@ -32,25 +33,14 @@ const LeaderboardAvatar: React.FC<{
   avatarUrl?: string;
   className: string;
   fallbackBgClass?: string;
-}> = ({ name, avatarUrl, className, fallbackBgClass = 'bg-blue-600 text-white' }) => {
-  const safeAvatar = sanitizeAvatarSrc(avatarUrl);
-  if (safeAvatar) {
-    return (
-      <img
-        src={safeAvatar}
-        alt={name}
-        referrerPolicy="no-referrer"
-        className={`${className} object-cover`}
-      />
-    );
-  }
-  const initial = (name || 'শ').trim().charAt(0);
-  return (
-    <div className={`${className} ${fallbackBgClass} flex items-center justify-center font-black`}>
-      {initial}
-    </div>
-  );
-};
+}> = ({ name, avatarUrl, className, fallbackBgClass = 'bg-blue-600 text-white' }) => (
+  <SafeAvatar
+    name={name}
+    src={avatarUrl}
+    className={className}
+    fallbackClassName={`${fallbackBgClass} font-black`}
+  />
+);
 
 export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
   currentUser,
@@ -101,7 +91,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
   const remaining = users.slice(3);
 
   return (
-    <div className="flex-1 bg-slate-50 pb-16 space-y-4">
+    <div className="flex-1 bg-slate-50 dark:bg-[#0B1220] pb-24 sm:pb-16 space-y-4">
       {/* Header Banner */}
       <EditableElement
         elementKey="leaderboard_header"
@@ -238,16 +228,16 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
           titleBn="লিডারবোর্ড প্রোফাইল দৃশ্যমানতা কন্ট্রোল"
           type="card"
         >
-          <div className="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+          <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-indigo-50 text-indigo-700">
-                {isPublic ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4 text-slate-500" />}
+              <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                {isPublic ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
               </div>
               <div>
-                <h4 className="text-xs font-bold text-slate-900">
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white">
                   {isPublic ? 'লিডারবোর্ডে প্রোফাইল দৃশ্যমান' : 'গোপনীয় মোড (Anonymous)'}
                 </h4>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   {isPublic
                     ? 'আপনার নাম ও জেলা মেধা তালিকায় দেখা যাবে।'
                     : 'আপনার নাম ও ছবি সর্বজনীন তালিকায় লুকানো থাকবে।'}
@@ -257,10 +247,10 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
 
             <button
               onClick={handleTogglePrivacy}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
                 isPublic
                   ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                  : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700'
               }`}
             >
               {isPublic ? 'পাবলিক' : 'প্রাইভেট'}
@@ -276,16 +266,16 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
         >
           <div className="space-y-2">
           {loading ? (
-            <div className="p-8 rounded-2xl bg-white border border-slate-200 text-center text-xs font-bold text-slate-500">
+            <div className="p-8 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-slate-500 dark:text-slate-400">
               মেধা তালিকা লোড হচ্ছে...
             </div>
           ) : users.length === 0 ? (
-            <div className="p-8 rounded-2xl bg-white border border-slate-200 text-center space-y-2">
-              <Trophy className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-sm font-bold text-slate-800">
+            <div className="p-8 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 text-center space-y-2">
+              <Trophy className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
                 এখনো কোনো শিক্ষার্থী মেধা তালিকায় পয়েন্ট অর্জন করেনি
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 প্রশ্ন অনুশীলন বা পরীক্ষা শুরু করুন — অর্জিত পয়েন্ট (XP) অনুযায়ী র‍্যাংকিং স্বয়ংক্রিয়ভাবে যুক্ত হবে।
               </p>
             </div>
@@ -295,16 +285,16 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
               key={user.userId}
               className={`p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
                 user.isCurrentUser
-                  ? 'bg-blue-50/90 border-blue-300 ring-2 ring-blue-400/30 shadow-xs'
-                  : 'bg-white border-slate-200/80 hover:bg-slate-50'
+                  ? 'bg-blue-50/90 dark:bg-blue-950/40 border-blue-300 dark:border-blue-700 ring-2 ring-blue-400/30 shadow-xs'
+                  : 'bg-white dark:bg-[#131C31] border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-[#18233D]'
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
                 <span
                   className={`w-7 h-7 rounded-xl flex items-center justify-center font-black text-xs tabular-nums shrink-0 ${
                     user.rank <= 10
-                      ? 'bg-indigo-100 text-indigo-800'
-                      : 'bg-slate-100 text-slate-600'
+                      ? 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   {user.rank}
@@ -318,7 +308,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
 
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <h4 className="text-xs font-bold text-slate-900 truncate">
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">
                       {user.name}
                     </h4>
                     {user.isCurrentUser && (
@@ -328,7 +318,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                  <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                     <span className="flex items-center gap-0.5">
                       <MapPin className="w-3 h-3 text-slate-400" />
                       {user.districtBn}
@@ -340,7 +330,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
               </div>
 
               <div className="text-right shrink-0">
-                <span className="text-sm font-black font-english tabular-nums text-blue-700">
+                <span className="text-sm font-black font-english tabular-nums text-blue-700 dark:text-sky-400">
                   {user.points} XP
                 </span>
                 <p className="text-[10px] text-slate-400 font-english tabular-nums">{user.accuracy}% নির্ভুলতা</p>
@@ -357,9 +347,9 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
         titleBn="পয়েন্ট ও ফেয়ার প্লে পলিসি কার্ড"
         type="card"
       >
-        <div className="p-4 rounded-2xl bg-slate-100/80 border border-slate-200 text-xs text-slate-600 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-slate-800 font-bold">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+        <div className="p-4 rounded-2xl bg-slate-100/80 dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+          <div className="flex items-center gap-1.5 text-slate-800 dark:text-white font-bold">
+            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>পয়েন্ট ও ফেয়ার প্লে পলিসি</span>
           </div>
           <p className="text-[11px] leading-relaxed">

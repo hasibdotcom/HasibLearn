@@ -15,7 +15,11 @@ import {
   Settings,
   Layers,
   ChevronLeft,
+  Shuffle,
+  Check,
+  RotateCcw,
 } from 'lucide-react';
+import { toBengaliDigits } from '../../utils/bengali';
 import { ScreenType } from '../../types';
 import { UniversalModal } from '../common/UniversalModal';
 import { EditableElement } from '../cms/EditableElement';
@@ -88,6 +92,47 @@ export const OnlineStudyRoomSection: React.FC<OnlineStudyRoomSectionProps> = ({ 
   }, [activeSetId]);
 
   const activeSet = sets.find((s) => s.id === activeSetId) || sets[0];
+
+  const MASTERY_KEY = 'hl_flashcard_mastery_v1';
+  const [mastery, setMastery] = useState<{ known: string[]; review: string[] }>(() => {
+    try {
+      const raw = localStorage.getItem(MASTERY_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.known) && Array.isArray(parsed.review)) {
+          return parsed;
+        }
+      }
+    } catch {}
+    return { known: [], review: [] };
+  });
+
+  const markCardMastery = (cardId: string, status: 'known' | 'review') => {
+    setMastery((prev) => {
+      const known = prev.known.filter((id) => id !== cardId);
+      const review = prev.review.filter((id) => id !== cardId);
+      if (status === 'known') known.push(cardId);
+      else review.push(cardId);
+      const next = { known, review };
+      try {
+        localStorage.setItem(MASTERY_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const handleShuffleCards = () => {
+    setCards((prev) => {
+      const copy = [...prev];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    });
+    setCurrentCardIndex(0);
+    setIsFlipped(false);
+  };
 
   const handleNextCard = () => {
     if (cards.length === 0) return;
@@ -323,41 +368,70 @@ export const OnlineStudyRoomSection: React.FC<OnlineStudyRoomSectionProps> = ({ 
                   key={s.id}
                   type="button"
                   onClick={() => setActiveSetId(s.id)}
-                  className={`px-3 py-1 rounded-xl font-bold whitespace-nowrap transition-all shrink-0 ${
+                  className={`px-3 py-1 rounded-xl font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                     activeSetId === s.id
                       ? 'bg-teal-600 text-white shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
-                  {s.titleBn} ({s.totalCards})
+                  {s.titleBn} ({toBengaliDigits(s.totalCards)})
                 </button>
               ))}
             </div>
           )}
 
+          {/* Mastery Progress & Shuffle Bar */}
+          {cards.length > 0 && (() => {
+            const knownCount = cards.filter((c) => mastery.known.includes(c.id)).length;
+            const pct = Math.round((knownCount / cards.length) * 100);
+            return (
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                    আয়ত্ত করা হয়েছে: {toBengaliDigits(knownCount)}/{toBengaliDigits(cards.length)} ({toBengaliDigits(pct)}%)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleShuffleCards}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-teal-700 dark:text-teal-300 font-bold hover:border-teal-400 cursor-pointer active:scale-95 transition-all"
+                  >
+                    <Shuffle className="w-3 h-3" />
+                    <span>শাফেল</span>
+                  </button>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 transition-[width] duration-300"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Flashcard Item Box */}
           {cards.length === 0 ? (
-            <div className="p-8 text-center bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 text-xs text-slate-500">
+            <div className="p-8 text-center bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs text-slate-500">
               এই সেটে বর্তমানে কোনো কার্ড নেই।
             </div>
           ) : (
             <div
               onClick={() => setIsFlipped(!isFlipped)}
-              className="w-full min-h-[210px] rounded-2xl p-5 border-2 border-dashed border-teal-300 dark:border-teal-700 bg-gradient-to-br from-teal-50/50 via-white to-emerald-50/50 dark:from-teal-950/20 dark:via-[#111A24] dark:to-emerald-950/20 cursor-pointer transition-all duration-200 flex flex-col justify-between shadow-xs hover:shadow-md select-none"
+              className="w-full min-h-[215px] rounded-2xl p-5 border-2 border-dashed border-teal-300 dark:border-teal-700 bg-gradient-to-br from-teal-50/50 via-white to-emerald-50/50 dark:from-teal-950/20 dark:via-[#111A24] dark:to-emerald-950/20 cursor-pointer transition-all duration-200 flex flex-col justify-between shadow-xs hover:shadow-md select-none"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-300">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold text-teal-700 dark:text-teal-300">
                   {currentCard?.subject}
                 </span>
-                <span className="text-[11px] font-bold text-slate-400">
-                  কার্ড {currentCardIndex + 1} / {cards.length}
+                <span className="text-[11px] font-bold text-slate-400 tabular-nums">
+                  কার্ড {toBengaliDigits(currentCardIndex + 1)} / {toBengaliDigits(cards.length)}
                 </span>
               </div>
 
               <div className="py-3 text-center">
                 {!isFlipped ? (
                   <div className="space-y-2.5">
-                    <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">প্রশ্ন</p>
+                    <p className="text-xs text-slate-500 font-bold tracking-wider">প্রশ্ন</p>
                     <p className="text-sm sm:text-base font-extrabold text-slate-800 dark:text-white leading-snug">
                       {currentCard?.question}
                     </p>
@@ -375,7 +449,7 @@ export const OnlineStudyRoomSection: React.FC<OnlineStudyRoomSectionProps> = ({ 
                   </div>
                 ) : (
                   <div className="space-y-2.5 animate-in zoom-in-95">
-                    <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider">
+                    <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold tracking-wider">
                       সঠিক উত্তর ও ব্যাখ্যা
                     </p>
                     <p className="text-sm sm:text-base font-extrabold text-emerald-900 dark:text-emerald-200 leading-snug">
@@ -383,19 +457,41 @@ export const OnlineStudyRoomSection: React.FC<OnlineStudyRoomSectionProps> = ({ 
                     </p>
                     {currentCard?.tip && (
                       <p className="text-[11px] text-slate-600 dark:text-slate-300 bg-emerald-100/60 dark:bg-emerald-950/60 p-2 rounded-xl border border-emerald-200/60 dark:border-emerald-800">
-                        💡 <strong>টিপস:</strong> {currentCard.tip}
+                        টিপস: {currentCard.tip}
                       </p>
                     )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setIsFlipped(false);
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold cursor-pointer mt-1"
-                    >
-                      <span>প্রশ্ন লুকান</span>
-                    </button>
+                    <div className="flex items-center justify-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (currentCard) markCardMastery(currentCard.id, 'known');
+                          handleNextCard();
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                          currentCard && mastery.known.includes(currentCard.id)
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                        }`}
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>জানা আছে</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (currentCard) markCardMastery(currentCard.id, 'review');
+                          handleNextCard();
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                          currentCard && mastery.review.includes(currentCard.id)
+                            ? 'bg-amber-600 text-white'
+                            : 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                        }`}
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>আবার দেখব</span>
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

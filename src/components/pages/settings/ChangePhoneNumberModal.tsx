@@ -318,9 +318,9 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
                     type="tel"
                     value={newPhone}
                     onChange={(e) => setNewPhone(e.target.value)}
-                    placeholder=""
+                    placeholder="01XXXXXXXXX"
                     maxLength={14}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-[#182238] border border-slate-200 dark:border-[#27354F] rounded-xl text-xs font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-[#182238] border border-slate-200 dark:border-[#27354F] rounded-xl text-xs font-mono font-bold text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
                   />
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">

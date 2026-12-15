@@ -22,12 +22,15 @@ import {
   ChevronLeft,
   ChevronRight,
   FileSpreadsheet,
+  ShieldCheck,
+  RefreshCw,
 } from 'lucide-react';
 import { UserProfile, UserRole } from '../../types';
 import { adminService, UserDateFilter } from '../../services/adminService';
 import { teamPermissionService } from '../../services/teamPermissionService';
 import { PremiumSelect } from '../common/PremiumSelect';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
+import { OtpVideoDigitBoxes } from '../auth/OtpSecurityVisuals';
 
 interface AdminUsersTabProps {
   currentUser: UserProfile | null;
@@ -69,10 +72,17 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
   });
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // Role Modal
+  // Role Modal (with mandatory Email OTP verification for Admin grant)
   const [roleModalUser, setRoleModalUser] = useState<UserProfile | null>(null);
   const [selectedNewRole, setSelectedNewRole] = useState<UserRole>('student');
   const [savingRole, setSavingRole] = useState(false);
+  const [roleOtpStep, setRoleOtpStep] = useState<'select' | 'otp'>('select');
+  const [roleOtpDigits, setRoleOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [roleOtpMaskedEmail, setRoleOtpMaskedEmail] = useState('');
+  const [roleOtpCooldown, setRoleOtpCooldown] = useState(0);
+  const [roleOtpSending, setRoleOtpSending] = useState(false);
+  const [roleModalError, setRoleModalError] = useState('');
+  const roleOtpInputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
 
   // Bulk Import Modal
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -168,18 +178,115 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
     }
   };
 
+  useEffect(() => {
+    if (roleOtpCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setRoleOtpCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [roleOtpCooldown]);
+
+  const openRoleModal = (u: UserProfile) => {
+    setRoleModalUser(u);
+    setSelectedNewRole(u.role || 'student');
+    setRoleOtpStep('select');
+    setRoleOtpDigits(['', '', '', '', '', '']);
+    setRoleOtpMaskedEmail('');
+    setRoleOtpCooldown(0);
+    setRoleOtpSending(false);
+    setRoleModalError('');
+  };
+
+  const closeRoleModal = () => {
+    setRoleModalUser(null);
+    setRoleOtpStep('select');
+    setRoleOtpDigits(['', '', '', '', '', '']);
+    setRoleOtpMaskedEmail('');
+    setRoleOtpCooldown(0);
+    setRoleOtpSending(false);
+    setRoleModalError('');
+  };
+
+  const handleRoleOtpDigitChange = (index: number, rawValue: string) => {
+    const englishOnly = rawValue
+      .replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+      .replace(/\D/g, '');
+    setRoleModalError('');
+    if (!englishOnly) {
+      const next = [...roleOtpDigits];
+      next[index] = '';
+      setRoleOtpDigits(next);
+      return;
+    }
+    if (englishOnly.length > 1) {
+      const chars = englishOnly.slice(0, 6).split('');
+      const next = ['', '', '', '', '', ''];
+      chars.forEach((ch, idx) => {
+        next[idx] = ch;
+      });
+      setRoleOtpDigits(next);
+      const focusIdx = Math.min(chars.length, 5);
+      roleOtpInputRefs.current[focusIdx]?.focus();
+      return;
+    }
+    const next = [...roleOtpDigits];
+    next[index] = englishOnly;
+    setRoleOtpDigits(next);
+    if (index < 5) {
+      roleOtpInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleRoleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !roleOtpDigits[index] && index > 0) {
+      roleOtpInputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const requestRoleGrantOtp = async () => {
+    if (!roleModalUser) return;
+    setRoleOtpSending(true);
+    setRoleModalError('');
+    try {
+      const res = await adminService.requestAdminGrantOtp(roleModalUser.uid || roleModalUser.id);
+      setRoleOtpMaskedEmail(res.maskedEmail || 'আপনার অ্যাডমিন ইমেইল');
+      setRoleOtpCooldown(60);
+      setRoleOtpDigits(['', '', '', '', '', '']);
+      setRoleOtpStep('otp');
+      setTimeout(() => roleOtpInputRefs.current[0]?.focus(), 100);
+    } catch (err: any) {
+      setRoleModalError(err?.message || 'অ্যাডমিন অনুমোদন ওটিপি পাঠানো যায়নি।');
+    } finally {
+      setRoleOtpSending(false);
+    }
+  };
+
   const handleRoleChangeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!roleModalUser || !currentUser) return;
     if (!isAdminActor) {
-      setActionError('শুধুমাত্র অনুমোদিত অ্যাডমিন ভূমিকা পরিবর্তন করতে পারেন।');
+      setRoleModalError('শুধুমাত্র অনুমোদিত অ্যাডমিন ভূমিকা পরিবর্তন করতে পারেন।');
       return;
     }
-    if (selectedNewRole === 'admin' && !isOwner) {
-      setActionError('শুধুমাত্র Primary Owner নতুন অ্যাডমিন রোল বরাদ্দ করতে পারেন।');
+    if (roleModalUser.role === 'admin' && selectedNewRole !== 'admin' && !isOwner) {
+      setRoleModalError('শুধুমাত্র Primary Owner অন্য অ্যাডমিনের রোল পরিবর্তন করতে পারেন।');
       return;
     }
+
+    const isPromotingToAdmin = selectedNewRole === 'admin' && roleModalUser.role !== 'admin';
+    if (isPromotingToAdmin && roleOtpStep === 'select') {
+      await requestRoleGrantOtp();
+      return;
+    }
+
+    const otpCode = roleOtpDigits.join('');
+    if (isPromotingToAdmin && otpCode.length !== 6) {
+      setRoleModalError('অনুগ্রহ করে ৬ সংখ্যার সম্পূর্ণ ওটিপি কোডটি লিখুন।');
+      return;
+    }
+
     setSavingRole(true);
+    setRoleModalError('');
     setActionError('');
     setActionSuccess('');
     try {
@@ -187,13 +294,18 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
         roleModalUser.uid || roleModalUser.id,
         selectedNewRole,
         currentUser.id,
-        currentUser.name
+        currentUser.name,
+        isPromotingToAdmin ? { otpCode } : undefined
       );
-      setActionSuccess(`${roleModalUser.name}-এর ভূমিকা "${selectedNewRole}" করা হয়েছে।`);
-      setRoleModalUser(null);
+      setActionSuccess(
+        isPromotingToAdmin
+          ? `${roleModalUser.name}-কে ওটিপি ভেরিফিকেশনের মাধ্যমে অ্যাডমিন (Admin) বানানো হয়েছে।`
+          : `${roleModalUser.name}-এর ভূমিকা "${selectedNewRole}" করা হয়েছে।`
+      );
+      closeRoleModal();
       loadData();
     } catch (err: any) {
-      setActionError(err?.message || 'ভূমিকা পরিবর্তন ব্যর্থ হয়েছে।');
+      setRoleModalError(err?.message || 'ভূমিকা পরিবর্তন ব্যর্থ হয়েছে।');
     } finally {
       setSavingRole(false);
     }
@@ -706,10 +818,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
                           {isAdminActor && (
                             <button
                               type="button"
-                              onClick={() => {
-                                setRoleModalUser(st);
-                                setSelectedNewRole(st.role || 'student');
-                              }}
+                              onClick={() => openRoleModal(st)}
                               className="p-1.5 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 rounded-lg cursor-pointer"
                               title="ভূমিকা পরিবর্তন করুন"
                             >
@@ -1023,60 +1132,185 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
       {/* Role Change Modal */}
       <AdaptiveModalPortal
         isOpen={Boolean(roleModalUser)}
-        onClose={() => setRoleModalUser(null)}
+        onClose={closeRoleModal}
         baseZIndex={75}
         backdropClassName="bg-slate-900/60 backdrop-blur-xs"
       >
         {roleModalUser && (
-          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-5 shadow-xl space-y-4 max-h-full overflow-y-auto overscroll-contain touch-pan-y">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">ব্যবহারকারীর ভূমিকা পরিবর্তন</h3>
-                <p className="text-xs text-slate-400">{roleModalUser.name}</p>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-4 sm:p-5 shadow-xl space-y-3 max-h-full overflow-y-auto overscroll-contain touch-pan-y">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                    {roleOtpStep === 'otp' ? 'অ্যাডমিন অনুমোদন ওটিপি যাচাই' : 'ব্যবহারকারীর ভূমিকা পরিবর্তন'}
+                  </h3>
+                  <p className="text-[11px] text-slate-400 truncate">{roleModalUser.name}</p>
+                </div>
               </div>
-              <button onClick={() => setRoleModalUser(null)} className="p-1 text-slate-400 cursor-pointer">
+              <button type="button" onClick={closeRoleModal} className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleRoleChangeSubmit} className="space-y-3 text-xs">
-              {(
-                [
-                  { role: 'student', label: 'শিক্ষার্থী (Student)', ownerOnly: false },
-                  { role: 'teacher', label: 'শিক্ষক (Teacher)', ownerOnly: false },
-                  { role: 'admin', label: 'অ্যাডমিন (Admin — Owner Only)', ownerOnly: true },
-                ] as const
-              ).map((r) => {
-                const disabled = r.ownerOnly && !isOwner;
-                return (
-                  <label
-                    key={r.role}
-                    className={`flex items-center gap-2.5 p-3 rounded-xl border ${
-                      disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                    } ${selectedNewRole === r.role ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30' : 'border-slate-200 dark:border-slate-800'}`}
-                  >
-                    <input
-                      type="radio"
-                      name="role"
-                      disabled={disabled}
-                      checked={selectedNewRole === r.role}
-                      onChange={() => !disabled && setSelectedNewRole(r.role)}
-                    />
-                    <span className="font-bold">{r.label}</span>
-                  </label>
-                );
-              })}
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setRoleModalUser(null)} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer">
-                  বাতিল
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingRole}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-50"
-                >
-                  {savingRole ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
-                </button>
+
+            {roleModalError && (
+              <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[11px] font-semibold flex items-start gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>{roleModalError}</span>
               </div>
+            )}
+
+            <form onSubmit={handleRoleChangeSubmit} className="space-y-2.5 text-xs">
+              {roleOtpStep === 'select' ? (
+                <>
+                  {(
+                    [
+                      { role: 'student', label: 'শিক্ষার্থী (Student)', desc: 'সাধারণ শিক্ষার্থী অ্যাক্সেস' },
+                      { role: 'teacher', label: 'শিক্ষক (Teacher)', desc: 'প্রশ্ন তৈরি ও শিক্ষক প্যানেল' },
+                      {
+                        role: 'admin',
+                        label: 'অ্যাডমিন (Admin — ওটিপি ভেরিফাইড)',
+                        desc: 'পূর্ণ নিয়ন্ত্রণ · ইমেইল ওটিপি যাচাইকরণ আবশ্যক',
+                      },
+                    ] as const
+                  ).map((r) => {
+                    const isExistingOtherAdminBlocked =
+                      roleModalUser.role === 'admin' && r.role !== 'admin' && !isOwner;
+                    const disabled = isExistingOtherAdminBlocked || !isAdminActor;
+                    return (
+                      <label
+                        key={r.role}
+                        className={`flex items-start gap-2.5 p-2.5 rounded-xl border transition-colors ${
+                          disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+                        } ${
+                          selectedNewRole === r.role
+                            ? 'border-indigo-600 bg-indigo-50/60 dark:bg-indigo-950/35'
+                            : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="role"
+                          className="mt-0.5"
+                          disabled={disabled}
+                          checked={selectedNewRole === r.role}
+                          onChange={() => {
+                            if (!disabled) {
+                              setSelectedNewRole(r.role);
+                              setRoleModalError('');
+                            }
+                          }}
+                        />
+                        <div className="min-w-0">
+                          <span className="font-bold text-slate-900 dark:text-white block">{r.label}</span>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400">{r.desc}</span>
+                        </div>
+                      </label>
+                    );
+                  })}
+
+                  {selectedNewRole === 'admin' && roleModalUser.role !== 'admin' && (
+                    <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-[11px] flex items-start gap-2">
+                      <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span>
+                        নিরাপত্তার স্বার্থে <strong>{roleModalUser.name}</strong>-কে অ্যাডমিন বানাতে আপনার অ্যাডমিন ইমেইলে পাঠানো ৬ সংখ্যার ওটিপি যাচাই করতে হবে।
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex justify-end gap-2 pt-1.5">
+                    <button
+                      type="button"
+                      onClick={closeRoleModal}
+                      className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer"
+                    >
+                      বাতিল
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingRole || roleOtpSending}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {roleOtpSending
+                        ? 'ওটিপি পাঠানো হচ্ছে...'
+                        : selectedNewRole === 'admin' && roleModalUser.role !== 'admin'
+                        ? 'ইমেইলে ওটিপি পাঠান'
+                        : savingRole
+                        ? 'সংরক্ষণ হচ্ছে...'
+                        : 'সংরক্ষণ করুন'}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-200 text-[11px] leading-relaxed">
+                    <p className="font-bold flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 shrink-0" />
+                      <span>ওটিপি পাঠানো হয়েছে</span>
+                    </p>
+                    <p className="mt-0.5 text-emerald-700 dark:text-emerald-300">
+                      আপনার ইমেইল (<span className="font-semibold">{roleOtpMaskedEmail}</span>)-এ পাঠানো ৬ সংখ্যার কোডটি দিন। যাচাই সম্পন্ন হলে{' '}
+                      <strong>{roleModalUser.name}</strong> অ্যাডমিন হিসেবে যুক্ত হবেন।
+                    </p>
+                  </div>
+
+                  <div className="py-1">
+                    <OtpVideoDigitBoxes
+                      digits={roleOtpDigits}
+                      inputRefs={roleOtpInputRefs}
+                      onDigitChange={handleRoleOtpDigitChange}
+                      onKeyDown={handleRoleOtpKeyDown}
+                      isLoading={savingRole}
+                      hasError={Boolean(roleModalError)}
+                      compact
+                      ariaLabelPrefix="Admin approval OTP digit"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px] pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRoleOtpStep('select');
+                        setRoleModalError('');
+                      }}
+                      disabled={savingRole}
+                      className="text-slate-500 hover:text-slate-800 dark:text-slate-400 font-semibold cursor-pointer"
+                    >
+                      ← রোল নির্বাচনে ফিরুন
+                    </button>
+                    <button
+                      type="button"
+                      disabled={roleOtpCooldown > 0 || roleOtpSending || savingRole}
+                      onClick={requestRoleGrantOtp}
+                      className="inline-flex items-center gap-1 font-bold text-indigo-600 dark:text-indigo-400 disabled:opacity-50 cursor-pointer"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${roleOtpSending ? 'animate-spin' : ''}`} />
+                      {roleOtpCooldown > 0 ? `পুনরায় পাঠান (${roleOtpCooldown}s)` : 'পুনরায় ওটিপি পাঠান'}
+                    </button>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={closeRoleModal}
+                      disabled={savingRole}
+                      className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer"
+                    >
+                      বাতিল
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingRole || roleOtpDigits.join('').length !== 6}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {savingRole ? 'যাচাই হচ্ছে...' : 'ওটিপি যাচাই ও অ্যাডমিন বানান'}
+                    </button>
+                  </div>
+                </>
+              )}
             </form>
           </div>
         )}

@@ -8,12 +8,23 @@ import {
   Award,
   ChevronRight,
   Sparkles,
+  ShieldCheck,
 } from 'lucide-react';
 import { TeacherProfile, ScreenType } from '../../types';
 import { adminService } from '../../services/adminService';
 import { courseService } from '../../services/courseService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { settingsService, PublicAdminProfile } from '../../services/settingsService';
+import {
+  PublicAdminProfileModal,
+  getSocialPlatformMeta,
+  renderSocialPlatformIcon,
+  sanitizeExternalSocialHref,
+} from '../common/PublicAdminProfileModal';
+import { sanitizeAvatarSrc } from '../../constants/defaultAvatars';
+import { useAdminEdit } from '../../context/AdminEditContext';
+import { SafeAvatar } from '../common/SafeAvatar';
 
 interface TeachersScreenProps {
   onNavigate: (screen: ScreenType) => void;
@@ -40,8 +51,13 @@ export const TeachersScreen: React.FC<TeachersScreenProps> = ({
     return dirTeachers.length > 0 ? dirTeachers : courseService.getTeachers();
   };
 
+  const { isAdmin } = useAdminEdit();
   const [teachersList, setTeachersList] = useState<TeacherProfile[]>(() => getLiveTeachers());
   const [selectedTeacher, setSelectedTeacher] = useState<TeacherProfile | null>(null);
+  const [publicAdminProfile, setPublicAdminProfile] = useState<PublicAdminProfile>(() =>
+    settingsService.getPublicAdminProfileSync()
+  );
+  const [showAdminProfileModal, setShowAdminProfileModal] = useState(false);
 
   useEffect(() => {
     const refresh = () => {
@@ -55,9 +71,12 @@ export const TeachersScreen: React.FC<TeachersScreenProps> = ({
     refresh();
     const unsubAdmin = adminService.subscribe(refresh);
     const unsubCourse = courseService.subscribe(refresh);
+    const unsubAdminProfile = settingsService.subscribePublicAdminProfile(setPublicAdminProfile);
+    settingsService.fetchPublicAdminProfile().catch(() => {});
     return () => {
       unsubAdmin();
       unsubCourse();
+      unsubAdminProfile();
     };
   }, []);
 
@@ -182,6 +201,78 @@ export const TeachersScreen: React.FC<TeachersScreenProps> = ({
       </div>
       </EditableElement>
 
+      {/* Featured Founder & Lead Admin Card */}
+      {(() => {
+        const activeLinks = (publicAdminProfile.socialLinks || []).filter(
+          (l) => l.enabled !== false && l.url
+        );
+        const avatarSrc = sanitizeAvatarSrc(publicAdminProfile.avatarUrl);
+        const initial = (publicAdminProfile.name || 'H').trim().charAt(0).toUpperCase();
+        return (
+          <div className="bg-white rounded-3xl p-4 border border-emerald-200 shadow-xs space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setShowAdminProfileModal(true)}
+                className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer group"
+              >
+                <SafeAvatar
+                  name={publicAdminProfile.name}
+                  src={avatarSrc}
+                  className="w-14 h-14 rounded-2xl border-2 border-emerald-500 shrink-0"
+                  fallbackClassName="bg-gradient-to-br from-[#0A5363] to-[#059669] text-white font-black text-xl"
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                      প্রতিষ্ঠাতা ও প্রধান অ্যাডমিন
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 mt-1">
+                    <h3 className="font-extrabold text-slate-900 text-sm group-hover:text-emerald-600 truncate">
+                      {publicAdminProfile.name}
+                    </h3>
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                  </div>
+                  <p className="text-xs text-slate-500 truncate">{publicAdminProfile.titleBn}</p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowAdminProfileModal(true)}
+                className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+              >
+                <span>প্রোফাইল ও সোশ্যাল</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {activeLinks.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+                {activeLinks.slice(0, 5).map((link) => {
+                  const meta = getSocialPlatformMeta(link.platform);
+                  return (
+                    <a
+                      key={link.id}
+                      href={sanitizeExternalSocialHref(link.url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-50 border border-slate-200 hover:border-emerald-400 text-[11px] font-bold text-slate-700"
+                    >
+                      <span className={`w-5 h-5 rounded-lg flex items-center justify-center ${meta.colorClass}`}>
+                        {renderSocialPlatformIcon(link.platform, 'w-3 h-3')}
+                      </span>
+                      <span>{link.labelBn || meta.label}</span>
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {teachersList.length === 0 ? (
           <div className="sm:col-span-2 bg-white rounded-3xl p-8 border border-slate-200 text-center space-y-2">
@@ -241,6 +332,13 @@ export const TeachersScreen: React.FC<TeachersScreenProps> = ({
           </EditableElement>
         ))}
       </div>
+
+      <PublicAdminProfileModal
+        isOpen={showAdminProfileModal}
+        onClose={() => setShowAdminProfileModal(false)}
+        isAdmin={isAdmin}
+        onOpenSettings={() => onNavigate('settings')}
+      />
     </div>
   );
 };

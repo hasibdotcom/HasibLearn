@@ -765,6 +765,10 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
                 <SubjectYearChapterRowCard
                   key={fmt.id}
                   title={fmt.titleBn}
+                  subtitleBn={effectiveConfig.mode === 'recent_affairs' ? fmt.subtitleBn : undefined}
+                  hasStudyNotes={
+                    Array.isArray(fmt.metadata?.studyNotesBn) && fmt.metadata.studyNotesBn.length > 0
+                  }
                   totalQuestions={totalQ}
                   readCount={readCount}
                   isLocked={isLocked}

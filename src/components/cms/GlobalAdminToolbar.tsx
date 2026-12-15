@@ -39,17 +39,16 @@ export const GlobalAdminToolbar: React.FC = () => {
     return (
       <aside
         aria-label="Admin Controls"
-        className="fixed bottom-20 right-3 sm:bottom-6 sm:right-6 z-50"
+        className="fixed bottom-[76px] right-3 sm:bottom-6 sm:right-6 z-40"
         style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         <button
           type="button"
           onClick={toggleEditMode}
-          className="flex items-center gap-2 px-3.5 py-2.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white rounded-full font-bold text-xs sm:text-sm shadow-xl shadow-blue-600/30 border border-blue-400/40 hover:scale-105 active:scale-95 transition-all cursor-pointer group"
+          className="flex items-center gap-1.5 px-3 py-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white rounded-full font-bold text-xs shadow-lg shadow-blue-600/25 border border-blue-400/40 hover:scale-105 active:scale-95 transition-all cursor-pointer group"
           title="অ্যাডমিন এডিট মোড চালু করুন"
         >
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-          <Edit3 className="w-4 h-4 group-hover:rotate-12 transition-transform" />
+          <Edit3 className="w-3.5 h-3.5 group-hover:rotate-12 transition-transform" />
           <span className="font-bangla font-semibold">এডিট মোড</span>
         </button>
       </aside>
@@ -69,7 +68,7 @@ export const GlobalAdminToolbar: React.FC = () => {
           {/* Left: Active Edit Mode Badge & Current Page */}
           <div className="flex items-center gap-1.5 sm:gap-2 pl-1 min-w-0">
             <div className="flex items-center gap-1.5 px-2 py-1 bg-blue-500/25 text-blue-300 rounded-xl text-[11px] sm:text-xs font-bold border border-blue-500/40 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
               <span>এডিট মোড</span>
             </div>
             <div className="hidden xs:flex flex-col min-w-0">

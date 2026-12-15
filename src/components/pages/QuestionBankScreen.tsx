@@ -6,12 +6,14 @@ import {
   BookOpenCheck,
   Bookmark,
   Calendar,
+  Check,
   CheckCircle2,
   Copy,
   Eye,
   EyeOff,
   FileText,
   Filter,
+  Flag,
   GraduationCap,
   Heart,
   HelpCircle,
@@ -25,6 +27,7 @@ import {
   Save,
   Search,
   Share2,
+  Shuffle,
   SlidersHorizontal,
   Sparkles,
   Tag,
@@ -32,8 +35,10 @@ import {
   TrendingUp,
   X,
   XCircle,
+  Zap,
   ZoomIn,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   MCQQuestion,
   ScreenType,
@@ -60,6 +65,7 @@ import { EditableElement } from '../cms/EditableElement';
 import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
+import { toBengaliDigits } from '../../utils/bengali';
 
 interface QuestionBankScreenProps {
   user: UserProfile | null;
@@ -140,6 +146,27 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
   const [detailQuestion, setDetailQuestion] = useState<UnifiedQuestionRecord | null>(null);
   const [zoomImgUrl, setZoomImgUrl] = useState<string | null>(null);
 
+  // Contextual Preset & Dynamic Studio Modes
+  type QBankPresetType = 'with_explanation' | 'correction' | 'dynamic_qa' | 'add_option_practice' | null;
+  const [activePreset, setActivePreset] = useState<QBankPresetType>(null);
+  const [showAllAnswers, setShowAllAnswers] = useState(false);
+  const [shuffleOrderNonce, setShuffleOrderNonce] = useState(0);
+
+  // Question correction report state
+  const FLAGGED_KEY = 'hl_qbank_flagged_v1';
+  const [flaggedIds, setFlaggedIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(FLAGGED_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+  const [correctionTarget, setCorrectionTarget] = useState<UnifiedQuestionRecord | null>(null);
+  const [correctionNote, setCorrectionNote] = useState('');
+
   // Save search preset UI
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [presetName, setPresetName] = usePersistentDraft<string>('qbank_preset_name', '');
@@ -157,6 +184,24 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
     setToast(msg);
     setTimeout(() => setToast(null), 2600);
   };
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('hl_qbank_preset') as QBankPresetType;
+      if (raw) {
+        sessionStorage.removeItem('hl_qbank_preset');
+        setActivePreset(raw);
+        if (raw === 'with_explanation') {
+          setFilters((f) => ({ ...f, hasExplanation: 'yes' }));
+          setShowAllAnswers(true);
+        } else if (raw === 'correction') {
+          setSortBy('wrong_first');
+        } else if (raw === 'dynamic_qa') {
+          setShuffleOrderNonce((n) => n + 1 || 1);
+        }
+      }
+    } catch {}
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -188,19 +233,40 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
   const facets = useMemo(() => questionBankSearchService.getDynamicFacets(allRecords), [allRecords]);
   const popularSearches = useMemo(() => questionBankSearchService.getPopularSearches(allRecords), [allRecords, version]);
 
+  const kpiStats = useMemo(() => {
+    const attemptList = Object.values(userState.attempts || {});
+    const solvedCount = attemptList.length;
+    const correctCount = attemptList.filter((a) => a.isCorrect).length;
+    const accuracyPct = solvedCount > 0 ? Math.round((correctCount / solvedCount) * 100) : 0;
+    return {
+      totalCount: allRecords.length,
+      solvedCount,
+      accuracyPct,
+      bookmarkCount: (userState.bookmarks || []).length,
+    };
+  }, [allRecords.length, userState]);
+
   const suggestions = useMemo(
     () => (showSuggestions && search.trim() ? questionBankSearchService.getAutocompleteSuggestions(allRecords, search) : []),
     [allRecords, search, showSuggestions]
   );
 
-  const filteredQuestions = useMemo(
-    () => questionBankSearchService.searchAndFilter(allRecords, search, filters, sortBy, userState),
-    [allRecords, search, filters, sortBy, userState]
-  );
+  const filteredQuestions = useMemo(() => {
+    const base = questionBankSearchService.searchAndFilter(allRecords, search, filters, sortBy, userState);
+    if (shuffleOrderNonce <= 0) return base;
+    const copy = [...base];
+    let seed = shuffleOrderNonce * 2654435761;
+    for (let i = copy.length - 1; i > 0; i--) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const j = seed % (i + 1);
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }, [allRecords, search, filters, sortBy, userState, shuffleOrderNonce]);
 
   useEffect(() => {
     setVisibleCount(20);
-  }, [search, filters, sortBy]);
+  }, [search, filters, sortBy, shuffleOrderNonce]);
 
   useEffect(() => {
     const node = sentinelRef.current;
@@ -317,51 +383,98 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
     onStartCustomExam(selectedRecs.map((r) => r.rawMcq!));
   };
 
+  const handleSubmitCorrection = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!correctionTarget) return;
+    setFlaggedIds((prev) => {
+      const next = prev.includes(correctionTarget.id) ? prev : [...prev, correctionTarget.id];
+      try {
+        localStorage.setItem(FLAGGED_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    setCorrectionTarget(null);
+    setCorrectionNote('');
+    showToast('সংশোধনী প্রস্তাব টিমের কাছে জমা হয়েছে');
+  };
+
   const bmSet = useMemo(() => new Set(userState.bookmarks), [userState.bookmarks]);
   const favSet = useMemo(() => new Set(userState.favorites), [userState.favorites]);
+  const flaggedSet = useMemo(() => new Set(flaggedIds), [flaggedIds]);
+
+  const presetMetaMap: Record<Exclude<typeof activePreset, null>, { title: string; desc: string }> = {
+    with_explanation: {
+      title: 'ব্যাখ্যাযুক্ত প্রশ্নোত্তর মোড সক্রিয়',
+      desc: 'বিস্তারিত ব্যাখ্যা ও শর্টকাট ফর্মুলাসহ প্রশ্নগুলো ফিল্টার করে দেখানো হচ্ছে।',
+    },
+    correction: {
+      title: 'প্রশ্ন সংশোধন ও রিভিউ মোড',
+      desc: 'ভুল উত্তর ও কনফিউজিং প্রশ্নগুলোতে ফ্ল্যাগ আইকনে ক্লিক করে সংশোধন প্রস্তাব দিন।',
+    },
+    dynamic_qa: {
+      title: 'পরিবর্তনশীল ডায়নামিক প্রশ্নব্যাংক মোড',
+      desc: 'প্রশ্নগুলো র‍্যান্ডম ক্রমে সাজানো হয়েছে — শাফল ও তাৎক্ষণিক উত্তর চেক ব্যবহার করুন।',
+    },
+    add_option_practice: {
+      title: 'বহুনির্বাচনী অপশন প্র্যাকটিস মোড',
+      desc: 'প্রতিটি প্রশ্নের চারটি অপশন থেকে সঠিক উত্তর যাচাই করে তাৎক্ষণিক ব্যাখ্যা দেখুন।',
+    },
+  };
 
   return (
-    <div className="flex-1 bg-[#F5F7FC] dark:bg-[#0B1120] text-[#17233D] dark:text-[#F1F5FB] pb-24 transition-colors duration-200">
-      {toast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-[#101B35] dark:bg-[#5146C8] text-white text-xs font-semibold shadow-xl border border-white/10 animate-fade-up">
-          {toast}
-        </div>
-      )}
+    <div className="flex-1 bg-[#F2FAF7] dark:bg-[#071312] text-[#0F2A24] dark:text-[#ECFDF5] pb-24 transition-colors duration-200">
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-[#064E3B] dark:bg-[#0D9488] text-white text-xs font-semibold shadow-xl border border-white/15"
+          >
+            {toast}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-3.5 sm:pt-5 space-y-4 sm:space-y-5">
-        {/* Luxury Subtle Gradient Header */}
+        {/* Deep Forest Emerald & Ocean Teal Gradient Hero */}
         <EditableElement
           elementKey="qbank_hero_header"
           titleBn="প্রশ্নব্যাংক হেডার"
           type="header"
           disableDirectClick
         >
-          <header className="relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#101B35] via-[#1B2B54] to-[#3A339C] text-white p-4 sm:p-6 shadow-[0_14px_34px_-12px_rgba(16,27,53,0.45)] border border-white/10">
+          <motion.header
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            className="relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#064E3B] via-[#0F766E] to-[#0284C7] text-white p-4 sm:p-6 shadow-[0_14px_34px_-12px_rgba(6,78,59,0.45)] border border-white/15"
+          >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full bg-[#49C6E5]/15 blur-2xl"
+              className="pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full bg-[#34D399]/20 blur-2xl"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-20 left-1/3 w-64 h-40 rounded-full bg-[#477BFF]/15 blur-2xl"
+              className="pointer-events-none absolute -bottom-20 left-1/3 w-64 h-40 rounded-full bg-[#38BDF8]/18 blur-2xl"
             />
 
             <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start sm:items-center gap-3.5">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
-                  <BookOpenCheck className="w-6 h-6 sm:w-7 sm:h-7 text-[#49C6E5]" />
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/12 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0 shadow-inner">
+                  <BookOpenCheck className="w-6 h-6 sm:w-7 sm:h-7 text-[#6EE7B7]" />
                 </div>
                 <div className="min-w-0">
                   <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight">
                     প্রশ্নব্যাংক (Question Bank)
                   </h1>
-                  <p className="text-xs sm:text-sm text-[#D6E1F8] mt-0.5 font-medium">
-                    Explore, Search &amp; Discover Questions
+                  <p className="text-xs sm:text-sm text-[#D1FAE5] mt-0.5 font-medium">
+                    বিষয়, অধ্যায় ও পরীক্ষাভিত্তিক স্মার্ট প্রশ্ন অনুসন্ধান ও অনুশীলন
                   </p>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-[#A9BCE2] tabular-nums">
-                    <span>ইনডেক্সকৃত প্রশ্ন: {allRecords.length}টি</span>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-[#A7F3D0] tabular-nums">
+                    <span>মোট প্রশ্ন: {toBengaliDigits(allRecords.length)}টি</span>
                     <span aria-hidden="true">·</span>
-                    <span>তাৎক্ষণিক অনুসন্ধান ও অনুশীলন</span>
+                    <span>তাৎক্ষণিক সমাধান ও ব্যাখ্যা</span>
                   </div>
                 </div>
               </div>
@@ -378,9 +491,9 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsPracticeModalOpen(true)}
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#477BFF] to-[#49C6E5] hover:brightness-105 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-md shadow-[#101B35]/30 active:scale-[0.98] transition-all duration-150"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-white text-[#064E3B] hover:bg-[#ECFDF5] text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-md shadow-[#064E3B]/25 active:scale-[0.98] transition-all duration-150"
                 >
-                  <Play className="w-4 h-4 fill-current" />
+                  <Play className="w-4 h-4 fill-current text-[#059669]" />
                   <span>প্র্যাকটিস মোড</span>
                 </button>
                 <button
@@ -391,25 +504,120 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   }}
                   className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap active:scale-[0.98] transition-all duration-150 ${
                     isSelectMode
-                      ? 'border-[#49C6E5] bg-white text-[#101B35]'
-                      : 'border-white/20 bg-white/10 hover:bg-white/15 text-white backdrop-blur-sm'
+                      ? 'border-[#6EE7B7] bg-[#064E3B] text-white'
+                      : 'border-white/25 bg-white/12 hover:bg-white/20 text-white backdrop-blur-sm'
                   }`}
                 >
                   {isSelectMode ? 'নির্বাচন বাতিল' : 'কাস্টম পরীক্ষা'}
                 </button>
               </div>
             </div>
-          </header>
+          </motion.header>
         </EditableElement>
 
-        {/* Hero Elevated Search & Filter Hub */}
-        <section className="rounded-[22px] border border-[#E7EAF2] dark:border-[#24324D] bg-[#FFFFFF] dark:bg-[#131D33] p-3.5 sm:p-5 space-y-3.5 shadow-[0_10px_30px_-14px_rgba(16,27,53,0.12)] dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)]">
+        {/* Contextual Preset Mode Banner */}
+        <AnimatePresence>
+          {activePreset && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="rounded-2xl border border-[#0D9488]/30 bg-[#E8F6F1] dark:bg-[#0D2623] px-4 py-3 flex items-center justify-between gap-3"
+            >
+              <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-[#0D9488] text-white flex items-center justify-center shrink-0">
+                  <Zap className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-bold text-[#064E3B] dark:text-[#6EE7B7]">
+                    {presetMetaMap[activePreset].title}
+                  </p>
+                  <p className="text-[11px] text-[#4B6B63] dark:text-[#99F6E4]/80 leading-snug">
+                    {presetMetaMap[activePreset].desc}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivePreset(null)}
+                className="min-h-[36px] min-w-[36px] rounded-xl text-[#4B6B63] dark:text-[#8FB8AE] hover:bg-white/70 dark:hover:bg-[#132B28] flex items-center justify-center shrink-0 cursor-pointer"
+                aria-label="মোড বন্ধ করুন"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* 4-KPI Compact Summary Strip */}
+        <motion.section
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, delay: 0.04 }}
+          className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3"
+        >
+          <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#FFFFFF] dark:bg-[#0D1F1D] p-3.5 shadow-2xs">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[11px] font-semibold text-[#4B6B63] dark:text-[#8FB8AE]">মোট প্রশ্ন</span>
+              <span className="w-7 h-7 rounded-lg bg-[#0D9488]/12 text-[#0D9488] dark:text-[#2DD4BF] flex items-center justify-center">
+                <Layers className="w-3.5 h-3.5" />
+              </span>
+            </div>
+            <div className="mt-1.5 text-lg sm:text-xl font-bold tabular-nums text-[#0F2A24] dark:text-[#ECFDF5]">
+              {toBengaliDigits(kpiStats.totalCount)}টি
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#FFFFFF] dark:bg-[#0D1F1D] p-3.5 shadow-2xs">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[11px] font-semibold text-[#4B6B63] dark:text-[#8FB8AE]">সমাধানকৃত</span>
+              <span className="w-7 h-7 rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+              </span>
+            </div>
+            <div className="mt-1.5 text-lg sm:text-xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+              {toBengaliDigits(kpiStats.solvedCount)}টি
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#FFFFFF] dark:bg-[#0D1F1D] p-3.5 shadow-2xs">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[11px] font-semibold text-[#4B6B63] dark:text-[#8FB8AE]">নির্ভুলতা হার</span>
+              <span className="w-7 h-7 rounded-lg bg-sky-500/12 text-sky-700 dark:text-sky-400 flex items-center justify-center">
+                <TrendingUp className="w-3.5 h-3.5" />
+              </span>
+            </div>
+            <div className="mt-1.5 text-lg sm:text-xl font-bold tabular-nums text-sky-700 dark:text-sky-400">
+              {toBengaliDigits(kpiStats.accuracyPct)}%
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#FFFFFF] dark:bg-[#0D1F1D] p-3.5 shadow-2xs">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[11px] font-semibold text-[#4B6B63] dark:text-[#8FB8AE]">বুকমার্ক</span>
+              <span className="w-7 h-7 rounded-lg bg-amber-500/12 text-amber-700 dark:text-amber-400 flex items-center justify-center">
+                <Bookmark className="w-3.5 h-3.5" />
+              </span>
+            </div>
+            <div className="mt-1.5 text-lg sm:text-xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
+              {toBengaliDigits(kpiStats.bookmarkCount)}টি
+            </div>
+          </div>
+        </motion.section>
+
+        {/* Elevated Search & Filter Hub */}
+        <motion.section
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, delay: 0.08 }}
+          className="rounded-[22px] border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#FFFFFF] dark:bg-[#0D1F1D] p-3.5 sm:p-5 space-y-3.5 shadow-[0_10px_28px_-14px_rgba(6,78,59,0.12)] dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)]"
+        >
           <div className="relative">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
               {/* Primary Rounded Search Input */}
               <div className="relative flex-1 group">
-                <div className="flex items-center w-full min-h-[52px] rounded-2xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#0D1528] shadow-[inset_0_1px_2px_rgba(16,27,53,0.04)] focus-within:bg-[#FFFFFF] dark:focus-within:bg-[#101A31] focus-within:border-[#477BFF] focus-within:ring-4 focus-within:ring-[#477BFF]/15 transition-all duration-200">
-                  <Search className="w-4.5 h-4.5 text-[#477BFF] ml-3.5 shrink-0 transition-transform duration-200 group-focus-within:scale-105" />
+                <div className="flex items-center w-full min-h-[52px] rounded-2xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] shadow-[inset_0_1px_2px_rgba(6,78,59,0.04)] focus-within:bg-[#FFFFFF] dark:focus-within:bg-[#0C211E] focus-within:border-[#0D9488] focus-within:ring-4 focus-within:ring-[#0D9488]/15 transition-all duration-200">
+                  <Search className="w-4.5 h-4.5 text-[#0D9488] dark:text-[#2DD4BF] ml-3.5 shrink-0 transition-transform duration-200 group-focus-within:scale-105" />
                   <input
                     ref={searchInputRef}
                     type="text"
@@ -426,13 +634,13 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                       }
                     }}
                     placeholder="প্রশ্ন, অপশন, উত্তর, ব্যাখ্যা, বই, অধ্যায় বা সাল লিখে খুঁজুন..."
-                    className="w-full min-h-[50px] px-3 py-2.5 !bg-transparent !border-0 text-xs sm:text-sm text-[#17233D] dark:text-[#F1F5FB] placeholder:text-[#718096] dark:placeholder:text-[#7C8BA6] outline-none"
+                    className="w-full min-h-[50px] px-3 py-2.5 !bg-transparent !border-0 text-xs sm:text-sm text-[#0F2A24] dark:text-[#ECFDF5] placeholder:text-[#4B6B63] dark:placeholder:text-[#6E968D] outline-none"
                   />
                   {search && (
                     <button
                       type="button"
                       onClick={() => setSearch('')}
-                      className="min-h-[38px] min-w-[38px] mr-1 rounded-xl text-[#718096] hover:text-[#17233D] dark:hover:text-white hover:bg-[#E7EAF2]/60 dark:hover:bg-[#1E2A45] flex items-center justify-center cursor-pointer transition-colors"
+                      className="min-h-[38px] min-w-[38px] mr-1 rounded-xl text-[#4B6B63] hover:text-[#0F2A24] dark:hover:text-white hover:bg-[#E8F6F1] dark:hover:bg-[#132B28] flex items-center justify-center cursor-pointer transition-colors"
                       aria-label="সার্চ মুছুন"
                     >
                       <X className="w-4 h-4" />
@@ -443,8 +651,8 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     onClick={() => setIsFilterSheetOpen(true)}
                     className={`min-h-[40px] px-3 mr-1.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap transition-all duration-150 ${
                       activeFilterCount > 0
-                        ? 'bg-[#5146C8] text-white shadow-xs'
-                        : 'bg-[#FFFFFF] dark:bg-[#18243E] border border-[#E7EAF2] dark:border-[#2C3C5E] text-[#17233D] dark:text-[#E2E8F0] hover:border-[#477BFF]'
+                        ? 'bg-[#0D9488] text-white shadow-xs'
+                        : 'bg-[#FFFFFF] dark:bg-[#132B28] border border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0D9488]'
                     }`}
                     aria-label="অ্যাডভান্সড ফিল্টার"
                   >
@@ -452,7 +660,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     <span>ফিল্টার</span>
                     {activeFilterCount > 0 && (
                       <span className="px-1.5 py-0.5 rounded-md bg-white/20 text-[10px] font-bold tabular-nums">
-                        {activeFilterCount}
+                        {toBengaliDigits(activeFilterCount)}
                       </span>
                     )}
                   </button>
@@ -460,10 +668,10 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
 
                 {/* Live Autocomplete Suggestions & Quick Recent Searches */}
                 {showSuggestions && (suggestions.length > 0 || (!search.trim() && userState.recentSearches.length > 0)) && (
-                  <div className="absolute left-0 right-0 top-[58px] z-30 rounded-2xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#FFFFFF] dark:bg-[#131D33] shadow-[0_18px_40px_-12px_rgba(16,27,53,0.22)] p-2 space-y-1 max-h-72 overflow-y-auto animate-fade-up">
+                  <div className="absolute left-0 right-0 top-[58px] z-30 rounded-2xl border border-[#CBE6DD] dark:border-[#244741] bg-[#FFFFFF] dark:bg-[#0D1F1D] shadow-[0_18px_40px_-12px_rgba(6,78,59,0.22)] p-2 space-y-1 max-h-72 overflow-y-auto animate-fade-up">
                     {suggestions.length > 0 ? (
                       <>
-                        <div className="px-2.5 py-1 text-[11px] font-semibold text-[#718096] dark:text-[#94A3B8]">
+                        <div className="px-2.5 py-1 text-[11px] font-semibold text-[#4B6B63] dark:text-[#8FB8AE]">
                           তাৎক্ষণিক সাজেশন
                         </div>
                         {suggestions.map((sug, idx) => (
@@ -474,17 +682,17 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                               e.preventDefault();
                               commitSearch(sug);
                             }}
-                            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#F5F7FC] dark:hover:bg-[#1B2845] text-xs font-medium text-[#17233D] dark:text-[#F1F5FB] flex items-center gap-2.5 cursor-pointer transition-colors"
+                            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#E8F6F1] dark:hover:bg-[#132B28] text-xs font-medium text-[#0F2A24] dark:text-[#ECFDF5] flex items-center gap-2.5 cursor-pointer transition-colors"
                           >
-                            <Search className="w-3.5 h-3.5 text-[#477BFF] shrink-0" />
+                            <Search className="w-3.5 h-3.5 text-[#0D9488] shrink-0" />
                             <span className="truncate">{sug}</span>
                           </button>
                         ))}
                       </>
                     ) : (
                       <>
-                        <div className="px-2.5 py-1 text-[11px] font-semibold text-[#718096] dark:text-[#94A3B8] flex items-center gap-1.5">
-                          <History className="w-3.5 h-3.5 text-[#5146C8]" />
+                        <div className="px-2.5 py-1 text-[11px] font-semibold text-[#4B6B63] dark:text-[#8FB8AE] flex items-center gap-1.5">
+                          <History className="w-3.5 h-3.5 text-[#0D9488]" />
                           <span>সাম্প্রতিক সার্চ</span>
                         </div>
                         {userState.recentSearches.slice(0, 6).map((rs) => (
@@ -495,9 +703,9 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                               e.preventDefault();
                               commitSearch(rs);
                             }}
-                            className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#F5F7FC] dark:hover:bg-[#1B2845] text-xs font-medium text-[#17233D] dark:text-[#F1F5FB] flex items-center gap-2.5 cursor-pointer"
+                            className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#E8F6F1] dark:hover:bg-[#132B28] text-xs font-medium text-[#0F2A24] dark:text-[#ECFDF5] flex items-center gap-2.5 cursor-pointer"
                           >
-                            <History className="w-3.5 h-3.5 text-[#718096] shrink-0" />
+                            <History className="w-3.5 h-3.5 text-[#4B6B63] shrink-0" />
                             <span className="truncate">{rs}</span>
                           </button>
                         ))}
@@ -507,20 +715,37 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 )}
               </div>
 
-              {/* Sort + Grid/List Controls */}
+              {/* Sort + Shuffle + Grid/List Controls */}
               <div className="flex items-center gap-2">
-                <div className="flex-1 sm:w-52">
+                <div className="flex-1 sm:w-48">
                   <AutoPositionSelect
                     value={sortBy}
                     onChange={(v) => setSortBy(v as QBankSortOption)}
                     options={SORT_OPTIONS}
-                    className="w-full min-h-[50px] px-3.5 py-2 rounded-2xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#0D1528] text-xs font-semibold text-[#17233D] dark:text-[#F1F5FB]"
+                    className="w-full min-h-[50px] px-3.5 py-2 rounded-2xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] text-xs font-semibold text-[#0F2A24] dark:text-[#ECFDF5]"
                     ariaLabel="সর্ট নির্বাচন"
                   />
                 </div>
 
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShuffleOrderNonce((n) => n + 1);
+                    showToast('প্রশ্নগুলো র‍্যান্ডমভাবে সাজানো হয়েছে');
+                  }}
+                  className={`min-h-[50px] px-3 rounded-2xl border flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap transition-all active:scale-95 ${
+                    shuffleOrderNonce > 0
+                      ? 'bg-[#0D9488] border-[#0D9488] text-white shadow-xs'
+                      : 'bg-[#F2FAF7] dark:bg-[#091816] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0D9488]'
+                  }`}
+                  title="প্রশ্ন শাফল করুন"
+                >
+                  <Shuffle className="w-4 h-4" />
+                  <span className="hidden md:inline">শাফল</span>
+                </button>
+
                 <div
-                  className="hidden sm:flex items-center p-1 rounded-2xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#0D1528]"
+                  className="hidden sm:flex items-center p-1 rounded-2xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816]"
                   role="group"
                   aria-label="ভিউ পরিবর্তন"
                 >
@@ -529,8 +754,8 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     onClick={() => setViewMode('list')}
                     className={`min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center cursor-pointer transition-all duration-150 ${
                       viewMode === 'list'
-                        ? 'bg-[#FFFFFF] dark:bg-[#1D2A4A] text-[#5146C8] dark:text-[#49C6E5] shadow-xs'
-                        : 'text-[#718096] hover:text-[#17233D] dark:hover:text-white'
+                        ? 'bg-[#FFFFFF] dark:bg-[#132B28] text-[#0D9488] dark:text-[#2DD4BF] shadow-xs'
+                        : 'text-[#4B6B63] hover:text-[#0F2A24] dark:hover:text-white'
                     }`}
                     title="লিস্ট ভিউ"
                     aria-label="লিস্ট ভিউ"
@@ -542,8 +767,8 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     onClick={() => setViewMode('grid')}
                     className={`min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center cursor-pointer transition-all duration-150 ${
                       viewMode === 'grid'
-                        ? 'bg-[#FFFFFF] dark:bg-[#1D2A4A] text-[#5146C8] dark:text-[#49C6E5] shadow-xs'
-                        : 'text-[#718096] hover:text-[#17233D] dark:hover:text-white'
+                        ? 'bg-[#FFFFFF] dark:bg-[#132B28] text-[#0D9488] dark:text-[#2DD4BF] shadow-xs'
+                        : 'text-[#4B6B63] hover:text-[#0F2A24] dark:hover:text-white'
                     }`}
                     title="গ্রিড ভিউ"
                     aria-label="গ্রিড ভিউ"
@@ -554,6 +779,45 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               </div>
             </div>
           </div>
+
+          {/* 1-Tap Subject Quick-Filter Strip */}
+          {facets.subjects.length > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+              <button
+                type="button"
+                onClick={() => setFilters((f) => ({ ...f, subjectName: 'all' }))}
+                className={`min-h-[34px] px-3 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                  filters.subjectName === 'all'
+                    ? 'bg-[#064E3B] border-[#064E3B] text-white shadow-2xs'
+                    : 'bg-[#E8F6F1]/70 dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0D9488]'
+                }`}
+              >
+                সব বিষয়
+              </button>
+              {facets.subjects.slice(0, 14).map((subj) => {
+                const active = filters.subjectName === subj;
+                return (
+                  <button
+                    key={subj}
+                    type="button"
+                    onClick={() =>
+                      setFilters((f) => ({
+                        ...f,
+                        subjectName: active ? 'all' : subj,
+                      }))
+                    }
+                    className={`min-h-[34px] px-3 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                      active
+                        ? 'bg-[#064E3B] border-[#064E3B] text-white shadow-2xs'
+                        : 'bg-[#E8F6F1]/70 dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0D9488]'
+                    }`}
+                  >
+                    {subj}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Interactive Status Filter Segmented Strip */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
@@ -566,8 +830,8 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   onClick={() => setFilters((f) => ({ ...f, statusFilter: tab.id }))}
                   className={`min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
                     active
-                      ? 'bg-[#5146C8] border-[#5146C8] text-white shadow-xs shadow-[#5146C8]/25'
-                      : 'bg-[#F5F7FC] dark:bg-[#1A243F] border-[#E7EAF2] dark:border-[#2A395B] text-[#718096] dark:text-[#B6C2D9] hover:border-[#477BFF]/50 hover:text-[#17233D] dark:hover:text-white'
+                      ? 'bg-[#0D9488] border-[#0D9488] text-white shadow-xs shadow-[#0D9488]/25'
+                      : 'bg-[#F2FAF7] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#4B6B63] dark:text-[#99F6E4]/80 hover:border-[#0D9488]/60 hover:text-[#0F2A24] dark:hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -589,7 +853,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                       [entry.key]: DEFAULT_QBANK_FILTERS[entry.key],
                     }))
                   }
-                  className="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-lg bg-[#5146C8]/10 dark:bg-[#5146C8]/25 border border-[#5146C8]/25 dark:border-[#5146C8]/50 text-[#5146C8] dark:text-[#C4BFFF] text-[11px] font-semibold cursor-pointer hover:bg-[#5146C8]/15 transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-lg bg-[#0D9488]/12 dark:bg-[#0D9488]/25 border border-[#0D9488]/30 text-[#0F766E] dark:text-[#5EEAD4] text-[11px] font-semibold cursor-pointer hover:bg-[#0D9488]/20 transition-colors"
                 >
                   <span>
                     {entry.label}: {entry.value}
@@ -600,36 +864,50 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
             </div>
           )}
 
-          {/* Result Counter + Active Filters Counter + Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#E7EAF2] dark:border-[#24324D]">
+          {/* Result Counter + Active Filters Counter + Quick Actions */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#CBE6DD] dark:border-[#1E3D38]">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
-              <span className="font-semibold text-[#17233D] dark:text-[#F1F5FB]">
-                মোট {filteredQuestions.length}টি ফলাফল পাওয়া গেছে
+              <span className="font-semibold text-[#0F2A24] dark:text-[#ECFDF5]">
+                মোট {toBengaliDigits(filteredQuestions.length)}টি ফলাফল পাওয়া গেছে
               </span>
               {activeFilterCount > 0 && (
                 <>
-                  <span className="text-[#718096]" aria-hidden="true">·</span>
-                  <span className="font-semibold text-[#5146C8] dark:text-[#8E85FF]">
-                    সক্রিয় ফিল্টার: {activeFilterCount}টি
+                  <span className="text-[#4B6B63]" aria-hidden="true">·</span>
+                  <span className="font-semibold text-[#0D9488] dark:text-[#2DD4BF]">
+                    সক্রিয় ফিল্টার: {toBengaliDigits(activeFilterCount)}টি
                   </span>
                 </>
               )}
             </div>
 
-            <div className="flex items-center gap-3">
-              {(search.trim() || activeFilterCount > 0) && (
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowAllAnswers((v) => !v)}
+                className="min-h-[34px] text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] flex items-center gap-1 hover:underline cursor-pointer"
+              >
+                {showAllAnswers ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span>{showAllAnswers ? 'সব উত্তর লুকান' : 'সব উত্তর ও ব্যাখ্যা দেখুন'}</span>
+              </button>
+              {(search.trim() || activeFilterCount > 0 || shuffleOrderNonce > 0) && (
                 <>
+                  {(search.trim() || activeFilterCount > 0) && (
+                    <button
+                      type="button"
+                      onClick={() => setSaveModalOpen(true)}
+                      className="min-h-[34px] text-xs font-semibold text-[#0284C7] dark:text-[#38BDF8] flex items-center gap-1 hover:underline cursor-pointer"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>সার্চ সেভ</span>
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => setSaveModalOpen(true)}
-                    className="min-h-[34px] text-xs font-semibold text-[#477BFF] dark:text-[#69A9FF] flex items-center gap-1 hover:underline cursor-pointer"
-                  >
-                    <Save className="w-3.5 h-3.5" />
-                    <span>সার্চ সেভ</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={clearAllFilters}
+                    onClick={() => {
+                      clearAllFilters();
+                      setShuffleOrderNonce(0);
+                      setShowAllAnswers(false);
+                    }}
                     className="min-h-[34px] text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
                   >
                     সব ফিল্টার মুছুন
@@ -638,18 +916,18 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               )}
             </div>
           </div>
-        </section>
+        </motion.section>
 
         {/* Custom Exam Floating Selection Banner */}
         {isSelectMode && (
-          <div className="rounded-[18px] border border-[#5146C8]/30 dark:border-[#5146C8]/60 bg-[#5146C8]/8 dark:bg-[#5146C8]/20 p-3.5 flex items-center justify-between gap-3 animate-fade-up">
-            <span className="text-xs sm:text-sm font-semibold text-[#17233D] dark:text-white tabular-nums">
-              কাস্টম পরীক্ষার জন্য নির্বাচিত প্রশ্ন: {selectedIds.size}টি
+          <div className="rounded-[18px] border border-[#0D9488]/35 dark:border-[#0D9488]/60 bg-[#E8F6F1] dark:bg-[#0D2623] p-3.5 flex items-center justify-between gap-3 animate-fade-up">
+            <span className="text-xs sm:text-sm font-semibold text-[#0F2A24] dark:text-white tabular-nums">
+              কাস্টম পরীক্ষার জন্য নির্বাচিত প্রশ্ন: {toBengaliDigits(selectedIds.size)}টি
             </span>
             <button
               type="button"
               onClick={handleLaunchCustomExam}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#5146C8] to-[#477BFF] text-white text-xs font-semibold cursor-pointer shadow-sm active:scale-[0.98] transition-transform whitespace-nowrap"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#059669] to-[#0284C7] text-white text-xs font-semibold cursor-pointer shadow-sm active:scale-[0.98] transition-transform whitespace-nowrap"
             >
               নির্বাচিত প্রশ্নে পরীক্ষা দিন
             </button>
@@ -660,12 +938,12 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
         {(userState.recentSearches.length > 0 ||
           popularSearches.length > 0 ||
           userState.savedSearches.length > 0) && (
-          <section className="rounded-[20px] border border-[#E7EAF2] dark:border-[#24324D] bg-[#FFFFFF] dark:bg-[#131D33] p-3.5 sm:p-4 space-y-3 text-xs shadow-[0_4px_18px_-8px_rgba(16,27,53,0.06)]">
+          <section className="rounded-[20px] border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#FFFFFF] dark:bg-[#0D1F1D] p-3.5 sm:p-4 space-y-3 text-xs shadow-[0_4px_18px_-8px_rgba(6,78,59,0.06)]">
             {userState.recentSearches.length > 0 && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#718096] dark:text-[#94A3B8] flex items-center gap-1.5">
-                    <History className="w-3.5 h-3.5 text-[#5146C8] dark:text-[#8E85FF]" />
+                  <span className="font-semibold text-[#4B6B63] dark:text-[#8FB8AE] flex items-center gap-1.5">
+                    <History className="w-3.5 h-3.5 text-[#0D9488] dark:text-[#2DD4BF]" />
                     <span>সাম্প্রতিক সার্চ</span>
                   </span>
                   <button
@@ -680,19 +958,19 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   {userState.recentSearches.slice(0, 8).map((rs) => (
                     <div
                       key={rs}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#1A2540]"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28]"
                     >
                       <button
                         type="button"
                         onClick={() => commitSearch(rs)}
-                        className="font-medium text-[#17233D] dark:text-[#E2E8F0] hover:text-[#477BFF] cursor-pointer"
+                        className="font-medium text-[#0F2A24] dark:text-[#D1FAE5] hover:text-[#0D9488] cursor-pointer"
                       >
                         {rs}
                       </button>
                       <button
                         type="button"
                         onClick={() => questionBankSearchService.removeRecentSearch(rs, user)}
-                        className="text-[#718096] hover:text-rose-500 cursor-pointer p-0.5"
+                        className="text-[#4B6B63] hover:text-rose-500 cursor-pointer p-0.5"
                         aria-label="মুছুন"
                       >
                         <X className="w-3 h-3" />
@@ -704,16 +982,16 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
             )}
 
             {userState.savedSearches.length > 0 && (
-              <div className="space-y-2 pt-2 border-t border-[#E7EAF2] dark:border-[#24324D]">
-                <span className="font-semibold text-[#718096] dark:text-[#94A3B8] flex items-center gap-1.5">
-                  <Bookmark className="w-3.5 h-3.5 text-[#477BFF]" />
+              <div className="space-y-2 pt-2 border-t border-[#CBE6DD] dark:border-[#1E3D38]">
+                <span className="font-semibold text-[#4B6B63] dark:text-[#8FB8AE] flex items-center gap-1.5">
+                  <Bookmark className="w-3.5 h-3.5 text-[#0284C7]" />
                   <span>সংরক্ষিত সার্চ</span>
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {userState.savedSearches.map((ss) => (
                     <div
                       key={ss.id}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#477BFF]/30 bg-[#477BFF]/8 dark:bg-[#477BFF]/15"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#0D9488]/30 bg-[#0D9488]/8 dark:bg-[#0D9488]/15"
                     >
                       <button
                         type="button"
@@ -721,14 +999,14 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                           setSearch(ss.query || '');
                           setFilters({ ...DEFAULT_QBANK_FILTERS, ...(ss.filters || {}) });
                         }}
-                        className="font-semibold text-[#477BFF] dark:text-[#69A9FF] cursor-pointer"
+                        className="font-semibold text-[#0F766E] dark:text-[#5EEAD4] cursor-pointer"
                       >
                         {ss.name}
                       </button>
                       <button
                         type="button"
                         onClick={() => questionBankSearchService.deleteSavedSearch(ss.id, user)}
-                        className="text-[#718096] hover:text-rose-500 cursor-pointer"
+                        className="text-[#4B6B63] hover:text-rose-500 cursor-pointer"
                         aria-label="সংরক্ষিত সার্চ মুছুন"
                       >
                         <Trash2 className="w-3 h-3" />
@@ -740,9 +1018,9 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
             )}
 
             {popularSearches.length > 0 && (
-              <div className="space-y-2 pt-2 border-t border-[#E7EAF2] dark:border-[#24324D]">
-                <span className="font-semibold text-[#718096] dark:text-[#94A3B8] flex items-center gap-1.5">
-                  <TrendingUp className="w-3.5 h-3.5 text-[#49C6E5]" />
+              <div className="space-y-2 pt-2 border-t border-[#CBE6DD] dark:border-[#1E3D38]">
+                <span className="font-semibold text-[#4B6B63] dark:text-[#8FB8AE] flex items-center gap-1.5">
+                  <TrendingUp className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
                   <span>জনপ্রিয় বিষয় ও সার্চ</span>
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -751,7 +1029,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                       key={pq}
                       type="button"
                       onClick={() => commitSearch(pq)}
-                      className="px-3 py-1.5 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#1A2540] hover:border-[#477BFF] hover:text-[#477BFF] font-medium text-[#17233D] dark:text-[#E2E8F0] cursor-pointer transition-colors"
+                      className="px-3 py-1.5 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] hover:border-[#0D9488] hover:text-[#0D9488] font-medium text-[#0F2A24] dark:text-[#D1FAE5] cursor-pointer transition-colors"
                     >
                       {pq}
                     </button>
@@ -768,19 +1046,19 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
             {[1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="rounded-[20px] border border-[#E7EAF2] dark:border-[#24324D] bg-[#FFFFFF] dark:bg-[#131D33] p-5 space-y-4"
+                className="rounded-[20px] border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#FFFFFF] dark:bg-[#0D1F1D] p-5 space-y-4"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <div className="h-4 w-48 rounded-lg bg-[#E7EAF2] dark:bg-[#24324D] skeleton-shimmer" />
-                  <div className="h-8 w-20 rounded-xl bg-[#E7EAF2] dark:bg-[#24324D] skeleton-shimmer" />
+                  <div className="h-4 w-48 rounded-lg bg-[#E8F6F1] dark:bg-[#1E3D38] skeleton-shimmer" />
+                  <div className="h-8 w-20 rounded-xl bg-[#E8F6F1] dark:bg-[#1E3D38] skeleton-shimmer" />
                 </div>
                 <div className="space-y-2">
-                  <div className="h-5 w-4/5 rounded-lg bg-[#E7EAF2] dark:bg-[#24324D] skeleton-shimmer" />
-                  <div className="h-5 w-2/3 rounded-lg bg-[#E7EAF2] dark:bg-[#24324D] skeleton-shimmer" />
+                  <div className="h-5 w-4/5 rounded-lg bg-[#E8F6F1] dark:bg-[#1E3D38] skeleton-shimmer" />
+                  <div className="h-5 w-2/3 rounded-lg bg-[#E8F6F1] dark:bg-[#1E3D38] skeleton-shimmer" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {[1, 2, 3, 4].map((o) => (
-                    <div key={o} className="h-11 rounded-xl bg-[#F5F7FC] dark:bg-[#1A2540] skeleton-shimmer" />
+                    <div key={o} className="h-11 rounded-xl bg-[#F2FAF7] dark:bg-[#132B28] skeleton-shimmer" />
                   ))}
                 </div>
               </div>
@@ -788,17 +1066,17 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           </div>
         ) : filteredQuestions.length === 0 ? (
           /* Encouraging Empty State (Zero Fake Results) */
-          <section className="rounded-[22px] border border-[#E7EAF2] dark:border-[#24324D] bg-[#FFFFFF] dark:bg-[#131D33] p-8 sm:p-12 text-center space-y-5 shadow-[0_8px_28px_-12px_rgba(16,27,53,0.08)]">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#477BFF]/15 to-[#49C6E5]/20 border border-[#477BFF]/25 text-[#5146C8] dark:text-[#49C6E5] flex items-center justify-center mx-auto">
+          <section className="rounded-[22px] border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#FFFFFF] dark:bg-[#0D1F1D] p-8 sm:p-12 text-center space-y-5 shadow-[0_8px_28px_-12px_rgba(6,78,59,0.08)]">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#0D9488]/15 to-[#0284C7]/20 border border-[#0D9488]/25 text-[#0F766E] dark:text-[#2DD4BF] flex items-center justify-center mx-auto">
               {allRecords.length === 0 ? <Sparkles className="w-7 h-7" /> : <Search className="w-7 h-7" />}
             </div>
             <div className="max-w-lg mx-auto space-y-2">
-              <h2 className="text-base sm:text-lg font-bold text-[#17233D] dark:text-[#F1F5FB]">
+              <h2 className="text-base sm:text-lg font-bold text-[#0F2A24] dark:text-[#ECFDF5]">
                 {allRecords.length === 0
                   ? 'শিগগিরই নতুন প্রশ্ন যুক্ত হচ্ছে!'
                   : 'এই ফিল্টার বা সার্চে এখনো প্রশ্ন যুক্ত হয়নি'}
               </h2>
-              <p className="text-xs sm:text-sm text-[#718096] dark:text-[#94A3B8] leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#4B6B63] dark:text-[#8FB8AE] leading-relaxed">
                 {allRecords.length === 0
                   ? 'আমাদের অভিজ্ঞ শিক্ষকমণ্ডলী ও একাডেমিক টিম প্রশ্নব্যাংকের জন্য মানসম্মত ও আপডেটেড প্রশ্ন প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই এখানে নিয়মিত প্রশ্ন ও বিস্তারিত সমাধান পেয়ে যাবেন!'
                   : 'আপনার নির্বাচিত বিষয়, সাল বা অনুসন্ধানে এখনো প্রশ্ন যুক্ত হয়নি — তবে শিগগিরই নতুন প্রশ্ন যোগ করা হবে! অনুগ্রহ করে অন্য ফিল্টার চেষ্টা করুন অথবা ফিল্টারগুলো সরিয়ে দেখুন।'}
@@ -812,14 +1090,14 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     searchInputRef.current?.focus();
                     setShowSuggestions(true);
                   }}
-                  className="min-h-[44px] px-5 py-2 rounded-xl bg-gradient-to-r from-[#5146C8] to-[#477BFF] text-white text-xs font-semibold cursor-pointer shadow-sm active:scale-[0.98] transition-transform"
+                  className="min-h-[44px] px-5 py-2 rounded-xl bg-gradient-to-r from-[#059669] to-[#0284C7] text-white text-xs font-semibold cursor-pointer shadow-sm active:scale-[0.98] transition-transform"
                 >
                   সার্চ পুনরায় চেষ্টা করুন
                 </button>
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  className="min-h-[44px] px-5 py-2 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#1A2540] text-xs font-semibold text-[#17233D] dark:text-[#E2E8F0] hover:border-[#477BFF] cursor-pointer"
+                  className="min-h-[44px] px-5 py-2 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-xs font-semibold text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0D9488] cursor-pointer"
                 >
                   ফিল্টার সরান
                 </button>
@@ -837,8 +1115,9 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
             {filteredQuestions.slice(0, visibleCount).map((q, index) => {
               const isBm = bmSet.has(q.id) || bmSet.has(q.sourceId);
               const isFav = favSet.has(q.id);
+              const isFlagged = flaggedSet.has(q.id);
               const picked = selectedOptions[q.id];
-              const isRevealed = Boolean(revealedAnswers[q.id]);
+              const isRevealed = showAllAnswers || Boolean(revealedAnswers[q.id]);
               const isCheckedForExam = selectedIds.has(q.id);
               const metaParts = [
                 q.difficultyBn,
@@ -863,17 +1142,20 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     descriptionBn: q.explanationBn,
                   }}
                 >
-                  <article
-                    className={`rounded-[20px] border bg-[#FFFFFF] dark:bg-[#131D33] p-4 sm:p-5 space-y-3.5 transition-all duration-200 shadow-[0_4px_20px_-6px_rgba(16,27,53,0.08)] hover:shadow-[0_10px_28px_-8px_rgba(81,70,200,0.16)] ${
+                  <motion.article
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.22, delay: Math.min(index, 6) * 0.03 }}
+                    className={`rounded-[20px] border bg-[#FFFFFF] dark:bg-[#0D1F1D] p-4 sm:p-5 space-y-3.5 transition-all duration-200 shadow-[0_4px_20px_-6px_rgba(6,78,59,0.08)] hover:shadow-[0_10px_28px_-8px_rgba(13,148,136,0.18)] ${
                       isCheckedForExam
-                        ? 'border-[#5146C8] ring-2 ring-[#5146C8]/20'
-                        : 'border-[#E7EAF2] dark:border-[#24324D] hover:border-[#477BFF]/60 dark:hover:border-[#477BFF]/60'
+                        ? 'border-[#0D9488] ring-2 ring-[#0D9488]/20'
+                        : 'border-[#CBE6DD] dark:border-[#1E3D38] hover:border-[#0D9488]/60 dark:hover:border-[#2DD4BF]/50'
                     }`}
                   >
                     {/* Card Top Row: Number Badge + Question Type + Quiet Metadata + Actions */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#718096] dark:text-[#94A3B8]">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#4B6B63] dark:text-[#8FB8AE]">
                           {isSelectMode && q.rawMcq && (
                             <input
                               type="checkbox"
@@ -884,15 +1166,15 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                                 else next.add(q.id);
                                 setSelectedIds(next);
                               }}
-                              className="w-4 h-4 accent-[#5146C8] cursor-pointer"
+                              className="w-4 h-4 accent-[#0D9488] cursor-pointer"
                               aria-label="প্রশ্ন নির্বাচন করুন"
                             />
                           )}
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#101B35] dark:bg-[#5146C8] text-white font-bold tabular-nums text-[11px]">
-                            #{index + 1}
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#064E3B] dark:bg-[#0D9488] text-white font-bold tabular-nums text-[11px]">
+                            #{toBengaliDigits(index + 1)}
                           </span>
                           {q.questionTypeLabel && (
-                            <span className="font-semibold text-[#5146C8] dark:text-[#49C6E5]">
+                            <span className="font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
                               {q.questionTypeLabel}
                             </span>
                           )}
@@ -904,7 +1186,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                           )}
                         </div>
 
-                        <h2 className="text-[15px] sm:text-base font-semibold text-[#17233D] dark:text-[#F1F5FB] leading-relaxed">
+                        <h2 className="text-[15px] sm:text-base font-semibold text-[#0F2A24] dark:text-[#ECFDF5] leading-relaxed">
                           <MathMarkdownRenderer content={q.questionBn} inline />
                         </h2>
                       </div>
@@ -924,7 +1206,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                           className={`min-h-[40px] min-w-[40px] p-2 rounded-xl border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
                             isBm
                               ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-600 dark:text-amber-400'
-                              : 'bg-[#F5F7FC] dark:bg-[#1A2540] border-[#E7EAF2] dark:border-[#2B3B5E] text-[#718096] hover:text-[#17233D] dark:hover:text-white'
+                              : 'bg-[#F2FAF7] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#4B6B63] hover:text-[#0F2A24] dark:hover:text-white'
                           }`}
                           title="বুকমার্ক"
                           aria-label="বুকমার্ক"
@@ -937,7 +1219,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                           className={`min-h-[40px] min-w-[40px] p-2 rounded-xl border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
                             isFav
                               ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-400'
-                              : 'bg-[#F5F7FC] dark:bg-[#1A2540] border-[#E7EAF2] dark:border-[#2B3B5E] text-[#718096] hover:text-[#17233D] dark:hover:text-white'
+                              : 'bg-[#F2FAF7] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#4B6B63] hover:text-[#0F2A24] dark:hover:text-white'
                           }`}
                           title="পছন্দ"
                           aria-label="পছন্দ"
@@ -949,7 +1231,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
 
                   {/* Image Preview */}
                   {q.imageUrl && (
-                    <div className="relative rounded-2xl overflow-hidden border border-[#E7EAF2] dark:border-[#24324D] bg-[#F5F7FC] dark:bg-[#0D1528]">
+                    <div className="relative rounded-2xl overflow-hidden border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#F2FAF7] dark:bg-[#091816]">
                       <img
                         src={q.imageUrl}
                         alt={q.imageCaptionBn || 'প্রশ্নের ছবি'}
@@ -960,7 +1242,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => setZoomImgUrl(q.imageUrl!)}
-                        className="absolute bottom-2.5 right-2.5 px-2.5 py-1.5 rounded-xl bg-[#101B35]/85 backdrop-blur-sm text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer hover:bg-[#101B35]"
+                        className="absolute bottom-2.5 right-2.5 px-2.5 py-1.5 rounded-xl bg-[#064E3B]/90 backdrop-blur-sm text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer hover:bg-[#064E3B]"
                       >
                         <ZoomIn className="w-3.5 h-3.5" />
                         <span>জুম</span>
@@ -975,14 +1257,14 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                         const isPicked = picked === oi;
                         const isCorrect = oi === q.correctIndex;
                         let optClass =
-                          'border-[#E7EAF2] dark:border-[#2A395B] bg-[#F5F7FC] dark:bg-[#19233D] text-[#17233D] dark:text-[#E2E8F0] hover:border-[#477BFF] hover:bg-[#FFFFFF] dark:hover:bg-[#1E2B4B]';
+                          'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0D9488] hover:bg-[#FFFFFF] dark:hover:bg-[#183834]';
                         if (picked !== undefined || isRevealed) {
                           if (isCorrect) {
                             optClass =
-                              'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 font-semibold';
+                              'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100 font-semibold';
                           } else if (isPicked) {
                             optClass =
-                              'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100 font-semibold';
+                              'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-100 font-semibold';
                           }
                         }
                         return (
@@ -993,7 +1275,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                             className={`min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-xs sm:text-[13px] flex items-center justify-between gap-2 cursor-pointer transition-all duration-150 ${optClass}`}
                           >
                             <span className="leading-snug">
-                              <strong className="mr-1.5 text-[#5146C8] dark:text-[#49C6E5]">
+                              <strong className="mr-1.5 text-[#0F766E] dark:text-[#2DD4BF]">
                                 {['ক', 'খ', 'গ', 'ঘ'][oi] || oi + 1}.
                               </strong>
                               <MathMarkdownRenderer content={opt} inline />
@@ -1012,8 +1294,8 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
 
                   {/* Dedicated Reference Section */}
                   {(q.referenceBn || q.bookNameBn || q.tags.length > 0) && (
-                    <div className="rounded-xl bg-[#F5F7FC] dark:bg-[#0E162B] border border-[#E7EAF2] dark:border-[#24324D] px-3.5 py-2 flex items-center gap-2 text-[11px] text-[#718096] dark:text-[#94A3B8]">
-                      <BookMarked className="w-3.5 h-3.5 text-[#5146C8] dark:text-[#49C6E5] shrink-0" />
+                    <div className="rounded-xl bg-[#F2FAF7] dark:bg-[#091816] border border-[#CBE6DD] dark:border-[#1E3D38] px-3.5 py-2 flex items-center gap-2 text-[11px] text-[#4B6B63] dark:text-[#8FB8AE]">
+                      <BookMarked className="w-3.5 h-3.5 text-[#0D9488] dark:text-[#2DD4BF] shrink-0" />
                       <span className="truncate">
                         রেফারেন্স: {[q.referenceBn, q.bookNameBn, ...q.tags.slice(0, 3)].filter(Boolean).join(' · ')}
                       </span>
@@ -1021,38 +1303,46 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   )}
 
                   {/* Dedicated Answer & Explanation Section */}
-                  {isRevealed && (q.correctAnswerTextBn || q.explanationBn || q.shortcutFormulaBn) && (
-                    <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/50 bg-emerald-50/60 dark:bg-emerald-950/25 p-3.5 text-xs space-y-2 animate-fade-up">
-                      {q.correctAnswerTextBn && (
-                        <div className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                          <CheckCircle2 className="w-4 h-4 shrink-0" />
-                          <span>সঠিক উত্তর: {q.correctAnswerTextBn}</span>
-                        </div>
-                      )}
-                      {q.explanationBn && (
-                        <div className="text-[#17233D] dark:text-[#E2E8F0] leading-relaxed">
-                          <MathMarkdownRenderer content={q.explanationBn} />
-                        </div>
-                      )}
-                      {q.shortcutFormulaBn && (
-                        <div className="text-[#5146C8] dark:text-[#9D96FF] font-semibold flex items-center gap-1.5 pt-1 border-t border-emerald-200/60 dark:border-emerald-800/40">
-                          <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                          <span>শর্টকাট: {q.shortcutFormulaBn}</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  <AnimatePresence>
+                    {isRevealed && (q.correctAnswerTextBn || q.explanationBn || q.shortcutFormulaBn) && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.18 }}
+                        className="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-emerald-950/30 p-3.5 text-xs space-y-2"
+                      >
+                        {q.correctAnswerTextBn && (
+                          <div className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                            <CheckCircle2 className="w-4 h-4 shrink-0" />
+                            <span>সঠিক উত্তর: {q.correctAnswerTextBn}</span>
+                          </div>
+                        )}
+                        {q.explanationBn && (
+                          <div className="text-[#0F2A24] dark:text-[#D1FAE5] leading-relaxed">
+                            <MathMarkdownRenderer content={q.explanationBn} />
+                          </div>
+                        )}
+                        {q.shortcutFormulaBn && (
+                          <div className="text-[#0F766E] dark:text-[#2DD4BF] font-semibold flex items-center gap-1.5 pt-1 border-t border-emerald-200/60 dark:border-emerald-800/40">
+                            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                            <span>শর্টকাট: {q.shortcutFormulaBn}</span>
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
 
                   {/* Card Footer */}
-                  <div className="pt-3 border-t border-[#E7EAF2] dark:border-[#24324D] flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
+                  <div className="pt-3 border-t border-[#CBE6DD] dark:border-[#1E3D38] flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setRevealedAnswers((p) => ({ ...p, [q.id]: !p[q.id] }))}
                         className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
                           isRevealed
-                            ? 'border-[#5146C8]/40 bg-[#5146C8]/10 text-[#5146C8] dark:text-[#C4BFFF]'
-                            : 'border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#1A2540] text-[#17233D] dark:text-[#E2E8F0] hover:border-[#477BFF]'
+                            ? 'border-[#0D9488]/40 bg-[#0D9488]/12 text-[#0F766E] dark:text-[#2DD4BF]'
+                            : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0D9488]'
                         }`}
                       >
                         {isRevealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -1061,7 +1351,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => handleCopyQuestion(q)}
-                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#1A2540] text-[11px] font-semibold text-[#718096] dark:text-[#94A3B8] hover:text-[#17233D] dark:hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
+                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-[11px] font-semibold text-[#4B6B63] dark:text-[#8FB8AE] hover:text-[#0F2A24] dark:hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         <span>কপি</span>
@@ -1069,22 +1359,38 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => handleShareQuestion(q)}
-                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#1A2540] text-[11px] font-semibold text-[#718096] dark:text-[#94A3B8] hover:text-[#17233D] dark:hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
+                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-[11px] font-semibold text-[#4B6B63] dark:text-[#8FB8AE] hover:text-[#0F2A24] dark:hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <Share2 className="w-3.5 h-3.5" />
                         <span>শেয়ার</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCorrectionTarget(q);
+                          setCorrectionNote('');
+                        }}
+                        className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
+                          isFlagged
+                            ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'
+                            : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-[#4B6B63] dark:text-[#8FB8AE] hover:border-amber-400 hover:text-amber-700'
+                        }`}
+                        title="ভুল বা সংশোধনী জানান"
+                      >
+                        {isFlagged ? <Check className="w-3.5 h-3.5" /> : <Flag className="w-3.5 h-3.5" />}
+                        <span>{isFlagged ? 'রিপোর্টকৃত' : 'সংশোধন'}</span>
                       </button>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => setDetailQuestion(q)}
-                      className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#5146C8] to-[#477BFF] hover:brightness-105 text-white text-xs font-semibold cursor-pointer whitespace-nowrap shadow-xs active:scale-[0.98] transition-all"
+                      className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#059669] to-[#0284C7] hover:brightness-105 text-white text-xs font-semibold cursor-pointer whitespace-nowrap shadow-xs active:scale-[0.98] transition-all"
                     >
                       বিস্তারিত দেখুন
                     </button>
                   </div>
-                </article>
+                </motion.article>
                 </EditableElement>
               );
             })}
@@ -1094,9 +1400,9 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => setVisibleCount((c) => Math.min(filteredQuestions.length, c + 20))}
-                  className="min-h-[44px] px-6 py-2.5 rounded-2xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#FFFFFF] dark:bg-[#131D33] text-xs font-semibold text-[#17233D] dark:text-[#F1F5FB] hover:border-[#477BFF] cursor-pointer tabular-nums shadow-xs"
+                  className="min-h-[44px] px-6 py-2.5 rounded-2xl border border-[#CBE6DD] dark:border-[#244741] bg-[#FFFFFF] dark:bg-[#0D1F1D] text-xs font-semibold text-[#0F2A24] dark:text-[#ECFDF5] hover:border-[#0D9488] cursor-pointer tabular-nums shadow-xs"
                 >
-                  আরও লোড করুন ({filteredQuestions.length - visibleCount}টি বাকি)
+                  আরও লোড করুন ({toBengaliDigits(filteredQuestions.length - visibleCount)}টি বাকি)
                 </button>
               </div>
             )}
@@ -1109,26 +1415,26 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
         isOpen={isFilterSheetOpen}
         onClose={() => setIsFilterSheetOpen(false)}
       >
-        <div className="w-full max-w-2xl bg-[#FFFFFF] dark:bg-[#131D33] rounded-2xl sm:rounded-[24px] border border-[#E7EAF2] dark:border-[#24324D] shadow-2xl overflow-hidden flex flex-col min-h-0 max-h-full animate-in fade-in zoom-in-95 duration-200">
+        <div className="w-full max-w-2xl bg-[#FFFFFF] dark:bg-[#0D1F1D] rounded-2xl sm:rounded-[24px] border border-[#CBE6DD] dark:border-[#1E3D38] shadow-2xl overflow-hidden flex flex-col min-h-0 max-h-full animate-in fade-in zoom-in-95 duration-200">
           {/* Sheet Header */}
-          <div className="px-5 py-3.5 border-b border-[#E7EAF2] dark:border-[#24324D] flex items-center justify-between shrink-0 bg-gradient-to-r from-[#101B35]/4 via-[#5146C8]/6 to-transparent">
+          <div className="px-5 py-3.5 border-b border-[#CBE6DD] dark:border-[#1E3D38] flex items-center justify-between shrink-0 bg-gradient-to-r from-[#064E3B]/6 via-[#0D9488]/10 to-transparent">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#5146C8]/12 text-[#5146C8] dark:text-[#49C6E5] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-[#0D9488]/15 text-[#0D9488] dark:text-[#2DD4BF] flex items-center justify-center">
                 <Filter className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-bold text-sm text-[#17233D] dark:text-[#F1F5FB]">
+                <h3 className="font-bold text-sm text-[#0F2A24] dark:text-[#ECFDF5]">
                   অ্যাডভান্সড প্রশ্ন ফিল্টার
                 </h3>
-                <p className="text-[11px] text-[#718096] dark:text-[#94A3B8] tabular-nums">
-                  {activeFilterCount > 0 ? `${activeFilterCount}টি ফিল্টার সক্রিয়` : 'পছন্দমতো ক্যাটাগরি নির্বাচন করুন'}
+                <p className="text-[11px] text-[#4B6B63] dark:text-[#8FB8AE] tabular-nums">
+                  {activeFilterCount > 0 ? `${toBengaliDigits(activeFilterCount)}টি ফিল্টার সক্রিয়` : 'পছন্দমতো ক্যাটাগরি নির্বাচন করুন'}
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setIsFilterSheetOpen(false)}
-              className="min-h-[38px] min-w-[38px] rounded-full hover:bg-[#F5F7FC] dark:hover:bg-[#1A2540] text-[#718096] flex items-center justify-center cursor-pointer"
+              className="min-h-[38px] min-w-[38px] rounded-full hover:bg-[#E8F6F1] dark:hover:bg-[#132B28] text-[#4B6B63] flex items-center justify-center cursor-pointer"
               aria-label="বন্ধ করুন"
             >
               <X className="w-4 h-4" />
@@ -1137,7 +1443,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
 
           {/* Active Chips inside Drawer */}
           {activeFilterEntries.length > 0 && (
-            <div className="px-5 py-2.5 border-b border-[#E7EAF2] dark:border-[#24324D] bg-[#F5F7FC] dark:bg-[#0E162B] flex flex-wrap gap-1.5 shrink-0">
+            <div className="px-5 py-2.5 border-b border-[#CBE6DD] dark:border-[#1E3D38] bg-[#F2FAF7] dark:bg-[#091816] flex flex-wrap gap-1.5 shrink-0">
               {activeFilterEntries.map((entry) => (
                 <button
                   key={entry.key}
@@ -1148,7 +1454,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                       [entry.key]: DEFAULT_QBANK_FILTERS[entry.key],
                     }))
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#5146C8] text-white text-[11px] font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0D9488] text-white text-[11px] font-semibold cursor-pointer"
                 >
                   <span>{entry.label}: {entry.value}</span>
                   <X className="w-3 h-3" />
@@ -1316,11 +1622,11 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           </div>
 
           {/* Sheet Footer */}
-          <div className="p-4 border-t border-[#E7EAF2] dark:border-[#24324D] flex items-center justify-between gap-2.5 bg-[#F5F7FC] dark:bg-[#0E162B]">
+          <div className="p-4 border-t border-[#CBE6DD] dark:border-[#1E3D38] flex items-center justify-between gap-2.5 bg-[#F2FAF7] dark:bg-[#091816]">
             <button
               type="button"
               onClick={clearAllFilters}
-              className="min-h-[44px] px-4 py-2 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#FFFFFF] dark:bg-[#131D33] text-xs font-semibold text-[#718096] dark:text-[#94A3B8] hover:text-[#17233D] dark:hover:text-white flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#FFFFFF] dark:bg-[#0D1F1D] text-xs font-semibold text-[#4B6B63] dark:text-[#8FB8AE] hover:text-[#0F2A24] dark:hover:text-white flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>সব মুছুন</span>
@@ -1328,21 +1634,75 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
             <button
               type="button"
               onClick={() => setIsFilterSheetOpen(false)}
-              className="min-h-[44px] flex-1 py-2 px-5 rounded-xl bg-gradient-to-r from-[#5146C8] to-[#477BFF] hover:brightness-105 text-white text-xs sm:text-sm font-semibold cursor-pointer tabular-nums shadow-md shadow-[#5146C8]/25 active:scale-[0.98] transition-all"
+              className="min-h-[44px] flex-1 py-2 px-5 rounded-xl bg-gradient-to-r from-[#059669] to-[#0284C7] hover:brightness-105 text-white text-xs sm:text-sm font-semibold cursor-pointer tabular-nums shadow-md shadow-[#059669]/25 active:scale-[0.98] transition-all"
             >
-              ফিল্টার প্রয়োগ করুন ({filteredQuestions.length}টি)
+              ফিল্টার প্রয়োগ করুন ({toBengaliDigits(filteredQuestions.length)}টি)
             </button>
           </div>
         </div>
+      </AdaptiveModalPortal>
+
+      {/* Question Correction / Flag Modal */}
+      <AdaptiveModalPortal isOpen={Boolean(correctionTarget)} onClose={() => setCorrectionTarget(null)}>
+        {correctionTarget && (
+          <form
+            onSubmit={handleSubmitCorrection}
+            className="w-full max-w-md bg-[#FFFFFF] dark:bg-[#0D1F1D] rounded-[22px] border border-[#CBE6DD] dark:border-[#1E3D38] p-5 space-y-3.5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <Flag className="w-4 h-4" />
+                </div>
+                <div className="text-sm font-bold text-[#0F2A24] dark:text-[#ECFDF5]">
+                  প্রশ্ন সংশোধন প্রস্তাব
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCorrectionTarget(null)}
+                className="min-h-[34px] min-w-[34px] rounded-xl text-[#4B6B63] hover:bg-[#F2FAF7] dark:hover:bg-[#132B28] flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[#4B6B63] dark:text-[#8FB8AE] line-clamp-2 bg-[#F2FAF7] dark:bg-[#091816] p-2.5 rounded-xl border border-[#CBE6DD] dark:border-[#1E3D38]">
+              {correctionTarget.questionBn}
+            </p>
+            <textarea
+              rows={3}
+              required
+              value={correctionNote}
+              onChange={(e) => setCorrectionNote(e.target.value)}
+              placeholder="প্রশ্ন, অপশন বা উত্তরে কী ভুল রয়েছে তা সংক্ষেপে লিখুন..."
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] text-xs text-[#0F2A24] dark:text-[#ECFDF5] outline-none focus:border-[#0D9488]"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setCorrectionTarget(null)}
+                className="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold text-[#4B6B63] cursor-pointer"
+              >
+                বাতিল
+              </button>
+              <button
+                type="submit"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#059669] to-[#0284C7] text-white text-xs font-semibold cursor-pointer"
+              >
+                জমা দিন
+              </button>
+            </div>
+          </form>
+        )}
       </AdaptiveModalPortal>
 
       {/* Save Search Modal */}
       <AdaptiveModalPortal isOpen={saveModalOpen} onClose={() => setSaveModalOpen(false)}>
         <form
           onSubmit={handleSaveSearchPreset}
-          className="w-full max-w-sm bg-[#FFFFFF] dark:bg-[#131D33] rounded-[22px] border border-[#E7EAF2] dark:border-[#24324D] p-5 space-y-3.5 shadow-2xl"
+          className="w-full max-w-sm bg-[#FFFFFF] dark:bg-[#0D1F1D] rounded-[22px] border border-[#CBE6DD] dark:border-[#1E3D38] p-5 space-y-3.5 shadow-2xl"
         >
-          <div className="text-sm font-bold text-[#17233D] dark:text-[#F1F5FB]">
+          <div className="text-sm font-bold text-[#0F2A24] dark:text-[#ECFDF5]">
             সার্চ ও ফিল্টার সংরক্ষণ করুন
           </div>
           <input
@@ -1350,20 +1710,20 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
             value={presetName}
             onChange={(e) => setPresetName(e.target.value)}
             placeholder="যেমন: ৫০তম বিসিএস মানসিক দক্ষতা"
-            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#F5F7FC] dark:bg-[#0D1528] text-xs outline-none focus:border-[#477BFF]"
+            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] text-xs outline-none focus:border-[#0D9488]"
             autoFocus
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setSaveModalOpen(false)}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold text-[#718096] cursor-pointer"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold text-[#4B6B63] cursor-pointer"
             >
               বাতিল
             </button>
             <button
               type="submit"
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#5146C8] to-[#477BFF] text-white text-xs font-semibold cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#059669] to-[#0284C7] text-white text-xs font-semibold cursor-pointer"
             >
               সংরক্ষণ
             </button>
@@ -1373,7 +1733,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
 
       {/* Question Card Image Quick Zoom */}
       <AdaptiveModalPortal isOpen={Boolean(zoomImgUrl)} onClose={() => setZoomImgUrl(null)}>
-        <div className="relative max-w-3xl w-full bg-[#101B35] rounded-3xl border border-[#24324D] p-3 flex flex-col items-center">
+        <div className="relative max-w-3xl w-full bg-[#064E3B] rounded-3xl border border-[#1E3D38] p-3 flex flex-col items-center">
           <button
             type="button"
             onClick={() => setZoomImgUrl(null)}
@@ -1429,17 +1789,17 @@ const PremiumFilterGroup: React.FC<{
   const showChipsDirectly = options.length <= 14;
 
   return (
-    <div className="rounded-2xl border border-[#E7EAF2] dark:border-[#24324D] bg-[#F5F7FC]/70 dark:bg-[#0E162B] p-3 space-y-2">
+    <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#F2FAF7]/80 dark:bg-[#091816] p-3 space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[#17233D] dark:text-[#F1F5FB] flex items-center gap-1.5">
-          <span className="text-[#5146C8] dark:text-[#49C6E5]">{icon}</span>
+        <span className="text-xs font-semibold text-[#0F2A24] dark:text-[#ECFDF5] flex items-center gap-1.5">
+          <span className="text-[#0D9488] dark:text-[#2DD4BF]">{icon}</span>
           <span>{label}</span>
         </span>
         {value !== 'all' && (
           <button
             type="button"
             onClick={() => onChange('all')}
-            className="text-[11px] font-semibold text-[#5146C8] dark:text-[#8E85FF] hover:underline cursor-pointer"
+            className="text-[11px] font-semibold text-[#0D9488] dark:text-[#2DD4BF] hover:underline cursor-pointer"
           >
             রিসেট
           </button>
@@ -1453,8 +1813,8 @@ const PremiumFilterGroup: React.FC<{
             onClick={() => onChange('all')}
             className={`min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium cursor-pointer transition-all duration-150 ${
               value === 'all'
-                ? 'bg-[#5146C8] border-[#5146C8] text-white shadow-xs'
-                : 'bg-[#FFFFFF] dark:bg-[#15203B] border-[#E7EAF2] dark:border-[#2A395B] text-[#718096] dark:text-[#B6C2D9] hover:border-[#477BFF]'
+                ? 'bg-[#0D9488] border-[#0D9488] text-white shadow-xs'
+                : 'bg-[#FFFFFF] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#4B6B63] dark:text-[#99F6E4]/80 hover:border-[#0D9488]'
             }`}
           >
             সকল
@@ -1468,8 +1828,8 @@ const PremiumFilterGroup: React.FC<{
                 onClick={() => onChange(selected ? 'all' : opt)}
                 className={`min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium cursor-pointer transition-all duration-150 active:scale-[0.97] ${
                   selected
-                    ? 'bg-[#5146C8] border-[#5146C8] text-white shadow-xs'
-                    : 'bg-[#FFFFFF] dark:bg-[#15203B] border-[#E7EAF2] dark:border-[#2A395B] text-[#17233D] dark:text-[#E2E8F0] hover:border-[#477BFF]'
+                    ? 'bg-[#0D9488] border-[#0D9488] text-white shadow-xs'
+                    : 'bg-[#FFFFFF] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0D9488]'
                 }`}
               >
                 {opt}
@@ -1484,8 +1844,8 @@ const PremiumFilterGroup: React.FC<{
           options={[{ value: 'all', label: 'সকল' }, ...options.map((o) => ({ value: o, label: o }))]}
           className={`w-full min-h-[42px] px-3 py-2 rounded-xl border text-xs font-semibold transition-colors ${
             value !== 'all'
-              ? 'border-[#5146C8] bg-[#5146C8]/10 text-[#5146C8] dark:text-[#C4BFFF]'
-              : 'border-[#E7EAF2] dark:border-[#2B3B5E] bg-[#FFFFFF] dark:bg-[#15203B] text-[#17233D] dark:text-[#F1F5FB]'
+              ? 'border-[#0D9488] bg-[#0D9488]/10 text-[#0F766E] dark:text-[#5EEAD4]'
+              : 'border-[#CBE6DD] dark:border-[#244741] bg-[#FFFFFF] dark:bg-[#132B28] text-[#0F2A24] dark:text-[#ECFDF5]'
           }`}
         />
       )}
@@ -1501,9 +1861,9 @@ const TriStateChipGroup: React.FC<{
   noLabel: string;
   onChange: (val: 'all' | 'yes' | 'no') => void;
 }> = ({ icon, label, value, yesLabel, noLabel, onChange }) => (
-  <div className="rounded-2xl border border-[#E7EAF2] dark:border-[#24324D] bg-[#F5F7FC]/70 dark:bg-[#0E162B] p-3 space-y-2">
-    <span className="text-xs font-semibold text-[#17233D] dark:text-[#F1F5FB] flex items-center gap-1.5">
-      <span className="text-[#5146C8] dark:text-[#49C6E5]">{icon}</span>
+  <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#F2FAF7]/80 dark:bg-[#091816] p-3 space-y-2">
+    <span className="text-xs font-semibold text-[#0F2A24] dark:text-[#ECFDF5] flex items-center gap-1.5">
+      <span className="text-[#0D9488] dark:text-[#2DD4BF]">{icon}</span>
       <span>{label}</span>
     </span>
     <div className="grid grid-cols-3 gap-1">
@@ -1522,8 +1882,8 @@ const TriStateChipGroup: React.FC<{
             onClick={() => onChange(opt.id)}
             className={`min-h-[34px] px-2 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer transition-all duration-150 ${
               selected
-                ? 'bg-[#5146C8] border-[#5146C8] text-white'
-                : 'bg-[#FFFFFF] dark:bg-[#15203B] border-[#E7EAF2] dark:border-[#2A395B] text-[#718096] dark:text-[#B6C2D9]'
+                ? 'bg-[#0D9488] border-[#0D9488] text-white'
+                : 'bg-[#FFFFFF] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#4B6B63] dark:text-[#99F6E4]/80'
             }`}
           >
             {opt.text}

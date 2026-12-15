@@ -15,6 +15,10 @@ import {
   Flame,
   ArrowRight,
   CheckCheck,
+  Briefcase,
+  Calendar,
+  Building2,
+  FileText,
 } from 'lucide-react';
 import { NotificationItem, NotificationPreferences, ScreenType } from '../../types';
 import { progressGamificationService } from '../../services/progressGamificationService';
@@ -22,6 +26,76 @@ import { Button } from '../common/Button';
 import { UniversalModal } from '../common/UniversalModal';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+
+interface JobNoticeItem {
+  id: string;
+  titleBn: string;
+  organizationBn: string;
+  postsBn: string;
+  deadlineBn: string;
+  eligibilityBn: string;
+  statusBn: 'আবেদন চলছে' | 'শীঘ্রই আসছে';
+  portalBn: string;
+  targetScreen: ScreenType;
+}
+
+const CURATED_JOB_NOTICES: JobNoticeItem[] = [
+  {
+    id: 'job_bcs_notice',
+    titleBn: '৪৭তম ও ৪৮তম বিসিএস (সাধারণ ও কারিগরি/পেশাগত ক্যাডার) বিজ্ঞপ্তি ও প্রস্তুতি',
+    organizationBn: 'বাংলাদেশ সরকারি কর্ম কমিশন (BPSC)',
+    postsBn: 'প্রায় ৩,৪০০+ ক্যাডার পদ',
+    deadlineBn: 'প্রিলিমিনারি প্রস্তুতি চলমান',
+    eligibilityBn: 'স্বীকৃত বিশ্ববিদ্যালয় থেকে স্নাতক / স্নাতকোত্তর ডিগ্রি',
+    statusBn: 'আবেদন চলছে',
+    portalBn: 'bpsc.gov.bd / bpsc.teletalk.com.bd',
+    targetScreen: 'question_bank',
+  },
+  {
+    id: 'job_primary_teacher',
+    titleBn: 'সরকারি প্রাথমিক বিদ্যালয় সহকারী শিক্ষক নিয়োগ বিজ্ঞপ্তি (নতুন ধাপ)',
+    organizationBn: 'প্রাথমিক শিক্ষা অধিদপ্তর (DPE)',
+    postsBn: 'সহকারী শিক্ষক (সকল জেলা)',
+    deadlineBn: 'আবেদন ও প্রিলিমিনারি প্রস্তুতি',
+    eligibilityBn: 'যেকোনো স্বীকৃত বিশ্ববিদ্যালয় থেকে ২য় শ্রেণি/সিজিপিএ-সহ স্নাতক',
+    statusBn: 'আবেদন চলছে',
+    portalBn: 'dpe.teletalk.com.bd',
+    targetScreen: 'exam_hub',
+  },
+  {
+    id: 'job_ntrca',
+    titleBn: '১৯তম বেসরকারি শিক্ষক নিবন্ধন পরীক্ষা (NTRCA) — স্কুল ও কলেজ পর্যায়',
+    organizationBn: 'বেসরকারি শিক্ষক নিবন্ধন ও প্রত্যয়ন কর্তৃপক্ষ (NTRCA)',
+    postsBn: 'স্কুল, স্কুল-২ ও কলেজ পর্যায়ের প্রভাষক/সহকারী শিক্ষক',
+    deadlineBn: 'সিলেবাস অনুযায়ী বিষয়ভিত্তিক প্রস্তুতি',
+    eligibilityBn: 'সংশ্লিষ্ট বিষয়ে স্নাতক / স্নাতকোত্তর ডিগ্রি',
+    statusBn: 'শীঘ্রই আসছে',
+    portalBn: 'ntrca.teletalk.com.bd',
+    targetScreen: 'question_bank',
+  },
+  {
+    id: 'job_bank_combined',
+    titleBn: 'সমন্বিত সরকারি ব্যাংক — সিনিয়র অফিসার ও অফিসার (সাধারণ) নিয়োগ',
+    organizationBn: 'ব্যাংকার্স সিলেকশন কমিটি (বাংলাদেশ ব্যাংক)',
+    postsBn: 'সোনালী, জনতা, অগ্রণী, রূপালী ও অন্যান্য ব্যাংক',
+    deadlineBn: 'প্রিলি ও লিখিত পরীক্ষা প্রস্তুতি',
+    eligibilityBn: 'যেকোনো বিষয়ে স্নাতকোত্তর অথবা ৪ বছর মেয়াদি স্নাতক',
+    statusBn: 'আবেদন চলছে',
+    portalBn: 'erecruitment.bb.org.bd',
+    targetScreen: 'question_bank',
+  },
+  {
+    id: 'job_bjs',
+    titleBn: 'সহকারী জজ নিয়োগ পরীক্ষা (বাংলাদেশ জুডিশিয়াল সার্ভিস কমিশন)',
+    organizationBn: 'বাংলাদেশ জুডিশিয়াল সার্ভিস কমিশন (BJSC)',
+    postsBn: 'সহকারী জজ (শতাধিক পদ)',
+    deadlineBn: 'প্রিলিমিনারি ও লিখিত প্রস্তুতি',
+    eligibilityBn: 'আইন বিষয়ে ৪ বছর মেয়াদি এলএল.বি (সম্মান) বা এলএল.এম',
+    statusBn: 'শীঘ্রই আসছে',
+    portalBn: 'bjsc.gov.bd',
+    targetScreen: 'exam_hub',
+  },
+];
 
 interface NotificationsScreenProps {
   onNavigate: (screen: ScreenType, params?: Record<string, any>) => void;
@@ -41,7 +115,18 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
   );
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
-  const [activeFilter, setActiveFilter] = useState<string>('all');
+  const [activeFilter, setActiveFilter] = useState<string>(() => {
+    try {
+      const preset = sessionStorage.getItem('hl_notif_initial_filter');
+      if (preset) {
+        sessionStorage.removeItem('hl_notif_initial_filter');
+        return preset;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 'all';
+  });
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState<NotificationItem | null>(null);
   const [fcmRequesting, setFcmRequesting] = useState(false);
@@ -304,6 +389,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
           <div className="flex items-center gap-1.5 shrink-0">
             {[
               { id: 'all', label: 'সকল' },
+              { id: 'job_notice', label: `জব নোটিশ (${CURATED_JOB_NOTICES.length})` },
               { id: 'unread', label: `অপঠিত (${unreadCount})` },
               { id: 'exam', label: 'পরীক্ষা ও ফলাফল' },
               { id: 'class', label: 'লাইভ ক্লাস' },
@@ -325,7 +411,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
             ))}
           </div>
 
-          {unreadCount > 0 && (
+          {unreadCount > 0 && activeFilter !== 'job_notice' && (
             <button
               type="button"
               onClick={handleMarkAllRead}
@@ -337,7 +423,83 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
           )}
         </div>
 
-        {/* Notification List */}
+        {/* Dedicated Job Notices Section */}
+        {activeFilter === 'job_notice' ? (
+          <div className="space-y-2.5">
+            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-sky-50 to-emerald-50 dark:from-sky-950/40 dark:to-emerald-950/35 border border-sky-200/80 dark:border-sky-800/60 flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+                <Briefcase className="w-4.5 h-4.5" />
+              </div>
+              <div>
+                <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+                  সরকারি ও ব্যাংক চাকরির নিয়োগ বিজ্ঞপ্তি ও প্রস্তুতি বোর্ড
+                </h3>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                  সাম্প্রতিক গুরুত্বপূর্ণ নিয়োগ তথ্য, যোগ্যতা ও সরাসরি প্রস্তুতি লিংক
+                </p>
+              </div>
+            </div>
+
+            {CURATED_JOB_NOTICES.map((notice) => (
+              <div
+                key={notice.id}
+                className="p-4 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-1 min-w-0">
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold ${
+                        notice.statusBn === 'আবেদন চলছে'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                          : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                      }`}
+                    >
+                      {notice.statusBn}
+                    </span>
+                    <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-snug">
+                      {notice.titleBn}
+                    </h4>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                  <div className="flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span className="truncate">{notice.organizationBn}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                    <span className="truncate">{notice.postsBn}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <span>{notice.deadlineBn}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
+                    <span className="truncate font-english">{notice.portalBn}</span>
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-xl border border-slate-100 dark:border-slate-700/60">
+                  যোগ্যতা: {notice.eligibilityBn}
+                </p>
+
+                <div className="flex items-center justify-end gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(notice.targetScreen)}
+                    className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  >
+                    <span>সিলেবাস ও প্রস্তুতি শুরু</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+        /* Notification List */
         <div className="space-y-2.5">
           {filtered.length === 0 ? (
             <div className="p-10 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-700/80 text-center space-y-2 shadow-xs">
@@ -388,7 +550,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
                         {item.titleBn}
                       </h4>
                       {!item.read && (
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                       )}
                     </div>
 
@@ -422,6 +584,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
             ))
           )}
         </div>
+        )}
       </div>
 
       {/* Notification Detail Modal (Opens clearly on any tap) */}

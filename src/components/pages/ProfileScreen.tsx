@@ -1198,8 +1198,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                             type="text"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            placeholder=""
-                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                            placeholder="আপনার পূর্ণ নাম"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal"
                           />
                         </div>
 
@@ -1212,8 +1212,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                             type="tel"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
-                            placeholder=""
-                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                            placeholder="01XXXXXXXXX"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal"
                           />
                         </div>
                       </div>
@@ -1228,8 +1228,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                             type="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            placeholder=""
-                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
+                            placeholder="admin@example.com"
+                            className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/20 bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal"
                           />
                         </div>
                       )}
@@ -2526,8 +2526,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   required
                   value={appForm.applicantName}
                   onChange={(e) => setAppForm({ ...appForm, applicantName: e.target.value })}
-                  placeholder=""
-                  className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                  placeholder="আপনার পূর্ণ নাম"
+                  className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 />
               </div>
 
@@ -2540,8 +2540,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   required
                   value={appForm.applicantPhone}
                   onChange={(e) => setAppForm({ ...appForm, applicantPhone: e.target.value })}
-                  placeholder=""
-                  className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                  placeholder="01XXXXXXXXX"
+                  className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -2554,8 +2554,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 type="email"
                 value={appForm.applicantEmail}
                 onChange={(e) => setAppForm({ ...appForm, applicantEmail: e.target.value })}
-                placeholder=""
-                className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                placeholder="example@email.com"
+                className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
               />
             </div>
 

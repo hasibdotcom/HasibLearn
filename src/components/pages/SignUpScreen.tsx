@@ -746,10 +746,10 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                           const val = e.currentTarget.value;
                           if (val.length > 0 && val !== name) handleNameChange(val);
                         }}
-                        placeholder=""
+                        placeholder="e.g. Hasibul Hasan"
                         autoComplete="name"
                         required
-                        className="w-full pl-8.5 pr-3 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
+                        className="w-full pl-8.5 pr-3 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                       />
                     </div>
                   </div>
@@ -783,7 +783,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                           const val = e.currentTarget.value;
                           if (val.length > 0 && val !== email) handleEmailChange(val);
                         }}
-                        placeholder=""
+                        placeholder="student@example.com"
                         autoComplete="off"
                         autoCorrect="off"
                         autoCapitalize="none"
@@ -793,7 +793,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         data-bwignore="true"
                         data-form-type="other"
                         required
-                        className="w-full pl-8.5 pr-3 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
+                        className="w-full pl-8.5 pr-3 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                       />
                     </div>
                   </div>
@@ -890,9 +890,9 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                             if (val !== customTargetExam) handleCustomPrepChange(val);
                           }}
                           onCompositionEnd={(e) => handleCustomPrepChange(e.currentTarget.value)}
-                          placeholder=""
+                          placeholder="Enter your preparation topic (e.g., SSC, BCS, Bank...)"
                           required
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#092026] border border-emerald-200 dark:border-emerald-400/30 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-400"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#092026] border border-emerald-200 dark:border-emerald-400/30 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-400"
                         />
                       </div>
                     )}
@@ -914,7 +914,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         value={password}
                         onValueChange={setPassword}
                         onFocus={syncPendingFieldsFromDom}
-                        placeholder=""
+                        placeholder="Min 8 chars (e.g. Aa1@2026)"
                         autoComplete="off"
                         required
                         minLength={8}
@@ -925,7 +925,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         }
                         eyeButtonClassName="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
                         eyeIconClassName="w-3.5 h-3.5"
-                        className="w-full pl-8.5 pr-9 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
+                        className="w-full pl-8.5 pr-9 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                       />
                     </div>
 
@@ -943,7 +943,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         value={confirmPassword}
                         onValueChange={setConfirmPassword}
                         onFocus={syncPendingFieldsFromDom}
-                        placeholder=""
+                        placeholder="Re-enter your password"
                         autoComplete="off"
                         required
                         minLength={8}
@@ -956,10 +956,14 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         }
                         eyeButtonClassName="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
                         eyeIconClassName="w-3.5 h-3.5"
-                        className="w-full pl-8.5 pr-9 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
+                        className="w-full pl-8.5 pr-9 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
                       />
                     </div>
                   </div>
+
+                  <p className="text-[10px] text-slate-500/35 dark:text-slate-400/30 leading-tight truncate">
+                    Mobile number, date of birth, and academic details can be added later in your Profile.
+                  </p>
 
                   {/* Submit Button -> Direct OTP Verification */}
                   <button

@@ -679,26 +679,64 @@ class AdminService {
     return true;
   }
 
-  public async updateUserRoleAsync(userId: string, newRole: UserRole, adminId: string, adminName: string): Promise<UserProfile> {
+  public async requestAdminGrantOtp(
+    userId: string
+  ): Promise<{ maskedEmail: string; expiresInSeconds: number; message: string }> {
+    const { ok, data } = await safeApiFetch(
+      `/api/admin/users/${encodeURIComponent(userId)}/request-admin-grant-otp`,
+      {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }
+    );
+    if (!ok || !data?.success) {
+      throw new Error(data?.error || 'অ্যাডমিন অনুমোদন ওটিপি পাঠানো ব্যর্থ হয়েছে।');
+    }
+    return {
+      maskedEmail: String(data.maskedEmail || ''),
+      expiresInSeconds: Number(data.expiresInSeconds || 300),
+      message: String(data.message || 'অ্যাডমিন ইমেইলে ওটিপি পাঠানো হয়েছে।'),
+    };
+  }
+
+  public async updateUserRoleAsync(
+    userId: string,
+    newRole: UserRole,
+    adminId: string,
+    adminName: string,
+    options?: { otpCode?: string }
+  ): Promise<UserProfile> {
     const student = this.getStudentById(userId);
     if (!student) throw new Error('ব্যবহারকারী পাওয়া যায়নি।');
     const prevSnapshot = this.students.map((s) => ({ ...s }));
     const prevRole = student.role;
-    student.role = newRole;
-    if (newRole === 'teacher') student.teacherStatus = 'active';
-    if (prevRole === 'teacher' && newRole === 'student') student.teacherStatus = 'revoked';
-    this.saveState();
+
+    if (newRole !== 'admin') {
+      student.role = newRole;
+      if (newRole === 'teacher') student.teacherStatus = 'active';
+      if (prevRole === 'teacher' && newRole === 'student') student.teacherStatus = 'revoked';
+      this.saveState();
+    }
+
     try {
       const { ok, data } = await safeApiFetch(`/api/admin/users/${encodeURIComponent(userId)}/role`, {
         method: 'POST',
-        body: JSON.stringify({ role: newRole }),
+        body: JSON.stringify({
+          role: newRole,
+          ...(options?.otpCode ? { otpCode: options.otpCode } : {}),
+        }),
       });
       if (!ok || !data?.success) {
         throw new Error(data?.error || 'ব্যবহারকারীর ভূমিকা পরিবর্তন ব্যর্থ হয়েছে।');
       }
       if (data.user) {
         const idx = this.students.findIndex((s) => s.id === userId || s.uid === userId);
-        if (idx !== -1) this.students[idx] = { ...this.students[idx], ...data.user };
+        if (idx !== -1) {
+          this.students[idx] = { ...this.students[idx], ...data.user };
+        }
+      } else {
+        student.role = newRole;
+        if (newRole === 'admin') student.isPremium = true;
       }
       this.saveState();
       this.logAction(

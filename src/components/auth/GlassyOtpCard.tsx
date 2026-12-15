@@ -222,7 +222,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
 
       {/* Header with Brand Identity & Back (Standalone only) */}
       {!embedded && (
-        <div className="flex items-center justify-between gap-1.5 border-b border-emerald-100/80 dark:border-emerald-400/15 px-3.5 sm:px-6 py-3 bg-gradient-to-r from-[#F2FBF8] via-white to-[#ECFDF5] dark:from-[#09242B]/85 dark:via-[#07181E]/85 dark:to-[#09242B]/85">
+        <div className="flex items-center justify-between gap-1.5 border-b border-emerald-100/80 dark:border-emerald-400/15 px-3.5 sm:px-5 py-2 bg-gradient-to-r from-[#F2FBF8] via-white to-[#ECFDF5] dark:from-[#09242B]/85 dark:via-[#07181E]/85 dark:to-[#09242B]/85">
           <button
             type="button"
             onClick={onBack}
@@ -230,13 +230,13 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
             className="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer group disabled:opacity-50 disabled:cursor-not-allowed"
             title="Go back"
           >
-            <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center shrink-0 group-hover:border-emerald-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-all">
+            <div className="w-6.5 h-6.5 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center shrink-0 group-hover:border-emerald-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-all">
               <ArrowLeft className="w-3.5 h-3.5" />
             </div>
             <span className="whitespace-nowrap">{isBn ? 'ফিরে যান' : 'Back'}</span>
           </button>
 
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0">
             <HasibLearnLogo variant="icon" size="xs" animated />
             <span className="text-sm font-extrabold text-slate-900 dark:text-white font-english tracking-tight truncate">
               Hasib <span className="hl-color-flow-text">Learn</span>
@@ -249,7 +249,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
         </div>
       )}
 
-      <div className={embedded ? 'pt-0.5 pb-1' : 'p-4 sm:p-6'}>
+      <div className={embedded ? 'pt-0.5 pb-1' : 'p-3.5 sm:p-4'}>
         <AnimatePresence mode="wait" initial={false}>
           {isLoading || isSuccessAnimated ? (
             <motion.div
@@ -273,42 +273,42 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.22 }}
             >
-              {/* Video-Matched Circular Lock Badge & Clean Header */}
-              <div className="relative z-10 flex flex-col items-center text-center mb-4">
-                <div className="mb-3">
+              {/* Compact Lock Badge & Header */}
+              <div className="relative z-10 flex flex-col items-center text-center mb-2.5">
+                <div className="mb-1.5">
                   <OtpVideoLockBadge
                     isUnlocked={false}
                     isLoading={false}
                     hasError={hasShaked}
-                    size="md"
+                    size="sm"
                   />
                 </div>
 
-                <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight text-center">
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight text-center leading-tight">
                   {title}
                 </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 max-w-xs leading-relaxed">
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 max-w-xs leading-snug">
                   {subtitle}
                 </p>
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-[#09242B] dark:to-[#07181E] border border-emerald-200/90 dark:border-emerald-400/30 shadow-2xs">
+                <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-[#09242B] dark:to-[#07181E] border border-emerald-200/90 dark:border-emerald-400/30 shadow-2xs">
                   {isEmail ? (
-                    <Mail className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <Mail className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   ) : (
-                    <Phone className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <Phone className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   )}
-                  <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300 tracking-wide text-xs break-all">
+                  <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300 tracking-wide text-[11px] break-all">
                     {showFullIdentifier ? identifier : maskIdentifier(identifier)}
                   </span>
                 </div>
 
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-snug">
+                <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
                   {isBn
                     ? isEmail
-                      ? 'ইনবক্সে কোড না পেলে অনুগ্রহ করে ইমেইলের Spam বা Junk ফোল্ডার চেক করুন।'
-                      : '৬ সংখ্যার ভেরিফিকেশন কোডের জন্য আপনার মোবাইলের SMS ইনবক্স চেক করুন।'
+                      ? 'ইনবক্সে না পেলে Spam/Junk ফোল্ডার চেক করুন।'
+                      : '৬ সংখ্যার কোডের জন্য SMS ইনবক্স চেক করুন।'
                     : isEmail
-                    ? 'If you don’t see it in your Inbox, please check your Spam or Junk folder.'
-                    : 'Check your mobile SMS inbox for the 6-digit verification code.'}
+                    ? 'Not in Inbox? Please check your Spam/Junk folder.'
+                    : 'Check your mobile SMS inbox for the 6-digit code.'}
                 </p>
 
                 {(osNotifStatus === 'default' || osNotifStatus === 'native_prompt') && (
@@ -327,17 +327,17 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                         setEnablingOsNotif(false);
                       }
                     }}
-                    className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 border border-emerald-200/80 dark:border-emerald-500/30 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer disabled:opacity-60"
+                    className="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 border border-emerald-200/80 dark:border-emerald-500/30 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer disabled:opacity-60"
                   >
-                    <BellRing className="w-3.5 h-3.5 shrink-0" />
+                    <BellRing className="w-3 h-3 shrink-0" />
                     <span>
                       {isBn
                         ? enablingOsNotif
                           ? 'অ্যালার্ট চালু হচ্ছে...'
-                          : 'ফোনের নোটিফিকেশনে ওটিপি অ্যালার্ট দেখুন'
+                          : 'ফোনের নোটিফিকেশনে অ্যালার্ট দেখুন'
                         : enablingOsNotif
                         ? 'Enabling alerts...'
-                        : 'Show Alerts in Phone Notification Shade'}
+                        : 'Show Alerts in Notification Shade'}
                     </span>
                   </button>
                 )}
@@ -347,22 +347,22 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                     href={typeof window !== 'undefined' ? window.location.href : '/'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 border border-emerald-200/80 dark:border-emerald-500/30 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
+                    className="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 border border-emerald-200/80 dark:border-emerald-500/30 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
                   >
                     <span>
                       {isBn
-                        ? 'সিস্টেম অ্যালার্টের জন্য নতুন ব্রাউজার ট্যাবে খুলুন'
-                        : 'Open Full Browser Tab for System Alerts'}
+                        ? 'অ্যালার্টের জন্য নতুন ট্যাবে খুলুন'
+                        : 'Open Full Tab for System Alerts'}
                     </span>
                     <ExternalLink className="w-3 h-3 shrink-0" />
                   </a>
                 )}
 
                 {osNotifStatus === 'denied' && (
-                  <p className="mt-1.5 text-[10.5px] text-slate-400 dark:text-slate-500 leading-snug">
+                  <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500 leading-snug">
                     {isBn
-                      ? 'সিস্টেম নোটিফিকেশন বন্ধ রয়েছে। অ্যাপের বাইরে ওটিপি অ্যালার্ট পেতে ব্রাউজার সেটিংস থেকে Notification অনুমতি দিন।'
-                      : 'System notifications are blocked. Allow Notifications in site/app settings to receive alerts outside the app.'}
+                      ? 'সিস্টেম নোটিফিকেশন বন্ধ রয়েছে — ব্রাউজার সেটিংস থেকে চালু করতে পারেন।'
+                      : 'System notifications are blocked in site settings.'}
                   </p>
                 )}
               </div>
@@ -372,9 +372,9 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                 <motion.div
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="relative z-10 mb-3 p-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/35 text-rose-700 dark:text-rose-200 text-xs flex items-start gap-2"
+                  className="relative z-10 mb-2 p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-500/35 text-rose-700 dark:text-rose-200 text-[11px] flex items-start gap-1.5"
                 >
-                  <AlertCircle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
                   <span className="leading-snug break-words">{errorMessage}</span>
                 </motion.div>
               )}
@@ -383,16 +383,16 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                 <motion.div
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="relative z-10 mb-3 p-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-500/35 text-emerald-700 dark:text-emerald-200 text-xs flex items-start gap-2"
+                  className="relative z-10 mb-2 p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-500/35 text-emerald-700 dark:text-emerald-200 text-[11px] flex items-start gap-1.5"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   <span className="leading-snug break-words">{successMessage}</span>
                 </motion.div>
               )}
 
-              {/* 6 Rounded Glass OTP Boxes (Video Style) */}
-              <form onSubmit={handleSubmit} className="relative z-10 space-y-4">
-                <div className="py-2 space-y-2.5">
+              {/* 6 Rounded Glass OTP Boxes */}
+              <form onSubmit={handleSubmit} className="relative z-10 space-y-2.5">
+                <div className="py-1 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-[11px]">
                     <span className="font-bold text-slate-700 dark:text-slate-200">
                       {isBn ? '৬ সংখ্যার ভেরিফিকেশন কোড লিখুন' : 'Enter 6-digit security code'}
@@ -401,7 +401,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                       <button
                         type="button"
                         onClick={handleClearDigits}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/35 text-[11px] font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/35 text-[10.5px] font-semibold transition-colors cursor-pointer"
                       >
                         <X className="w-3 h-3 shrink-0" />
                         <span>{isBn ? 'মুছুন' : 'Clear'}</span>
@@ -417,6 +417,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                     isLoading={isLoading}
                     isVerified={isSuccessAnimated}
                     hasError={hasShaked}
+                    compact
                     ariaLabelPrefix={isBn ? 'ডিজিট' : 'Digit'}
                   />
                 </div>
@@ -430,13 +431,13 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                       label={isBn ? 'পুনরায় কোড পাঠাতে' : 'Resend code in'}
                     />
                   ) : (
-                    <p className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-center gap-1">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-center gap-1">
                       <span>{isBn ? 'কোড পাননি?' : "Didn't receive the code?"}</span>
                       <button
                         type="button"
                         onClick={handleResendClick}
                         disabled={isResending}
-                        className="inline-flex items-center min-h-[34px] px-2 py-1 rounded-xl font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/35 underline underline-offset-4 transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center min-h-[28px] px-2 py-0.5 rounded-lg font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/35 underline underline-offset-4 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         {isBn
                           ? isResending
@@ -454,7 +455,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                 <button
                   type="submit"
                   disabled={!isFull}
-                  className="relative overflow-hidden group w-full min-h-[48px] py-3 px-4 sm:px-6 rounded-2xl text-white font-bold text-xs sm:text-sm tracking-wide active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#10B981] hover:brightness-105 shadow-[0_12px_28px_-6px_rgba(5,150,105,0.48)] hover:shadow-[0_16px_34px_-6px_rgba(16,185,129,0.58)]"
+                  className="relative overflow-hidden group w-full min-h-[42px] py-2.5 px-4 rounded-xl text-white font-bold text-xs sm:text-sm tracking-wide active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#10B981] hover:brightness-105 shadow-[0_10px_24px_-6px_rgba(5,150,105,0.45)] hover:shadow-[0_14px_28px_-6px_rgba(16,185,129,0.55)]"
                 >
                   <span
                     aria-hidden="true"
@@ -472,7 +473,7 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                     type="button"
                     disabled={isLoading || isSuccessAnimated}
                     onClick={onBack}
-                    className="text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors cursor-pointer inline-flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="text-[11px] text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors cursor-pointer inline-flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <ArrowLeft className="w-3 h-3 shrink-0" />
                     <span>

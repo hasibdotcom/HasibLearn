@@ -56,10 +56,12 @@ import {
   ChevronUp,
   ChevronDown,
   EyeOff,
+  ShieldCheck,
 } from 'lucide-react';
 import { ScreenType, UserProfile } from '../../types';
 import { sanitizeAvatarSrc, getDefaultAvatarForUser } from '../../constants/defaultAvatars';
 import { Button } from '../common/Button';
+import { SafeAvatar } from '../common/SafeAvatar';
 import { authService } from '../../services/authService';
 import { liveUpdateService } from '../../services/liveUpdateService';
 import {
@@ -69,7 +71,12 @@ import {
   SocialMediaLink,
   SocialPlatform,
   AppGlobalConfig,
+  PublicAdminProfile,
 } from '../../services/settingsService';
+import {
+  PublicAdminProfileModal,
+  sanitizeExternalSocialHref,
+} from '../common/PublicAdminProfileModal';
 import { getTranslation } from '../../utils/i18n';
 import { ALL_WORLD_LANGUAGES } from '../../utils/languagesData';
 
@@ -108,6 +115,7 @@ const SOCIAL_PLATFORM_OPTIONS: Array<{
   { value: 'tiktok', label: 'TikTok', colorClass: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200' },
   { value: 'linkedin', label: 'LinkedIn', colorClass: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300' },
   { value: 'twitter', label: 'X (Twitter)', colorClass: 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white' },
+  { value: 'email', label: 'Email', colorClass: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400' },
   { value: 'website', label: 'Website', colorClass: 'bg-teal-50 text-teal-600 dark:bg-teal-950/60 dark:text-teal-400' },
 ];
 
@@ -130,6 +138,8 @@ function renderSocialPlatformIcon(platform: SocialPlatform) {
       return <Twitter className="w-4 h-4" />;
     case 'tiktok':
       return <Share2 className="w-4 h-4" />;
+    case 'email':
+      return <Mail className="w-4 h-4" />;
     case 'website':
     default:
       return <Globe className="w-4 h-4" />;
@@ -137,10 +147,8 @@ function renderSocialPlatformIcon(platform: SocialPlatform) {
 }
 
 function normalizeSocialUrl(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed) return '';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
+  const safe = sanitizeExternalSocialHref(raw);
+  return safe === '#' ? '' : safe;
 }
 
 interface SettingsScreenProps {
@@ -208,6 +216,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [showPrivacySettingsModal, setShowPrivacySettingsModal] = useState(false);
   const [showActivityModal, setShowActivityModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
+  const [showAdminProfileModal, setShowAdminProfileModal] = useState(false);
 
   // Interaction States
   const [showClearCacheConfirm, setShowClearCacheConfirm] = useState(false);
@@ -221,6 +230,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
   // Social Media Links & Admin CRUD States
   const [socialLinks, setSocialLinks] = useState<SocialMediaLink[]>(() => settingsService.getSocialLinksSync());
+  const [publicAdminProfile, setPublicAdminProfile] = useState<PublicAdminProfile>(() =>
+    settingsService.getPublicAdminProfileSync()
+  );
   const [isManagingSocial, setIsManagingSocial] = useState(false);
   const [editingSocialId, setEditingSocialId] = useState<string | null>(null);
   const [socialForm, setSocialForm, clearSocialFormDraft] = usePersistentDraft<{
@@ -252,15 +264,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     const unsubSocial = settingsService.subscribeSocialLinks((links) => {
       setSocialLinks(links);
     });
+    const unsubAdminProfile = settingsService.subscribePublicAdminProfile((prof) => {
+      setPublicAdminProfile(prof);
+    });
     setCacheSize(settingsService.getCacheUsageEstimate());
     setDownloadsCount(settingsService.getDownloads().length);
     settingsService.fetchSocialLinks().catch(() => {});
+    settingsService.fetchPublicAdminProfile().catch(() => {});
     settingsService.fetchAppGlobalConfig().catch(() => {});
 
     return () => {
       unsub();
       unsubGlobal();
       unsubSocial();
+      unsubAdminProfile();
     };
   }, [currentUser?.id, currentUser?.email]);
 
@@ -1880,21 +1897,58 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 <Share2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>{getCmsText('settings_social_media_card', 'সামাজিক যোগাযোগ মাধ্যম').title}</span>
               </h2>
-              {isAdmin && (
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    setIsManagingSocial((v) => !v);
-                    resetSocialForm();
-                  }}
-                  className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer"
+                  onClick={() => setShowAdminProfileModal(true)}
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 hover:border-emerald-400 transition-colors cursor-pointer"
                 >
-                  {isManagingSocial ? 'বন্ধ করুন' : 'লিংক ম্যানেজ করুন'}
+                  প্রোফাইল দেখুন
                 </button>
-              )}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsManagingSocial((v) => !v);
+                      resetSocialForm();
+                    }}
+                    className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer"
+                  >
+                    {isManagingSocial ? 'বন্ধ করুন' : 'লিংক ম্যানেজ করুন'}
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="p-4 rounded-2xl bg-white dark:bg-[#111A2E] border border-slate-200/85 dark:border-slate-800 shadow-[0_2px_12px_rgba(15,23,42,0.03)] space-y-3">
+              {/* Public Founder & Admin Profile Banner */}
+              <button
+                type="button"
+                onClick={() => setShowAdminProfileModal(true)}
+                className="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-gradient-to-r from-emerald-50/85 via-teal-50/50 to-slate-50 dark:from-emerald-950/35 dark:via-[#142235] dark:to-[#111A2E] border border-emerald-200/75 dark:border-emerald-800/50 hover:border-emerald-400 transition-all text-left cursor-pointer group"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <SafeAvatar
+                    name={publicAdminProfile.name}
+                    src={sanitizeAvatarSrc(publicAdminProfile.avatarUrl)}
+                    className="w-10 h-10 rounded-xl border border-emerald-200 dark:border-emerald-700 shrink-0"
+                    fallbackClassName="bg-gradient-to-br from-[#0A5363] to-[#059669] text-white font-black text-sm"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1">
+                      <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                        {publicAdminProfile.name}
+                      </span>
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    </div>
+                    <p className="text-[10.5px] font-medium text-emerald-700 dark:text-emerald-300 truncate">
+                      {publicAdminProfile.titleBn} · প্রোফাইল ও সব লিংক দেখুন
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+              </button>
+
               {/* Public Active Links List */}
               {socialLinks.filter((l) => l.enabled && l.url).length === 0 ? (
                 <p className="text-xs text-slate-400 dark:text-slate-500 py-1">
@@ -2275,6 +2329,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         onResetComplete={() => {
           showToast('সকল পছন্দসমূহ সফলভাবে ডিফল্ট সেটিংসে রিসেট করা হয়েছে');
         }}
+      />
+
+      <PublicAdminProfileModal
+        isOpen={showAdminProfileModal}
+        onClose={() => setShowAdminProfileModal(false)}
+        isAdmin={isAdmin}
+        onOpenSettings={() => setIsManagingSocial(true)}
+        onOpenOwnProfile={() => setShowProfileModal(true)}
       />
     </div>
   );

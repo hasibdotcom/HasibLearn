@@ -840,6 +840,48 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
             </form>
           )}
 
+          {/* Topic Study Notes & Key Points Card (for স্পেশাল ফিচার & অধ্যায়ভিত্তিক টপিকস) */}
+          {Array.isArray(format.metadata?.studyNotesBn) &&
+            format.metadata.studyNotesBn.length > 0 &&
+            !isLockedForStudent && (
+              <div className="bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/80 dark:from-emerald-950/45 dark:via-[#131C31] dark:to-teal-950/35 rounded-2xl p-3.5 sm:p-4 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                      <BookOpen className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <h4 className="text-xs sm:text-sm font-extrabold text-emerald-950 dark:text-emerald-100">
+                        টপিক সারসংক্ষেপ ও গুরুত্বপূর্ণ নোট
+                      </h4>
+                      {format.subtitleBn && (
+                        <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">
+                          {format.subtitleBn}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 text-[10px] font-bold shrink-0">
+                    স্টাডি নোট
+                  </span>
+                </div>
+
+                <ul className="space-y-1.5 pt-1">
+                  {(format.metadata.studyNotesBn as string[]).map((note, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-200 leading-relaxed bg-white/80 dark:bg-[#0D1528]/70 px-3 py-2 rounded-xl border border-emerald-100/80 dark:border-emerald-900/40"
+                    >
+                      <span className="w-4 h-4 rounded-full bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5 tabular-nums">
+                        {toBengaliDigits(idx + 1)}
+                      </span>
+                      <span className="flex-1">{note}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
           {/* Locked notice for student */}
           {isLockedForStudent ? (
             <div className="bg-white dark:bg-[#131C31] rounded-2xl p-6 border border-amber-200 dark:border-amber-800/60 text-center space-y-2.5">

@@ -19,9 +19,9 @@ export const OtpVideoLockBadge: React.FC<OtpVideoLockBadgeProps> = ({
   hasError = false,
   size = 'md',
 }) => {
-  const outerDim = size === 'sm' ? 'w-11 h-11' : 'w-14 h-14';
-  const innerDim = size === 'sm' ? 'w-8 h-8' : 'w-10 h-10';
-  const iconDim = size === 'sm' ? 'w-4 h-4' : 'w-5 h-5';
+  const outerDim = size === 'sm' ? 'w-9 h-9' : 'w-11 h-11';
+  const innerDim = size === 'sm' ? 'w-6.5 h-6.5' : 'w-8 h-8';
+  const iconDim = size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4';
 
   return (
     <motion.div
@@ -187,7 +187,7 @@ export const OtpVideoDigitBoxes: React.FC<OtpVideoDigitBoxesProps> = ({
               scale: { type: 'spring', stiffness: 440, damping: 22 },
             }}
             className={`relative flex-1 min-w-0 ${
-              compact ? 'max-w-[44px] h-12 rounded-xl' : 'max-w-[52px] h-13 sm:h-14 rounded-2xl'
+              compact ? 'max-w-[42px] h-11 rounded-xl' : 'max-w-[48px] h-11.5 sm:h-12 rounded-xl'
             } flex items-center justify-center overflow-hidden border transition-all duration-200 ${
               hasError
                 ? 'bg-rose-50/90 dark:bg-rose-950/60 border-rose-400 dark:border-rose-500/75 shadow-[0_0_16px_-3px_rgba(244,63,94,0.35)]'
@@ -226,7 +226,7 @@ export const OtpVideoDigitBoxes: React.FC<OtpVideoDigitBoxesProps> = ({
                       opacity: { duration: 0.14 },
                     }}
                     className={`font-mono font-extrabold select-none tabular-nums ${
-                      compact ? 'text-lg' : 'text-xl sm:text-2xl'
+                      compact ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'
                     } ${
                       hasError
                         ? 'text-rose-600 dark:text-rose-300'
@@ -341,20 +341,20 @@ interface ConfettiParticle {
 }
 
 const CONFETTI_BURST: ConfettiParticle[] = [
-  { x: -96, y: -62, rotate: -48, color: 'bg-[#10B981]', sizeClass: 'w-2.5 h-1.5 rounded-[2px]', delay: 0.02 },
-  { x: 92, y: -68, rotate: 54, color: 'bg-[#2DD4BF]', sizeClass: 'w-2 h-2 rotate-45 rounded-[2px]', delay: 0.04 },
-  { x: -115, y: -14, rotate: 72, color: 'bg-[#0A5363]', sizeClass: 'w-2.5 h-1.5 rounded-[2px]', delay: 0.05 },
-  { x: 118, y: -18, rotate: -65, color: 'bg-[#34D399]', sizeClass: 'w-2 h-2 rounded-full', delay: 0.06 },
-  { x: -78, y: 58, rotate: 38, color: 'bg-amber-400', sizeClass: 'w-2.5 h-1.5 rounded-[2px]', delay: 0.08 },
-  { x: 84, y: 54, rotate: -42, color: 'bg-[#059669]', sizeClass: 'w-2 h-2 rotate-45 rounded-[2px]', delay: 0.09 },
-  { x: -34, y: -88, rotate: 85, color: 'bg-[#6EE7B7]', sizeClass: 'w-2 h-1.5 rounded-[2px]', delay: 0.03 },
-  { x: 40, y: -92, rotate: -78, color: 'bg-rose-400', sizeClass: 'w-2 h-2 rounded-[2px]', delay: 0.07 },
-  { x: -48, y: 72, rotate: -55, color: 'bg-[#2DD4BF]', sizeClass: 'w-2 h-2 rounded-full', delay: 0.1 },
-  { x: 46, y: 74, rotate: 45, color: 'bg-amber-300', sizeClass: 'w-2.5 h-1.5 rounded-[2px]', delay: 0.11 },
-  { x: -132, y: 24, rotate: -30, color: 'bg-[#6EE7B7]', sizeClass: 'w-2 h-1.5 rounded-[2px]', delay: 0.08 },
-  { x: 134, y: 26, rotate: 34, color: 'bg-[#10B981]', sizeClass: 'w-2 h-2 rotate-45 rounded-[2px]', delay: 0.09 },
-  { x: 0, y: -102, rotate: 90, color: 'bg-amber-300', sizeClass: 'w-1.5 h-2.5 rounded-full', delay: 0.04 },
-  { x: 4, y: 86, rotate: -90, color: 'bg-[#A7F3D0]', sizeClass: 'w-2 h-1.5 rounded-full', delay: 0.12 },
+  { x: -64, y: -38, rotate: -48, color: 'bg-[#10B981]', sizeClass: 'w-2 h-1.5 rounded-[2px]', delay: 0.02 },
+  { x: 62, y: -42, rotate: 54, color: 'bg-[#2DD4BF]', sizeClass: 'w-2 h-2 rotate-45 rounded-[2px]', delay: 0.04 },
+  { x: -78, y: -10, rotate: 72, color: 'bg-[#0A5363]', sizeClass: 'w-2 h-1.5 rounded-[2px]', delay: 0.05 },
+  { x: 80, y: -12, rotate: -65, color: 'bg-[#34D399]', sizeClass: 'w-2 h-2 rounded-full', delay: 0.06 },
+  { x: -54, y: 34, rotate: 38, color: 'bg-amber-400', sizeClass: 'w-2 h-1.5 rounded-[2px]', delay: 0.08 },
+  { x: 58, y: 32, rotate: -42, color: 'bg-[#059669]', sizeClass: 'w-2 h-2 rotate-45 rounded-[2px]', delay: 0.09 },
+  { x: -24, y: -50, rotate: 85, color: 'bg-[#6EE7B7]', sizeClass: 'w-2 h-1.5 rounded-[2px]', delay: 0.03 },
+  { x: 28, y: -52, rotate: -78, color: 'bg-rose-400', sizeClass: 'w-2 h-2 rounded-[2px]', delay: 0.07 },
+  { x: -34, y: 42, rotate: -55, color: 'bg-[#2DD4BF]', sizeClass: 'w-1.5 h-1.5 rounded-full', delay: 0.1 },
+  { x: 34, y: 44, rotate: 45, color: 'bg-amber-300', sizeClass: 'w-2 h-1.5 rounded-[2px]', delay: 0.11 },
+  { x: -88, y: 14, rotate: -30, color: 'bg-[#6EE7B7]', sizeClass: 'w-2 h-1.5 rounded-[2px]', delay: 0.08 },
+  { x: 90, y: 16, rotate: 34, color: 'bg-[#10B981]', sizeClass: 'w-2 h-2 rotate-45 rounded-[2px]', delay: 0.09 },
+  { x: 0, y: -56, rotate: 90, color: 'bg-amber-300', sizeClass: 'w-1.5 h-2 rounded-full', delay: 0.04 },
+  { x: 4, y: 48, rotate: -90, color: 'bg-[#A7F3D0]', sizeClass: 'w-2 h-1.5 rounded-full', delay: 0.12 },
 ];
 
 // Logo palette gradient across the 12 orbital dots (#0A5363 -> #059669 -> #10B981 -> #2DD4BF -> #A7F3D0)
@@ -471,22 +471,22 @@ export const OtpVideoVerificationStage: React.FC<OtpVideoVerificationStageProps>
           redirecting: redirectingLabel || 'আপনার অ্যাকাউন্টে প্রবেশ করা হচ্ছে...',
         };
 
-  const centerSize = compact ? 'h-24' : 'h-32';
-  const orbitRadius = compact ? 32 : 42;
-  const checkCircleSize = compact ? 'w-14 h-14' : 'w-18 h-18';
-  const checkIconSize = compact ? 'w-7 h-7' : 'w-9 h-9';
+  const centerSize = compact ? 'h-16' : 'h-20';
+  const orbitRadius = compact ? 22 : 27;
+  const checkCircleSize = compact ? 'w-11 h-11' : 'w-13 h-13';
+  const checkIconSize = compact ? 'w-5.5 h-5.5' : 'w-6.5 h-6.5';
 
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.97 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-      className={`relative overflow-hidden rounded-3xl transition-all duration-500 ${
-        compact ? 'p-4 space-y-3.5' : 'p-5 sm:p-6 space-y-4'
+      className={`relative overflow-hidden rounded-2xl transition-all duration-500 ${
+        compact ? 'p-3 space-y-2' : 'p-3.5 sm:p-4 space-y-2.5'
       } ${
         isUnlocked
-          ? 'bg-gradient-to-b from-[#ECFDF5] via-white to-[#F0FDFA] dark:from-[#06292E] dark:via-[#071D23] dark:to-[#072B2B] border border-[#10B981]/75 shadow-[0_0_36px_-6px_rgba(16,185,129,0.45)]'
-          : 'bg-gradient-to-b from-slate-50/95 via-white to-emerald-50/50 dark:from-[#081F27] dark:via-[#071920] dark:to-[#092329] border border-emerald-200/80 dark:border-emerald-400/20 shadow-[0_14px_34px_-12px_rgba(10,83,99,0.22)]'
+          ? 'bg-gradient-to-b from-[#ECFDF5] via-white to-[#F0FDFA] dark:from-[#06292E] dark:via-[#071D23] dark:to-[#072B2B] border border-[#10B981]/75 shadow-[0_0_28px_-6px_rgba(16,185,129,0.4)]'
+          : 'bg-gradient-to-b from-slate-50/95 via-white to-emerald-50/50 dark:from-[#081F27] dark:via-[#071920] dark:to-[#092329] border border-emerald-200/80 dark:border-emerald-400/20 shadow-[0_12px_28px_-10px_rgba(10,83,99,0.2)]'
       }`}
     >
       {/* Top Radial Ambient Wash Behind Unlocked Checkmark */}
@@ -494,31 +494,31 @@ export const OtpVideoVerificationStage: React.FC<OtpVideoVerificationStageProps>
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
           isUnlocked ? 'opacity-100' : 'opacity-0'
-        } bg-[radial-gradient(circle_at_50%_38%,rgba(16,185,129,0.22)_0%,rgba(45,212,191,0.08)_46%,transparent_76%)]`}
+        } bg-[radial-gradient(circle_at_50%_35%,rgba(16,185,129,0.2)_0%,rgba(45,212,191,0.07)_46%,transparent_76%)]`}
       />
 
-      {/* Header: Circular Lock -> LockOpen Badge + Status Titles */}
+      {/* Compact Header: Lock -> LockOpen Badge + Status Titles */}
       <div className="relative z-10 flex flex-col items-center text-center">
-        <div className="mb-2.5">
+        <div className="mb-1.5">
           <OtpVideoLockBadge
             isUnlocked={isUnlocked}
             isLoading={!isUnlocked}
-            size={compact ? 'sm' : 'md'}
+            size="sm"
           />
         </div>
 
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={isUnlocked ? 'hdr-verified' : 'hdr-verifying'}
-            initial={{ opacity: 0, y: 6 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.24 }}
-            className="space-y-1"
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.22 }}
+            className="space-y-0.5"
           >
             <h3
-              className={`font-extrabold tracking-tight ${
-                compact ? 'text-base' : 'text-lg sm:text-xl'
+              className={`font-extrabold tracking-tight leading-tight ${
+                compact ? 'text-sm sm:text-base' : 'text-base sm:text-lg'
               } ${
                 isUnlocked
                   ? 'text-[#059669] dark:text-[#6EE7B7]'
@@ -527,7 +527,7 @@ export const OtpVideoVerificationStage: React.FC<OtpVideoVerificationStageProps>
             >
               {isUnlocked ? copy.verifiedTitle : copy.verifyingTitle}
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
               {isUnlocked ? copy.verifiedSub : copy.verifyingSub}
             </p>
           </motion.div>
@@ -544,11 +544,11 @@ export const OtpVideoVerificationStage: React.FC<OtpVideoVerificationStageProps>
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.72 }}
               transition={{ duration: 0.28 }}
-              className="relative flex items-center justify-center w-24 h-24"
+              className="relative flex items-center justify-center w-16 h-16"
               aria-hidden="true"
             >
               {/* Soft Inner Glow Ring */}
-              <div className="absolute inset-3 rounded-full bg-gradient-to-tr from-[#0A5363]/15 via-[#10B981]/18 to-[#2DD4BF]/20 blur-md" />
+              <div className="absolute inset-2 rounded-full bg-gradient-to-tr from-[#0A5363]/15 via-[#10B981]/18 to-[#2DD4BF]/20 blur-md" />
 
               {/* Rotating 12-Dot Orbital Wheel */}
               <div className="hl-otp-orbit-spin relative w-full h-full">
@@ -564,9 +564,9 @@ export const OtpVideoVerificationStage: React.FC<OtpVideoVerificationStageProps>
                         top: `calc(50% + ${y.toFixed(1)}px)`,
                         backgroundColor: dotColor,
                         animationDelay: `${(i * 0.1).toFixed(2)}s`,
-                        boxShadow: `0 0 10px ${dotColor}80`,
+                        boxShadow: `0 0 8px ${dotColor}80`,
                       }}
-                      className="hl-otp-orbit-dot absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full"
+                      className="hl-otp-orbit-dot absolute -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full"
                     />
                   );
                 })}
@@ -647,8 +647,8 @@ export const OtpVideoVerificationStage: React.FC<OtpVideoVerificationStageProps>
         </AnimatePresence>
       </div>
 
-      {/* 3 Sequential Live Verification Step Rows (Matches Video 00:06-00:10) */}
-      <div className="relative z-10 space-y-2">
+      {/* 3 Sequential Live Verification Step Rows */}
+      <div className="relative z-10 space-y-1.5">
         {copy.rows.map((rowLabel, idx) => {
           const state = stepStates[idx];
           const isDone = state === 'done';
@@ -657,7 +657,7 @@ export const OtpVideoVerificationStage: React.FC<OtpVideoVerificationStageProps>
           return (
             <div
               key={rowLabel}
-              className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs transition-all duration-300 ${
+              className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border text-[11px] transition-all duration-300 ${
                 isDone
                   ? 'bg-emerald-50/90 dark:bg-[#0B3338]/75 border-[#10B981]/45 text-slate-900 dark:text-white'
                   : isInProgress
@@ -665,32 +665,32 @@ export const OtpVideoVerificationStage: React.FC<OtpVideoVerificationStageProps>
                   : 'bg-slate-100/70 dark:bg-[#061820]/70 border-slate-200/80 dark:border-emerald-400/10 text-slate-400 dark:text-slate-500'
               }`}
             >
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
                 {isDone ? (
                   <motion.span
                     initial={{ scale: 0.5, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={{ type: 'spring', stiffness: 460, damping: 20 }}
-                    className="w-4.5 h-4.5 rounded-full bg-gradient-to-br from-[#059669] to-[#2DD4BF] text-white flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(16,185,129,0.45)]"
+                    className="w-4 h-4 rounded-full bg-gradient-to-br from-[#059669] to-[#2DD4BF] text-white flex items-center justify-center shrink-0 shadow-[0_0_8px_rgba(16,185,129,0.45)]"
                   >
-                    <Check className="w-3 h-3 stroke-[3]" />
+                    <Check className="w-2.5 h-2.5 stroke-[3]" />
                   </motion.span>
                 ) : isInProgress ? (
                   <span
                     aria-hidden="true"
-                    className="w-4.5 h-4.5 rounded-full border-2 border-[#10B981]/30 border-t-[#10B981] animate-spin shrink-0"
+                    className="w-4 h-4 rounded-full border-2 border-[#10B981]/30 border-t-[#10B981] animate-spin shrink-0"
                   />
                 ) : (
                   <span
                     aria-hidden="true"
-                    className="w-4.5 h-4.5 rounded-full border border-slate-300 dark:border-slate-700 shrink-0"
+                    className="w-4 h-4 rounded-full border border-slate-300 dark:border-slate-700 shrink-0"
                   />
                 )}
                 <span className="font-semibold truncate">{rowLabel}</span>
               </div>
 
               <span
-                className={`text-[11px] font-bold shrink-0 transition-colors ${
+                className={`text-[10.5px] font-bold shrink-0 transition-colors ${
                   isDone
                     ? 'text-[#059669] dark:text-[#6EE7B7]'
                     : isInProgress
@@ -710,27 +710,27 @@ export const OtpVideoVerificationStage: React.FC<OtpVideoVerificationStageProps>
       </div>
 
       {/* Smooth Logo-Gradient Progress Bar */}
-      <div className="relative z-10 space-y-2 pt-0.5">
+      <div className="relative z-10 space-y-1.5 pt-0.5">
         <div className="relative h-1.5 w-full rounded-full bg-slate-200/85 dark:bg-[#051419] overflow-hidden">
           <div
             style={{
               transform: `scaleX(${Math.max(0.05, Math.min(1, progressRatio))})`,
               transformOrigin: 'left center',
             }}
-            className="h-full w-full rounded-full bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#2DD4BF] transition-transform duration-300 ease-out shadow-[0_0_12px_rgba(45,212,191,0.55)]"
+            className="h-full w-full rounded-full bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#2DD4BF] transition-transform duration-300 ease-out shadow-[0_0_10px_rgba(45,212,191,0.5)]"
           />
         </div>
 
-        <div className="h-4 flex items-center justify-center">
+        <div className="h-3.5 flex items-center justify-center">
           <AnimatePresence mode="wait">
             {isUnlocked && (
               <motion.p
                 key="redirecting-msg"
-                initial={{ opacity: 0, y: 4 }}
+                initial={{ opacity: 0, y: 3 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.28 }}
-                className="text-[11px] font-semibold text-slate-600 dark:text-emerald-200/90 text-center"
+                transition={{ duration: 0.25 }}
+                className="text-[10.5px] font-semibold text-slate-600 dark:text-emerald-200/90 text-center"
               >
                 {copy.redirecting}
               </motion.p>

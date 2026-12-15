@@ -590,7 +590,6 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     if (
       (activeScreen === 'course_detail' && !selectedCourse) ||
       (activeScreen === 'class_detail' && !selectedClass) ||
-      (activeScreen === 'live_class' && !selectedLiveClass) ||
       ['ai_assistant', 'ai_math', 'ai_study_plan', 'ai_question_generator'].includes(activeScreen)
     ) {
       setCurrentScreen('home');
@@ -601,7 +600,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       setCurrentScreen('exam_hub');
       setCurrentTab('exam');
     }
-  }, [activeScreen, selectedCourse, selectedClass, selectedLiveClass, activeExam, examResult]);
+  }, [activeScreen, selectedCourse, selectedClass, activeExam, examResult]);
 
   useEffect(() => {
     const unsub = settingsService.subscribe((s) => {
@@ -1159,14 +1158,36 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
           />
         )}
 
-        {activeScreen === 'live_class' && selectedLiveClass && (
-          <LiveClassRoomScreen
-            liveClass={selectedLiveClass}
-            user={effectiveUser}
-            onNavigate={(screen) => navigateTo(screen)}
-            onBack={handleBack}
-          />
-        )}
+        {activeScreen === 'live_class' && (() => {
+          const fallbackLive: LiveClassItem =
+            selectedLiveClass ||
+            courseService.getLiveClasses('live')[0] ||
+            courseService.getLiveClasses()[0] || {
+              id: 'live_qa_study_room_default',
+              subjectId: 'general',
+              subjectNameBn: 'লাইভ স্টাডি ও প্রশ্নোত্তর',
+              titleBn: 'লাইভ প্রশ্নোত্তর ও ডাউট সলভিং রুম',
+              descriptionBn: 'সহপাঠী ও মেন্টরদের সাথে সরাসরি প্রশ্নোত্তর, কঠিন টপিক আলোচনা ও মডেল টেস্ট প্রস্তুতি।',
+              teacherId: 'admin_hasib',
+              teacherNameBn: 'Hasibur Rahman (Lead Mentor)',
+              dateBn: 'প্রতিদিন সন্ধ্যা',
+              startTimeBn: 'রাত ৮:০০ টা',
+              scheduledAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+              durationMinutes: 60,
+              status: 'live',
+              pinnedNoteBn: 'আপনার প্রশ্ন বা কনফিউশন লাইভ চ্যাটে লিখুন অথবা হাত তুলুন (Raise Hand)।',
+              attendeeCount: 42,
+              materials: [],
+            };
+          return (
+            <LiveClassRoomScreen
+              liveClass={fallbackLive}
+              user={effectiveUser}
+              onNavigate={(screen) => navigateTo(screen)}
+              onBack={handleBack}
+            />
+          );
+        })()}
 
         {activeScreen === 'bookmarks' && (
           <BookmarksScreen

@@ -231,6 +231,8 @@ export const SubjectExamProgressCard: React.FC<SubjectExamProgressCardProps> = (
 
 interface SubjectYearChapterRowCardProps {
   title: string;
+  subtitleBn?: string;
+  hasStudyNotes?: boolean;
   totalQuestions: number;
   readCount: number;
   isLocked: boolean;
@@ -249,6 +251,8 @@ interface SubjectYearChapterRowCardProps {
 
 export const SubjectYearChapterRowCard: React.FC<SubjectYearChapterRowCardProps> = ({
   title,
+  subtitleBn,
+  hasStudyNotes,
   totalQuestions,
   readCount,
   isLocked,
@@ -293,12 +297,23 @@ export const SubjectYearChapterRowCard: React.FC<SubjectYearChapterRowCardProps>
             <h3 className="text-[13.5px] sm:text-[15px] font-bold text-[#14452F] dark:text-emerald-100 leading-snug break-words">
               {title}
             </h3>
+            {hasStudyNotes && (
+              <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-[9.5px] font-bold">
+                নোট + MCQ
+              </span>
+            )}
             {isAdmin && isDraft && (
               <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
                 · ড্রাফট
               </span>
             )}
           </div>
+
+          {subtitleBn && (
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+              {subtitleBn}
+            </p>
+          )}
 
           <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] sm:text-xs font-semibold tabular-nums">
             <span className="text-slate-600 dark:text-slate-300">

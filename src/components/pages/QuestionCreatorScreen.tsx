@@ -69,6 +69,18 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
   );
   const { isPreviewMode } = useAdminEdit();
   const isTeacherInactive = user?.role === 'teacher' && (user?.teacherStatus === 'suspended' || user?.teacherStatus === 'revoked');
+  const [launchPreset, setLaunchPreset] = useState<string | null>(() => {
+    try {
+      const p = sessionStorage.getItem('hl_qcreator_preset');
+      if (p) {
+        sessionStorage.removeItem('hl_qcreator_preset');
+        return p;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return null;
+  });
   // Hierarchy dropdown states
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -162,6 +174,16 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
     editQuestionData?.examYear || editQuestionData?.year || '২০২৪',
     { enabled: isCreateMode }
   );
+  const [bcsYear, setBcsYear] = usePersistentDraft<string>(
+    'q_creator_bcs_year',
+    editQuestionData?.bcsYear || '',
+    { enabled: isCreateMode }
+  );
+  const [questionType, setQuestionType] = usePersistentDraft<'previous' | 'practice'>(
+    'q_creator_type',
+    editQuestionData?.questionType || 'previous',
+    { enabled: isCreateMode }
+  );
   const [source, setSource] = usePersistentDraft<string>(
     'q_creator_source',
     editQuestionData?.source || editQuestionData?.previousExamTag || 'Hasib Learn Faculty',
@@ -251,12 +273,16 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
   ];
 
   const examNameOptions = [
+    { value: 'BCS', label: 'বিসিএস পরীক্ষা (BCS)' },
+    { value: 'Primary', label: 'প্রাইমারি শিক্ষক (Primary)' },
+    { value: 'Judicial', label: 'জুডিশিয়াল সার্ভিস (BJS)' },
+    { value: 'Bank', label: 'ব্যাংক নিয়োগ (Bank)' },
+    { value: 'NTRCA', label: 'শিক্ষক নিবন্ধন (NTRCA)' },
+    { value: 'Ministries', label: 'মন্ত্রণালয় ও অধিদপ্তর' },
+    { value: 'Edu Officer', label: 'শিক্ষা অফিসার (ATEO)' },
+    { value: 'Admission', label: 'ভর্তি পরীক্ষা (Admission)' },
     { value: 'SSC', label: 'এসএসসি (SSC)' },
     { value: 'HSC', label: 'এইচএসসি (HSC)' },
-    { value: 'Admission', label: 'ভর্তি পরীক্ষা (Admission)' },
-    { value: 'BCS', label: 'বিসিএস (BCS)' },
-    { value: 'Primary', label: 'প্রাথমিক শিক্ষক (Primary)' },
-    { value: 'Bank', label: 'ব্যাংক নিয়োগ (Bank)' },
     { value: 'Job', label: 'অন্যান্য চাকরি (Job)' },
   ];
 
@@ -335,18 +361,16 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
 
     const combinedQuestionTypes = Array.from(
       new Set<'previous' | 'practice'>(
-        multiDest.questionTypes && multiDest.questionTypes.length > 0
-          ? multiDest.questionTypes
-          : ['previous']
+        [questionType, ...(multiDest.questionTypes || [])]
       )
     );
-    const primaryQuestionType = combinedQuestionTypes[0] || 'previous';
+    const primaryQuestionType = questionType || combinedQuestionTypes[0] || 'previous';
     const combinedSubjectIds = Array.from(new Set([subjectId, ...multiDest.subjectIds].filter(Boolean)));
     const combinedTopicIds = Array.from(new Set([topicId, ...multiDest.topicIds].filter(Boolean)));
     const combinedSubtopicIds = Array.from(new Set([subtopicId, ...multiDest.subtopicIds].filter(Boolean)));
     const combinedExamCategories = Array.from(new Set([examName, ...multiDest.examCategories].filter(Boolean)));
     const combinedExamYears = Array.from(new Set([examYear, ...multiDest.examYears].filter(Boolean)));
-    const combinedBcsYears = Array.from(new Set(multiDest.bcsYears.filter(Boolean)));
+    const combinedBcsYears = Array.from(new Set([bcsYear.trim(), ...multiDest.bcsYears].filter(Boolean)));
 
     const questionPayload: Partial<MCQQuestion> = {
       subjectId,
@@ -371,7 +395,7 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
       examType: combinedExamCategories[0] || examName,
       examYear,
       examYears: combinedExamYears,
-      bcsYear: combinedBcsYears[0] || editQuestionData?.bcsYear,
+      bcsYear: bcsYear.trim() || combinedBcsYears[0] || editQuestionData?.bcsYear,
       bcsYears: combinedBcsYears,
       targetFormatIds: multiDest.targetFormatIds,
       targetExamIds: multiDest.targetExamIds,
@@ -474,118 +498,226 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-28 p-3 sm:p-5 max-w-4xl mx-auto space-y-4">
-      {/* HEADER BANNER */}
+    <div className="min-h-screen bg-slate-50 dark:bg-[#0B1220] pb-24 p-2.5 sm:p-4 max-w-4xl mx-auto space-y-3">
+      {/* COMPACT HEADER BANNER */}
       <EditableElement elementKey="qcreator_header" titleBn="প্রশ্ন নির্মাতা হেডার ও পরিচিতি">
-      <div className="bg-gradient-to-br from-teal-700 via-emerald-800 to-slate-900 text-white p-4 sm:p-6 rounded-3xl shadow-sm space-y-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-white/10 rounded-2xl backdrop-blur-xs">
-              <PlusCircle className="w-6 h-6 text-emerald-300" />
+      <div className="bg-gradient-to-br from-teal-700 via-emerald-800 to-slate-900 text-white p-3.5 sm:p-4 rounded-2xl shadow-sm space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 bg-white/10 rounded-xl shrink-0">
+              <PlusCircle className="w-5 h-5 text-emerald-300" />
             </div>
-            <div>
-              <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full text-emerald-100">
-                এডুকেশনাল MCQ এডিটর
-              </span>
-              <h1 className="text-xl sm:text-2xl font-black mt-1">
-                {editQuestionData ? 'প্রশ্ন সম্পাদনা (Edit Question)' : 'নতুন প্রশ্ন যুক্ত করুন (Create Question)'}
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-black truncate">
+                {editQuestionData ? 'প্রশ্ন সম্পাদনা স্টুডিও' : 'নতুন প্রশ্ন যুক্ত করুন'}
               </h1>
-              <p className="text-xs text-emerald-100">
-                Subject ➔ Topic ➔ Subtopic হায়ারার্কিতে সুসংগঠিত প্রশ্ন ব্যবস্থাপনা
+              <p className="text-[11px] text-emerald-100/90 truncate">
+                বিষয় ➔ টপিক ➔ সাবটপিক, সাল, রেফারেন্স ও মাল্টি-সেকশন রাউটিং
               </p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={() => (onDoneEditing ? onDoneEditing() : onNavigate('question_bank'))}
-            className="px-3.5 py-2 bg-white/10 hover:bg-white/20 rounded-2xl text-xs font-bold flex items-center gap-1.5 transition-colors"
+            className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-3.5 h-3.5" />
             <span>ফিরে যান</span>
           </button>
         </div>
 
-        {user?.role === 'teacher' && (
-          <div className="p-2.5 bg-amber-500/20 border border-amber-300/30 rounded-2xl text-xs text-amber-200 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-amber-300" />
+        {launchPreset === 'add_option' && (
+          <div className="px-3 py-1.5 bg-teal-500/20 border border-teal-300/35 rounded-xl text-[11px] text-teal-100 flex items-center justify-between gap-2">
             <span>
-              শিক্ষক হিসেবে আপনার প্রশ্নটি জমার পর এডমিন পর্যালোচনার জন্য <strong>Review Queue</strong>-তে যাবে।
+              <strong>অপশন যুক্ত ও MCQ বিল্ডার মোড:</strong> নিচের প্রশ্ন ও ক/খ/গ/ঘ অপশনগুলো পূরণ করে একসাথে একাধিক সেকশনে প্রকাশ করুন।
+            </span>
+            <button
+              type="button"
+              onClick={() => setLaunchPreset(null)}
+              className="text-white/80 hover:text-white font-bold cursor-pointer shrink-0"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+        {launchPreset === 'edit_mode' && (
+          <div className="px-3 py-1.5 bg-sky-500/20 border border-sky-300/35 rounded-xl text-[11px] text-sky-100 flex items-center justify-between gap-2">
+            <span>
+              <strong>প্রশ্ন এডিট ও নোট স্টুডিও:</strong> নতুন প্রশ্ন তৈরি অথবা প্রশ্নব্যাংকের যেকোনো প্রশ্নে গিয়ে দ্রুত সংশোধন করতে পারেন।
+            </span>
+            <button
+              type="button"
+              onClick={() => setLaunchPreset(null)}
+              className="text-white/80 hover:text-white font-bold cursor-pointer shrink-0"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
+        {user?.role === 'teacher' && (
+          <div className="px-3 py-1.5 bg-amber-500/20 border border-amber-300/30 rounded-xl text-[11px] text-amber-200 flex items-center gap-2">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+            <span>
+              শিক্ষক হিসেবে প্রশ্নটি জমার পর এডমিন পর্যালোচনার জন্য <strong>Review Queue</strong>-তে যাবে।
             </span>
           </div>
         )}
       </div>
       </EditableElement>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-5">
+      <form onSubmit={handleSubmit} className="bg-white dark:bg-[#111A2E] rounded-2xl p-3 sm:p-4 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
         {formError && (
-          <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-800 text-xs font-bold flex items-center gap-2">
+          <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs font-bold flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>{formError}</span>
           </div>
         )}
         {savedSuccess && (
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-xs sm:text-sm font-bold flex items-center gap-2.5 animate-in fade-in">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs font-bold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{successMessage}</span>
           </div>
         )}
 
-        {/* 1. HIERARCHY SELECTION */}
-        <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
-          <h2 className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-            <ListTree className="w-4 h-4 text-teal-600" />
-            <span>১. হায়ারার্কি নির্বাচন (Subject ➔ Topic ➔ Subtopic)*</span>
-          </h2>
+        {/* 1. COMPACT HIERARCHY & CLASSIFICATION GRID */}
+        <div className="bg-slate-50/90 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200/90 dark:border-slate-700 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[11px] font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+              <ListTree className="w-3.5 h-3.5 text-teal-600" />
+              <span>১. বিষয়, টপিক, সাবটপিক ও পরীক্ষার তথ্য</span>
+            </h2>
+          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <PremiumSelect
+              label="বিষয় (Subject)*"
+              title="বিষয় নির্বাচন করুন"
+              value={subjectId}
+              options={subjectOptions}
+              onChange={(val) => setSubjectId(String(val))}
+              searchable={true}
+              size="sm"
+            />
+            <PremiumSelect
+              label="টপিক / অধ্যায় (Topic)*"
+              title="টপিক নির্বাচন করুন"
+              value={topicId}
+              options={topicOptions}
+              onChange={(val) => setTopicId(String(val))}
+              searchable={true}
+              size="sm"
+            />
+            <PremiumSelect
+              label="সাবটপিক (Subtopic)*"
+              title="সাবটপিক নির্বাচন করুন"
+              value={subtopicId}
+              options={subtopicOptions}
+              onChange={(val) => setSubtopicId(String(val))}
+              searchable={true}
+              size="sm"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <PremiumSelect
+              label="প্রশ্নের ধরন"
+              title="প্রশ্নের ধরন"
+              value={questionType}
+              options={[
+                { value: 'previous', label: 'বিগত পরীক্ষা' },
+                { value: 'practice', label: 'মডেল অনুশীলন' },
+              ]}
+              onChange={(val) => setQuestionType(val as 'previous' | 'practice')}
+              searchable={false}
+              size="sm"
+            />
+            <PremiumSelect
+              label="পরীক্ষার ক্যাটাগরি"
+              title="পরীক্ষার ক্যাটাগরি নির্বাচন করুন"
+              value={examName}
+              options={examNameOptions}
+              onChange={(val) => setExamName(String(val))}
+              searchable={true}
+              size="sm"
+            />
             <div>
-              <PremiumSelect
-                label="বিষয় (Subject)*"
-                title="বিষয় নির্বাচন করুন"
-                value={subjectId}
-                options={subjectOptions}
-                onChange={(val) => setSubjectId(String(val))}
-                searchable={true}
-                size="sm"
+              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">পরীক্ষার সাল</label>
+              <input
+                type="text"
+                value={examYear}
+                onChange={(e) => setExamYear(e.target.value)}
+                placeholder="যেমন: ২০২৪"
+                className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white placeholder:opacity-50"
               />
             </div>
-
             <div>
-              <PremiumSelect
-                label="টপিক (Topic)*"
-                title="টপিক নির্বাচন করুন"
-                value={topicId}
-                options={topicOptions}
-                onChange={(val) => setTopicId(String(val))}
-                searchable={true}
-                size="sm"
+              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">বিসিএস ব্যাচ</label>
+              <input
+                type="text"
+                value={bcsYear}
+                onChange={(e) => setBcsYear(e.target.value)}
+                placeholder="যেমন: ৪৬তম BCS"
+                className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white placeholder:opacity-50"
               />
             </div>
+            <PremiumSelect
+              label="কঠিন্য মাত্রা"
+              title="কঠিন্য মাত্রা নির্ধারণ করুন"
+              value={difficulty}
+              options={difficultyOptions}
+              onChange={(val) => setDifficulty(val as QuestionDifficulty)}
+              searchable={false}
+              size="sm"
+            />
+          </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
-              <PremiumSelect
-                label="সাবটপিক (Subtopic)*"
-                title="সাবটপিক নির্বাচন করুন"
-                value={subtopicId}
-                options={subtopicOptions}
-                onChange={(val) => setSubtopicId(String(val))}
-                searchable={true}
-                size="sm"
+              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">উৎস / বোর্ড</label>
+              <input
+                type="text"
+                value={source}
+                onChange={(e) => setSource(e.target.value)}
+                placeholder="যেমন: ঢাকা বোর্ড ২০২৩ / PSC"
+                className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white placeholder:opacity-50"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">রেফারেন্স বই / অধ্যায়</label>
+              <input
+                type="text"
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+                placeholder="যেমন: উচ্চতর গণিত ৯ম অধ্যায়, পৃ. ৪৫"
+                className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white placeholder:opacity-50"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">ট্যাগসমূহ (কমা দিয়ে)</label>
+              <input
+                type="text"
+                value={tagsInput}
+                onChange={(e) => setTagsInput(e.target.value)}
+                placeholder="যেমন: অনুসিদ্ধান্ত, বীজগণিত, BCS"
+                className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white placeholder:opacity-50"
               />
             </div>
           </div>
         </div>
 
-        {/* 1.5 MULTI-DESTINATION PLACEMENT RULES */}
+        {/* 1.5 MULTI-DESTINATION PLACEMENT RULES (Compact 3-Tab Drawer) */}
         <MultiDestinationSelector
           value={multiDest}
           onChange={setMultiDest}
           primarySubjectId={subjectId}
           primaryTopicId={topicId}
           primarySubtopicId={subtopicId}
+          primaryQuestionType={questionType}
           primaryExamCategory={examName}
           primaryExamYear={examYear}
-          defaultExpanded={true}
+          defaultExpanded={false}
         />
 
         {/* MATH & SYMBOL PALETTE */}
@@ -638,46 +770,35 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
           ] satisfies MathTargetField[]}
         />
 
-        {/* 2. QUESTION TEXT & IMAGE */}
-        <div className="space-y-3">
-          <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">২. প্রশ্ন ও চিত্র (Question Statement)*</label>
+        {/* 2. QUESTION STATEMENT */}
+        <div className="space-y-1.5">
+          <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+            ২. প্রশ্নের মূল বক্তব্য (Question Statement)*
+          </label>
           <textarea
             ref={questionRef}
             value={questionText}
             onFocus={() => setActiveMathTarget('question')}
             onChange={(e) => setQuestionText(e.target.value)}
-            rows={3}
+            rows={2}
             placeholder="প্রশ্নের মূল বক্তব্য লিখুন (যেমন: নিচের কোনটি অমূলদ সংখ্যা?)..."
-            className="font-math w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs sm:text-sm font-semibold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500"
+            className="font-math w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500 placeholder:opacity-50"
             required
           />
-
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <ImageIcon className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="url"
-                value={questionImage}
-                onChange={(e) => setQuestionImage(e.target.value)}
-                placeholder="ছবির লিংক (ঐচ্ছিক ডায়াগ্রাম / সমীকরণ URL)"
-                className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500"
-              />
-            </div>
-          </div>
         </div>
 
-        {/* 3. FOUR OPTIONS AND CORRECT ANSWER */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-              ৩. ৪টি অপশন ও সঠিক উত্তর চিহ্নিত করুন (Select Correct Option)*
+        {/* 3. FOUR OPTIONS IN COMPACT 2x2 GRID */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
+              ৩. ৪টি অপশন ও সঠিক উত্তর*
             </label>
-            <span className="text-[11px] text-teal-700 dark:text-teal-400 font-bold">
-              ক্লিক করে সঠিক উত্তর বাটনটি সবুজ করুন
+            <span className="text-[10.5px] text-teal-700 dark:text-teal-400 font-bold">
+              অক্ষর বাটনে ক্লিক করে সঠিক উত্তর চিহ্নিত করুন
             </span>
           </div>
 
-          <div className="space-y-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {[
               { val: optionA, setVal: setOptionA, label: 'ক', idx: 0, targetId: 'optA', inputRef: optARef },
               { val: optionB, setVal: setOptionB, label: 'খ', idx: 1, targetId: 'optB', inputRef: optBRef },
@@ -686,16 +807,16 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
             ].map((item) => (
               <div
                 key={item.idx}
-                className={`flex items-center gap-2.5 p-2 rounded-2xl border transition-all ${
+                className={`flex items-center gap-2 p-1.5 rounded-xl border transition-all ${
                   correctAnswer === item.idx
-                    ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-500 ring-2 ring-emerald-500/20'
+                    ? 'bg-emerald-50/85 dark:bg-emerald-950/40 border-emerald-500 ring-1 ring-emerald-500/20'
                     : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setCorrectAnswer(item.idx)}
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black transition-colors ${
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black transition-colors shrink-0 cursor-pointer ${
                     correctAnswer === item.idx
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-300'
@@ -710,8 +831,8 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
                   value={item.val}
                   onFocus={() => setActiveMathTarget(item.targetId)}
                   onChange={(e) => item.setVal(e.target.value)}
-                  placeholder={`অপশন (${item.label}) লিখুন`}
-                  className="font-math flex-1 bg-transparent text-xs sm:text-sm font-semibold text-slate-900 dark:text-white outline-none"
+                  placeholder={`অপশন (${item.label})`}
+                  className="font-math flex-1 bg-transparent text-xs font-semibold text-slate-900 dark:text-white outline-none placeholder:opacity-50"
                   required
                 />
               </div>
@@ -720,125 +841,60 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
         </div>
 
         {/* 4. DETAILED EXPLANATION */}
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-            ৪. বিস্তারিত ব্যাখ্যা ও রেফারেন্স (Explanation & Reference)*
+            ৪. বিস্তারিত ব্যাখ্যা ও সমাধান (Explanation)*
           </label>
           <textarea
             ref={explanationRef}
             value={explanation}
             onFocus={() => setActiveMathTarget('explanation')}
             onChange={(e) => setExplanation(e.target.value)}
-            rows={3}
+            rows={2}
             placeholder="সঠিক উত্তরের পেছনে সূত্র, প্রমাণ বা যুক্তি লিখুন..."
-            className="font-math w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs sm:text-sm font-medium text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500"
+            className="font-math w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-teal-500 placeholder:opacity-50"
             required
           />
         </div>
 
-        {/* 5. METADATA & CLASSIFICATION */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-          <div>
-            <PremiumSelect
-              label="কঠিন্য মাত্রা"
-              title="কঠিন্য মাত্রা নির্ধারণ করুন"
-              value={difficulty}
-              options={difficultyOptions}
-              onChange={(val) => setDifficulty(val as QuestionDifficulty)}
-              searchable={false}
-              size="sm"
+        {/* 5. OPTIONAL MEDIA & PDF LINKS */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="relative">
+            <ImageIcon className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="url"
+              value={questionImage}
+              onChange={(e) => setQuestionImage(e.target.value)}
+              placeholder="প্রশ্নের ছবির URL (ঐচ্ছিক)"
+              className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] font-medium text-slate-900 dark:text-white placeholder:opacity-50"
             />
           </div>
-
-          <div>
-            <PremiumSelect
-              label="পরীক্ষার নাম/ক্যাটাগরি"
-              title="পরীক্ষার ক্যাটাগরি নির্বাচন করুন"
-              value={examName}
-              options={examNameOptions}
-              onChange={(val) => setExamName(String(val))}
-              searchable={true}
-              size="sm"
+          <div className="relative">
+            <Video className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="url"
+              value={videoSolution}
+              onChange={(e) => setVideoSolution(e.target.value)}
+              placeholder="ভিডিও সমাধান URL (ঐচ্ছিক)"
+              className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] font-medium text-slate-900 dark:text-white placeholder:opacity-50"
             />
           </div>
-
-          <div>
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">পরীক্ষার সাল</label>
+          <div className="relative">
+            <FileText className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              value={examYear}
-              onChange={(e) => setExamYear(e.target.value)}
-              className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"
-            />
-          </div>
-
-          <div>
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">উৎস / বোর্ড</label>
-            <input
-              type="text"
-              value={source}
-              onChange={(e) => setSource(e.target.value)}
-              placeholder="যেমন: ঢাকা বোর্ড ২০২৩"
-              className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"
+              value={notePdfRef}
+              onChange={(e) => setNotePdfRef(e.target.value)}
+              placeholder="নোট / PDF রেফারেন্স (ঐচ্ছিক)"
+              className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] font-medium text-slate-900 dark:text-white placeholder:opacity-50"
             />
           </div>
         </div>
 
-        {/* 6. ADVANCED ATTACHMENTS (TAGS, VIDEO, PDF) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-          <div>
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">ট্যাগসমূহ (কমা দিয়ে আলাদা করুন)</label>
-            <div className="relative">
-              <Tag className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={tagsInput}
-                onChange={(e) => setTagsInput(e.target.value)}
-                placeholder="যেমন: অনুসিদ্ধান্ত, বীজগণিত, BCS"
-                className="w-full pl-8 pr-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">ভিডিও সমাধান URL (ঐচ্ছিক)</label>
-            <div className="relative">
-              <Video className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="url"
-                value={videoSolution}
-                onChange={(e) => setVideoSolution(e.target.value)}
-                placeholder="YouTube / Video link"
-                className="w-full pl-8 pr-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-[11px] font-bold text-slate-600 block mb-1">রেফারেন্স বই / নোট</label>
-            <div className="relative">
-              <FileText className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={reference}
-                onChange={(e) => setReference(e.target.value)}
-                placeholder="যেমন: উচ্চতর গণিত ৯ম অধ্যায়"
-                className="w-full pl-8 pr-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* 7. PUBLISHING STATUS (Admin only) */}
-        {authService.isVerifiedAdmin(user) && (
-          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <span className="text-xs font-bold text-slate-800 block">প্রকাশের অবস্থা (Publishing Status)</span>
-              <span className="text-[11px] text-slate-500">
-                সরাসরি প্রশ্নব্যাংকে প্রকাশ করতে 'Published' রাখুন
-              </span>
-            </div>
-            <div className="w-full sm:w-56 shrink-0">
+        {/* 6. PUBLISHING STATUS & ACTIONS */}
+        <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 border-t border-slate-100 dark:border-slate-800">
+          {authService.isVerifiedAdmin(user) ? (
+            <div className="w-full sm:w-56">
               <PremiumSelect
                 title="প্রকাশের অবস্থা"
                 value={status}
@@ -848,34 +904,35 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
                 size="sm"
               />
             </div>
-          </div>
-        )}
+          ) : (
+            <div />
+          )}
 
-        {/* ACTIONS */}
-        <div className="flex items-center gap-3 pt-2">
-          <button
-            type="button"
-            onClick={() => (onDoneEditing ? onDoneEditing() : onNavigate('question_bank'))}
-            className="w-1/3 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-xs font-bold transition-colors"
-          >
-            বাতিল
-          </button>
-          <button
-            type="submit"
-            disabled={isPreviewMode || isTeacherInactive || isSaving}
-            className="w-2/3 py-3.5 bg-gradient-to-r from-teal-600 to-emerald-700 hover:from-teal-500 hover:to-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-2xl text-xs sm:text-sm font-black shadow-md flex items-center justify-center gap-2 active:scale-98 transition-transform"
-          >
-            <Save className="w-4 h-4" />
-            <span>
-              {isPreviewMode
-                ? 'প্রিভিউ মোড (সংরক্ষণ বন্ধ)'
-                : isSaving
-                ? 'সার্ভারে সংরক্ষণ হচ্ছে...'
-                : editQuestionData
-                ? 'আপডেট সম্পন্ন করুন'
-                : 'প্রশ্নটি সংরক্ষণ করুন'}
-            </span>
-          </button>
+          <div className="flex items-center gap-2 flex-1 sm:justify-end">
+            <button
+              type="button"
+              onClick={() => (onDoneEditing ? onDoneEditing() : onNavigate('question_bank'))}
+              className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+            >
+              বাতিল
+            </button>
+            <button
+              type="submit"
+              disabled={isPreviewMode || isTeacherInactive || isSaving}
+              className="flex-1 sm:flex-initial px-6 py-2.5 bg-gradient-to-r from-teal-600 to-emerald-700 hover:from-teal-500 hover:to-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs font-black shadow-sm flex items-center justify-center gap-1.5 active:scale-98 transition-transform cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>
+                {isPreviewMode
+                  ? 'প্রিভিউ মোড'
+                  : isSaving
+                  ? 'সংরক্ষণ হচ্ছে...'
+                  : editQuestionData
+                  ? 'আপডেট সংরক্ষণ'
+                  : 'প্রশ্ন সংরক্ষণ করুন'}
+              </span>
+            </button>
+          </div>
         </div>
       </form>
     </div>

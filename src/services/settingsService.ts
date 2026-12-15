@@ -29,7 +29,8 @@ export type SocialPlatform =
   | 'website'
   | 'tiktok'
   | 'linkedin'
-  | 'twitter';
+  | 'twitter'
+  | 'email';
 
 export interface SocialMediaLink {
   id: string;
@@ -40,6 +41,32 @@ export interface SocialMediaLink {
   enabled: boolean;
   order: number;
 }
+
+export interface PublicAdminProfile {
+  name: string;
+  avatarUrl: string;
+  titleBn: string;
+  bio: string;
+  institution: string;
+  district: string;
+  country: string;
+  joinedDate: string;
+  isVerified: boolean;
+  socialLinks: SocialMediaLink[];
+}
+
+export const DEFAULT_PUBLIC_ADMIN_PROFILE: PublicAdminProfile = {
+  name: 'Hasibur Rahman',
+  avatarUrl: '',
+  titleBn: 'Founder & Lead Admin — Hasib Learn',
+  bio: 'শিক্ষার্থীদের জন্য সহজ, আধুনিক ও মানসম্মত ডিজিটাল শিক্ষা নিশ্চিত করতে Hasib Learn প্ল্যাটফর্ম পরিচালনা করছি।',
+  institution: 'Hasib Learn',
+  district: '',
+  country: 'Bangladesh',
+  joinedDate: '২০২৫',
+  isVerified: true,
+  socialLinks: [],
+};
 
 export type AppLanguage = string;
 export type AppFontSize = 'small' | 'medium' | 'large';
@@ -184,6 +211,7 @@ const DOWNLOADS_STORAGE_KEY = 'hasiblearn_downloaded_materials_v1';
 const FEEDBACKS_STORAGE_KEY = 'hasiblearn_user_feedbacks_v1';
 const SOCIAL_LINKS_STORAGE_KEY = 'hasiblearn_social_links_v1';
 const APP_GLOBAL_CONFIG_STORAGE_KEY = 'hasiblearn_app_global_config_v1';
+const PUBLIC_ADMIN_PROFILE_STORAGE_KEY = 'hasiblearn_public_admin_profile_v1';
 
 const DEFAULT_SETTINGS: AppSettings = {
   darkMode: false,
@@ -245,11 +273,17 @@ class SettingsService {
     defaults: { ...DEFAULT_APP_GLOBAL_CONFIG.defaults },
   };
   private globalConfigListeners: ((cfg: AppGlobalConfig) => void)[] = [];
+  private publicAdminProfile: PublicAdminProfile = {
+    ...DEFAULT_PUBLIC_ADMIN_PROFILE,
+    socialLinks: [],
+  };
+  private publicAdminProfileListeners: ((profile: PublicAdminProfile) => void)[] = [];
 
   constructor() {
     this.loadSettings();
     this.loadSocialLinksFromCache();
     this.loadGlobalConfigFromCache();
+    this.loadPublicAdminProfileFromCache();
     this.applyDomSideEffects();
     liveUpdateService.subscribeToContentUpdates((event) => {
       if (
@@ -258,6 +292,14 @@ class SettingsService {
         (event.type === 'content_updated' && event.payload?.entity === 'social_links')
       ) {
         this.fetchSocialLinks().catch(() => {});
+        this.fetchPublicAdminProfile().catch(() => {});
+      }
+      if (
+        event.type === 'full_refresh' ||
+        event.type === 'content_version_changed' ||
+        (event.type === 'content_updated' && event.payload?.entity === 'admin_profile')
+      ) {
+        this.fetchPublicAdminProfile().catch(() => {});
       }
       if (
         event.type === 'full_refresh' ||
@@ -897,12 +939,85 @@ class SettingsService {
       if (res && res.ok && Array.isArray(res.data?.links)) {
         this.socialLinks = res.data.links;
         this.notifySocialListeners();
+        this.fetchPublicAdminProfile().catch(() => {});
         return { success: true, links: this.getSocialLinksSync() };
       }
       return { success: false, error: res?.data?.error || 'সংরক্ষণ করতে সমস্যা হয়েছে।' };
     } catch (err: any) {
       return { success: false, error: err?.message || 'নেটওয়ার্ক ত্রুটি।' };
     }
+  }
+
+  // ===================== PUBLIC ADMIN PROFILE & SOCIAL SHOWCASE =====================
+
+  private loadPublicAdminProfileFromCache() {
+    try {
+      const saved = localStorage.getItem(PUBLIC_ADMIN_PROFILE_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          this.publicAdminProfile = {
+            ...DEFAULT_PUBLIC_ADMIN_PROFILE,
+            ...parsed,
+            socialLinks: Array.isArray(parsed.socialLinks) ? parsed.socialLinks : [],
+          };
+        }
+      }
+    } catch {
+      this.publicAdminProfile = { ...DEFAULT_PUBLIC_ADMIN_PROFILE, socialLinks: [] };
+    }
+  }
+
+  private notifyPublicAdminProfileListeners() {
+    try {
+      localStorage.setItem(PUBLIC_ADMIN_PROFILE_STORAGE_KEY, JSON.stringify(this.publicAdminProfile));
+    } catch {}
+    const snapshot: PublicAdminProfile = {
+      ...this.publicAdminProfile,
+      socialLinks: [...this.publicAdminProfile.socialLinks],
+    };
+    this.publicAdminProfileListeners.forEach((fn) => {
+      try {
+        fn(snapshot);
+      } catch {}
+    });
+  }
+
+  public getPublicAdminProfileSync(): PublicAdminProfile {
+    const activeLinks =
+      this.publicAdminProfile.socialLinks.length > 0
+        ? this.publicAdminProfile.socialLinks
+        : this.getSocialLinksSync().filter((l) => l.enabled && l.url);
+    return {
+      ...this.publicAdminProfile,
+      socialLinks: [...activeLinks].sort((a, b) => (a.order || 0) - (b.order || 0)),
+    };
+  }
+
+  public subscribePublicAdminProfile(listener: (profile: PublicAdminProfile) => void): () => void {
+    this.publicAdminProfileListeners.push(listener);
+    listener(this.getPublicAdminProfileSync());
+    return () => {
+      this.publicAdminProfileListeners = this.publicAdminProfileListeners.filter((l) => l !== listener);
+    };
+  }
+
+  public async fetchPublicAdminProfile(): Promise<PublicAdminProfile> {
+    try {
+      const res = await safeApiFetch('/api/public/admin-profile', { timeoutMs: 4500 });
+      if (res && res.ok && res.data?.profile) {
+        const p = res.data.profile;
+        this.publicAdminProfile = {
+          ...DEFAULT_PUBLIC_ADMIN_PROFILE,
+          ...p,
+          socialLinks: Array.isArray(p.socialLinks) ? p.socialLinks : [],
+        };
+        this.notifyPublicAdminProfileListeners();
+      }
+    } catch {
+      // keep cached profile on transient failure
+    }
+    return this.getPublicAdminProfileSync();
   }
 
   // ===================== ADMIN-CONFIGURED GLOBAL APP SETTINGS =====================

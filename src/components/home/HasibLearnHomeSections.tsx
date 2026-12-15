@@ -16,6 +16,13 @@ import {
   LayoutGrid,
   CheckSquare,
   Minimize2,
+  Shuffle,
+  Check,
+  RotateCcw,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  XCircle,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -45,6 +52,7 @@ import { Settings } from 'lucide-react';
 import { authService } from '../../services/authService';
 import { universalFormatService } from '../../services/universalFormatService';
 import { toBengaliDigits } from '../../services/bcsPreliminaryService';
+import { DEFAULT_CONFUSION_FORMAT_SEED } from '../../data/subjectPrepSeed';
 
 interface HasibLearnHomeSectionsProps {
   onNavigate: (screen: ScreenType) => void;
@@ -95,7 +103,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
     });
   };
 
-  const { isAdmin } = useAdminEdit();
+  const { isAdmin, isPreviewMode } = useAdminEdit();
   const [, setFormatSyncTick] = useState(0);
 
   useEffect(() => {
@@ -267,14 +275,27 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
     } as any),
   });
 
-  const confusionQuestions = universalFormatService
+  const rawConfusionQuestions = universalFormatService
     .getAllFormats(isAdmin)
-    .filter((f) => f.id.includes('confusion') || (f.key || '').includes('confusion'))
+    .filter(
+      (f) =>
+        f.id.includes('confusion') ||
+        (f.key || '').includes('confusion') ||
+        f.metadata?.subjectKey === 'f6_confusion'
+    )
     .flatMap((f) =>
       (f.questions || [])
         .filter((q) => q && !q.isDeleted && (isAdmin || (q.status || 'published') === 'published'))
         .map((q) => ({ ...q, formatTitle: f.titleBn }))
     );
+
+  const confusionQuestions =
+    rawConfusionQuestions.length > 0
+      ? rawConfusionQuestions
+      : DEFAULT_CONFUSION_FORMAT_SEED.questions.map((q) => ({
+          ...q,
+          formatTitle: DEFAULT_CONFUSION_FORMAT_SEED.titleBn,
+        }));
 
   // Board Books Interactive Modal State
   const [selectedBoardClass, setSelectedBoardClass] = useState<BoardClassItem | null>(null);
@@ -284,6 +305,13 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
   // Interactive Modals State
   const [activeModal, setActiveModal] = useState<'flashcards' | 'confusion' | null>(null);
 
+  // Confusion modal interactive state
+  const [confusionSearch, setConfusionSearch] = useState('');
+  const [confusionSubjectFilter, setConfusionSubjectFilter] = useState<string>('all');
+  const [confusionQuizMode, setConfusionQuizMode] = useState<boolean>(false);
+  const [confusionSelectedOpts, setConfusionSelectedOpts] = useState<Record<string, number>>({});
+  const [confusionRevealedMap, setConfusionRevealedMap] = useState<Record<string, boolean>>({});
+
   // Dynamic Flashcards state
   const [currentFlashcardIdx, setCurrentFlashcardIdx] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
@@ -291,6 +319,47 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
   const [activeSetId, setActiveSetId] = useState<string>('');
   const [flashcardSets, setFlashcardSets] = useState<FlashcardSet[]>([]);
   const [flashcardsData, setFlashcardsData] = useState<FlashcardItem[]>([]);
+
+  const MASTERY_KEY = 'hl_flashcard_mastery_v1';
+  const [flashcardMastery, setFlashcardMastery] = useState<{ known: string[]; review: string[] }>(() => {
+    try {
+      const raw = localStorage.getItem(MASTERY_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.known) && Array.isArray(parsed.review)) {
+          return parsed;
+        }
+      }
+    } catch {}
+    return { known: [], review: [] };
+  });
+
+  const markFlashcardStatus = (cardId: string, status: 'known' | 'review') => {
+    setFlashcardMastery((prev) => {
+      const known = prev.known.filter((id) => id !== cardId);
+      const review = prev.review.filter((id) => id !== cardId);
+      if (status === 'known') known.push(cardId);
+      else review.push(cardId);
+      const next = { known, review };
+      try {
+        localStorage.setItem(MASTERY_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const shuffleFlashcards = () => {
+    setFlashcardsData((prev) => {
+      const copy = [...prev];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    });
+    setCurrentFlashcardIdx(0);
+    setIsFlipped(false);
+  };
 
   const loadHomeFlashcards = () => {
     const sets = flashcardService.getAllSets(false);
@@ -439,21 +508,69 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
 
   // Click handler for Format G (যাবতীয় ফিচার সমূহ)
   const handleFormatGClick = (item: FormatGFeatureItem) => {
+    const canManageQuestions =
+      (isAdmin || authService.isVerifiedTeacher(authService.getCurrentUserSync())) && !isPreviewMode;
+
     if (item.id === 'g_recent') {
-      onNavigate('notes');
+      if (onOpenCategoryHub) {
+        onOpenCategoryHub({
+          sectionType: 'recent_affairs',
+          categoryId: 'f5_current_affairs',
+          categoryTitle: 'সাম্প্রতিক বিষয়াবলি',
+        });
+      } else {
+        onNavigate('notes');
+      }
     } else if (item.id === 'g_special_topics') {
-      onNavigate('notes');
+      if (onOpenCategoryHub) {
+        onOpenCategoryHub({
+          sectionType: 'recent_affairs',
+          categoryId: 'f5_special_topics',
+          categoryTitle: 'স্পেশাল টপিক্স',
+        });
+      } else {
+        onNavigate('notes');
+      }
     } else if (item.id === 'g_create_test') {
       onNavigate('custom_exam_creator');
     } else if (item.id === 'g_with_explanation') {
+      try {
+        sessionStorage.setItem('hl_qbank_preset', 'with_explanation');
+      } catch {}
       onNavigate('question_bank');
     } else if (item.id === 'g_correction') {
+      try {
+        sessionStorage.setItem('hl_qbank_preset', 'correction');
+      } catch {}
       onNavigate('question_bank');
     } else if (item.id === 'g_question_edit') {
-      onNavigate('question_creator');
+      if (canManageQuestions) {
+        try {
+          sessionStorage.setItem('hl_qcreator_preset', 'edit_mode');
+        } catch {}
+        onNavigate('question_creator');
+      } else {
+        try {
+          sessionStorage.setItem('hl_qbank_preset', 'correction');
+        } catch {}
+        onNavigate('question_bank');
+      }
     } else if (item.id === 'g_add_option') {
-      onNavigate('question_creator');
+      if (canManageQuestions) {
+        try {
+          sessionStorage.setItem('hl_qcreator_preset', 'add_option');
+        } catch {}
+        onNavigate('question_creator');
+      } else {
+        try {
+          sessionStorage.setItem('hl_qbank_preset', 'add_option_practice');
+        } catch {}
+        onNavigate('question_bank');
+      }
     } else if (item.id === 'g_dynamic_qa') {
+      try {
+        sessionStorage.setItem('hl_qbank_preset', 'dynamic_qa');
+      } catch {}
       onNavigate('question_bank');
     } else if (item.id === 'g_live_test') {
       onNavigate('exam_hub');
@@ -462,6 +579,9 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
     } else if (item.id === 'g_confusion') {
       setActiveModal('confusion');
     } else if (item.id === 'g_job_notice') {
+      try {
+        sessionStorage.setItem('hl_notif_initial_filter', 'job_notice');
+      } catch {}
       onNavigate('notifications');
     }
   };
@@ -1341,9 +1461,11 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
         themeColor="teal"
         maxWidth="md"
         footer={
-          <div className="flex items-center justify-between w-full">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {flashcardsData.length > 0 ? `${currentFlashcardIdx + 1} / ${flashcardsData.length}` : '০/০'}
+          <div className="flex items-center justify-between w-full gap-2">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+              {flashcardsData.length > 0
+                ? `${toBengaliDigits(currentFlashcardIdx + 1)} / ${toBengaliDigits(flashcardsData.length)}`
+                : '০ / ০'}
             </span>
             <div className="flex items-center gap-2">
               {isAdmin && (
@@ -1382,69 +1504,149 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
           </div>
         }
       >
-        <div className="py-2 space-y-3 font-hind">
-          {/* Sets Carousel */}
-          {flashcardSets.length > 1 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
-              {flashcardSets.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setActiveSetId(s.id)}
-                  className={`px-3 py-1 rounded-xl font-bold whitespace-nowrap transition-all shrink-0 ${
-                    activeSetId === s.id
-                      ? 'bg-teal-600 text-white shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  {s.titleBn} ({s.totalCards})
-                </button>
-              ))}
-            </div>
-          )}
+        {(() => {
+          const activeCard = flashcardsData[currentFlashcardIdx];
+          const knownInSet = flashcardsData.filter((c) => flashcardMastery.known.includes(c.id)).length;
+          const masteryPct = flashcardsData.length > 0 ? Math.round((knownInSet / flashcardsData.length) * 100) : 0;
+          const isKnown = activeCard ? flashcardMastery.known.includes(activeCard.id) : false;
+          const isReview = activeCard ? flashcardMastery.review.includes(activeCard.id) : false;
 
-          {flashcardsData.length === 0 ? (
-            <div className="p-8 text-center bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
-              এই সেটে বর্তমানে কোনো কার্ড নেই।
-            </div>
-          ) : (
-            <div
-              onClick={() => setIsFlipped(!isFlipped)}
-              className="min-h-[170px] sm:min-h-[190px] p-5 rounded-2xl bg-gradient-to-br from-teal-50/40 to-cyan-50/20 dark:from-teal-950/50 dark:to-cyan-950/30 border-2 border-dashed border-teal-200 dark:border-teal-700/60 flex flex-col justify-between cursor-pointer hover:border-teal-400 transition-all select-none"
-            >
-              <div>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-700/60">
-                  {flashcardsData[currentFlashcardIdx]?.subject}
-                </span>
-                <div className="mt-3">
-                  <p className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 leading-snug">
-                    {flashcardsData[currentFlashcardIdx]?.question}
-                  </p>
+          return (
+            <div className="py-2 space-y-3 font-hind">
+              {/* Sets Carousel */}
+              {flashcardSets.length > 1 && (
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
+                  {flashcardSets.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setActiveSetId(s.id)}
+                      className={`px-3 py-1 rounded-xl font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
+                        activeSetId === s.id
+                          ? 'bg-teal-600 text-white shadow-xs'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      {s.titleBn} ({toBengaliDigits(s.totalCards)})
+                    </button>
+                  ))}
                 </div>
-              </div>
+              )}
 
-              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700/70">
-                {isFlipped ? (
-                  <div className="space-y-1.5 animate-in fade-in duration-150">
-                    <p className="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                      উত্তর: {flashcardsData[currentFlashcardIdx]?.answer}
-                    </p>
-                    {flashcardsData[currentFlashcardIdx]?.tip && (
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 italic">
-                        টিপ: {flashcardsData[currentFlashcardIdx]?.tip}
+              {/* Mastery Bar + Shuffle Control */}
+              {flashcardsData.length > 0 && (
+                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                      আয়ত্ত করা হয়েছে: {toBengaliDigits(knownInSet)}/{toBengaliDigits(flashcardsData.length)} ({toBengaliDigits(masteryPct)}%)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={shuffleFlashcards}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-teal-700 dark:text-teal-300 font-bold hover:border-teal-400 cursor-pointer active:scale-95 transition-all"
+                    >
+                      <Shuffle className="w-3 h-3" />
+                      <span>শাফেল</span>
+                    </button>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 transition-[width] duration-300"
+                      style={{ width: `${masteryPct}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {flashcardsData.length === 0 ? (
+                <div className="p-8 text-center bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+                  এই সেটে বর্তমানে কোনো কার্ড নেই।
+                </div>
+              ) : (
+                <div
+                  onClick={() => setIsFlipped(!isFlipped)}
+                  className="min-h-[185px] sm:min-h-[205px] p-5 rounded-2xl bg-gradient-to-br from-teal-50/40 to-cyan-50/20 dark:from-teal-950/50 dark:to-cyan-950/30 border-2 border-dashed border-teal-200 dark:border-teal-700/60 flex flex-col justify-between cursor-pointer hover:border-teal-400 transition-all select-none"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300">
+                        {activeCard?.subject}
+                      </span>
+                      {(isKnown || isReview) && (
+                        <span
+                          className={`text-[10.5px] font-bold ${
+                            isKnown ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+                          }`}
+                        >
+                          {isKnown ? '✓ জানা আছে' : '↻ পুনরায় দেখব'}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-2.5">
+                      <p className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 leading-snug">
+                        {activeCard?.question}
                       </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-slate-700/70">
+                    {isFlipped ? (
+                      <div className="space-y-2.5 animate-in fade-in duration-150">
+                        <p className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                          উত্তর: {activeCard?.answer}
+                        </p>
+                        {activeCard?.tip && (
+                          <p className="text-[11px] text-slate-600 dark:text-slate-300 italic">
+                            টিপ: {activeCard?.tip}
+                          </p>
+                        )}
+                        <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (activeCard) markFlashcardStatus(activeCard.id, 'known');
+                              setIsFlipped(false);
+                              setCurrentFlashcardIdx((prev) => (prev < flashcardsData.length - 1 ? prev + 1 : 0));
+                            }}
+                            className={`flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                              isKnown
+                                ? 'bg-emerald-600 text-white'
+                                : 'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                            }`}
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>জানা আছে</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (activeCard) markFlashcardStatus(activeCard.id, 'review');
+                              setIsFlipped(false);
+                              setCurrentFlashcardIdx((prev) => (prev < flashcardsData.length - 1 ? prev + 1 : 0));
+                            }}
+                            className={`flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                              isReview
+                                ? 'bg-amber-600 text-white'
+                                : 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                            }`}
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>আবার দেখব</span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-teal-600 dark:text-teal-400">
+                        <RotateCw className="w-3.5 h-3.5" />
+                        <span>উত্তর দেখতে ট্যাপ করুন</span>
+                      </div>
                     )}
                   </div>
-                ) : (
-                  <div className="flex items-center gap-1 text-xs font-semibold text-teal-600 dark:text-teal-400">
-                    <RotateCw className="w-3.5 h-3.5 animate-spin-slow" />
-                    <span>উত্তর দেখতে ট্যাপ করুন</span>
-                  </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          );
+        })()}
       </UniversalModal>
 
       {/* Admin Flashcard Management Modal */}
@@ -1468,11 +1670,17 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
         themeColor="rose"
         maxWidth="md"
         footer={
-          <div className="flex items-center justify-end w-full">
+          <div className="flex items-center justify-between w-full gap-2">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+              মোট {toBengaliDigits(confusionQuestions.length)}টি কনফিউশন প্রশ্ন
+            </span>
             <button
               type="button"
               onClick={() => {
                 setActiveModal(null);
+                try {
+                  sessionStorage.setItem('hl_qbank_preset', 'with_explanation');
+                } catch {}
                 onNavigate('question_bank');
               }}
               className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-xs font-bold text-white transition-colors cursor-pointer shadow-xs"
@@ -1482,35 +1690,200 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
           </div>
         }
       >
-        <div className="space-y-3 py-1">
-          {confusionQuestions.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center space-y-2">
-              <p className="text-xs font-bold text-slate-700 dark:text-slate-200">এখনো কোনো কনফিউশন প্রশ্নোত্তর যোগ করা হয়নি</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                অ্যাডমিন প্রশ্নব্যাংক থেকে কনফিউশন প্রশ্ন যুক্ত করলে সেগুলো এখানে প্রদর্শিত হবে।
-              </p>
-            </div>
-          ) : (
-            confusionQuestions.map((cq) => (
-              <div key={cq.id} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
-                  {cq.formatTitle || 'কনফিউশন সমাধান'}
-                </span>
-                <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-1.5">
-                  প্রশ্ন: {cq.questionBn}
-                </p>
-                {cq.correctAnswerBn && (
-                  <div className="mt-2 text-xs text-emerald-800 dark:text-emerald-200 font-semibold bg-emerald-50 dark:bg-emerald-950/40 p-2 rounded-lg border border-emerald-200 dark:border-emerald-800/60">
-                    সঠিক উত্তর: {cq.correctAnswerBn}
-                  </div>
-                )}
-                {cq.explanationBn && (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">ব্যাখ্যা: {cq.explanationBn}</p>
-                )}
+        {(() => {
+          const allTags = Array.from(
+            new Set(
+              confusionQuestions.flatMap((q) => (Array.isArray(q.tags) ? q.tags : [])).filter(Boolean)
+            )
+          );
+          const filteredConfusion = confusionQuestions.filter((q) => {
+            const qText = `${q.questionBn} ${q.explanationBn || ''} ${q.correctAnswerBn || ''}`.toLowerCase();
+            const matchSearch = !confusionSearch.trim() || qText.includes(confusionSearch.trim().toLowerCase());
+            const matchTag =
+              confusionSubjectFilter === 'all' ||
+              (Array.isArray(q.tags) && q.tags.includes(confusionSubjectFilter));
+            return matchSearch && matchTag;
+          });
+
+          return (
+            <div className="space-y-3 py-1 font-hind">
+              {/* Search + Quiz Toggle Bar */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={confusionSearch}
+                    onChange={(e) => setConfusionSearch(e.target.value)}
+                    placeholder="কনফিউশন প্রশ্ন বা বিষয় খুঁজুন..."
+                    className="w-full pl-8 pr-7 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-rose-400"
+                  />
+                  {confusionSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setConfusionSearch('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfusionQuizMode((m) => !m);
+                    setConfusionSelectedOpts({});
+                    setConfusionRevealedMap({});
+                  }}
+                  className={`px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                    confusionQuizMode
+                      ? 'bg-rose-600 border-rose-600 text-white'
+                      : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-rose-400'
+                  }`}
+                >
+                  {confusionQuizMode ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                  <span>{confusionQuizMode ? 'সমাধান মোড' : 'উত্তর লুকিয়ে কুইজ'}</span>
+                </button>
               </div>
-            ))
-          )}
-        </div>
+
+              {/* Subject Tag Filter Chips */}
+              {allTags.length > 0 && (
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                  <button
+                    type="button"
+                    onClick={() => setConfusionSubjectFilter('all')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                      confusionSubjectFilter === 'all'
+                        ? 'bg-rose-600 text-white'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    সব ({toBengaliDigits(confusionQuestions.length)})
+                  </button>
+                  {allTags.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => setConfusionSubjectFilter(tag)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                        confusionSubjectFilter === tag
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {filteredConfusion.length === 0 ? (
+                <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center space-y-2">
+                  <p className="text-xs font-bold text-slate-700 dark:text-slate-200">কোনো কনফিউশন প্রশ্ন পাওয়া যায়নি</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    অনুগ্রহ করে অনুসন্ধান বা ফিল্টার পরিবর্তন করে চেষ্টা করুন।
+                  </p>
+                </div>
+              ) : (
+                filteredConfusion.map((cq, qIdx) => {
+                  const pickedIdx = confusionSelectedOpts[cq.id];
+                  const showSolution = !confusionQuizMode || Boolean(confusionRevealedMap[cq.id]) || pickedIdx !== undefined;
+                  const options = Array.isArray(cq.optionsBn) ? cq.optionsBn : [];
+                  const correctIdx = typeof cq.correctIndex === 'number' ? cq.correctIndex : -1;
+                  const correctText =
+                    cq.correctAnswerBn || (correctIdx >= 0 && options[correctIdx] ? options[correctIdx] : '');
+
+                  return (
+                    <div
+                      key={cq.id}
+                      className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[10.5px] text-slate-500 dark:text-slate-400">
+                        <span className="font-bold text-amber-700 dark:text-amber-300">
+                          প্রশ্ন {toBengaliDigits(qIdx + 1)}
+                          {Array.isArray(cq.tags) && cq.tags[0] ? ` · ${cq.tags[0]}` : ''}
+                        </span>
+                        {confusionQuizMode && !showSolution && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfusionRevealedMap((prev) => ({ ...prev, [cq.id]: true }))
+                            }
+                            className="text-[10.5px] font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                          >
+                            উত্তর দেখুন
+                          </button>
+                        )}
+                      </div>
+
+                      <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 leading-snug">
+                        {cq.questionBn}
+                      </p>
+
+                      {options.length > 0 && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
+                          {options.map((opt, oi) => {
+                            const isPicked = pickedIdx === oi;
+                            const isRight = oi === correctIdx;
+                            let optStyle =
+                              'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-rose-400';
+                            if (showSolution) {
+                              if (isRight) {
+                                optStyle =
+                                  'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200 font-bold';
+                              } else if (isPicked) {
+                                optStyle =
+                                  'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-800 dark:text-rose-200 font-bold';
+                              }
+                            }
+                            return (
+                              <button
+                                key={oi}
+                                type="button"
+                                onClick={() => {
+                                  setConfusionSelectedOpts((prev) => ({ ...prev, [cq.id]: oi }));
+                                  setConfusionRevealedMap((prev) => ({ ...prev, [cq.id]: true }));
+                                }}
+                                className={`px-2.5 py-2 rounded-lg border text-left text-[11px] flex items-center justify-between gap-1.5 cursor-pointer transition-colors ${optStyle}`}
+                              >
+                                <span className="leading-snug">
+                                  <strong className="mr-1">{['ক', 'খ', 'গ', 'ঘ'][oi] || oi + 1}.</strong>
+                                  {opt}
+                                </span>
+                                {showSolution && isRight && (
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                )}
+                                {showSolution && isPicked && !isRight && (
+                                  <XCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {showSolution && (
+                        <div className="space-y-1.5 pt-1">
+                          {correctText && (
+                            <div className="text-xs text-emerald-800 dark:text-emerald-200 font-semibold bg-emerald-50 dark:bg-emerald-950/40 p-2 rounded-lg border border-emerald-200 dark:border-emerald-800/60">
+                              সঠিক উত্তর: {correctText}
+                            </div>
+                          )}
+                          {cq.explanationBn && (
+                            <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                              <strong>ব্যাখ্যা:</strong> {cq.explanationBn}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          );
+        })()}
       </UniversalModal>
     </div>
   );

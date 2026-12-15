@@ -232,7 +232,7 @@ const rateLimitMap = new Map<string, RateLimitRecord>();
 // ============================================================================
 // 🔒 PRODUCTION-GRADE PERSISTENT, CONCURRENCY-SAFE OTP SECURITY ARCHITECTURE
 // ============================================================================
-export type OtpPurpose = 'signup' | 'login' | 'recovery' | 'password_reset' | 'phone_change' | 'email_verify' | 'social_login_otp' | 'social_email_link';
+export type OtpPurpose = 'signup' | 'login' | 'recovery' | 'password_reset' | 'phone_change' | 'email_verify' | 'social_login_otp' | 'social_email_link' | 'admin_grant';
 
 export interface StoredOtpSession {
   docId: string;
@@ -3113,7 +3113,7 @@ let lastEmailDispatchMeta: {
 async function sendOtpEmail(
   toEmail: string,
   code: string,
-  type: 'forgot_password' | 'signup' | 'login'
+  type: 'forgot_password' | 'signup' | 'login' | 'admin_grant'
 ): Promise<{
   sent: boolean;
   messageId?: string;
@@ -3145,6 +3145,8 @@ async function sendOtpEmail(
       ? `Hasib Learn: ${code} is your Password Reset OTP`
       : type === 'login'
       ? `Hasib Learn: ${code} is your Login OTP`
+      : type === 'admin_grant'
+      ? `Hasib Learn: ${code} is your Admin Role Approval OTP`
       : `Hasib Learn: ${code} is your Verification OTP`;
 
   // Unique timestamp + ref tag prevents Gmail/Inbox conversation stacking so the newest OTP always arrives separately
@@ -3188,6 +3190,8 @@ async function sendOtpEmail(
       ? 'পাসওয়ার্ড রিসেট ওটিপি কোড'
       : type === 'login'
       ? 'লগইন ভেরিফিকেশন ওটিপি কোড'
+      : type === 'admin_grant'
+      ? 'অ্যাডমিন অনুমোদন ভেরিফিকেশন ওটিপি'
       : 'অ্যাকাউন্ট ভেরিফিকেশন ওটিপি কোড';
 
   const subtitleText =
@@ -3195,6 +3199,8 @@ async function sendOtpEmail(
       ? 'পাসওয়ার্ড পরিবর্তনের জন্য নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:'
       : type === 'login'
       ? 'নিরাপদ লগইনের জন্য নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:'
+      : type === 'admin_grant'
+      ? 'অন্য ব্যবহারকারীকে অ্যাডমিন (Admin) রোল প্রদান নিশ্চিত করতে নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:'
       : 'অ্যাকাউন্ট ভেরিফাই করতে নিচের ৬ সংখ্যার ওটিপি কোডটি ব্যবহার করুন:';
 
   const otpDigits = String(code || '')
@@ -6870,6 +6876,13 @@ app.put(['/api/user/profile', '/api/user/profile/:uid', '/api/user'], requireAut
 
     await saveUserDocument(user, updates, { allowAdminStatsUpdate: isAdminUpdater });
 
+    if (user.uid === ADMIN_UID || user.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'admin_profile' },
+      });
+    }
+
     return res.json({
       success: true,
       user: sanitizeUserForResponse(user),
@@ -7722,19 +7735,89 @@ app.get('/api/admin/users', requireAdmin, async (_req: AuthenticatedRequest, res
   }
 });
 
+app.post('/api/admin/users/:uid/request-admin-grant-otp', requireAdmin, async (req: AuthenticatedRequest, res) => {
+  try {
+    const targetUid = String(req.params.uid || '').trim();
+    const author = req.auth!;
+    if (!targetUid) {
+      return res.status(400).json({ error: 'সঠিক ব্যবহারকারী আইডি প্রদান করুন।' });
+    }
+    if (author.uid === targetUid && !author.isSuperAdmin) {
+      return res.status(403).json({
+        error: 'অননুমোদিত: নিজস্ব ভূমিকা নিজে পরিবর্তন করা নিষিদ্ধ।',
+        code: 'forbidden_self_escalation',
+      });
+    }
+    if (targetUid === ADMIN_UID && author.uid !== ADMIN_UID) {
+      return res.status(403).json({
+        error: 'প্রধান সুপার অ্যাডমিনের রোল পরিবর্তন করা নিষিদ্ধ।',
+        code: 'forbidden_target_super_admin',
+      });
+    }
+
+    const targetUser = await findUserByAnyIdentifier({ uid: targetUid });
+    if (!targetUser) {
+      return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি।' });
+    }
+    if (targetUser.role === 'admin') {
+      return res.status(400).json({ error: 'এই ব্যবহারকারী ইতোমধ্যেই অ্যাডমিন হিসেবে নিযুক্ত আছেন।' });
+    }
+
+    let actorEmail = normalizeEmail(author.email || '');
+    if (!actorEmail || !actorEmail.includes('@')) {
+      const actorRecord = await findUserByAnyIdentifier({ uid: author.uid });
+      actorEmail = normalizeEmail(actorRecord?.email || '');
+    }
+    if (!actorEmail || !actorEmail.includes('@') || !actorEmail.includes('.')) {
+      return res.status(400).json({
+        error: 'আপনার অ্যাডমিন অ্যাকাউন্টে ভেরিফাইড ইমেইল যুক্ত নেই। অ্যাডমিন রোল প্রদানের আগে ইমেইল যুক্ত করুন।',
+      });
+    }
+
+    const scopedIdentifier = `${author.uid}::${targetUid}`;
+    const rateCheck = await checkAndApplyOtpRateLimits('admin_grant', scopedIdentifier);
+    if (!rateCheck.allowed) {
+      return res.status(rateCheck.statusCode || 429).json({
+        error: rateCheck.error,
+        waitSeconds: rateCheck.waitSeconds,
+        waitMinutes: rateCheck.waitMinutes,
+      });
+    }
+
+    const code = crypto.randomInt(100000, 1000000).toString();
+    const mailResult = await sendOtpEmail(actorEmail, code, 'admin_grant');
+    if (!mailResult.sent) {
+      return res.status(503).json({
+        error: mailResult.error || 'অ্যাডমিন অনুমোদন ওটিপি ইমেইল পাঠানো যায়নি। অনুগ্রহ করে কিছুক্ষণ পর চেষ্টা করুন।',
+      });
+    }
+
+    await createAndPersistOtpSession({
+      purpose: 'admin_grant',
+      identifier: scopedIdentifier,
+      method: 'email',
+      code,
+    });
+
+    const maskedEmail = maskIdentifier(actorEmail);
+    return res.json({
+      success: true,
+      maskedEmail,
+      expiresInSeconds: 300,
+      message: `আপনার অ্যাডমিন ইমেইল (${maskedEmail})-এ ৬ সংখ্যার অনুমোদন ওটিপি পাঠানো হয়েছে।`,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: 'অ্যাডমিন অনুমোদন ওটিপি পাঠাতে সমস্যা হয়েছে।' });
+  }
+});
+
 app.post('/api/admin/users/:uid/role', requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
-    const targetUid = req.params.uid;
-    const { role } = req.body;
+    const targetUid = String(req.params.uid || '').trim();
+    const { role, otpCode } = req.body || {};
     const author = req.auth!;
     if (!role || !['student', 'teacher', 'admin'].includes(role)) {
       return res.status(400).json({ error: 'সঠিক রোল প্রদান করুন (student, teacher, admin)।' });
-    }
-    if (role === 'admin' && !author.isSuperAdmin) {
-      return res.status(403).json({
-        error: 'অননুমোদিত: শুধুমাত্র সুপার অ্যাডমিন নতুন অ্যাডমিন রোল বরাদ্দ করতে পারেন।',
-        code: 'forbidden_super_admin_required',
-      });
     }
     if (author.uid === targetUid && !author.isSuperAdmin) {
       return res.status(403).json({
@@ -7753,7 +7836,10 @@ app.post('/api/admin/users/:uid/role', requireAdmin, async (req: AuthenticatedRe
     if (!user) {
       return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি।' });
     }
-    if ((user.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase() || (user.role === 'admin' && !author.isSuperAdmin)) && author.uid !== ADMIN_UID) {
+    if (
+      (user.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase() && author.uid !== ADMIN_UID) ||
+      (user.role === 'admin' && role !== 'admin' && !author.isSuperAdmin && author.uid !== ADMIN_UID)
+    ) {
       return res.status(403).json({
         error: 'অননুমোদিত: অন্য অ্যাডমিন বা সুপার অ্যাডমিনের রোল পরিবর্তন করা যাবে না।',
         code: 'forbidden_super_admin_required',
@@ -7761,8 +7847,35 @@ app.post('/api/admin/users/:uid/role', requireAdmin, async (req: AuthenticatedRe
     }
 
     const previousRole = user.role;
+    const isPromotingToAdmin = role === 'admin' && previousRole !== 'admin';
+    if (isPromotingToAdmin) {
+      const cleanOtp = toEnglishDigits(cleanInvisibleChars(String(otpCode || ''))).trim();
+      if (!cleanOtp || !/^\d{6}$/.test(cleanOtp)) {
+        return res.status(400).json({
+          error: 'নতুন অ্যাডমিন নিয়োগের জন্য আপনার ইমেইলে পাঠানো ৬ সংখ্যার ওটিপি কোড প্রদান করুন।',
+          code: 'otp_required',
+          requiresOtp: true,
+        });
+      }
+      const scopedIdentifier = `${author.uid}::${targetUid}`;
+      const otpVerification = await verifyAndConsumeOtpAtomic({
+        purpose: 'admin_grant',
+        identifier: scopedIdentifier,
+        code: cleanOtp,
+      });
+      if (!otpVerification.success) {
+        return res.status(otpVerification.statusCode || 400).json({
+          error: otpVerification.error || 'ওটিপি যাচাইকরণ ব্যর্থ হয়েছে।',
+          code: 'invalid_admin_grant_otp',
+          remainingAttempts: otpVerification.remainingAttempts,
+        });
+      }
+    }
+
     const updates: Record<string, any> = { role };
-    if (role === 'teacher') {
+    if (role === 'admin') {
+      updates.isPremium = true;
+    } else if (role === 'teacher') {
       updates.teacherStatus = 'active';
       updates.teacherApprovedAt = new Date().toISOString();
       updates.teacherApprovedBy = author.email || author.uid;
@@ -7780,8 +7893,10 @@ app.post('/api/admin/users/:uid/role', requireAdmin, async (req: AuthenticatedRe
       targetType: 'user',
       targetId: targetUid,
       targetName: saved.name || targetUid,
-      detailsBn: `${saved.name || targetUid}-এর রোল ${previousRole} থেকে ${role}-এ পরিবর্তন করা হয়েছে।`,
-      metadata: { previousRole, newRole: role },
+      detailsBn: isPromotingToAdmin
+        ? `${saved.name || targetUid}-কে ওটিপি ভেরিফিকেশনের মাধ্যমে অ্যাডমিন (Admin) রোল প্রদান করা হয়েছে।`
+        : `${saved.name || targetUid}-এর রোল ${previousRole} থেকে ${role}-এ পরিবর্তন করা হয়েছে।`,
+      metadata: { previousRole, newRole: role, otpVerified: isPromotingToAdmin },
     });
 
     broadcastLiveAppUpdate({
@@ -7792,7 +7907,9 @@ app.post('/api/admin/users/:uid/role', requireAdmin, async (req: AuthenticatedRe
     return res.json({
       success: true,
       user: sanitizeUserForResponse(saved),
-      message: `রোল সফলভাবে ${role} এ পরিবর্তন করা হয়েছে।`,
+      message: isPromotingToAdmin
+        ? `${saved.name || targetUid}-কে সফলভাবে অ্যাডমিন (Admin) হিসেবে নিযুক্ত করা হয়েছে।`
+        : `রোল সফলভাবে ${role} এ পরিবর্তন করা হয়েছে।`,
     });
   } catch (err: any) {
     return res.status(500).json({ error: 'রোল পরিবর্তন করতে সমস্যা হয়েছে।' });
@@ -10820,6 +10937,76 @@ app.get('/api/settings/social-links', async (_req, res) => {
     return res.json({ success: true, links });
   } catch {
     return res.status(500).json({ error: 'সোশ্যাল মিডিয়া লিংক লোড করতে ব্যর্থ হয়েছে।' });
+  }
+});
+
+// Public Founder / Admin Profile Showcase (strictly sanitized: NO private email, phone, uid, or auth data)
+app.get('/api/public/admin-profile', async (_req, res) => {
+  try {
+    await ensureFirebaseHydrated();
+    let adminUser: StoredUser | null = null;
+    try {
+      adminUser = await findUserByAnyIdentifier({ uid: ADMIN_UID });
+      if (!adminUser) {
+        adminUser = await findUserByAnyIdentifier({ email: SUPER_ADMIN_EMAIL });
+      }
+      if (!adminUser) {
+        const allUsers = await listAllUsersMerged();
+        adminUser =
+          allUsers.find(
+            (u) =>
+              u.uid === ADMIN_UID ||
+              u.id === ADMIN_UID ||
+              (u.email && u.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase())
+          ) ||
+          allUsers.find((u) => u.role === 'admin') ||
+          null;
+      }
+    } catch {}
+
+    const rawAvatar = String(adminUser?.photoURL || adminUser?.avatarUrl || '').trim();
+    const safeAvatarUrl =
+      rawAvatar &&
+      (/^https?:\/\//i.test(rawAvatar) || rawAvatar.startsWith('/assets/') || rawAvatar.startsWith('data:image/'))
+        ? rawAvatar
+        : '';
+
+    const socialLinks = loadSocialLinksFromDisk()
+      .filter((l) => {
+        if (!l || typeof l !== 'object' || !l.url || !isSafeExternalSocialUrl(l.url)) return false;
+        return l.enabled !== undefined ? Boolean(l.enabled) : l.isActive !== false;
+      })
+      .map((l, idx) => ({
+        id: String(l.id || `soc_${idx}`),
+        platform: l.platform === 'x' ? 'twitter' : l.platform || 'website',
+        labelBn: String(l.labelBn || '').trim(),
+        handleOrDescBn: String(l.handleOrDescBn ?? l.handleText ?? '').trim(),
+        url: String(l.url || '').trim(),
+        enabled: true,
+        order: l.order ?? idx + 1,
+      }))
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+    return res.json({
+      success: true,
+      profile: {
+        name: String(adminUser?.name || 'Hasibur Rahman').trim() || 'Hasibur Rahman',
+        avatarUrl: safeAvatarUrl,
+        titleBn: String(adminUser?.teacherTitleBn || 'Founder & Lead Admin — Hasib Learn').trim(),
+        bio: String(
+          adminUser?.bio ||
+            'শিক্ষার্থীদের জন্য সহজ, আধুনিক ও মানসম্মত ডিজিটাল শিক্ষা নিশ্চিত করতে Hasib Learn প্ল্যাটফর্ম পরিচালনা করছি।'
+        ).trim(),
+        institution: String(adminUser?.teacherInstitution || adminUser?.institution || 'Hasib Learn').trim(),
+        district: String(adminUser?.district || '').trim(),
+        country: String(adminUser?.country || 'Bangladesh').trim(),
+        joinedDate: String(adminUser?.joinedDate || '২০২৫').trim(),
+        isVerified: true,
+        socialLinks,
+      },
+    });
+  } catch {
+    return res.status(500).json({ error: 'অ্যাডমিন প্রোফাইল লোড করতে সমস্যা হয়েছে।' });
   }
 });
 
