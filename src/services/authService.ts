@@ -1533,6 +1533,7 @@ class AuthService implements IAuthService {
         channel: 'email',
         purpose: type === 'forgot_password' ? 'forgot_password' : 'email_verify',
         recipient: cleanEmail,
+        otpCode: data?.emailDelivery?.otpCode || data?.otpCode,
         emailDelivery: data?.emailDelivery,
         serverMessage: data?.message,
       });
@@ -1875,6 +1876,7 @@ class AuthService implements IAuthService {
         channel: method,
         purpose: 'signup',
         recipient: identifier,
+        otpCode: res.data?.emailDelivery?.otpCode || res.data?.otpDelivery?.otpCode || res.data?.otpCode,
         emailDelivery: res.data?.emailDelivery,
         serverMessage: res.data?.message,
       });
@@ -2054,6 +2056,7 @@ class AuthService implements IAuthService {
         channel: inferredChannel,
         purpose: 'login',
         recipient: cleanId || cleanRoll,
+        otpCode: res.data?.emailDelivery?.otpCode || res.data?.otpDelivery?.otpCode || res.data?.otpCode,
         emailDelivery: res.data?.emailDelivery,
         serverMessage: res.data?.message,
       });
@@ -2614,6 +2617,7 @@ class AuthService implements IAuthService {
         channel: 'email',
         purpose: 'login',
         recipient: sentEmail,
+        otpCode: res.data?.emailDelivery?.otpCode || res.data?.otpCode,
         emailDelivery: res.data?.emailDelivery,
         serverMessage: statusMessage,
       });
@@ -2719,6 +2723,7 @@ class AuthService implements IAuthService {
         channel: 'email',
         purpose: 'signup',
         recipient: cleanEmail,
+        otpCode: res.data?.emailDelivery?.otpCode || res.data?.otpCode,
         emailDelivery: res.data?.emailDelivery,
         serverMessage: res.data?.message,
       });
@@ -2805,6 +2810,7 @@ class AuthService implements IAuthService {
           channel: res.data?.emailDelivery?.channel === 'email' || cleanId.includes('@') ? 'email' : 'phone',
           purpose: 'recovery',
           recipient: cleanId,
+          otpCode: res.data?.emailDelivery?.otpCode || res.data?.otpDelivery?.otpCode || res.data?.otpCode,
           emailDelivery: res.data?.emailDelivery,
           serverMessage: res.data?.message,
         });
@@ -2883,6 +2889,7 @@ class AuthService implements IAuthService {
         channel: inferredChannel,
         purpose: 'forgot_password',
         recipient: resolvedTarget,
+        otpCode: res.data?.emailDelivery?.otpCode || res.data?.otpDelivery?.otpCode || res.data?.otpCode,
         emailDelivery: res.data?.emailDelivery,
         serverMessage: res.data?.message,
       });
@@ -2954,6 +2961,7 @@ class AuthService implements IAuthService {
       channel: 'phone',
       purpose: 'phone_change',
       recipient: cleanPhone,
+      otpCode: data?.otpDelivery?.otpCode || data?.otpCode,
       serverMessage: data?.message,
     });
     return data;

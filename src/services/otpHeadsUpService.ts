@@ -16,9 +16,10 @@ export type OsNotificationStatus =
   | 'unsupported';
 
 export interface EmailOtpDeliveryMeta {
-  channel?: 'email';
+  channel?: 'email' | 'phone';
   purpose?: string;
   recipientMasked?: string;
+  otpCode?: string;
   senderName?: string;
   senderEmail?: string;
   subject?: string;
@@ -38,6 +39,7 @@ export interface OtpHeadsUpNotificationItem {
   purpose: OtpNotificationPurpose;
   recipientEmail: string;
   recipientMasked: string;
+  otpCode?: string;
   headingText: string;
   subtitleText: string;
   sentTimeDhaka: string;
@@ -84,31 +86,31 @@ export const maskRecipientForDisplay = (recipient: string): string => {
 
 const getEnglishHeading = (
   channel: 'email' | 'phone',
-  purpose: OtpNotificationPurpose
+  purpose: OtpNotificationPurpose,
+  otpCode?: string
 ): string => {
+  const cleanCode = (otpCode || '').trim();
   if (channel === 'phone') {
-    return '6-Digit SMS OTP Sent';
+    return cleanCode ? `SMS OTP: ${cleanCode}` : 'SMS OTP Sent';
   }
-  if (purpose === 'forgot_password') return 'Password Reset OTP Sent to Email';
-  if (purpose === 'login') return 'Login OTP Sent to Your Email';
-  return 'Verification OTP Sent to Your Email';
+  if (purpose === 'forgot_password') {
+    return cleanCode ? `Reset OTP: ${cleanCode}` : 'Reset OTP Sent';
+  }
+  if (purpose === 'login') {
+    return cleanCode ? `Login OTP: ${cleanCode}` : 'Login OTP Sent';
+  }
+  return cleanCode ? `Verification OTP: ${cleanCode}` : 'Verification OTP Sent';
 };
 
 const getEnglishSubtitle = (
   channel: 'email' | 'phone',
-  purpose: OtpNotificationPurpose,
+  _purpose: OtpNotificationPurpose,
   maskedRecipient: string
 ): string => {
   if (channel === 'phone') {
-    return `We sent a 6-digit code to ${maskedRecipient}. Check your SMS notification or tap Open Messages.`;
+    return `Sent to ${maskedRecipient} · Tap to view in Messages`;
   }
-  if (purpose === 'forgot_password') {
-    return `A 6-digit reset code arrived at ${maskedRecipient}. View it in your Email app notification or tap Open Email App.`;
-  }
-  if (purpose === 'login') {
-    return `A 6-digit sign-in code arrived at ${maskedRecipient}. View it in your Email app notification or tap Open Email App.`;
-  }
-  return `A 6-digit verification code was sent to ${maskedRecipient}. View it in your Email app notification or tap Open Email App.`;
+  return `Sent to ${maskedRecipient} · Tap to view in Email`;
 };
 
 const formatDhakaTimeNow = (): string => {
@@ -248,7 +250,11 @@ class OtpHeadsUpService {
     } catch {}
   }
 
-  public launchNativeInbox(channel: 'email' | 'phone', recipientEmail: string): boolean {
+  public launchNativeInbox(
+    channel: 'email' | 'phone',
+    recipientEmail: string,
+    allowWebTab = false
+  ): boolean {
     if (typeof window === 'undefined') return false;
 
     const bridge = this.getNativeBridge();
@@ -269,6 +275,17 @@ class OtpHeadsUpService {
     if (!nativeHref.startsWith('http://') && !nativeHref.startsWith('https://')) {
       try {
         window.location.assign(nativeHref);
+        return true;
+      } catch {}
+    } else if (allowWebTab && typeof document !== 'undefined') {
+      try {
+        const link = document.createElement('a');
+        link.href = nativeHref;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
         return true;
       } catch {}
     }
@@ -502,7 +519,6 @@ class OtpHeadsUpService {
     this.lastOsItem = item;
     const inboxUrl = getSafeInboxHref(item.channel, item.recipientEmail);
     const nativeAppUrl = getNativeInboxLaunchHref(item.channel, item.recipientEmail);
-    const actionLabel = item.channel === 'email' ? 'Open Email App' : 'Open Messages';
     const tag = `hasiblearn-otp-${item.purpose}`;
 
     // 1. Native Android APK Notification Channel (Appears outside app in phone notification shade & lockscreen)
@@ -514,7 +530,7 @@ class OtpHeadsUpService {
             item.headingText,
             item.subtitleText,
             tag,
-            actionLabel,
+            '',
             inboxUrl
           );
           this.emitStatus();
@@ -528,17 +544,16 @@ class OtpHeadsUpService {
       } catch {}
     }
 
-    // 2. Web / Mobile Chrome / PWA / Desktop OS Notification Drawer
+    // 2. Web / Mobile Chrome / PWA / Desktop OS Notification Drawer (No extra action pill buttons)
     if (!('Notification' in window) || window.Notification.permission !== 'granted') {
       this.emitStatus();
       return;
     }
 
-    const title = `Hasib Learn · ${item.headingText}`;
+    const title = item.headingText;
     const baseOptions: NotificationOptions & {
       vibrate?: number[];
       renotify?: boolean;
-      actions?: Array<{ action: string; title: string }>;
     } = {
       body: item.subtitleText,
       icon: '/assets/branding/hasiblearn-logo-icon-192.png',
@@ -559,27 +574,18 @@ class OtpHeadsUpService {
       const reg = await this.getOrRegisterServiceWorker();
       if (reg && typeof reg.showNotification === 'function') {
         try {
-          await reg.showNotification(title, {
-            ...baseOptions,
-            actions: [{ action: 'open-inbox', title: actionLabel }],
-          } as NotificationOptions);
+          await reg.showNotification(title, baseOptions as NotificationOptions);
           this.emitStatus('granted');
           return;
         } catch {
-          try {
-            await reg.showNotification(title, baseOptions as NotificationOptions);
+          if (reg.active && typeof reg.active.postMessage === 'function') {
+            reg.active.postMessage({
+              type: 'SHOW_OTP_NOTIFICATION',
+              title,
+              options: baseOptions,
+            });
             this.emitStatus('granted');
             return;
-          } catch {
-            if (reg.active && typeof reg.active.postMessage === 'function') {
-              reg.active.postMessage({
-                type: 'SHOW_OTP_NOTIFICATION',
-                title,
-                options: baseOptions,
-              });
-              this.emitStatus('granted');
-              return;
-            }
           }
         }
       }
@@ -592,7 +598,7 @@ class OtpHeadsUpService {
       notif.onclick = () => {
         try {
           window.focus();
-          this.launchNativeInbox(item.channel, item.recipientEmail);
+          this.launchNativeInbox(item.channel, item.recipientEmail, true);
           notif.close();
         } catch {}
       };
@@ -606,17 +612,19 @@ class OtpHeadsUpService {
     channel: 'email' | 'phone';
     purpose: OtpNotificationPurpose;
     recipient: string;
+    otpCode?: string;
     emailDelivery?: EmailOtpDeliveryMeta | null;
     serverMessage?: string;
   }): void {
-    const { channel, purpose, recipient, emailDelivery } = params;
+    const { channel, purpose, recipient, otpCode, emailDelivery } = params;
     const isEmail = channel === 'email';
     const maskedRecipient =
       emailDelivery?.recipientMasked || maskRecipientForDisplay(recipient);
+    const resolvedOtpCode = (otpCode || emailDelivery?.otpCode || '').trim() || undefined;
 
     this.totalCount += 1;
 
-    const headingText = getEnglishHeading(channel, purpose);
+    const headingText = getEnglishHeading(channel, purpose, resolvedOtpCode);
     const subtitleText = getEnglishSubtitle(channel, purpose, maskedRecipient);
     const sentTimeDhaka = emailDelivery?.sentTimeDhaka || formatDhakaTimeNow();
     const referenceId = emailDelivery?.referenceId || '';
@@ -628,6 +636,7 @@ class OtpHeadsUpService {
       purpose,
       recipientEmail: isEmail ? (recipient || '').trim() : '',
       recipientMasked: maskedRecipient,
+      otpCode: resolvedOtpCode,
       headingText,
       subtitleText,
       sentTimeDhaka,

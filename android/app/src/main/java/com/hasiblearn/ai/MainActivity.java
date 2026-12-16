@@ -911,7 +911,6 @@ public class MainActivity extends BridgeActivity {
                 .setColor(Color.parseColor("#059669"))
                 .setContentTitle(safeTitle)
                 .setContentText(safeBody)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(safeBody))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -928,11 +927,6 @@ public class MainActivity extends BridgeActivity {
                     builder.setLargeIcon(largeIcon);
                 }
             } catch (Exception ignored) {}
-
-            if (inboxPendingIntent != null) {
-                builder.addAction(0, safeActionLabel, inboxPendingIntent);
-                builder.addAction(0, "Enter OTP", openAppPendingIntent);
-            }
 
             int notifId = Math.abs(safeTag.hashCode());
             if (notifId == 0) notifId = 9001;

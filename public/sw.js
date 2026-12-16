@@ -55,8 +55,8 @@ self.addEventListener('notificationclick', (event) => {
         !nativeAppUrl.startsWith('http://') &&
         !nativeAppUrl.startsWith('https://');
 
-      // Desktop browsers where target is webmail: clicking "Open Email App" opens webmail directly
-      if (!isNativeMobileTarget && action === 'open-inbox' && webInboxUrl) {
+      // Desktop browsers where target is webmail: clicking anywhere on the notification opens webmail directly
+      if (!isNativeMobileTarget && webInboxUrl) {
         try {
           await self.clients.openWindow(webInboxUrl);
           return;
