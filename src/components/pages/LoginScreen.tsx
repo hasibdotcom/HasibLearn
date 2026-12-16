@@ -13,7 +13,6 @@ import { ScreenType, UserProfile } from '../../types';
 import { authService, PendingSocialChallenge } from '../../services/authService';
 import { navigationService } from '../../services/navigationService';
 import { isNativeApiBaseUrlMissing, warmUpBackend } from '../../services/apiConfig';
-import { otpHeadsUpService } from '../../services/otpHeadsUpService';
 import { normalizeIdentifier, toEnglishAuthMessage } from '../../utils/authValidation';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { GlassyOtpCard } from '../auth/GlassyOtpCard';
@@ -237,9 +236,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       return;
     }
 
-    // Request OS notification permission during submit gesture so OTP alerts appear outside app in phone shade
-    await otpHeadsUpService.requestNotificationPermissionSafely();
-
     inFlightLoginRef.current = true;
     setIsLoading(true);
 
@@ -275,7 +271,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     try {
       const user = await authService.verifyLoginOtp(submittedIdentifier, otpCode);
       setIsCompletingOtp(true);
-      otpHeadsUpService.dismissAll();
       typedIdentifierGuardRef.current = '';
       clearSubmittedIdDraft();
       clearIdentifierDraft('');
@@ -323,8 +318,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       triggerShake();
       throw new Error(msg);
     }
-
-    await otpHeadsUpService.requestNotificationPermissionSafely();
 
     inFlightLoginRef.current = true;
     try {

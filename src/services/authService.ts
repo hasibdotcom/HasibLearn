@@ -2,7 +2,6 @@ import { UserProfile, UserRole } from '../types';
 import { entitlementService } from './entitlementService';
 import { getApiUrl, isNativePlatformContext, safeApiFetch, warmUpBackend } from './apiConfig';
 import { progressGamificationService } from './progressGamificationService';
-import { otpHeadsUpService } from './otpHeadsUpService';
 import { clearDraftsByPrefix } from '../utils/draftStorage';
 import {
   auth,
@@ -1529,15 +1528,6 @@ class AuthService implements IAuthService {
         throw new Error(data?.error || 'OTP পাঠানো সম্ভব হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।');
       }
 
-      otpHeadsUpService.pushOtpArrival({
-        channel: 'email',
-        purpose: type === 'forgot_password' ? 'forgot_password' : 'email_verify',
-        recipient: cleanEmail,
-        otpCode: data?.emailDelivery?.otpCode || data?.otpCode,
-        emailDelivery: data?.emailDelivery,
-        serverMessage: data?.message,
-      });
-
       return {
         success: true,
         message: data.message || `${cleanEmail} ঠিকানায় ৬ সংখ্যার OTP পাঠানো হয়েছে।`,
@@ -1872,14 +1862,6 @@ class AuthService implements IAuthService {
     });
 
     if (res.ok && res.data?.success) {
-      otpHeadsUpService.pushOtpArrival({
-        channel: method,
-        purpose: 'signup',
-        recipient: identifier,
-        otpCode: res.data?.emailDelivery?.otpCode || res.data?.otpDelivery?.otpCode || res.data?.otpCode,
-        emailDelivery: res.data?.emailDelivery,
-        serverMessage: res.data?.message,
-      });
       return {
         success: true,
         message: res.data.message || 'আপনার ঠিকানায় ৬ সংখ্যার সাইন আপ OTP পাঠানো হয়েছে।',
@@ -2050,16 +2032,6 @@ class AuthService implements IAuthService {
     });
 
     if (res.ok && res.data?.success) {
-      const inferredChannel: 'email' | 'phone' =
-        res.data?.emailDelivery?.channel === 'email' || cleanId.includes('@') ? 'email' : 'phone';
-      otpHeadsUpService.pushOtpArrival({
-        channel: inferredChannel,
-        purpose: 'login',
-        recipient: cleanId || cleanRoll,
-        otpCode: res.data?.emailDelivery?.otpCode || res.data?.otpDelivery?.otpCode || res.data?.otpCode,
-        emailDelivery: res.data?.emailDelivery,
-        serverMessage: res.data?.message,
-      });
       return {
         success: true,
         message: res.data.message || 'আপনার ঠিকানায় ৬ সংখ্যার লগইন ওটিপি পাঠানো হয়েছে।',
@@ -2613,15 +2585,6 @@ class AuthService implements IAuthService {
         challengeToken,
       };
 
-      otpHeadsUpService.pushOtpArrival({
-        channel: 'email',
-        purpose: 'login',
-        recipient: sentEmail,
-        otpCode: res.data?.emailDelivery?.otpCode || res.data?.otpCode,
-        emailDelivery: res.data?.emailDelivery,
-        serverMessage: statusMessage,
-      });
-
       return {
         success: true,
         email: sentEmail,
@@ -2719,14 +2682,6 @@ class AuthService implements IAuthService {
     });
 
     if (res.ok && res.data?.success) {
-      otpHeadsUpService.pushOtpArrival({
-        channel: 'email',
-        purpose: 'signup',
-        recipient: cleanEmail,
-        otpCode: res.data?.emailDelivery?.otpCode || res.data?.otpCode,
-        emailDelivery: res.data?.emailDelivery,
-        serverMessage: res.data?.message,
-      });
       return {
         success: true,
         message: res.data.message || `${cleanEmail} ঠিকানায় ৬ সংখ্যার ওটিপি পাঠানো হয়েছে।`,
@@ -2806,14 +2761,6 @@ class AuthService implements IAuthService {
         body: JSON.stringify({ identifier: cleanId }),
       });
       if (res.ok && res.data?.success) {
-        otpHeadsUpService.pushOtpArrival({
-          channel: res.data?.emailDelivery?.channel === 'email' || cleanId.includes('@') ? 'email' : 'phone',
-          purpose: 'recovery',
-          recipient: cleanId,
-          otpCode: res.data?.emailDelivery?.otpCode || res.data?.otpDelivery?.otpCode || res.data?.otpCode,
-          emailDelivery: res.data?.emailDelivery,
-          serverMessage: res.data?.message,
-        });
         return res.data;
       }
       if (
@@ -2883,16 +2830,6 @@ class AuthService implements IAuthService {
 
     if (res.ok && res.data?.success) {
       const resolvedTarget = res.data.targetIdentifier || cleanId;
-      const inferredChannel: 'email' | 'phone' =
-        res.data?.emailDelivery?.channel === 'email' || resolvedTarget.includes('@') ? 'email' : 'phone';
-      otpHeadsUpService.pushOtpArrival({
-        channel: inferredChannel,
-        purpose: 'forgot_password',
-        recipient: resolvedTarget,
-        otpCode: res.data?.emailDelivery?.otpCode || res.data?.otpDelivery?.otpCode || res.data?.otpCode,
-        emailDelivery: res.data?.emailDelivery,
-        serverMessage: res.data?.message,
-      });
       return {
         success: true,
         message: res.data.message || `${cleanId} ঠিকানায় পাসওয়ার্ড রিসেট ওটিপি পাঠানো হয়েছে।`,
@@ -2957,13 +2894,6 @@ class AuthService implements IAuthService {
     if (!ok || !data?.success) {
       throw new Error(this.getApiError(data, status, 'মোবাইল নম্বরে ওটিপি পাঠাতে সমস্যা হয়েছে।'));
     }
-    otpHeadsUpService.pushOtpArrival({
-      channel: 'phone',
-      purpose: 'phone_change',
-      recipient: cleanPhone,
-      otpCode: data?.otpDelivery?.otpCode || data?.otpCode,
-      serverMessage: data?.message,
-    });
     return data;
   }
 

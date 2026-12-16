@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { authService } from '../../../services/authService';
-import { otpHeadsUpService } from '../../../services/otpHeadsUpService';
 import { normalizeLocalizedDigits } from '../../../utils/otpParser';
 import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
@@ -207,7 +206,6 @@ export const ChangePhoneNumberModal: React.FC<ChangePhoneNumberModalProps> = ({
       setIsVerifyingOtp(true);
       const res = await authService.verifyPhoneChangeOtp(clean, cleanCode);
       setLockedOtpDigits(verifiedSnapshot);
-      otpHeadsUpService.dismissAll();
       clearStepDraft();
       clearNewPhoneDraft();
       clearOtpCodeDraft();

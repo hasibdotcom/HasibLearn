@@ -3677,7 +3677,6 @@ async function dispatchAuthOtp(
     channel: 'email';
     purpose: string;
     recipientMasked: string;
-    otpCode?: string;
     senderName: string;
     senderEmail: string;
     subject: string;
@@ -3689,13 +3688,6 @@ async function dispatchAuthOtp(
     provider: string;
     messageId?: string;
     deliveredAt: string;
-  };
-  otpDelivery?: {
-    channel: 'phone';
-    purpose: string;
-    recipientMasked: string;
-    otpCode?: string;
-    expiryText: string;
   };
 }> {
   if (method === 'email') {
@@ -3711,7 +3703,6 @@ async function dispatchAuthOtp(
           channel: 'email',
           purpose,
           recipientMasked: maskIdentifier(identifier),
-          otpCode: code,
           senderName: 'Hasib Learn',
           senderEmail: emailResult.senderEmail || 'hasiblearnsupport@gmail.com',
           subject: emailResult.subject || 'Hasib Learn — ভেরিফিকেশন ওটিপি (OTP) কোড',
@@ -3749,13 +3740,6 @@ async function dispatchAuthOtp(
     return {
       sent: true,
       message: `${identifier} নম্বরে ৬ সংখ্যার গোপন OTP কোড পাঠানো হয়েছে।`,
-      otpDelivery: {
-        channel: 'phone',
-        purpose,
-        recipientMasked: maskIdentifier(identifier),
-        otpCode: code,
-        expiryText: '৫ মিনিট',
-      },
     };
   }
 }
@@ -11328,7 +11312,6 @@ app.post('/api/auth/send-email-otp', async (req, res) => {
         channel: 'email',
         purpose: otpType,
         recipientMasked: maskIdentifier(cleanEmail),
-        otpCode: code,
         senderName: 'Hasib Learn',
         senderEmail: emailResult.senderEmail || 'hasiblearnsupport@gmail.com',
         subject: emailResult.subject || 'Hasib Learn — ভেরিফিকেশন ওটিপি (OTP) কোড',
@@ -12076,7 +12059,6 @@ app.post('/api/auth/otp/request-signup-otp', async (req, res) => {
       message: dispatchResult.message,
       expiresInSeconds: 300,
       ...(dispatchResult.emailDelivery ? { emailDelivery: dispatchResult.emailDelivery } : {}),
-      ...(dispatchResult.otpDelivery ? { otpDelivery: dispatchResult.otpDelivery } : {}),
     });
   } catch (err: any) {
     console.error('Request signup OTP error:', err);
@@ -12631,7 +12613,6 @@ app.post('/api/auth/otp/request-login-otp', async (req, res) => {
       message: dispatchResult.message,
       expiresInSeconds: 300,
       ...(dispatchResult.emailDelivery ? { emailDelivery: dispatchResult.emailDelivery } : {}),
-      ...(dispatchResult.otpDelivery ? { otpDelivery: dispatchResult.otpDelivery } : {}),
     });
   } catch (err: any) {
     console.error('Request login OTP error:', err);
@@ -14215,7 +14196,6 @@ app.post('/api/auth/otp/request-recovery-otp', async (req, res) => {
       message: dispatchResult.message,
       expiresInSeconds: 300,
       ...(dispatchResult.emailDelivery ? { emailDelivery: dispatchResult.emailDelivery } : {}),
-      ...(dispatchResult.otpDelivery ? { otpDelivery: dispatchResult.otpDelivery } : {}),
     });
   } catch (err: any) {
     console.error('Request recovery OTP error:', err);
@@ -14416,7 +14396,6 @@ app.post('/api/auth/otp/request-password-reset-otp', async (req, res) => {
       targetIdentifier: targetId,
       rollNumber: user.rollNumber,
       ...(dispatchResult.emailDelivery ? { emailDelivery: dispatchResult.emailDelivery } : {}),
-      ...(dispatchResult.otpDelivery ? { otpDelivery: dispatchResult.otpDelivery } : {}),
     });
   } catch (err: any) {
     console.error('Request password reset OTP error:', err);
@@ -14613,7 +14592,6 @@ app.post('/api/auth/otp/request-phone-change-otp', requireAuth, async (req: Auth
       success: true,
       message: `${cleanPhone} নম্বরে ৬ সংখ্যার ভেরিফিকেশন ওটিপি পাঠানো হয়েছে।`,
       expiresInSeconds: 300,
-      ...(dispatchResult.otpDelivery ? { otpDelivery: dispatchResult.otpDelivery } : {}),
     });
   } catch (err: any) {
     console.error('Request phone change OTP error:', err);

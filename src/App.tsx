@@ -37,7 +37,6 @@ import { SplashScreen } from './components/pages/SplashScreen';
 import { LoginScreen } from './components/pages/LoginScreen';
 import { SignUpScreen } from './components/pages/SignUpScreen';
 import { ForgotPasswordScreen } from './components/pages/ForgotPasswordScreen';
-import { OtpHeadsUpNotification } from './components/auth/OtpHeadsUpNotification';
 import { HomeScreen } from './components/pages/HomeScreen';
 import { SubjectsScreen } from './components/pages/SubjectsScreen';
 import { ChapterListScreen } from './components/pages/ChapterListScreen';
@@ -176,7 +175,6 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={reduceMotionEnabled ? 'always' : 'never'}>
       <AdminEditProvider currentUser={currentUser}>
-        <OtpHeadsUpNotification />
         <AppContent
           currentUser={currentUser}
           setCurrentUser={setCurrentUser}

@@ -16,7 +16,6 @@ import { ScreenType, UserProfile } from '../../types';
 import { authService, PendingSocialChallenge } from '../../services/authService';
 import { navigationService } from '../../services/navigationService';
 import { warmUpBackend } from '../../services/apiConfig';
-import { otpHeadsUpService } from '../../services/otpHeadsUpService';
 import {
   cleanInvisibleChars,
   normalizeEmail,
@@ -399,9 +398,6 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     setConfirmPassword(rawConfirm);
     setSubmittedIdentifier(cleanEmail);
 
-    // Request OS-level notification permission inside user click gesture before OTP request
-    await otpHeadsUpService.requestNotificationPermissionSafely();
-
     inFlightOtpRequestRef.current = true;
     setIsLoading(true);
 
@@ -500,7 +496,6 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       });
 
       setIsCompletingOtp(true);
-      otpHeadsUpService.dismissAll();
       typedNameGuardRef.current = '';
       typedEmailGuardRef.current = '';
       typedCustomPrepGuardRef.current = '';
@@ -549,8 +544,6 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       triggerShake();
       throw new Error(msg);
     }
-
-    await otpHeadsUpService.requestNotificationPermissionSafely();
 
     inFlightOtpRequestRef.current = true;
     try {

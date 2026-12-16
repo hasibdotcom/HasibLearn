@@ -6,7 +6,6 @@ import {
   SocialAuthProvider,
   SocialLoginResult,
 } from '../../services/authService';
-import { otpHeadsUpService } from '../../services/otpHeadsUpService';
 import { normalizeEmail, isValidEmail } from '../../utils/authValidation';
 import { GlassyOtpCard } from './GlassyOtpCard';
 
@@ -65,8 +64,6 @@ export const SocialEmailOtpFallback: React.FC<SocialEmailOtpFallbackProps> = ({
       return;
     }
 
-    await otpHeadsUpService.requestNotificationPermissionSafely();
-
     setIsLoading(true);
     try {
       const res = await authService.requestSocialOtp(cleanEmail, {
@@ -92,7 +89,6 @@ export const SocialEmailOtpFallback: React.FC<SocialEmailOtpFallbackProps> = ({
     setIsLoading(true);
     try {
       const result = await authService.verifySocialOtp(submittedEmail, code, challengeToken);
-      otpHeadsUpService.dismissAll();
       onVerified(result);
     } catch (err: any) {
       setErrorMsg(err?.message || 'ভুল ওটিপি কোড প্রদান করেছেন। অনুগ্রহ করে আবার চেষ্টা করুন।');
@@ -106,7 +102,6 @@ export const SocialEmailOtpFallback: React.FC<SocialEmailOtpFallbackProps> = ({
     if (!submittedEmail || isLoading) return;
     setErrorMsg('');
     setStatusMsg('');
-    await otpHeadsUpService.requestNotificationPermissionSafely();
     setIsLoading(true);
     try {
       const res = await authService.requestSocialOtp(submittedEmail, {

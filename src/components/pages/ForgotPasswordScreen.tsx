@@ -14,7 +14,6 @@ import {
 import { ScreenType } from '../../types';
 import { authService } from '../../services/authService';
 import { navigationService } from '../../services/navigationService';
-import { otpHeadsUpService } from '../../services/otpHeadsUpService';
 import {
   normalizeIdentifier,
   validateStrongPassword,
@@ -185,7 +184,6 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
 
     if (identifier !== cleanId) setIdentifier(cleanId);
     setSubmittedIdentifier(cleanId);
-    await otpHeadsUpService.requestNotificationPermissionSafely();
     inFlightRef.current = true;
     setIsLoading(true);
 
@@ -232,7 +230,6 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
 
     setErrorMsg('');
     setStatusMsg('');
-    await otpHeadsUpService.requestNotificationPermissionSafely();
     inFlightRef.current = true;
     setIsResending(true);
 
@@ -336,7 +333,6 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
       const verifiedSnapshot = [...otpDigits];
       setLockedOtpDigits(verifiedSnapshot);
       clearDraftsByPrefix('forgot_');
-      otpHeadsUpService.dismissAll();
       setIsOtpVerified(true);
       setStatusMsg(res.message || 'Password updated successfully!');
       if (verifySuccessTimerRef.current) {
