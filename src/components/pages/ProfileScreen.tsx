@@ -60,6 +60,7 @@ import { paymentService } from '../../services/paymentService';
 import { teacherApplicationService, TeacherApplication } from '../../services/teacherApplicationService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import {
   BOY_CHARACTER_AVATARS,
@@ -676,15 +677,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         titleBn="প্রোফাইল হেডার ও স্ট্যাটাস কার্ড"
         type="header"
         initialData={{ titleBn: displayName, subtitleBn: user.teacherTitleBn || user.classLevel || 'শিক্ষার্থী' }}
+        disableDirectClick
       >
         <div className="bg-gradient-to-br from-[#0A5363] via-[#059669] to-[#0D9488] text-white px-4 pt-5 pb-6 rounded-b-3xl shadow-md">
           <div className="max-w-3xl mx-auto">
             {/* Top Bar Actions (Settings shortcut) */}
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between mb-3 gap-2">
               <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/15 border border-white/20">
                 {isVerifiedAdminUser ? 'অ্যাডমিন প্রোফাইল' : 'শিক্ষার্থী প্রোফাইল'}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                <AdminQuickEditToggle tone="dark" compact />
                 <button
                   type="button"
                   onClick={handleStartEditing}

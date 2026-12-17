@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { HasibLearnLogo } from '../common/HasibLearnLogo';
 import { normalizeLocalizedDigits } from '../../utils/otpParser';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
+import { openDeviceEmailApp } from '../../utils/otpDeviceNotifier';
 import {
   OtpVideoLockBadge,
   OtpVideoDigitBoxes,
@@ -288,13 +289,13 @@ export const GlassyOtpCard: React.FC<GlassyOtpCardProps> = ({
                   </span>
                 </div>
 
-                <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
+                <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-1 leading-snug max-w-xs">
                   {isBn
                     ? isEmail
-                      ? 'ইনবক্সে না পেলে Spam/Junk ফোল্ডার চেক করুন।'
+                      ? 'শুধুমাত্র যে ফোনে ইমেইলটি লগইন আছে সেখানেই ওটিপি ও নোটিফিকেশন যাবে—নোটিফিকেশনে চাপ দিয়ে ইমেইল দেখুন।'
                       : '৬ সংখ্যার কোডের জন্য SMS ইনবক্স চেক করুন।'
                     : isEmail
-                    ? 'Not in Inbox? Please check your Spam/Junk folder.'
+                    ? 'Delivered only to the phone signed in with this email. Tap its email notification to view the OTP.'
                     : 'Check your mobile SMS inbox for the 6-digit code.'}
                 </p>
               </div>

@@ -517,6 +517,9 @@ class UniversalFormatService {
         shortcutFormulaBn: question.shortcutFormulaBn || '',
         stepByStepSolutionBn: question.stepByStepSolutionBn || '',
         imageUrl: question.imageUrl || '',
+        examAppearances: question.examAppearances,
+        referenceBook: question.referenceBook || '',
+        examSourceBn: question.examSourceBn || '',
         status: question.status || 'published',
         order: question.order || draft.questions.length + 1,
         isDeleted: false,
@@ -525,6 +528,48 @@ class UniversalFormatService {
       };
       draft.questions.push(newQ);
       return newQ;
+    });
+  }
+
+  public async bulkAddQuestions(
+    formatId: string,
+    questionsList: Array<Omit<FormatQuestionItem, 'id' | 'formatId' | 'createdAt' | 'updatedAt'> & { id?: string }>
+  ): Promise<FormatQuestionItem[]> {
+    if (!questionsList.length) return [];
+    return this.commitFormatMutation(formatId, (draft) => {
+      const now = new Date().toISOString();
+      const baseOrder = draft.questions.length;
+      const inserted: FormatQuestionItem[] = questionsList.map((question, idx) => ({
+        id: question.id || `q_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`,
+        formatId,
+        questionNumber: question.questionNumber || baseOrder + idx + 1,
+        questionBn: question.questionBn.trim(),
+        questionEn: question.questionEn?.trim() || '',
+        questionType: question.questionType || 'mcq',
+        optionsBn: question.optionsBn || ['', '', '', ''],
+        optionsEn: question.optionsEn || [],
+        correctAnswerBn: question.correctAnswerBn || question.optionsBn?.[0] || '',
+        correctIndex: typeof question.correctIndex === 'number' ? question.correctIndex : 0,
+        marks: Number(question.marks) || 1,
+        negativeMarks: typeof question.negativeMarks === 'number' ? question.negativeMarks : 0.25,
+        difficulty: question.difficulty || 'medium',
+        tags: question.tags || [],
+        explanationBn: question.explanationBn || '',
+        explanationEn: question.explanationEn || '',
+        shortcutFormulaBn: question.shortcutFormulaBn || '',
+        stepByStepSolutionBn: question.stepByStepSolutionBn || '',
+        imageUrl: question.imageUrl || '',
+        examAppearances: question.examAppearances,
+        referenceBook: question.referenceBook || '',
+        examSourceBn: question.examSourceBn || '',
+        status: question.status || 'published',
+        order: question.order || baseOrder + idx + 1,
+        isDeleted: false,
+        createdAt: now,
+        updatedAt: now,
+      }));
+      draft.questions.push(...inserted);
+      return inserted;
     });
   }
 

@@ -27,6 +27,7 @@ import { paymentService, PaymentInitiationResult } from '../../services/paymentS
 import { entitlementService } from '../../services/entitlementService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 
 interface PremiumPlanScreenProps {
@@ -160,18 +161,21 @@ export const PremiumPlanScreen: React.FC<PremiumPlanScreenProps> = ({
         </div>
       )}
       {/* Top Gold Banner */}
-      <EditableElement elementKey="premium_gold_banner" titleBn="প্রিমিয়াম PRO মেম্বারশিপ ব্যানার">
+      <EditableElement elementKey="premium_gold_banner" titleBn="প্রিমিয়াম PRO মেম্বারশিপ ব্যানার" type="banner" disableDirectClick>
       <div className="bg-gradient-to-br from-amber-500 via-amber-600 to-yellow-600 text-slate-950 p-6 rounded-3xl shadow-lg space-y-3 relative overflow-hidden">
-        <div className="flex items-center gap-2 relative z-10">
-          <div className="p-2.5 bg-slate-950/15 rounded-2xl">
-            <Crown className="w-7 h-7 text-slate-950 fill-current" />
+        <div className="flex items-start justify-between gap-2 relative z-10">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="p-2.5 bg-slate-950/15 rounded-2xl shrink-0">
+              <Crown className="w-7 h-7 text-slate-950 fill-current" />
+            </div>
+            <div>
+              <span className="text-[10px] font-black uppercase tracking-wider bg-slate-950 text-amber-300 px-2.5 py-0.5 rounded-full">
+                Hasib Learn PRO
+              </span>
+              <h1 className="text-xl sm:text-2xl font-black mt-1">আপনার পূর্ণ একাডেমিক প্রস্তুতি নিশ্চিত করুন</h1>
+            </div>
           </div>
-          <div>
-            <span className="text-[10px] font-black uppercase tracking-wider bg-slate-950 text-amber-300 px-2.5 py-0.5 rounded-full">
-              Hasib Learn PRO
-            </span>
-            <h1 className="text-xl sm:text-2xl font-black mt-1">আপনার পূর্ণ একাডেমিক প্রস্তুতি নিশ্চিত করুন</h1>
-          </div>
+          <AdminQuickEditToggle tone="dark" compact />
         </div>
         <p className="text-xs font-semibold text-amber-950 leading-relaxed relative z-10 max-w-xl">
           বাংলাদেশের শিক্ষার্থীদের জন্য সেরা এআই-পাওয়ার্ড এডুকেশন মেম্বারশিপ। লাইভ ক্লাস, আনলিমিটেড AI সলভার এবং দেশসেরা প্রশ্নব্যাংক এক ঠিকানায়।

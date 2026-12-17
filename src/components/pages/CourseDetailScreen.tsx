@@ -26,6 +26,8 @@ import { storageService } from '../../services/storageService';
 import { CourseCheckoutModal } from '../common/CourseCheckoutModal';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
+import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 
 interface CourseDetailScreenProps {
   courseId: string;
@@ -152,6 +154,8 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
         </button>
 
         <div className="flex items-center gap-2">
+          <FormatAdminManageButton formatKeyOrId={course.id} formatTitle={course.titleBn} variant="icon" />
+          <AdminQuickEditToggle tone="light" compact />
           <button
             onClick={handleToggleBookmark}
             className={`p-2 rounded-full border transition-all ${

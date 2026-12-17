@@ -145,6 +145,8 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
   const sys = liveData?.systemStatus || {};
 
   const totalStudents = sum.totalStudents ?? stats.totalStudents;
+  const totalTeachers = sum.totalTeachers ?? stats.totalTeachers;
+  const totalAdmins = sum.totalAdmins ?? stats.totalAdmins ?? 0;
   const todaysNew = sum.todaysNewStudents ?? 0;
   const activeStudents = sum.activeUsers ?? stats.activeStudents;
   const totalExams = sum.totalExams ?? stats.totalExams;
@@ -155,6 +157,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
 
   const pendingTeacherApps = sum.pendingTeacherApps ?? stats.pendingTeacherAppsCount;
   const openTickets = sum.openTicketsCount ?? stats.pendingReportsCount;
+  const unreadDirectMessages = sum.unreadDirectMessagesCount ?? 0;
   const unresAlertsCount = securityAlertService.getUnresolvedCount();
   const trashCount = trashService.getTrashCount();
 
@@ -356,6 +359,51 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
         </div>
       )}
 
+      {/* 1.5 Explicit 3-Role Breakdown Strip */}
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+        <button
+          type="button"
+          onClick={() => onNavigateModule('students')}
+          className="p-3.5 rounded-2xl bg-gradient-to-br from-purple-50 to-white dark:from-purple-950/30 dark:to-slate-900 border border-purple-200/80 dark:border-purple-800/60 hover:border-purple-400 text-left transition-all cursor-pointer shadow-xs"
+        >
+          <span className="text-[11px] font-bold text-purple-700 dark:text-purple-300 block truncate">
+            মোট অ্যাডমিন
+          </span>
+          <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">
+            {totalAdmins.toLocaleString('en-US')}{' '}
+            <span className="text-[11px] font-semibold text-slate-400">জন</span>
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigateModule('exam_management', 'teachers')}
+          className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-950/30 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800/60 hover:border-emerald-400 text-left transition-all cursor-pointer shadow-xs"
+        >
+          <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 block truncate">
+            মোট শিক্ষক
+          </span>
+          <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">
+            {totalTeachers.toLocaleString('en-US')}{' '}
+            <span className="text-[11px] font-semibold text-slate-400">জন</span>
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigateModule('students')}
+          className="p-3.5 rounded-2xl bg-gradient-to-br from-blue-50 to-white dark:from-blue-950/30 dark:to-slate-900 border border-blue-200/80 dark:border-blue-800/60 hover:border-blue-400 text-left transition-all cursor-pointer shadow-xs"
+        >
+          <span className="text-[11px] font-bold text-blue-700 dark:text-blue-300 block truncate">
+            মোট শিক্ষার্থী
+          </span>
+          <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">
+            {totalStudents.toLocaleString('en-US')}{' '}
+            <span className="text-[11px] font-semibold text-slate-400">জন</span>
+          </p>
+        </button>
+      </div>
+
       {/* 2. 8 Real KPI Cards with Sparklines & Deltas */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {kpiCards.map((card) => {
@@ -441,9 +489,9 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
               <MessageSquare className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-slate-500 truncate">সাপোর্ট ও প্রশ্ন রিপোর্ট</p>
+              <p className="text-[11px] font-semibold text-slate-500 truncate">সাপোর্ট, মেসেজ ও রিপোর্ট</p>
               <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">
-                {openTickets} টি চলমান
+                {openTickets} টিকিট · {unreadDirectMessages} নতুন মেসেজ
               </p>
             </div>
           </div>

@@ -17,6 +17,7 @@ import { courseService } from '../../services/courseService';
 import { examService } from '../../services/examService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 
@@ -91,8 +92,12 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   return (
     <div className="min-h-screen bg-slate-50 pb-24 p-4 max-w-3xl mx-auto space-y-4">
       {/* Search Bar Input */}
-      <EditableElement elementKey="search_bar_card" titleBn="সার্চ বার ও জনপ্রিয় কিওয়ার্ড সাজেশন">
+      <EditableElement elementKey="search_bar_card" titleBn="সার্চ বার ও জনপ্রিয় কিওয়ার্ড সাজেশন" disableDirectClick>
       <div className="bg-white p-3.5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-extrabold text-slate-600">স্মার্ট অনুসন্ধান</span>
+          <AdminQuickEditToggle tone="light" compact />
+        </div>
         <div className="relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
           <input

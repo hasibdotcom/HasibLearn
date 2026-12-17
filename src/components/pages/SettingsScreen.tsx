@@ -98,6 +98,7 @@ import { ChangePhoneNumberModal } from './settings/ChangePhoneNumberModal';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 
@@ -593,13 +594,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </div>
             </div>
           </EditableElement>
-          <button
-            type="button"
-            onClick={() => onNavigate('home')}
-            className="min-h-[38px] text-xs font-bold px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition-all cursor-pointer shrink-0"
-          >
-            {t('back')}
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <AdminQuickEditToggle tone="light" compact />
+            <button
+              type="button"
+              onClick={() => onNavigate('home')}
+              className="min-h-[38px] text-xs font-bold px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition-all cursor-pointer shrink-0"
+            >
+              {t('back')}
+            </button>
+          </div>
         </div>
       </div>
 

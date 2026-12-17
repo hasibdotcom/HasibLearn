@@ -150,7 +150,7 @@ export const UniversalAdminEditorModal: React.FC = () => {
             value={formData.titleBn || ''}
             onChange={(e) => setFormData({ ...formData, titleBn: e.target.value })}
             placeholder="যেমন: বিসিএস প্রিলিমিনারি"
-            className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+            className="w-full px-3.5 py-2.5 text-sm bg-slate-50/90 dark:bg-[#0D1426] border border-slate-200/90 dark:border-[#27354F] rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:bg-white dark:focus:bg-[#131C31] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-hidden transition-all"
           />
         </div>
 
@@ -164,7 +164,7 @@ export const UniversalAdminEditorModal: React.FC = () => {
             value={formData.titleEn || ''}
             onChange={(e) => setFormData({ ...formData, titleEn: e.target.value })}
             placeholder="e.g. BCS Preliminary"
-            className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+            className="w-full px-3.5 py-2.5 text-sm bg-slate-50/90 dark:bg-[#0D1426] border border-slate-200/90 dark:border-[#27354F] rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:bg-white dark:focus:bg-[#131C31] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-hidden transition-all"
           />
         </div>
 
@@ -178,7 +178,7 @@ export const UniversalAdminEditorModal: React.FC = () => {
             value={formData.subtitleBn || ''}
             onChange={(e) => setFormData({ ...formData, subtitleBn: e.target.value })}
             placeholder="যেমন: বিগত প্রশ্ন ও প্রস্তুতি"
-            className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+            className="w-full px-3.5 py-2.5 text-sm bg-slate-50/90 dark:bg-[#0D1426] border border-slate-200/90 dark:border-[#27354F] rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:bg-white dark:focus:bg-[#131C31] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-hidden transition-all"
           />
         </div>
 
@@ -192,7 +192,7 @@ export const UniversalAdminEditorModal: React.FC = () => {
             value={formData.descriptionBn || ''}
             onChange={(e) => setFormData({ ...formData, descriptionBn: e.target.value })}
             placeholder="বিস্তারিত নির্দেশনা বা বিবরণ..."
-            className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+            className="w-full px-3.5 py-2.5 text-sm bg-slate-50/90 dark:bg-[#0D1426] border border-slate-200/90 dark:border-[#27354F] rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:bg-white dark:focus:bg-[#131C31] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-hidden transition-all"
           />
         </div>
 
@@ -213,7 +213,7 @@ export const UniversalAdminEditorModal: React.FC = () => {
                 { value: 'ui_config', label: 'UI Config (বাটন / ব্যানার)' },
                 { value: 'format', label: 'Format (ডায়নামিক ফরম্যাট)' },
               ]}
-              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+              className="w-full px-3.5 py-2.5 text-sm bg-slate-50/90 dark:bg-[#0D1426] border border-slate-200/90 dark:border-[#27354F] rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:bg-white dark:focus:bg-[#131C31] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-hidden transition-all"
               ariaLabel="কন্টেন্ট টাইপ"
             />
           </div>
@@ -233,7 +233,7 @@ export const UniversalAdminEditorModal: React.FC = () => {
                 ...SAFE_CMS_ICON_NAMES.map((iconName) => ({ value: iconName, label: iconName })),
               ]}
               searchable
-              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+              className="w-full px-3.5 py-2.5 text-sm bg-slate-50/90 dark:bg-[#0D1426] border border-slate-200/90 dark:border-[#27354F] rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:bg-white dark:focus:bg-[#131C31] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-hidden transition-all"
               ariaLabel="আইকন নির্বাচন"
             />
           </div>
@@ -341,7 +341,7 @@ export const UniversalAdminEditorModal: React.FC = () => {
               value={formData.badgeText || ''}
               onChange={(e) => setFormData({ ...formData, badgeText: e.target.value })}
               placeholder="e.g. নতুন / জনপ্রিয়"
-              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+              className="w-full px-3.5 py-2.5 text-sm bg-slate-50/90 dark:bg-[#0D1426] border border-slate-200/90 dark:border-[#27354F] rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:bg-white dark:focus:bg-[#131C31] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-hidden transition-all"
             />
           </div>
 
@@ -353,7 +353,7 @@ export const UniversalAdminEditorModal: React.FC = () => {
               type="number"
               value={formData.order || 1}
               onChange={(e) => setFormData({ ...formData, order: Number(e.target.value) })}
-              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+              className="w-full px-3.5 py-2.5 text-sm bg-slate-50/90 dark:bg-[#0D1426] border border-slate-200/90 dark:border-[#27354F] rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:bg-white dark:focus:bg-[#131C31] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-hidden transition-all"
             />
           </div>
         </div>
@@ -368,7 +368,7 @@ export const UniversalAdminEditorModal: React.FC = () => {
             value={formData.actionUrl || ''}
             onChange={(e) => setFormData({ ...formData, actionUrl: e.target.value })}
             placeholder="e.g. /notes অথবা https://example.com"
-            className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+            className="w-full px-3.5 py-2.5 text-sm bg-slate-50/90 dark:bg-[#0D1426] border border-slate-200/90 dark:border-[#27354F] rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:bg-white dark:focus:bg-[#131C31] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-hidden transition-all"
           />
           <p className="text-[10px] text-slate-400 mt-0.5">
             নিরাপত্তার স্বার্থে শুধুমাত্র https://, http:// অথবা / রুট অনুমোদিত।

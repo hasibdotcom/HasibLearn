@@ -167,7 +167,13 @@ class QuestionRoutingService {
         (f) => f.id
       )
     );
-    const academicFormats = all.filter((f) => !assignedIds.has(f.id));
+    const boardBookFormats = all.filter(
+      (f) =>
+        !assignedIds.has(f.id) &&
+        (f.categoryGroup === 'board_books' || f.id.startsWith('fmt_board_class_') || f.key.startsWith('board_'))
+    );
+    const assignedWithBoard = new Set([...assignedIds, ...boardBookFormats.map((f) => f.id)]);
+    const academicFormats = all.filter((f) => !assignedWithBoard.has(f.id));
 
     const groups: DestinationGroup[] = [
       {
@@ -201,6 +207,12 @@ class QuestionRoutingService {
         formats: chapterPrepFormats,
       },
       {
+        id: 'board_books',
+        titleBn: 'বোর্ড বই ও শ্রেণিভিত্তিক সেকশন',
+        subtitleBn: '১ম থেকে দ্বাদশ শ্রেণির বোর্ড বইয়ের অধ্যায় ও প্রশ্নপত্র',
+        formats: boardBookFormats,
+      },
+      {
         id: 'recent',
         titleBn: 'সাম্প্রতিক ও বিশেষ টপিক',
         subtitleBn: 'সাম্প্রতিক প্রশ্নব্যাংক ও সাধারণ জ্ঞান',
@@ -208,8 +220,8 @@ class QuestionRoutingService {
       },
       {
         id: 'academic',
-        titleBn: 'একাডেমিক ও বোর্ড বই',
-        subtitleBn: 'SSC, HSC, বোর্ড বই ও কাস্টম সেকশন',
+        titleBn: 'একাডেমিক ও অন্যান্য সেকশন',
+        subtitleBn: 'SSC, HSC, সিলেবাস ও কাস্টম সেকশন',
         formats: academicFormats,
       },
     ];
@@ -361,11 +373,15 @@ class QuestionRoutingService {
             ...(q.examCategories || []),
             ...(q.bcsYears || []),
             ...(q.examYears || []),
+            ...((q.examAppearances || []).map((a) => `${a.examName} ${a.year}`.trim())),
           ].filter((v): v is string => Boolean(v && v.trim()))
         )
       ),
       explanationBn: q.explanation || q.explanationBn || '',
       imageUrl: q.questionImage || q.imageUrl || '',
+      examAppearances: q.examAppearances,
+      referenceBook: q.referenceBook || q.reference || '',
+      examSourceBn: q.source || '',
       status: q.status === 'published' ? 'published' : 'draft',
       order: q.questionNumber || (universalFormatService.getFormatById(formatId)?.questions.length || 0) + 1,
     };

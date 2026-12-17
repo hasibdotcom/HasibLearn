@@ -27,6 +27,7 @@ import { safeApiFetch } from './apiConfig';
 import { liveUpdateService } from './liveUpdateService';
 import { isFirebaseConfigured, db } from './firebase';
 import { collection, getDocs } from 'firebase/firestore';
+import { notifyDeviceEmailOtpDispatched } from '../utils/otpDeviceNotifier';
 
 const STORAGE_KEYS = {
   SETTINGS: 'hasiblearn_app_settings_v1',
@@ -38,8 +39,34 @@ const STORAGE_KEYS = {
 
 export type UserDateFilter = 'all' | 'today' | 'last_7_days' | 'last_30_days' | 'this_month';
 
+export interface DirectMessageItem {
+  id: string;
+  senderId: string;
+  senderName: string;
+  senderRole: 'student' | 'teacher' | 'admin' | string;
+  text: string;
+  createdAt: string;
+}
+
+export interface DirectMessageThread {
+  userId: string;
+  userName: string;
+  userEmail?: string;
+  userPhone?: string;
+  userRollNumber?: string;
+  userAvatar?: string;
+  lastMessageText?: string;
+  lastMessageAt?: string;
+  unreadByAdmin: number;
+  unreadByStudent: number;
+  messages: DirectMessageItem[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface AdminDashboardStats {
   totalUsers: number;
+  totalAdmins: number;
   totalStudents: number;
   activeStudents: number;
   suspendedStudents: number;
@@ -413,6 +440,7 @@ class AdminService {
 
     return {
       totalUsers: this.students.length,
+      totalAdmins: this.students.filter((s) => s.role === 'admin').length,
       totalStudents: this.students.filter((s) => (s.role || 'student') === 'student').length,
       activeStudents,
       suspendedStudents,
@@ -692,11 +720,79 @@ class AdminService {
     if (!ok || !data?.success) {
       throw new Error(data?.error || 'অ্যাডমিন অনুমোদন ওটিপি পাঠানো ব্যর্থ হয়েছে।');
     }
+    const actorEmail = authService.getCurrentUserSync()?.email || data.maskedEmail || '';
+    if (actorEmail) {
+      void notifyDeviceEmailOtpDispatched({ emailOrMasked: actorEmail, purpose: 'admin_grant' });
+    }
     return {
       maskedEmail: String(data.maskedEmail || ''),
       expiresInSeconds: Number(data.expiresInSeconds || 300),
       message: String(data.message || 'অ্যাডমিন ইমেইলে ওটিপি পাঠানো হয়েছে।'),
     };
+  }
+
+  public async requestCreateAdminOtp(): Promise<{ maskedEmail: string; expiresInSeconds: number; message: string }> {
+    const { ok, data } = await safeApiFetch('/api/admin/users/request-create-admin-otp', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+    if (!ok || !data?.success) {
+      throw new Error(data?.error || 'নতুন অ্যাডমিন অনুমোদন ওটিপি পাঠানো ব্যর্থ হয়েছে।');
+    }
+    const actorEmail = authService.getCurrentUserSync()?.email || data.maskedEmail || '';
+    if (actorEmail) {
+      void notifyDeviceEmailOtpDispatched({ emailOrMasked: actorEmail, purpose: 'admin_grant' });
+    }
+    return {
+      maskedEmail: String(data.maskedEmail || ''),
+      expiresInSeconds: Number(data.expiresInSeconds || 300),
+      message: String(data.message || 'অ্যাডমিন ইমেইলে ওটিপি পাঠানো হয়েছে।'),
+    };
+  }
+
+  public async createUserAsync(payload: {
+    name: string;
+    email?: string;
+    phone?: string;
+    password: string;
+    role: UserRole;
+    classLevel?: string;
+    targetExam?: string;
+    institution?: string;
+    district?: string;
+    isPremium?: boolean;
+    otpCode?: string;
+  }): Promise<UserProfile> {
+    const { ok, data } = await safeApiFetch('/api/admin/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (!ok || !data?.success) {
+      throw new Error(data?.error || 'নতুন ব্যবহারকারী তৈরি ব্যর্থ হয়েছে।');
+    }
+    await this.syncUsersFromBackend();
+    return data.user;
+  }
+
+  public async deleteUserAsync(uid: string, adminId: string, adminName: string): Promise<void> {
+    const target = this.getStudentById(uid);
+    const { ok, data } = await safeApiFetch(`/api/admin/users/${encodeURIComponent(uid)}`, {
+      method: 'DELETE',
+    });
+    if (!ok || !data?.success) {
+      throw new Error(data?.error || 'ব্যবহারকারী মুছে ফেলা ব্যর্থ হয়েছে।');
+    }
+    this.students = this.students.filter((u) => u.id !== uid && u.uid !== uid);
+    this.saveState();
+    this.logAction(
+      adminId,
+      adminName,
+      'user_deleted',
+      'user',
+      uid,
+      `অ্যাডমিন কর্তৃক অ্যাকাউন্ট (${target?.name || uid}) মুছে ফেলা হয়েছে।`,
+      target?.name || uid
+    );
   }
 
   public async updateUserRoleAsync(
@@ -1272,6 +1368,53 @@ class AdminService {
     });
     if (!ok || !data?.success) throw new Error(data?.error || 'স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে।');
     return data.ticket;
+  }
+
+  // --- Student <-> Admin Direct Messaging ---
+  public async fetchMyDirectThread(markRead = false): Promise<{ thread: DirectMessageThread; messages: DirectMessageItem[]; unreadByStudent: number }> {
+    const qs = markRead ? '?markRead=1' : '';
+    const { ok, data } = await safeApiFetch(`/api/messages/my-thread${qs}`);
+    if (!ok || !data?.success) throw new Error(data?.error || 'মেসেজ লোড ব্যর্থ হয়েছে।');
+    return {
+      thread: data.thread,
+      messages: data.messages || [],
+      unreadByStudent: Number(data.unreadByStudent) || 0,
+    };
+  }
+
+  public async sendDirectMessageToAdmin(text: string): Promise<{ thread: DirectMessageThread; message: DirectMessageItem }> {
+    const { ok, data } = await safeApiFetch('/api/messages/send', {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    });
+    if (!ok || !data?.success) throw new Error(data?.error || 'মেসেজ পাঠানো ব্যর্থ হয়েছে।');
+    return { thread: data.thread, message: data.message };
+  }
+
+  public async fetchAdminDirectThreads(): Promise<{ threads: DirectMessageThread[]; totalUnread: number }> {
+    const { ok, data } = await safeApiFetch('/api/admin/messages/threads');
+    if (!ok || !data?.success) throw new Error(data?.error || 'সরাসরি মেসেজ তালিকা লোড ব্যর্থ হয়েছে।');
+    return {
+      threads: data.threads || [],
+      totalUnread: Number(data.totalUnread) || 0,
+    };
+  }
+
+  public async markAdminDirectThreadRead(userId: string): Promise<DirectMessageThread | null> {
+    const { ok, data } = await safeApiFetch(`/api/admin/messages/${encodeURIComponent(userId)}/read`, {
+      method: 'POST',
+    });
+    if (!ok || !data?.success) return null;
+    return data.thread || null;
+  }
+
+  public async replyAdminDirectThread(userId: string, text: string): Promise<{ thread: DirectMessageThread; message: DirectMessageItem }> {
+    const { ok, data } = await safeApiFetch(`/api/admin/messages/${encodeURIComponent(userId)}/reply`, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    });
+    if (!ok || !data?.success) throw new Error(data?.error || 'উত্তর পাঠানো ব্যর্থ হয়েছে।');
+    return { thread: data.thread, message: data.message };
   }
 
   public async fetchRbacMembers(): Promise<{ members: any[]; presets: Record<AdminRolePreset, string[]> }> {

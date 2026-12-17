@@ -16,7 +16,14 @@ import {
   Trash2,
   Building2,
   Scale,
+  Save,
 } from 'lucide-react';
+import {
+  parseExamSubtitleParts,
+  buildExamSubtitleBn,
+  PREMIER_INPUT_CLASS,
+  PREMIER_LABEL_CLASS,
+} from '../../utils/examMetaHelpers';
 import { Exam, ExamSubmission, ScreenType } from '../../types';
 import {
   FormatQuestionItem,
@@ -25,6 +32,8 @@ import {
 } from '../../types/universalFormat';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
+import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { universalFormatService } from '../../services/universalFormatService';
 import { UniversalFormatEditorModal } from '../admin/universal/UniversalFormatEditorModal';
@@ -222,13 +231,16 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
   const [yearLockedInput, setYearLockedInput] = useState(false);
   const [savingYear, setSavingYear] = useState(false);
 
-  // Admin Question Paper Add/Edit Modal
+  // Admin Question Paper Add/Edit Modal (Separated inputs)
   const [paperModal, setPaperModal] = useState<{
     open: boolean;
     editing: UniversalFormatRecord | null;
   }>({ open: false, editing: null });
   const [paperTitleInput, setPaperTitleInput] = useState('');
   const [paperDateInput, setPaperDateInput] = useState('');
+  const [paperMarksInput, setPaperMarksInput] = useState('');
+  const [paperDurationInput, setPaperDurationInput] = useState('');
+  const [paperNoteInput, setPaperNoteInput] = useState('');
   const [paperCategoryIdInput, setPaperCategoryIdInput] = useState('');
   const [paperYearInput, setPaperYearInput] = useState<number>(2026);
   const [paperLockedInput, setPaperLockedInput] = useState(false);
@@ -662,8 +674,12 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
         ? Number(selectedDrilldown.record.metadata?.year ?? 2026)
         : Number(years[0]?.metadata?.year ?? 2026);
 
+    const parsed = parseExamSubtitleParts(editing?.subtitleBn, editing?.metadata);
     setPaperTitleInput(editing?.titleBn || '');
-    setPaperDateInput(String(editing?.metadata?.examDate || editing?.subtitleBn || ''));
+    setPaperDateInput(parsed.examDate);
+    setPaperMarksInput(parsed.fullMarks);
+    setPaperDurationInput(parsed.durationMinutes);
+    setPaperNoteInput(parsed.noteBn);
     setPaperCategoryIdInput(defaultCategoryId);
     setPaperYearInput(defaultYear);
     setPaperLockedInput(
@@ -679,23 +695,35 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
     try {
       const yearLabel =
         paperYearInput === 0 ? 'অন্যান্য বছর' : `${toBengaliDigits(paperYearInput)} সাল`;
-      const subtitleResolved = paperDateInput.trim() || yearLabel;
+      const subtitleResolved =
+        buildExamSubtitleBn({
+          examDate: paperDateInput,
+          year: paperYearInput > 0 ? String(paperYearInput) : '',
+          fullMarks: paperMarksInput,
+          durationMinutes: paperDurationInput,
+          noteBn: paperNoteInput,
+        }) || yearLabel;
+
+      const nextMeta = {
+        ...(paperModal.editing?.metadata || {}),
+        section,
+        subType: 'paper',
+        categoryId: paperCategoryIdInput,
+        year: paperYearInput,
+        examDate: paperDateInput.trim() || yearLabel,
+        fullMarks: paperMarksInput.trim(),
+        durationMinutes: paperDurationInput.trim(),
+        noteBn: paperNoteInput.trim(),
+      };
 
       if (paperModal.editing) {
         await universalFormatService.updateFormat(paperModal.editing.id, {
           titleBn: paperTitleInput.trim(),
           titleEn: paperTitleInput.trim(),
           subtitleBn: subtitleResolved,
-          subtitleEn: subtitleResolved,
+          subtitleEn: paperDateInput.trim() || subtitleResolved,
           accessLevel: paperLockedInput ? 'locked' : 'free',
-          metadata: {
-            ...(paperModal.editing.metadata || {}),
-            section,
-            subType: 'paper',
-            categoryId: paperCategoryIdInput,
-            year: paperYearInput,
-            examDate: paperDateInput.trim() || yearLabel,
-          },
+          metadata: nextMeta,
         });
         showToast('প্রশ্নপত্র সফলভাবে আপডেট করা হয়েছে');
       } else {
@@ -708,19 +736,13 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
           titleBn: paperTitleInput.trim(),
           titleEn: paperTitleInput.trim(),
           subtitleBn: subtitleResolved,
-          subtitleEn: subtitleResolved,
+          subtitleEn: paperDateInput.trim() || subtitleResolved,
           iconName: 'FileText',
           themeColor: 'from-emerald-600 to-teal-700',
           order: cfg.paperOrderBase + papers.length,
           accessLevel: paperLockedInput ? 'locked' : 'free',
           status: 'published',
-          metadata: {
-            section,
-            subType: 'paper',
-            categoryId: paperCategoryIdInput,
-            year: paperYearInput,
-            examDate: paperDateInput.trim() || yearLabel,
-          },
+          metadata: nextMeta,
         });
         showToast('নতুন প্রশ্নপত্র সফলভাবে যোগ করা হয়েছে');
       }
@@ -793,11 +815,12 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
         elementKey={`${pageKey}_header`}
         titleBn={`${sectionTitleBn} হেডার`}
         type="header"
+        disableDirectClick
         initialData={{ titleBn: sectionTitleBn, subtitleBn: 'জব সমাধান' }}
       >
         <header className="bg-gradient-to-b from-[#D7F3DF] via-[#E6F8EC] to-[#F3FBF5] dark:from-[#0B1E15] dark:via-[#0E241A] dark:to-[#112B1F] border-b border-emerald-200/80 dark:border-emerald-800/60 sticky top-0 z-30 rounded-b-[26px] shadow-2xs">
           <div className="max-w-2xl mx-auto px-3.5 sm:px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.75rem)] pb-3 space-y-2.5">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleBack}
@@ -820,6 +843,13 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
                   {headerSubtitleBn}
                 </span>
               </div>
+
+              <FormatAdminManageButton
+                formatKeyOrId={pageKey}
+                formatTitle={sectionTitleBn}
+                variant="icon"
+              />
+              <AdminQuickEditToggle tone="emerald" compact />
             </div>
 
             {/* Breadcrumb */}
@@ -864,6 +894,12 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
         {/* ========================================================
             SEGMENTED 2-TAB PILL BAR (পরীক্ষা ভিত্তিক | সাল ভিত্তিক)
            ======================================================== */}
+        <EditableElement
+          elementKey={`${pageKey}_tabs`}
+          titleBn={`${sectionTitleBn} ট্যাব বার`}
+          type="structure"
+          disableDirectClick
+        >
         <div className="bg-[#DDF5E4] dark:bg-[#131C31] p-1.5 rounded-2xl flex items-center gap-1.5 border border-emerald-200/80 dark:border-[#27354F] shadow-2xs">
           <button
             type="button"
@@ -901,11 +937,18 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
             <span className="truncate">সাল ভিত্তিক ({toBengaliDigits(years.length)})</span>
           </button>
         </div>
+        </EditableElement>
 
         {/* ========================================================
             ROOT LISTS (WHEN NO CATEGORY/YEAR DRILLDOWN SELECTED)
            ======================================================== */}
         {!selectedDrilldown && (
+          <EditableElement
+            elementKey={`${pageKey}_main_list`}
+            titleBn={`${sectionTitleBn} ক্যাটাগরি ও সাল তালিকা`}
+            type="card"
+            disableDirectClick
+          >
           <div className="space-y-2.5 animate-in fade-in duration-150">
             {/* Search Bar + Admin Controls */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -1056,12 +1099,19 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
               </div>
             )}
           </div>
+          </EditableElement>
         )}
 
         {/* ========================================================
             DRILLDOWN VIEW (QUESTION PAPERS INSIDE CATEGORY OR YEAR)
            ======================================================== */}
         {selectedDrilldown && activeDrilldownRecord && (
+          <EditableElement
+            elementKey={`${pageKey}_papers_list`}
+            titleBn={`${activeDrilldownRecord.titleBn} প্রশ্নপত্র তালিকা`}
+            type="card"
+            disableDirectClick
+          >
           <div className="space-y-2.5 animate-in fade-in duration-150">
             {/* Drilldown Summary Banner */}
             <div className="bg-white dark:bg-[#131C31] rounded-2xl p-3.5 border border-emerald-200/90 dark:border-emerald-800/60 shadow-2xs flex items-center justify-between gap-2.5">
@@ -1087,16 +1137,23 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedDrilldown(null);
-                  setPaperSearchQuery('');
-                }}
-                className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-200 text-xs font-bold border border-emerald-200 dark:border-emerald-800 transition-colors cursor-pointer shrink-0"
-              >
-                ফিরে যান
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <FormatAdminManageButton
+                  formatKeyOrId={activeDrilldownRecord.id}
+                  formatTitle={activeDrilldownRecord.titleBn}
+                  variant="inline"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedDrilldown(null);
+                    setPaperSearchQuery('');
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-200 text-xs font-bold border border-emerald-200 dark:border-emerald-800 transition-colors cursor-pointer shrink-0"
+                >
+                  ফিরে যান
+                </button>
+              </div>
             </div>
 
             {/* Search Papers + Admin Add Paper */}
@@ -1196,6 +1253,7 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
               </div>
             )}
           </div>
+          </EditableElement>
         )}
       </div>
 
@@ -1253,9 +1311,9 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
           baseZIndex={85}
           bottomSheetOnMobile
         >
-          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
-            <div className="px-4 py-3.5 flex items-center justify-between border-b border-slate-100 dark:border-[#27354F] shrink-0">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
+            <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 dark:border-[#212D46] bg-gradient-to-r from-emerald-50/90 to-white dark:from-[#0E241C] dark:to-[#131C31] shrink-0">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <HeaderIcon className="w-4 h-4 text-emerald-600" />
                 <span>
                   {categoryModal.editing
@@ -1266,7 +1324,7 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
               <button
                 type="button"
                 onClick={() => setCategoryModal({ open: false, editing: null })}
-                className="text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E2B45] text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
               >
                 বাতিল
               </button>
@@ -1274,46 +1332,42 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
 
             <form
               onSubmit={handleSaveCategory}
-              className="p-4 space-y-3 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0"
+              className="p-4 sm:p-5 space-y-3.5 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0"
             >
               <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                  ক্যাটাগরির নাম *
-                </label>
+                <label className={PREMIER_LABEL_CLASS}>ক্যাটাগরির নাম *</label>
                 <input
                   type="text"
                   value={catTitleInput}
                   onChange={(e) => setCatTitleInput(e.target.value)}
                   placeholder="যেমন: সরকারি মাধ্যমিক সহকারী শিক্ষক"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-emerald-500"
+                  className={PREMIER_INPUT_CLASS}
                   required
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                  সংক্ষিপ্ত বিবরণ
-                </label>
+                <label className={PREMIER_LABEL_CLASS}>সংক্ষিপ্ত বিবরণ</label>
                 <input
                   type="text"
                   value={catSubtitleInput}
                   onChange={(e) => setCatSubtitleInput(e.target.value)}
                   placeholder="পরীক্ষা বা পদের বিবরণ..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
+                  className={PREMIER_INPUT_CLASS}
                 />
               </div>
-              <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+              <label className="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50/70 dark:bg-[#0E1629] border border-slate-200/70 dark:border-[#212D46] text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                <span>শুরুতে লক হিসেবে রাখুন</span>
                 <input
                   type="checkbox"
                   checked={catLockedInput}
                   onChange={(e) => setCatLockedInput(e.target.checked)}
-                  className="rounded border-slate-300"
+                  className="w-4 h-4 rounded border-slate-300 accent-emerald-600"
                 />
-                <span>শুরুতে লক হিসেবে রাখুন</span>
               </label>
               <button
                 type="submit"
                 disabled={savingCategory}
-                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[42px] py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
               >
                 {savingCategory ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
               </button>
@@ -1330,16 +1384,16 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
           baseZIndex={85}
           bottomSheetOnMobile
         >
-          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
-            <div className="px-4 py-3.5 flex items-center justify-between border-b border-slate-100 dark:border-[#27354F] shrink-0">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
+            <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 dark:border-[#212D46] bg-gradient-to-r from-emerald-50/90 to-white dark:from-[#0E241C] dark:to-[#131C31] shrink-0">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-emerald-600" />
                 <span>{yearModal.editing ? 'সাল সম্পাদনা করুন' : 'নতুন সাল যোগ করুন'}</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setYearModal({ open: false, editing: null })}
-                className="text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E2B45] text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
               >
                 বাতিল
               </button>
@@ -1347,10 +1401,10 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
 
             <form
               onSubmit={handleSaveYear}
-              className="p-4 space-y-3 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0"
+              className="p-4 sm:p-5 space-y-3.5 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0"
             >
               <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
+                <label className={PREMIER_LABEL_CLASS}>
                   সাল (ইংরেজি সংখ্যা, ‘অন্যান্য বছর’-এর জন্য 0 লিখুন) *
                 </label>
                 <input
@@ -1360,14 +1414,12 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
                   value={yearNumberInput}
                   onChange={(e) => handleYearNumberChange(e.target.value)}
                   placeholder="2027"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-emerald-500"
+                  className={`${PREMIER_INPUT_CLASS} tabular-nums`}
                   required
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                  প্রদর্শিত শিরোনাম *
-                </label>
+                <label className={PREMIER_LABEL_CLASS}>প্রদর্শিত শিরোনাম *</label>
                 <input
                   type="text"
                   value={yearTitleInput}
@@ -1376,23 +1428,23 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
                     setYearTitleInput(e.target.value);
                   }}
                   placeholder="যেমন: ২০২৭ সালের পরীক্ষার প্রশ্নপত্র"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-emerald-500"
+                  className={PREMIER_INPUT_CLASS}
                   required
                 />
               </div>
-              <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+              <label className="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50/70 dark:bg-[#0E1629] border border-slate-200/70 dark:border-[#212D46] text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                <span>শুরুতে লক হিসেবে রাখুন</span>
                 <input
                   type="checkbox"
                   checked={yearLockedInput}
                   onChange={(e) => setYearLockedInput(e.target.checked)}
-                  className="rounded border-slate-300"
+                  className="w-4 h-4 rounded border-slate-300 accent-emerald-600"
                 />
-                <span>শুরুতে লক হিসেবে রাখুন</span>
               </label>
               <button
                 type="submit"
                 disabled={savingYear}
-                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[42px] py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
               >
                 {savingYear ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
               </button>
@@ -1401,7 +1453,7 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
         </AdaptiveModalPortal>
       )}
 
-      {/* ADMIN ADD/EDIT QUESTION PAPER MODAL */}
+      {/* ADMIN ADD/EDIT QUESTION PAPER MODAL (Separated Premier Inputs) */}
       {isAdmin && (
         <AdaptiveModalPortal
           isOpen={paperModal.open}
@@ -1409,18 +1461,25 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
           baseZIndex={85}
           bottomSheetOnMobile
         >
-          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
-            <div className="px-4 py-3.5 flex items-center justify-between border-b border-slate-100 dark:border-[#27354F] shrink-0">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                <FileText className="w-4 h-4 text-emerald-600" />
-                <span>
-                  {paperModal.editing ? 'প্রশ্নপত্র সম্পাদনা করুন' : 'নতুন প্রশ্নপত্র যোগ করুন'}
-                </span>
-              </h3>
+          <div className="bg-white dark:bg-[#131C31] w-full max-w-lg max-h-full rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
+            <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 dark:border-[#212D46] bg-gradient-to-r from-emerald-50/90 via-teal-50/50 to-white dark:from-[#0E241C] dark:via-[#112136] dark:to-[#131C31] shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                  <FileText className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                    {paperModal.editing ? 'প্রশ্নপত্র সম্পাদনা করুন' : 'নতুন প্রশ্নপত্র যোগ করুন'}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    শিরোনাম, তারিখ, পূর্ণমান, সময় ও সাল আলাদাভাবে দিন
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setPaperModal({ open: false, editing: null })}
-                className="text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E2B45] text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
               >
                 বাতিল
               </button>
@@ -1428,81 +1487,112 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
 
             <form
               onSubmit={handleSavePaper}
-              className="p-4 space-y-3 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0"
+              className="p-4 sm:p-5 space-y-4 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0"
             >
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                  প্রশ্নপত্র / পরীক্ষার নাম *
-                </label>
-                <input
-                  type="text"
-                  value={paperTitleInput}
-                  onChange={(e) => setPaperTitleInput(e.target.value)}
-                  placeholder="যেমন: প্রাথমিক সহকারী শিক্ষক নিয়োগ - ২০২৬"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-emerald-500"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                  পরীক্ষার তারিখ / বিবরণ
-                </label>
-                <input
-                  type="text"
-                  value={paperDateInput}
-                  onChange={(e) => setPaperDateInput(e.target.value)}
-                  placeholder="যেমন: ১২ মে, ২০২৬ অথবা সেট-ক"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              {categorySelectOptions.length > 0 && (
+              <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-[#0E1629] border border-slate-200/70 dark:border-[#212D46] space-y-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                    ক্যাটাগরি নির্বাচন করুন
-                  </label>
-                  <AutoPositionSelect
-                    value={paperCategoryIdInput}
-                    onChange={(val) => setPaperCategoryIdInput(String(val))}
-                    options={categorySelectOptions}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white"
-                    ariaLabel="ক্যাটাগরি নির্বাচন করুন"
+                  <label className={PREMIER_LABEL_CLASS}>প্রশ্নপত্র / পরীক্ষার নাম *</label>
+                  <input
+                    type="text"
+                    value={paperTitleInput}
+                    onChange={(e) => setPaperTitleInput(e.target.value)}
+                    placeholder="যেমন: প্রাথমিক সহকারী শিক্ষক নিয়োগ - ২০২৬"
+                    className={PREMIER_INPUT_CLASS}
+                    required
                   />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className={PREMIER_LABEL_CLASS}>পরীক্ষার তারিখ</label>
+                    <input
+                      type="text"
+                      value={paperDateInput}
+                      onChange={(e) => setPaperDateInput(e.target.value)}
+                      placeholder="যেমন: ১২ মে, ২০২৬"
+                      className={PREMIER_INPUT_CLASS}
+                    />
+                  </div>
+                  <div>
+                    <label className={PREMIER_LABEL_CLASS}>পূর্ণমান (নম্বর)</label>
+                    <input
+                      type="text"
+                      value={paperMarksInput}
+                      onChange={(e) => setPaperMarksInput(e.target.value)}
+                      placeholder="যেমন: ১০০"
+                      className={`${PREMIER_INPUT_CLASS} tabular-nums`}
+                    />
+                  </div>
+                  <div>
+                    <label className={PREMIER_LABEL_CLASS}>সময় (মিনিট)</label>
+                    <input
+                      type="text"
+                      value={paperDurationInput}
+                      onChange={(e) => setPaperDurationInput(e.target.value)}
+                      placeholder="যেমন: ৬০"
+                      className={`${PREMIER_INPUT_CLASS} tabular-nums`}
+                    />
+                  </div>
+                  <div>
+                    <label className={PREMIER_LABEL_CLASS}>সেট / অতিরিক্ত নোট (ঐচ্ছিক)</label>
+                    <input
+                      type="text"
+                      value={paperNoteInput}
+                      onChange={(e) => setPaperNoteInput(e.target.value)}
+                      placeholder="যেমন: সেট-ক / প্রথম ধাপ"
+                      className={PREMIER_INPUT_CLASS}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {(categorySelectOptions.length > 0 || yearSelectOptions.length > 0) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {categorySelectOptions.length > 0 && (
+                    <div>
+                      <label className={PREMIER_LABEL_CLASS}>ক্যাটাগরি নির্বাচন করুন</label>
+                      <AutoPositionSelect
+                        value={paperCategoryIdInput}
+                        onChange={(val) => setPaperCategoryIdInput(String(val))}
+                        options={categorySelectOptions}
+                        className={PREMIER_INPUT_CLASS}
+                        ariaLabel="ক্যাটাগরি নির্বাচন করুন"
+                      />
+                    </div>
+                  )}
+
+                  {yearSelectOptions.length > 0 && (
+                    <div>
+                      <label className={PREMIER_LABEL_CLASS}>সাল নির্বাচন করুন</label>
+                      <AutoPositionSelect
+                        value={paperYearInput}
+                        onChange={(val) => setPaperYearInput(Number(val))}
+                        options={yearSelectOptions}
+                        className={PREMIER_INPUT_CLASS}
+                        ariaLabel="সাল নির্বাচন করুন"
+                      />
+                    </div>
+                  )}
                 </div>
               )}
 
-              {yearSelectOptions.length > 0 && (
-                <div>
-                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                    সাল নির্বাচন করুন
-                  </label>
-                  <AutoPositionSelect
-                    value={paperYearInput}
-                    onChange={(val) => setPaperYearInput(Number(val))}
-                    options={yearSelectOptions}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white"
-                    ariaLabel="সাল নির্বাচন করুন"
-                  />
-                </div>
-              )}
-
-              <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+              <label className="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50/70 dark:bg-[#0E1629] border border-slate-200/70 dark:border-[#212D46] text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                <span>শুরুতে লক হিসেবে রাখুন</span>
                 <input
                   type="checkbox"
                   checked={paperLockedInput}
                   onChange={(e) => setPaperLockedInput(e.target.checked)}
-                  className="rounded border-slate-300"
+                  className="w-4 h-4 rounded border-slate-300 accent-emerald-600"
                 />
-                <span>শুরুতে লক হিসেবে রাখুন</span>
               </label>
 
               <button
                 type="submit"
                 disabled={savingPaper}
-                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[44px] py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-extrabold shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                {savingPaper ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
+                <Save className="w-4 h-4" />
+                <span>{savingPaper ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}</span>
               </button>
             </form>
           </div>
@@ -1560,7 +1650,7 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
 
       {/* FULLSCREEN LIVE PRACTICE EXAM RUNNER */}
       {runningExamState && (
-        <div className="fixed inset-0 z-[55] bg-slate-100 overflow-y-auto flex flex-col">
+        <div className="fixed inset-0 z-[55] bg-slate-100 dark:bg-[#0B1220] overflow-y-auto flex flex-col pt-[var(--hl-safe-top,env(safe-area-inset-top,0px))] pb-[var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))]">
           <MCQExamScreen
             exam={runningExamState.exam}
             onSubmitExam={handleSubmitExam}
@@ -1574,7 +1664,7 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
 
       {/* FULLSCREEN EXAM RESULT SCREEN */}
       {completedResultState && (
-        <div className="fixed inset-0 z-[55] bg-slate-50 overflow-y-auto flex flex-col">
+        <div className="fixed inset-0 z-[55] bg-slate-50 dark:bg-[#0B1220] overflow-y-auto flex flex-col pt-[var(--hl-safe-top,env(safe-area-inset-top,0px))] pb-[var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))]">
           <QuizResultScreen
             result={completedResultState.submission}
             onRetakeExam={() => {

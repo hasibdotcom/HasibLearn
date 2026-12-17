@@ -262,10 +262,20 @@ export function registerEnterpriseAdminRoutes(
 
   const ADS_FILE = path.join(DATA_DIR, 'advertisements.json');
   const TICKETS_FILE = path.join(DATA_DIR, 'support_tickets.json');
+  const DIRECT_MESSAGES_FILE = path.join(DATA_DIR, 'direct_messages.json');
   const QUESTION_REPORTS_FILE = path.join(DATA_DIR, 'question_reports.json');
   const SETTINGS_FILE = path.join(DATA_DIR, 'app_settings_full.json');
   const BACKUPS_DIR = path.join(DATA_DIR, 'backups');
   const BACKUPS_META_FILE = path.join(DATA_DIR, 'backups_meta.json');
+
+  function loadDirectThreads(): any[] {
+    const raw = readJsonFileSafe<any[]>(DIRECT_MESSAGES_FILE, []);
+    return Array.isArray(raw) ? raw : [];
+  }
+
+  function saveDirectThreads(threads: any[]): void {
+    atomicWriteFileSync(DIRECT_MESSAGES_FILE, JSON.stringify(threads, null, 2));
+  }
 
   if (!fs.existsSync(BACKUPS_DIR)) {
     try {
@@ -585,6 +595,11 @@ export function registerEnterpriseAdminRoutes(
       const pendingTeacherApps = apps.filter((a) => a.status === 'pending').length;
       const pendingApprovalExams = exams.filter((e) => e.approvalStatus === 'pending_approval').length;
       const openTicketsCount = tickets.filter((t) => t.status === 'open' || t.status === 'in_progress' || t.status === 'reopened').length;
+      const directThreads = loadDirectThreads();
+      const unreadDirectMessagesCount = directThreads.reduce(
+        (acc, th) => acc + (Number(th?.unreadByAdmin) || 0),
+        0
+      );
       const recentErrorsCount = systemEventsStore.filter((e) => e.severity === 'error' || e.severity === 'critical').length;
 
       return res.json({
@@ -615,6 +630,7 @@ export function registerEnterpriseAdminRoutes(
           publishedStudyMaterials,
           totalNotesCount: notes.length,
           openTicketsCount,
+          unreadDirectMessagesCount,
           recentErrorsCount,
         },
         charts: {
@@ -1579,6 +1595,226 @@ export function registerEnterpriseAdminRoutes(
       return res.json({ success: true, ticket: tickets[idx] });
     } catch {
       return res.status(500).json({ error: 'টিকেটের অবস্থা পরিবর্তন করতে সমস্যা হয়েছে।' });
+    }
+  });
+
+  // =========================================================================
+  // 7b. STUDENT <-> ADMIN DIRECT MESSAGING (INBOX & LIVE THREADS)
+  // =========================================================================
+  app.get('/api/messages/my-thread', requireAuth, async (req: any, res) => {
+    try {
+      const uid = req.auth!.uid;
+      const threads = loadDirectThreads();
+      let thread = threads.find((t) => t.userId === uid) || null;
+      if (thread && req.query.markRead === '1' && (thread.unreadByStudent || 0) > 0) {
+        thread.unreadByStudent = 0;
+        saveDirectThreads(threads);
+        await firebasePersistence.writeDoc('direct_messages', uid, thread, true).catch(() => {});
+      }
+      return res.json({
+        success: true,
+        thread: thread || {
+          userId: uid,
+          userName: req.auth!.email || 'শিক্ষার্থী',
+          messages: [],
+          unreadByStudent: 0,
+          unreadByAdmin: 0,
+        },
+        messages: thread?.messages || [],
+        unreadByStudent: Number(thread?.unreadByStudent) || 0,
+      });
+    } catch {
+      return res.status(500).json({ error: 'মেসেজ লোড করতে সমস্যা হয়েছে।' });
+    }
+  });
+
+  app.post('/api/messages/my-thread/read', requireAuth, async (req: any, res) => {
+    try {
+      const uid = req.auth!.uid;
+      const threads = loadDirectThreads();
+      const idx = threads.findIndex((t) => t.userId === uid);
+      if (idx !== -1 && threads[idx].unreadByStudent !== 0) {
+        threads[idx].unreadByStudent = 0;
+        saveDirectThreads(threads);
+        await firebasePersistence.writeDoc('direct_messages', uid, threads[idx], true).catch(() => {});
+      }
+      return res.json({ success: true });
+    } catch {
+      return res.status(500).json({ error: 'মেসেজ স্ট্যাটাস আপডেট করা যায়নি।' });
+    }
+  });
+
+  app.post('/api/messages/send', requireAuth, async (req: any, res) => {
+    try {
+      const uid = req.auth!.uid;
+      const rawText = String(req.body?.text || req.body?.message || req.body?.messageBn || '').trim();
+      if (!rawText) {
+        return res.status(400).json({ error: 'অনুগ্রহ করে আপনার বার্তা লিখুন।' });
+      }
+      if (rawText.length > 2000) {
+        return res.status(400).json({ error: 'বার্তা সর্বোচ্চ ২০০০ অক্ষরের হতে পারবে।' });
+      }
+
+      const user = await findUserByAnyIdentifier({ uid });
+      const nowIso = new Date().toISOString();
+      const threads = loadDirectThreads();
+      let idx = threads.findIndex((t) => t.userId === uid);
+
+      const newMsg = {
+        id: `dmsg_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+        senderId: uid,
+        senderName: user?.name || req.auth!.email || 'শিক্ষার্থী',
+        senderRole: user?.role || 'student',
+        text: rawText,
+        createdAt: nowIso,
+      };
+
+      if (idx === -1) {
+        const createdThread = {
+          userId: uid,
+          userName: user?.name || req.auth!.email || 'শিক্ষার্থী',
+          userEmail: user?.email || req.auth!.email || '',
+          userPhone: user?.phone || user?.phoneNumber || '',
+          userRollNumber: user?.rollNumber || req.auth!.rollNumber || '',
+          userAvatar: user?.avatarUrl || user?.photoURL || '',
+          lastMessageText: rawText,
+          lastMessageAt: nowIso,
+          unreadByAdmin: 1,
+          unreadByStudent: 0,
+          messages: [newMsg],
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+        threads.unshift(createdThread);
+        idx = 0;
+      } else {
+        const cur = threads[idx];
+        cur.userName = user?.name || cur.userName || 'শিক্ষার্থী';
+        cur.userEmail = user?.email || cur.userEmail || '';
+        cur.userRollNumber = user?.rollNumber || cur.userRollNumber || '';
+        cur.messages = [...(Array.isArray(cur.messages) ? cur.messages : []), newMsg];
+        cur.lastMessageText = rawText;
+        cur.lastMessageAt = nowIso;
+        cur.unreadByAdmin = (Number(cur.unreadByAdmin) || 0) + 1;
+        cur.updatedAt = nowIso;
+      }
+
+      const updatedThread = threads[idx];
+      saveDirectThreads(threads);
+      await firebasePersistence.writeDoc('direct_messages', uid, updatedThread, true).catch(() => {});
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'direct_messages', userId: uid, action: 'student_message' },
+      });
+
+      return res.json({ success: true, thread: updatedThread, message: newMsg });
+    } catch {
+      return res.status(500).json({ error: 'মেসেজ পাঠাতে সমস্যা হয়েছে।' });
+    }
+  });
+
+  app.get('/api/admin/messages/threads', requireAdmin, async (_req, res) => {
+    try {
+      const threads = loadDirectThreads().sort(
+        (a, b) => new Date(b.lastMessageAt || b.updatedAt || 0).getTime() - new Date(a.lastMessageAt || a.updatedAt || 0).getTime()
+      );
+      const totalUnread = threads.reduce((acc, t) => acc + (Number(t.unreadByAdmin) || 0), 0);
+      return res.json({ success: true, threads, totalUnread });
+    } catch {
+      return res.status(500).json({ error: 'সরাসরি মেসেজ তালিকা লোড করতে সমস্যা হয়েছে।' });
+    }
+  });
+
+  app.post('/api/admin/messages/:userId/read', requireAdmin, async (req: any, res) => {
+    try {
+      const userId = String(req.params.userId || '').trim();
+      const threads = loadDirectThreads();
+      const idx = threads.findIndex((t) => t.userId === userId);
+      if (idx === -1) return res.status(404).json({ error: 'কথোপকথন পাওয়া যায়নি।' });
+      threads[idx].unreadByAdmin = 0;
+      saveDirectThreads(threads);
+      await firebasePersistence.writeDoc('direct_messages', userId, threads[idx], true).catch(() => {});
+      return res.json({ success: true, thread: threads[idx] });
+    } catch {
+      return res.status(500).json({ error: 'মেসেজ পঠিত হিসেবে চিহ্নিত করা যায়নি।' });
+    }
+  });
+
+  app.post('/api/admin/messages/:userId/reply', requireAdmin, requireCapability('support_manage'), async (req: any, res) => {
+    try {
+      const userId = String(req.params.userId || '').trim();
+      const rawText = String(req.body?.text || req.body?.message || req.body?.messageBn || '').trim();
+      if (!rawText) {
+        return res.status(400).json({ error: 'অনুগ্রহ করে উত্তর লিখুন।' });
+      }
+      if (rawText.length > 2000) {
+        return res.status(400).json({ error: 'বার্তা সর্বোচ্চ ২০০০ অক্ষরের হতে পারবে।' });
+      }
+
+      const actor = await findUserByAnyIdentifier({ uid: req.auth!.uid });
+      const nowIso = new Date().toISOString();
+      const threads = loadDirectThreads();
+      let idx = threads.findIndex((t) => t.userId === userId);
+
+      const replyMsg = {
+        id: `dmsg_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+        senderId: req.auth!.uid,
+        senderName: actor?.name || req.auth!.email || 'অ্যাডমিন',
+        senderRole: 'admin',
+        text: rawText,
+        createdAt: nowIso,
+      };
+
+      if (idx === -1) {
+        const student = await findUserByAnyIdentifier({ uid: userId });
+        if (!student) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি।' });
+        threads.unshift({
+          userId,
+          userName: student.name || 'শিক্ষার্থী',
+          userEmail: student.email || '',
+          userRollNumber: student.rollNumber || '',
+          lastMessageText: rawText,
+          lastMessageAt: nowIso,
+          unreadByAdmin: 0,
+          unreadByStudent: 1,
+          messages: [replyMsg],
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        });
+        idx = 0;
+      } else {
+        const cur = threads[idx];
+        cur.messages = [...(Array.isArray(cur.messages) ? cur.messages : []), replyMsg];
+        cur.lastMessageText = rawText;
+        cur.lastMessageAt = nowIso;
+        cur.unreadByAdmin = 0;
+        cur.unreadByStudent = (Number(cur.unreadByStudent) || 0) + 1;
+        cur.updatedAt = nowIso;
+      }
+
+      const updatedThread = threads[idx];
+      saveDirectThreads(threads);
+      await firebasePersistence.writeDoc('direct_messages', userId, updatedThread, true).catch(() => {});
+
+      await recordAdminActivity({
+        action: 'direct_message_replied',
+        actorUid: req.auth!.uid,
+        actorEmail: req.auth!.email,
+        targetType: 'user',
+        targetId: userId,
+        targetName: updatedThread.userName,
+        detailsBn: `শিক্ষার্থী ${updatedThread.userName}-এর সরাসরি মেসেজে অ্যাডমিন উত্তর পাঠিয়েছেন।`,
+      });
+
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'direct_messages', userId, action: 'admin_reply' },
+      });
+
+      return res.json({ success: true, thread: updatedThread, message: replyMsg });
+    } catch {
+      return res.status(500).json({ error: 'উত্তর পাঠাতে সমস্যা হয়েছে।' });
     }
   });
 

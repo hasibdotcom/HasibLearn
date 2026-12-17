@@ -34,6 +34,8 @@ import { Button } from '../common/Button';
 import { UniversalModal } from '../common/UniversalModal';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
+import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { cmsService } from '../../services/cmsService';
 import { universalFormatService } from '../../services/universalFormatService';
@@ -524,6 +526,12 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
     <div className="flex-1 bg-[#F4F7FB] dark:bg-[#080E1A] text-slate-900 dark:text-slate-100 pb-20 space-y-5 transition-colors duration-200">
       {/* Premier Atmospheric Scholarly Hero */}
       <div className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-3.5 sm:pt-5 space-y-4">
+        <EditableElement
+          elementKey="notes_hero_banner"
+          titleBn="হ্যান্ডনোট ও PDF লাইব্রেরি ব্যানার"
+          type="banner"
+          disableDirectClick
+        >
         <motion.section
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -557,6 +565,12 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
               </div>
 
               <div className="flex items-center flex-wrap gap-2 shrink-0">
+                <FormatAdminManageButton
+                  formatKeyOrId="notes_pdf_library"
+                  formatTitle="হ্যান্ডনোট ও PDF লাইব্রেরি"
+                  variant="icon"
+                />
+                <AdminQuickEditToggle tone="dark" compact />
                 {(isAdmin || isEditModeActive) && (
                   <button
                     type="button"
@@ -610,6 +624,7 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
             </div>
           </div>
         </motion.section>
+        </EditableElement>
 
         {/* Smart Discovery, Access & Subject Filter Deck */}
         <section className="rounded-[22px] bg-white dark:bg-[#11192C] border border-slate-200/80 dark:border-[#22304D] p-3.5 sm:p-4 shadow-[0_8px_28px_-14px_rgba(15,23,42,0.09)] space-y-3">

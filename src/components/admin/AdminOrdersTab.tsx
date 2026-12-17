@@ -15,6 +15,7 @@ import {
 import { CourseOrder, PaymentGatewayStatus, UserProfile } from '../../types';
 import { commerceOrderService } from '../../services/commerceOrderService';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
+import { UniversalModal } from '../common/UniversalModal';
 
 interface AdminOrdersTabProps {
   currentUser: UserProfile | null;
@@ -297,40 +298,40 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({ currentUser }) =
           </table>
         </div>
       </div>
-      {reasonModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSubmitReasonModal}
-            className="bg-white rounded-3xl border border-slate-200 shadow-xl w-full max-w-md p-5 space-y-4"
-          >
-            <h3 className="text-base font-black text-slate-900">{reasonModal.title}</h3>
-            <textarea
-              value={reasonText}
-              onChange={(e) => setReasonText(e.target.value)}
-              placeholder={reasonModal.placeholder}
-              rows={3}
-              required
-              className="w-full p-3 rounded-2xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500"
-            />
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setReasonModal(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
-              >
-                বাতিল
-              </button>
-              <button
-                type="submit"
-                disabled={!reasonText.trim()}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
-              >
-                নিশ্চিত করুন
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <UniversalModal
+        isOpen={Boolean(reasonModal)}
+        onClose={() => setReasonModal(null)}
+        title={reasonModal?.title || 'কারণ উল্লেখ করুন'}
+        themeColor="rose"
+        maxWidth="sm"
+      >
+        <form onSubmit={handleSubmitReasonModal} className="space-y-4">
+          <textarea
+            value={reasonText}
+            onChange={(e) => setReasonText(e.target.value)}
+            placeholder={reasonModal?.placeholder || ''}
+            rows={3}
+            required
+            className="w-full p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+          />
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setReasonModal(null)}
+              className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
+            >
+              বাতিল
+            </button>
+            <button
+              type="submit"
+              disabled={!reasonText.trim()}
+              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+            >
+              নিশ্চিত করুন
+            </button>
+          </div>
+        </form>
+      </UniversalModal>
     </div>
   );
 };

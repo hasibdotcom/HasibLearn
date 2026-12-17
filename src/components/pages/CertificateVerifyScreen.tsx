@@ -18,6 +18,7 @@ import { Certificate, ScreenType, UserProfile } from '../../types';
 import { certificateService } from '../../services/certificateService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 
 interface CertificateVerifyScreenProps {
@@ -96,6 +97,7 @@ export const CertificateVerifyScreen: React.FC<CertificateVerifyScreenProps> = (
             <Award className="w-3.5 h-3.5" />
             <span>অফিসিয়াল সার্টিফিকেট ভেরিফিকেশন</span>
           </div>
+          <AdminQuickEditToggle tone="light" compact />
         </div>
       </div>
 
@@ -116,6 +118,12 @@ export const CertificateVerifyScreen: React.FC<CertificateVerifyScreenProps> = (
         </EditableElement>
 
         {/* Verification Input Box */}
+        <EditableElement
+          elementKey="cert_verify_input_box"
+          titleBn="সার্টিফিকেট যাচাইকরণ ফর্ম"
+          type="card"
+          disableDirectClick
+        >
         <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-sm space-y-4">
           <form
             onSubmit={(e) => {
@@ -153,6 +161,7 @@ export const CertificateVerifyScreen: React.FC<CertificateVerifyScreenProps> = (
             </div>
           )}
         </div>
+        </EditableElement>
 
         {/* Verified Certificate Display (Printable) */}
         {verifiedCert && verifiedCert.status === 'valid' && (

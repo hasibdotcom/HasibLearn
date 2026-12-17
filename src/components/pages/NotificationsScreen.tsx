@@ -26,6 +26,7 @@ import { Button } from '../common/Button';
 import { UniversalModal } from '../common/UniversalModal';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 
 interface JobNoticeItem {
   id: string;
@@ -129,6 +130,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
   });
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState<NotificationItem | null>(null);
+  const [selectedJobNotice, setSelectedJobNotice] = useState<JobNoticeItem | null>(null);
   const [fcmRequesting, setFcmRequesting] = useState(false);
   const [fcmBannerMessage, setFcmBannerMessage] = useState<string | null>(null);
   const [reminderFeedback, setReminderFeedback] = useState<string | null>(null);
@@ -316,14 +318,14 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
   return (
     <div className="flex-1 bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-slate-100 pb-20 space-y-4">
       {/* Header */}
-      <EditableElement elementKey="notif_header" titleBn="বিজ্ঞপ্তি ও নোটিফিকেশন হেডার">
+      <EditableElement elementKey="notif_header" titleBn="বিজ্ঞপ্তি ও নোটিফিকেশন হেডার" type="header" disableDirectClick>
         <div className="bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#0D9488] text-white p-5 rounded-b-3xl shadow-md">
-          <div className="flex items-center justify-between max-w-4xl mx-auto">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/25 shadow-inner">
+          <div className="flex items-center justify-between gap-2 max-w-4xl mx-auto">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/25 shadow-inner shrink-0">
                 <Bell className={`w-6 h-6 text-amber-300 ${unreadCount > 0 ? 'hl-bell-ring' : ''}`} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-lg font-black text-white">বিজ্ঞপ্তি ও নোটিফিকেশন</h2>
                   {unreadCount > 0 && (
@@ -336,7 +338,8 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <AdminQuickEditToggle tone="dark" compact />
               <button
                 type="button"
                 onClick={() => setShowSettingsModal(true)}
@@ -353,29 +356,36 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
       <div className="px-4 max-w-4xl mx-auto space-y-3">
         {/* Push Notification Banner */}
         {preferences && !preferences.fcmEnabled && (
-          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/50 dark:to-teal-950/40 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between gap-3 shadow-xs">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="p-2 rounded-xl bg-emerald-600 text-white shrink-0">
-                <Sparkles className="w-4 h-4" />
+          <EditableElement
+            elementKey="notif_push_banner"
+            titleBn="পুশ নোটিফিকেশন অনুমোদন ব্যানার"
+            type="card"
+            disableDirectClick
+          >
+            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/50 dark:to-teal-950/40 border border-emerald-200 dark:border-emerald-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="p-2 rounded-xl bg-emerald-600 text-white shrink-0">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">পুশ নোটিফিকেশন চালু করুন</h4>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    ক্লাস শুরুর ১০ মিনিট আগে এবং পরীক্ষার সময় পার হওয়ার আগেই অ্যালার্ট পান।
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white">পুশ নোটিফিকেশন চালু করুন</h4>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                  ক্লাস শুরুর ১০ মিনিট আগে এবং পরীক্ষার সময় পার হওয়ার আগেই অ্যালার্ট পান।
-                </p>
-              </div>
-            </div>
 
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={handleRequestPushPermission}
-              disabled={fcmRequesting}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shrink-0"
-            >
-              {fcmRequesting ? 'অনুমতি চাওয়া হচ্ছে...' : 'অনুমতি দিন'}
-            </Button>
-          </div>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleRequestPushPermission}
+                disabled={fcmRequesting}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shrink-0 self-end sm:self-center"
+              >
+                {fcmRequesting ? 'অনুমতি চাওয়া হচ্ছে...' : 'অনুমতি দিন'}
+              </Button>
+            </div>
+          </EditableElement>
         )}
 
         {fcmBannerMessage && (
@@ -425,16 +435,22 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
 
         {/* Dedicated Job Notices Section */}
         {activeFilter === 'job_notice' ? (
+          <EditableElement
+            elementKey="notif_job_notices_board"
+            titleBn="সরকারি ও ব্যাংক চাকরির নিয়োগ বিজ্ঞপ্তি বোর্ড"
+            type="section"
+            disableDirectClick
+          >
           <div className="space-y-2.5">
             <div className="p-3.5 rounded-2xl bg-gradient-to-r from-sky-50 to-emerald-50 dark:from-sky-950/40 dark:to-emerald-950/35 border border-sky-200/80 dark:border-sky-800/60 flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
                 <Briefcase className="w-4.5 h-4.5" />
               </div>
-              <div>
-                <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+              <div className="min-w-0">
+                <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-snug">
                   সরকারি ও ব্যাংক চাকরির নিয়োগ বিজ্ঞপ্তি ও প্রস্তুতি বোর্ড
                 </h3>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
                   সাম্প্রতিক গুরুত্বপূর্ণ নিয়োগ তথ্য, যোগ্যতা ও সরাসরি প্রস্তুতি লিংক
                 </p>
               </div>
@@ -443,52 +459,67 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
             {CURATED_JOB_NOTICES.map((notice) => (
               <div
                 key={notice.id}
-                className="p-4 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5"
+                role="button"
+                tabIndex={0}
+                onClick={() => setSelectedJobNotice(notice)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedJobNotice(notice);
+                  }
+                }}
+                className="p-4 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 shadow-xs space-y-2.5 cursor-pointer transition-colors"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="space-y-1 min-w-0">
+                  <div className="space-y-1 min-w-0 flex-1">
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold ${
+                      className={`inline-flex items-center gap-1 text-[11px] font-bold ${
                         notice.statusBn === 'আবেদন চলছে'
-                          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                          : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : 'text-amber-700 dark:text-amber-300'
                       }`}
                     >
                       {notice.statusBn}
                     </span>
-                    <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-snug">
+                    <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-snug break-words">
                       {notice.titleBn}
                     </h4>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
-                  <div className="flex items-center gap-1.5">
-                    <Building2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="truncate">{notice.organizationBn}</span>
+                  <div className="flex items-start gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <span className="break-words leading-snug">{notice.organizationBn}</span>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
-                    <span className="truncate">{notice.postsBn}</span>
+                  <div className="flex items-start gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
+                    <span className="break-words leading-snug">{notice.postsBn}</span>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                    <span>{notice.deadlineBn}</span>
+                  <div className="flex items-start gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <span className="break-words leading-snug">{notice.deadlineBn}</span>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <BookOpen className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
-                    <span className="truncate font-english">{notice.portalBn}</span>
+                  <div className="flex items-start gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
+                    <span className="break-all font-english leading-snug">{notice.portalBn}</span>
                   </div>
                 </div>
 
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-xl border border-slate-100 dark:border-slate-700/60">
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-xl border border-slate-100 dark:border-slate-700/60 leading-relaxed break-words">
                   যোগ্যতা: {notice.eligibilityBn}
                 </p>
 
-                <div className="flex items-center justify-end gap-2 pt-0.5">
+                <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    সম্পূর্ণ বিবরণ দেখতে ট্যাপ করুন
+                  </span>
                   <button
                     type="button"
-                    onClick={() => onNavigate(notice.targetScreen)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onNavigate(notice.targetScreen);
+                    }}
                     className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
                   >
                     <span>সিলেবাস ও প্রস্তুতি শুরু</span>
@@ -498,8 +529,15 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
               </div>
             ))}
           </div>
+          </EditableElement>
         ) : (
         /* Notification List */
+        <EditableElement
+          elementKey="notif_items_feed"
+          titleBn="নোটিফিকেশন তালিকা ও মেসেজ কার্ড"
+          type="section"
+          disableDirectClick
+        >
         <div className="space-y-2.5">
           {filtered.length === 0 ? (
             <div className="p-10 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-700/80 text-center space-y-2 shadow-xs">
@@ -523,7 +561,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
                   }
                 }}
                 style={{ '--hl-stagger': Math.min(idx, 10) } as React.CSSProperties}
-                className={`hl-premier-stagger hl-premier-card p-4 rounded-2xl border cursor-pointer flex items-start justify-between gap-3 ${
+                className={`hl-premier-stagger hl-premier-card p-3.5 sm:p-4 rounded-2xl border cursor-pointer flex items-start justify-between gap-2.5 sm:gap-3 ${
                   item.read
                     ? 'bg-white dark:bg-[#131C31] border-slate-200/80 dark:border-slate-700/70 hover:bg-slate-50/80 dark:hover:bg-[#18233B]'
                     : 'bg-emerald-50/80 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-700/60 shadow-xs hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
@@ -539,9 +577,9 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-start justify-between gap-2">
                       <h4
-                        className={`text-xs sm:text-sm leading-snug ${
+                        className={`text-xs sm:text-sm leading-snug break-words ${
                           item.read
                             ? 'font-bold text-slate-800 dark:text-slate-100'
                             : 'font-black text-slate-900 dark:text-white'
@@ -550,17 +588,19 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
                         {item.titleBn}
                       </h4>
                       {!item.read && (
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                        <span className="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300 shrink-0">
+                          নতুন
+                        </span>
                       )}
                     </div>
 
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2 break-words">
                       {item.messageBn}
                     </p>
 
                     <div className="flex items-center justify-between gap-3 pt-1 flex-wrap">
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
+                        <Clock className="w-3 h-3 shrink-0" />
                         {item.timeAgoBn}
                       </span>
 
@@ -575,8 +615,9 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
                 <button
                   type="button"
                   onClick={(e) => handleDelete(item.id, e)}
-                  className="p-2 rounded-xl text-slate-400 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+                  className="min-w-[40px] min-h-[40px] rounded-xl text-slate-400 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer flex items-center justify-center"
                   title="মুছে ফেলুন"
+                  aria-label="নোটিফিকেশন মুছে ফেলুন"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -584,10 +625,11 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
             ))
           )}
         </div>
+        </EditableElement>
         )}
       </div>
 
-      {/* Notification Detail Modal (Opens clearly on any tap) */}
+      {/* Notification Detail Modal (Opens clearly on any tap — full non-truncated layout) */}
       {selectedNotification && (
         <UniversalModal
           isOpen={!!selectedNotification}
@@ -624,16 +666,80 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
         >
           <div className="space-y-3">
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/75 border border-slate-200 dark:border-slate-700 select-text">
-              <p className="text-sm text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-line">
+              <p className="text-sm text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-line break-words">
                 {selectedNotification.messageBn}
               </p>
             </div>
-            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 px-1">
+            <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] text-slate-500 dark:text-slate-400 px-1">
               <span className="inline-flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                 পঠিত হিসেবে সংরক্ষিত
               </span>
               <span>{selectedNotification.timeAgoBn}</span>
+            </div>
+          </div>
+        </UniversalModal>
+      )}
+
+      {/* Job Notice Full Detail Modal */}
+      {selectedJobNotice && (
+        <UniversalModal
+          isOpen={!!selectedJobNotice}
+          onClose={() => setSelectedJobNotice(null)}
+          title={selectedJobNotice.titleBn}
+          subtitle={selectedJobNotice.organizationBn}
+          badge={selectedJobNotice.statusBn}
+          themeColor="emerald"
+          maxWidth="md"
+          icon={<Briefcase className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />}
+          footer={
+            <div className="flex items-center justify-end gap-2.5 flex-wrap">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setSelectedJobNotice(null)}
+                className="cursor-pointer"
+              >
+                বন্ধ করুন
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  const dest = selectedJobNotice.targetScreen;
+                  setSelectedJobNotice(null);
+                  onNavigate(dest);
+                }}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <span>সিলেবাস ও প্রস্তুতি শুরু</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/75 border border-slate-200 dark:border-slate-700 space-y-2.5">
+              <div>
+                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">সংস্থা / কমিশন</span>
+                <p className="font-bold text-slate-900 dark:text-white break-words">{selectedJobNotice.organizationBn}</p>
+              </div>
+              <div>
+                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">পদসংখ্যা ও বিবরণ</span>
+                <p className="font-semibold break-words">{selectedJobNotice.postsBn}</p>
+              </div>
+              <div>
+                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">সময়সীমা ও ধাপ</span>
+                <p className="font-semibold break-words">{selectedJobNotice.deadlineBn}</p>
+              </div>
+              <div>
+                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">শিক্ষাগত যোগ্যতা</span>
+                <p className="leading-relaxed break-words">{selectedJobNotice.eligibilityBn}</p>
+              </div>
+              <div>
+                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">অফিসিয়াল পোর্টাল</span>
+                <p className="font-english font-bold text-emerald-700 dark:text-emerald-300 break-all">{selectedJobNotice.portalBn}</p>
+              </div>
             </div>
           </div>
         </UniversalModal>

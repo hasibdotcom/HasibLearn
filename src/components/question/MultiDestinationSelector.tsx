@@ -799,7 +799,7 @@ export const MultiDestinationSelector: React.FC<MultiDestinationSelectorProps> =
                       }
                     }}
                     placeholder="অন্য পরীক্ষা (যেমন: দুদক, এনএসআই)..."
-                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-900 dark:text-white outline-none placeholder:opacity-50"
+                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-900 dark:text-white outline-none placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
                   />
                   <button
                     type="button"
@@ -823,7 +823,7 @@ export const MultiDestinationSelector: React.FC<MultiDestinationSelectorProps> =
                       }
                     }}
                     placeholder="কাস্টম সাল/ব্যাচ (যেমন: ৪৭তম BCS)..."
-                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-900 dark:text-white outline-none placeholder:opacity-50"
+                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-900 dark:text-white outline-none placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
                   />
                   <button
                     type="button"
@@ -855,7 +855,7 @@ export const MultiDestinationSelector: React.FC<MultiDestinationSelectorProps> =
                       value={formatSearch}
                       onChange={(e) => setFormatSearch(e.target.value)}
                       placeholder="সেকশন খুঁজুন..."
-                      className="w-full pl-6.5 pr-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10.5px] text-slate-900 dark:text-white outline-none placeholder:opacity-50"
+                      className="w-full pl-6.5 pr-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10.5px] text-slate-900 dark:text-white outline-none placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
                     />
                   </div>
                 </div>
@@ -864,18 +864,19 @@ export const MultiDestinationSelector: React.FC<MultiDestinationSelectorProps> =
                   {filteredGroups.map((group) => {
                     const isGroupOpen = Boolean(formatSearch.trim()) || openGroupIds.includes(group.id);
                     const selectedInGroup = group.formats.filter((f) => value.targetFormatIds.includes(f.id)).length;
+                    const allGroupSelected = group.formats.length > 0 && selectedInGroup === group.formats.length;
 
                     return (
                       <div
                         key={group.id}
                         className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 overflow-hidden"
                       >
-                        <button
-                          type="button"
-                          onClick={() => toggleGroup(group.id)}
-                          className="w-full px-2.5 py-1.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
-                        >
-                          <div className="flex items-center gap-1.5 min-w-0">
+                        <div className="px-2.5 py-1.5 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800">
+                          <button
+                            type="button"
+                            onClick={() => toggleGroup(group.id)}
+                            className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
+                          >
                             <span className="text-[11px] font-bold text-slate-900 dark:text-white truncate">
                               {group.titleBn}
                             </span>
@@ -887,13 +888,38 @@ export const MultiDestinationSelector: React.FC<MultiDestinationSelectorProps> =
                                 {toBengaliDigits(selectedInGroup)}টি
                               </span>
                             )}
+                          </button>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const groupIds = group.formats.map((f) => f.id);
+                                onChange({
+                                  ...value,
+                                  targetFormatIds: allGroupSelected
+                                    ? value.targetFormatIds.filter((id) => !groupIds.includes(id))
+                                    : Array.from(new Set([...value.targetFormatIds, ...groupIds])),
+                                });
+                              }}
+                              className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer"
+                            >
+                              {allGroupSelected ? 'বাদ দিন' : 'সবগুলো'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleGroup(group.id)}
+                              className="p-0.5 text-slate-400 cursor-pointer"
+                              aria-label="খুলুন/বন্ধ করুন"
+                            >
+                              {isGroupOpen ? (
+                                <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                              ) : (
+                                <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                              )}
+                            </button>
                           </div>
-                          {isGroupOpen ? (
-                            <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          ) : (
-                            <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          )}
-                        </button>
+                        </div>
 
                         {isGroupOpen && (
                           <div className="p-2 pt-1 border-t border-slate-100 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-36 overflow-y-auto">

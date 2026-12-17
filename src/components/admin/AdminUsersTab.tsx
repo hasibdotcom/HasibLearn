@@ -24,6 +24,8 @@ import {
   FileSpreadsheet,
   ShieldCheck,
   RefreshCw,
+  UserPlus,
+  Trash2,
 } from 'lucide-react';
 import { UserProfile, UserRole } from '../../types';
 import { adminService, UserDateFilter } from '../../services/adminService';
@@ -90,6 +92,34 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
   const [bulkParsedRows, setBulkParsedRows] = useState<any[]>([]);
   const [bulkImporting, setBulkImporting] = useState(false);
   const [bulkResult, setBulkResult] = useState<any>(null);
+
+  // Direct Create User Modal (with mandatory Email OTP if role === 'admin')
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    password: '',
+    role: 'student' as UserRole,
+    classLevel: '',
+    targetExam: '',
+    institution: '',
+    district: '',
+    isPremium: false,
+  });
+  const [createOtpStep, setCreateOtpStep] = useState<'form' | 'otp'>('form');
+  const [createOtpDigits, setCreateOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [createOtpMaskedEmail, setCreateOtpMaskedEmail] = useState('');
+  const [createOtpCooldown, setCreateOtpCooldown] = useState(0);
+  const [createOtpSending, setCreateOtpSending] = useState(false);
+  const [creatingUser, setCreatingUser] = useState(false);
+  const [createError, setCreateError] = useState('');
+  const createOtpInputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
+
+  // Delete User Modal
+  const [deletingUser, setDeletingUser] = useState<UserProfile | null>(null);
+  const [deletingInProgress, setDeletingInProgress] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const loadData = () => {
     const list = adminService.getUsersByDateFilter(dateFilter);
@@ -185,6 +215,174 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
     }, 1000);
     return () => clearInterval(timer);
   }, [roleOtpCooldown]);
+
+  useEffect(() => {
+    if (createOtpCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setCreateOtpCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [createOtpCooldown]);
+
+  const openCreateModal = () => {
+    setCreateOpen(true);
+    setCreateForm({
+      name: '',
+      email: '',
+      phone: '',
+      password: '',
+      role: 'student',
+      classLevel: '',
+      targetExam: '',
+      institution: '',
+      district: '',
+      isPremium: false,
+    });
+    setCreateOtpStep('form');
+    setCreateOtpDigits(['', '', '', '', '', '']);
+    setCreateOtpMaskedEmail('');
+    setCreateOtpCooldown(0);
+    setCreateOtpSending(false);
+    setCreatingUser(false);
+    setCreateError('');
+  };
+
+  const handleCreateOtpDigitChange = (index: number, rawValue: string) => {
+    const englishOnly = rawValue
+      .replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+      .replace(/\D/g, '');
+    setCreateError('');
+    if (!englishOnly) {
+      const next = [...createOtpDigits];
+      next[index] = '';
+      setCreateOtpDigits(next);
+      return;
+    }
+    if (englishOnly.length > 1) {
+      const chars = englishOnly.slice(0, 6).split('');
+      const next = ['', '', '', '', '', ''];
+      chars.forEach((ch, idx) => {
+        next[idx] = ch;
+      });
+      setCreateOtpDigits(next);
+      createOtpInputRefs.current[Math.min(chars.length, 5)]?.focus();
+      return;
+    }
+    const next = [...createOtpDigits];
+    next[index] = englishOnly;
+    setCreateOtpDigits(next);
+    if (index < 5) {
+      createOtpInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleCreateOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !createOtpDigits[index] && index > 0) {
+      createOtpInputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const requestCreateAdminOtpCode = async () => {
+    setCreateOtpSending(true);
+    setCreateError('');
+    try {
+      const res = await adminService.requestCreateAdminOtp();
+      setCreateOtpMaskedEmail(res.maskedEmail || 'আপনার অ্যাডমিন ইমেইল');
+      setCreateOtpCooldown(60);
+      setCreateOtpDigits(['', '', '', '', '', '']);
+      setCreateOtpStep('otp');
+      setTimeout(() => createOtpInputRefs.current[0]?.focus(), 100);
+    } catch (err: any) {
+      setCreateError(err?.message || 'অ্যাডমিন অনুমোদন ওটিপি পাঠানো যায়নি।');
+    } finally {
+      setCreateOtpSending(false);
+    }
+  };
+
+  const handleCreateUserSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreateError('');
+    if (!createForm.name.trim() || createForm.name.trim().length < 2) {
+      setCreateError('ব্যবহারকারীর পূর্ণ নাম লিখুন।');
+      return;
+    }
+    if (!createForm.email.trim() && !createForm.phone.trim()) {
+      setCreateError('ইমেইল অথবা মোবাইল নম্বর প্রদান করুন।');
+      return;
+    }
+    if (createForm.role === 'admin' && !createForm.email.trim()) {
+      setCreateError('নতুন অ্যাডমিনের জন্য সঠিক ইমেইল ঠিকানা আবশ্যক।');
+      return;
+    }
+    if (createForm.password.length < 6) {
+      setCreateError('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+      return;
+    }
+
+    if (createForm.role === 'admin' && createOtpStep === 'form') {
+      await requestCreateAdminOtpCode();
+      return;
+    }
+
+    const otpCode = createOtpDigits.join('');
+    if (createForm.role === 'admin' && otpCode.length !== 6) {
+      setCreateError('অনুগ্রহ করে ৬ সংখ্যার সম্পূর্ণ ওটিপি কোডটি লিখুন।');
+      return;
+    }
+
+    setCreatingUser(true);
+    setActionError('');
+    setActionSuccess('');
+    try {
+      const created = await adminService.createUserAsync({
+        name: createForm.name.trim(),
+        email: createForm.email.trim() || undefined,
+        phone: createForm.phone.trim() || undefined,
+        password: createForm.password,
+        role: createForm.role,
+        classLevel: createForm.classLevel.trim() || undefined,
+        targetExam: createForm.targetExam.trim() || undefined,
+        institution: createForm.institution.trim() || undefined,
+        district: createForm.district.trim() || undefined,
+        isPremium: createForm.isPremium,
+        ...(createForm.role === 'admin' ? { otpCode } : {}),
+      });
+      setActionSuccess(
+        `${created.name} (${
+          createForm.role === 'admin' ? 'অ্যাডমিন' : createForm.role === 'teacher' ? 'শিক্ষক' : 'শিক্ষার্থী'
+        }) সফলভাবে যুক্ত হয়েছেন।`
+      );
+      setCreateOpen(false);
+      loadData();
+    } catch (err: any) {
+      setCreateError(err?.message || 'নতুন ইউজার তৈরি ব্যর্থ হয়েছে।');
+    } finally {
+      setCreatingUser(false);
+    }
+  };
+
+  const handleConfirmDeleteUser = async () => {
+    if (!deletingUser || !currentUser || deletingInProgress) return;
+    setDeletingInProgress(true);
+    setDeleteError('');
+    setActionError('');
+    setActionSuccess('');
+    try {
+      await adminService.deleteUserAsync(
+        deletingUser.uid || deletingUser.id,
+        currentUser.id,
+        currentUser.name
+      );
+      setActionSuccess(`${deletingUser.name}-এর অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলা হয়েছে।`);
+      if (viewingUser?.id === deletingUser.id) setViewingUser(null);
+      setDeletingUser(null);
+      loadData();
+    } catch (err: any) {
+      setDeleteError(err?.message || 'অ্যাকাউন্ট মুছে ফেলা ব্যর্থ হয়েছে।');
+    } finally {
+      setDeletingInProgress(false);
+    }
+  };
 
   const openRoleModal = (u: UserProfile) => {
     setRoleModalUser(u);
@@ -469,6 +667,16 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isAdminActor && (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-xs"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>নতুন ইউজার যোগ করুন</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -500,7 +708,16 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
       </div>
 
       {/* Summary KPI Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 sm:gap-3">
+        <div className="p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
+            <span>মোট অ্যাডমিন</span>
+            <ShieldCheck className="w-4 h-4 text-purple-600 shrink-0" />
+          </div>
+          <p className="text-xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{stats.totalAdmins}</p>
+          <span className="text-[10px] text-purple-600 font-medium">অ্যাডমিন টিম</span>
+        </div>
+
         <div className="p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
             <span>মোট শিক্ষার্থী</span>
@@ -837,6 +1054,23 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
                           >
                             {isSuspended ? <UserCheck className="w-3.5 h-3.5" /> : <UserX className="w-3.5 h-3.5" />}
                           </button>
+                          {isAdminActor &&
+                            st.id !== currentUser?.id &&
+                            st.uid !== 'admin-001' &&
+                            st.rollNumber !== 'HL-000001' &&
+                            (st.role !== 'admin' || isOwner) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDeleteError('');
+                                  setDeletingUser(st);
+                                }}
+                                className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-600 dark:text-rose-400 cursor-pointer"
+                                title="অ্যাকাউন্ট মুছে ফেলুন"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                         </div>
                       </td>
                     </tr>
@@ -1405,6 +1639,292 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
             </button>
           </div>
         </div>
+      </AdaptiveModalPortal>
+
+      {/* Direct Create User Modal (Student / Teacher / Admin with OTP) */}
+      <AdaptiveModalPortal
+        isOpen={createOpen}
+        onClose={() => !creatingUser && setCreateOpen(false)}
+        baseZIndex={75}
+        backdropClassName="bg-slate-900/60 backdrop-blur-xs"
+      >
+        <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-5 shadow-xl space-y-3 max-h-full overflow-y-auto overscroll-contain touch-pan-y">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <UserPlus className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                  {createOtpStep === 'otp' ? 'নতুন অ্যাডমিন ওটিপি যাচাই' : 'নতুন ইউজার তৈরি করুন'}
+                </h3>
+                <p className="text-[11px] text-slate-500">শিক্ষার্থী, শিক্ষক বা অ্যাডমিন অ্যাকাউন্ট সরাসরি যুক্ত করুন</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => !creatingUser && setCreateOpen(false)}
+              className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {createError && (
+            <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{createError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleCreateUserSubmit} className="space-y-3 text-xs">
+            {createOtpStep === 'form' ? (
+              <>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { role: 'student', label: 'শিক্ষার্থী' },
+                      { role: 'teacher', label: 'শিক্ষক' },
+                      { role: 'admin', label: 'অ্যাডমিন (ওটিপি)' },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.role}
+                      type="button"
+                      onClick={() => setCreateForm({ ...createForm, role: item.role })}
+                      className={`py-2 px-2.5 rounded-xl border font-bold text-center cursor-pointer transition-colors ${
+                        createForm.role === item.role
+                          ? 'bg-emerald-600 border-emerald-600 text-white'
+                          : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">পূর্ণ নাম *</label>
+                    <input
+                      type="text"
+                      required
+                      value={createForm.name}
+                      onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
+                      placeholder="যেমন: তানভীর আহমেদ"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      ইমেইল {createForm.role === 'admin' ? '*' : ''}
+                    </label>
+                    <input
+                      type="email"
+                      required={createForm.role === 'admin'}
+                      value={createForm.email}
+                      onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
+                      placeholder="user@example.com"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">মোবাইল নম্বর</label>
+                    <input
+                      type="text"
+                      value={createForm.phone}
+                      onChange={(e) => setCreateForm({ ...createForm, phone: e.target.value })}
+                      placeholder="017XXXXXXXX"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">পাসওয়ার্ড *</label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={createForm.password}
+                      onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
+                      placeholder="কমপক্ষে ৬ অক্ষর"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">শ্রেণি / পদবি</label>
+                    <input
+                      type="text"
+                      value={createForm.classLevel}
+                      onChange={(e) => setCreateForm({ ...createForm, classLevel: e.target.value })}
+                      placeholder="যেমন: HSC 2026 / BCS"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">শিক্ষাপ্রতিষ্ঠান</label>
+                    <input
+                      type="text"
+                      value={createForm.institution}
+                      onChange={(e) => setCreateForm({ ...createForm, institution: e.target.value })}
+                      placeholder="যেমন: ঢাকা বিশ্ববিদ্যালয়"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
+                    />
+                  </div>
+                </div>
+
+                {createForm.role === 'admin' && (
+                  <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-[11px] flex items-start gap-2">
+                    <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                    <span>
+                      নিরাপত্তার স্বার্থে নতুন অ্যাডমিন অ্যাকাউন্ট তৈরি করতে আপনার নিবন্ধিত অ্যাডমিন ইমেইলে পাঠানো ৬ সংখ্যার ওটিপি যাচাই করতে হবে।
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setCreateOpen(false)}
+                    className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer"
+                  >
+                    বাতিল
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={creatingUser || createOtpSending}
+                    className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {createOtpSending
+                      ? 'ওটিপি পাঠানো হচ্ছে...'
+                      : createForm.role === 'admin'
+                      ? 'ইমেইলে ওটিপি পাঠান'
+                      : creatingUser
+                      ? 'তৈরি হচ্ছে...'
+                      : 'অ্যাকাউন্ট তৈরি করুন'}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-200 text-[11px] leading-relaxed">
+                  <p className="font-bold flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5 shrink-0" />
+                    <span>ওটিপি পাঠানো হয়েছে</span>
+                  </p>
+                  <p className="mt-0.5 text-emerald-700 dark:text-emerald-300">
+                    আপনার ইমেইল (<span className="font-semibold">{createOtpMaskedEmail}</span>)-এ পাঠানো ৬ সংখ্যার কোডটি দিন। যাচাই সম্পন্ন হলে{' '}
+                    <strong>{createForm.name}</strong> নতুন অ্যাডমিন হিসেবে যুক্ত হবেন।
+                  </p>
+                </div>
+
+                <div className="py-1">
+                  <OtpVideoDigitBoxes
+                    digits={createOtpDigits}
+                    inputRefs={createOtpInputRefs}
+                    onDigitChange={handleCreateOtpDigitChange}
+                    onKeyDown={handleCreateOtpKeyDown}
+                    isLoading={creatingUser}
+                    hasError={Boolean(createError)}
+                    compact
+                    ariaLabelPrefix="New admin OTP digit"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCreateOtpStep('form');
+                      setCreateError('');
+                    }}
+                    disabled={creatingUser}
+                    className="text-slate-500 hover:text-slate-800 dark:text-slate-400 font-semibold cursor-pointer"
+                  >
+                    ← তথ্যে ফিরে যান
+                  </button>
+                  <button
+                    type="button"
+                    disabled={createOtpCooldown > 0 || createOtpSending || creatingUser}
+                    onClick={requestCreateAdminOtpCode}
+                    className="inline-flex items-center gap-1 font-bold text-indigo-600 dark:text-indigo-400 disabled:opacity-50 cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${createOtpSending ? 'animate-spin' : ''}`} />
+                    {createOtpCooldown > 0 ? `পুনরায় পাঠান (${createOtpCooldown}s)` : 'পুনরায় ওটিপি পাঠান'}
+                  </button>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setCreateOpen(false)}
+                    disabled={creatingUser}
+                    className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer"
+                  >
+                    বাতিল
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={creatingUser || createOtpDigits.join('').length !== 6}
+                    className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {creatingUser ? 'যাচাই ও তৈরি হচ্ছে...' : 'ওটিপি যাচাই ও অ্যাডমিন তৈরি করুন'}
+                  </button>
+                </div>
+              </>
+            )}
+          </form>
+        </div>
+      </AdaptiveModalPortal>
+
+      {/* Delete User Confirmation Modal */}
+      <AdaptiveModalPortal
+        isOpen={Boolean(deletingUser)}
+        onClose={() => !deletingInProgress && setDeletingUser(null)}
+        baseZIndex={80}
+        backdropClassName="bg-slate-900/65 backdrop-blur-xs"
+      >
+        {deletingUser && (
+          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলবেন?
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                  আপনি কি নিশ্চিত যে <strong>{deletingUser.name}</strong> ({deletingUser.email || deletingUser.phone || deletingUser.rollNumber}) অ্যাকাউন্টটি মুছে ফেলতে চান? এই কাজটি আর ফিরিয়ে আনা যাবে না।
+                </p>
+              </div>
+            </div>
+
+            {deleteError && (
+              <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs">
+                {deleteError}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+              <button
+                type="button"
+                disabled={deletingInProgress}
+                onClick={() => setDeletingUser(null)}
+                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer"
+              >
+                বাতিল
+              </button>
+              <button
+                type="button"
+                disabled={deletingInProgress}
+                onClick={handleConfirmDeleteUser}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer disabled:opacity-50"
+              >
+                {deletingInProgress ? 'মুছে ফেলা হচ্ছে...' : 'স্থায়ীভাবে মুছে ফেলুন'}
+              </button>
+            </div>
+          </div>
+        )}
       </AdaptiveModalPortal>
     </div>
   );

@@ -30,6 +30,7 @@ import { courseService } from '../../services/courseService';
 import { storageService } from '../../services/storageService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 
 interface LiveClassRoomScreenProps {
   liveClass: LiveClassItem;
@@ -169,6 +170,7 @@ export const LiveClassRoomScreen: React.FC<LiveClassRoomScreenProps> = ({
               <span>{currentLive.dateBn} • {currentLive.startTimeBn}</span>
             </div>
           )}
+          <AdminQuickEditToggle tone="dark" compact />
         </div>
       </div>
 

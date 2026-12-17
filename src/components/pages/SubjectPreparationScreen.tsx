@@ -11,7 +11,14 @@ import {
   Lock,
   Trash2,
   X,
+  Save,
 } from 'lucide-react';
+import {
+  parseExamSubtitleParts,
+  buildExamSubtitleBn,
+  PREMIER_INPUT_CLASS,
+  PREMIER_LABEL_CLASS,
+} from '../../utils/examMetaHelpers';
 import { Exam, ExamSubmission, ScreenType } from '../../types';
 import {
   TargetSubjectPrepKey,
@@ -21,6 +28,9 @@ import {
   resolvePrepHubConfig,
 } from '../../data/subjectPrepSeed';
 import { useEditablePage } from '../../hooks/useEditablePage';
+import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
+import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { universalFormatService } from '../../services/universalFormatService';
 import {
@@ -126,14 +136,18 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
   const [editorModalTab, setEditorModalTab] = useState<UniversalEditorTab>('questions');
   const [isEditorModalOpen, setIsEditorModalOpen] = useState(false);
 
-  // Admin Add/Edit Card Modal (for Exam or Year/Chapter item)
+  // Admin Add/Edit Card Modal (for Exam or Year/Chapter item — separated structured inputs)
   const [itemModal, setItemModal] = useState<{
     open: boolean;
     subType: SubjectTab;
     editing: UniversalFormatRecord | null;
   }>({ open: false, subType: 'exam', editing: null });
   const [itemTitleInput, setItemTitleInput] = useState('');
-  const [itemSubtitleInput, setItemSubtitleInput] = useState('');
+  const [itemDateInput, setItemDateInput] = useState('');
+  const [itemYearInput, setItemYearInput] = useState('');
+  const [itemMarksInput, setItemMarksInput] = useState('');
+  const [itemDurationInput, setItemDurationInput] = useState('');
+  const [itemNoteInput, setItemNoteInput] = useState('');
   const [itemIconInput, setItemIconInput] = useState<SubjectPrepIconKey>('bcs');
   const [itemLockedInput, setItemLockedInput] = useState(false);
   const [itemPublishedInput, setItemPublishedInput] = useState(true);
@@ -435,8 +449,13 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
 
   const openItemModal = (subType: SubjectTab, editing: UniversalFormatRecord | null) => {
     if (!isAdmin) return;
+    const parts = parseExamSubtitleParts(editing?.subtitleBn, editing?.metadata);
     setItemTitleInput(editing?.titleBn || '');
-    setItemSubtitleInput(editing?.subtitleBn || effectiveConfig.titleBn);
+    setItemDateInput(parts.examDate);
+    setItemYearInput(parts.year);
+    setItemMarksInput(parts.fullMarks);
+    setItemDurationInput(parts.durationMinutes);
+    setItemNoteInput(parts.noteBn || (editing ? '' : effectiveConfig.titleBn));
     const defaultIcon: SubjectPrepIconKey =
       useExamCardUI && subType === 'exam' ? 'bcs' : 'books';
     setItemIconInput((editing?.metadata?.iconKey as SubjectPrepIconKey) || defaultIcon);
@@ -454,20 +473,39 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
     try {
       const subType = effectiveConfig.hasTabs ? itemModal.subType : 'exam';
       const isExamCard = useExamCardUI && subType === 'exam';
+      const builtSubtitle =
+        buildExamSubtitleBn({
+          examDate: itemDateInput,
+          year: itemYearInput,
+          fullMarks: itemMarksInput,
+          durationMinutes: itemDurationInput,
+          noteBn: itemNoteInput,
+        }) || effectiveConfig.titleBn;
+
+      const metaPatch = {
+        subjectKey: effectiveConfig.key,
+        subjectTitleBn: effectiveConfig.titleBn,
+        subType,
+        tabType: subType === 'exam' ? 'left' : 'right',
+        iconKey: isExamCard ? itemIconInput : 'books',
+        examDate: itemDateInput.trim(),
+        examYear: itemYearInput.trim(),
+        fullMarks: itemMarksInput.trim(),
+        durationMinutes: itemDurationInput.trim(),
+        noteBn: itemNoteInput.trim(),
+      };
+
       if (itemModal.editing) {
         await universalFormatService.updateFormat(itemModal.editing.id, {
           titleBn: itemTitleInput.trim(),
           titleEn: itemTitleInput.trim(),
-          subtitleBn: itemSubtitleInput.trim() || effectiveConfig.titleBn,
+          subtitleBn: builtSubtitle,
+          subtitleEn: itemDateInput.trim() || builtSubtitle,
           accessLevel: itemLockedInput ? 'locked' : 'free',
           status: itemPublishedInput ? 'published' : 'draft',
           metadata: {
             ...(itemModal.editing.metadata || {}),
-            subjectKey: effectiveConfig.key,
-            subjectTitleBn: effectiveConfig.titleBn,
-            subType,
-            tabType: subType === 'exam' ? 'left' : 'right',
-            iconKey: isExamCard ? itemIconInput : 'books',
+            ...metaPatch,
           },
         });
         showToast('সফলভাবে আপডেট করা হয়েছে');
@@ -484,7 +522,8 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
           categoryGroup: effectiveConfig.categoryGroup,
           titleBn: itemTitleInput.trim(),
           titleEn: itemTitleInput.trim(),
-          subtitleBn: itemSubtitleInput.trim() || effectiveConfig.titleBn,
+          subtitleBn: builtSubtitle,
+          subtitleEn: itemDateInput.trim() || builtSubtitle,
           iconName: isExamCard ? 'Award' : 'BookOpen',
           themeColor:
             effectiveConfig.mode === 'recent_affairs'
@@ -496,11 +535,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
           leftTabTitleBn: effectiveConfig.leftTabTitleBn,
           rightTabTitleBn: effectiveConfig.rightTabTitleBn,
           metadata: {
-            subjectKey: effectiveConfig.key,
-            subjectTitleBn: effectiveConfig.titleBn,
-            subType,
-            tabType: subType === 'exam' ? 'left' : 'right',
-            iconKey: isExamCard ? itemIconInput : 'books',
+            ...metaPatch,
             entryKind: !effectiveConfig.hasTabs
               ? 'topic'
               : isExamCard
@@ -561,9 +596,19 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
       {/* ========================================================
           PAGE HEADER (Curved Soft-Green HasibLearn Header)
          ======================================================== */}
+      <EditableElement
+        elementKey={`prep_hub_${effectiveConfig.key}_header`}
+        titleBn={`${effectiveConfig.titleBn} হেডার`}
+        type="header"
+        disableDirectClick
+        initialData={{
+          titleBn: effectiveConfig.titleBn,
+          subtitleBn: effectiveConfig.breadcrumbParentBn,
+        }}
+      >
       <header className="bg-gradient-to-b from-[#D7F3DF] via-[#E6F8EC] to-[#F3FBF5] dark:from-[#0B1E15] dark:via-[#0E241A] dark:to-[#112B1F] border-b border-emerald-200/80 dark:border-emerald-800/60 sticky top-0 z-30 rounded-b-[26px] shadow-2xs">
         <div className="max-w-2xl mx-auto px-3.5 sm:px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.75rem)] pb-3 space-y-2.5">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleBack}
@@ -594,6 +639,13 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
                       : `${toBengaliDigits(yearFormats.length)} আপডেট`}
               </span>
             </div>
+
+            <FormatAdminManageButton
+              formatKeyOrId={effectiveConfig.key}
+              formatTitle={effectiveConfig.titleBn}
+              variant="icon"
+            />
+            <AdminQuickEditToggle tone="emerald" compact />
           </div>
 
           <div className="flex items-center gap-1 text-[11px] text-emerald-900/75 dark:text-emerald-300/80 font-medium px-1">
@@ -619,6 +671,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
           </div>
         </div>
       </header>
+      </EditableElement>
 
       {/* Main Content Container */}
       <div className="max-w-2xl mx-auto px-3 sm:px-4 py-3.5 space-y-3">
@@ -627,6 +680,12 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
                        Chapter Prep: অধ্যায় ভিত্তিক | আপডেট প্রশ্ন)
            ======================================================== */}
         {effectiveConfig.hasTabs && (
+          <EditableElement
+            elementKey={`prep_hub_${effectiveConfig.key}_tabs`}
+            titleBn={`${effectiveConfig.titleBn} ট্যাব বার`}
+            type="structure"
+            disableDirectClick
+          >
           <div className="bg-white dark:bg-[#131C31] p-1 rounded-2xl grid grid-cols-2 gap-1.5 border border-emerald-100 dark:border-[#27354F] shadow-2xs">
             <button
               type="button"
@@ -658,6 +717,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
               <span className="truncate">{effectiveConfig.rightTabTitleBn}</span>
             </button>
           </div>
+          </EditableElement>
         )}
 
         {/* Search + Admin Create Action */}
@@ -677,7 +737,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
                       ? 'আপডেট প্রশ্নের নাম খুঁজুন...'
                       : 'অধ্যায়ের নাম খুঁজুন...'
               }
-              className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-white dark:bg-[#131C31] border border-emerald-100 dark:border-[#27354F] text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 outline-none focus:border-emerald-500 shadow-2xs"
+              className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-white dark:bg-[#131C31] border border-emerald-100 dark:border-[#27354F] text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 outline-none focus:border-emerald-500 shadow-2xs"
             />
             {searchQuery && (
               <button
@@ -715,6 +775,12 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
             TAB 1 (Left Tab OR Single List for স্পেশাল ফিচার)
            ======================================================== */}
         {(!effectiveConfig.hasTabs || activeTab === 'exam') && (
+          <EditableElement
+            elementKey={`prep_hub_${effectiveConfig.key}_tab1_list`}
+            titleBn={`${effectiveConfig.leftTabTitleBn || effectiveConfig.titleBn} তালিকা`}
+            type="card"
+            disableDirectClick
+          >
           <div className="space-y-2.5 animate-in fade-in duration-150">
             {filteredExams.map((fmt, index) => {
               const serialBn = toBengaliDigits(index + 1);
@@ -832,12 +898,19 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
               </div>
             )}
           </div>
+          </EditableElement>
         )}
 
         {/* ========================================================
             TAB 2 (Right Tab: অধ্যায় ভিত্তিক / আপডেট প্রশ্ন)
            ======================================================== */}
         {effectiveConfig.hasTabs && activeTab === 'year' && (
+          <EditableElement
+            elementKey={`prep_hub_${effectiveConfig.key}_tab2_list`}
+            titleBn={`${effectiveConfig.rightTabTitleBn} তালিকা`}
+            type="card"
+            disableDirectClick
+          >
           <div className="space-y-2.5 animate-in fade-in duration-150">
             {filteredYears.map((fmt, index) => {
               const serialBn = toBengaliDigits(index + 1);
@@ -909,6 +982,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
               </div>
             )}
           </div>
+          </EditableElement>
         )}
       </div>
 
@@ -988,7 +1062,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
         onShowToast={showToast}
       />
 
-      {/* ADMIN ADD/EDIT MODAL */}
+      {/* ADMIN ADD/EDIT MODAL (Separated Premier Inputs) */}
       {isAdmin && (
         <AdaptiveModalPortal
           isOpen={itemModal.open}
@@ -996,26 +1070,33 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
           baseZIndex={85}
           bottomSheetOnMobile
         >
-          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
-            <div className="px-4 py-3.5 flex items-center justify-between border-b border-slate-100 dark:border-[#27354F] shrink-0">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                <BookOpen className="w-4 h-4 text-emerald-600" />
-                <span>
-                  {itemModal.editing
-                    ? 'আইটেম সম্পাদনা করুন'
-                    : !effectiveConfig.hasTabs
-                      ? 'নতুন টপিক যোগ করুন'
-                      : useExamCardUI && itemModal.subType === 'exam'
-                        ? 'নতুন পরীক্ষা যোগ করুন'
-                        : itemModal.subType === 'year' && effectiveConfig.mode === 'chapter_prep'
-                          ? 'নতুন আপডেট প্রশ্ন সেট যোগ করুন'
-                          : 'নতুন অধ্যায় যোগ করুন'}
-                </span>
-              </h3>
+          <div className="bg-white dark:bg-[#131C31] w-full max-w-lg max-h-full rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
+            <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 dark:border-[#212D46] bg-gradient-to-r from-emerald-50/90 via-teal-50/50 to-white dark:from-[#0E241C] dark:via-[#112136] dark:to-[#131C31] shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                  <BookOpen className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                    {itemModal.editing
+                      ? 'আইটেম সম্পাদনা করুন'
+                      : !effectiveConfig.hasTabs
+                        ? 'নতুন টপিক যোগ করুন'
+                        : useExamCardUI && itemModal.subType === 'exam'
+                          ? 'নতুন পরীক্ষা যোগ করুন'
+                          : itemModal.subType === 'year' && effectiveConfig.mode === 'chapter_prep'
+                            ? 'নতুন আপডেট প্রশ্ন সেট যোগ করুন'
+                            : 'নতুন অধ্যায় যোগ করুন'}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    শিরোনাম, তারিখ, সাল, পূর্ণমান ও সময় আলাদাভাবে দিন
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setItemModal({ open: false, subType: 'exam', editing: null })}
-                className="text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E2B45] text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
               >
                 বাতিল
               </button>
@@ -1023,90 +1104,132 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
 
             <form
               onSubmit={handleSaveItem}
-              className="p-4 space-y-3 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y"
+              className="p-4 sm:p-5 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y"
             >
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                  {!effectiveConfig.hasTabs
-                    ? 'টপিকের নাম *'
-                    : useExamCardUI && itemModal.subType === 'exam'
-                      ? 'পরীক্ষার নাম *'
-                      : itemModal.subType === 'year' && effectiveConfig.mode === 'chapter_prep'
-                        ? 'আপডেট প্রশ্ন সেটের নাম *'
-                        : 'অধ্যায়ের নাম *'}
-                </label>
-                <input
-                  type="text"
-                  value={itemTitleInput}
-                  onChange={(e) => setItemTitleInput(e.target.value)}
-                  placeholder={
-                    !effectiveConfig.hasTabs
-                      ? 'যেমন: দৈনিক সাম্প্রতিক বিষয়াবলী'
+              <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-[#0E1629] border border-slate-200/70 dark:border-[#212D46] space-y-3">
+                <div>
+                  <label className={PREMIER_LABEL_CLASS}>
+                    {!effectiveConfig.hasTabs
+                      ? 'টপিকের নাম *'
                       : useExamCardUI && itemModal.subType === 'exam'
-                        ? 'যেমন: বিসিএস প্রিলিমিনারি'
-                        : 'যেমন: অধ্যায় ০১ - মৌলিক ধারণা'
-                  }
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-emerald-500"
-                  required
-                />
-              </div>
+                        ? 'পরীক্ষার নাম *'
+                        : itemModal.subType === 'year' && effectiveConfig.mode === 'chapter_prep'
+                          ? 'আপডেট প্রশ্ন সেটের নাম *'
+                          : 'অধ্যায়ের নাম *'}
+                  </label>
+                  <input
+                    type="text"
+                    value={itemTitleInput}
+                    onChange={(e) => setItemTitleInput(e.target.value)}
+                    placeholder={
+                      !effectiveConfig.hasTabs
+                        ? 'যেমন: দৈনিক সাম্প্রতিক বিষয়াবলী'
+                        : useExamCardUI && itemModal.subType === 'exam'
+                          ? 'যেমন: বিসিএস প্রিলিমিনারি'
+                          : 'যেমন: অধ্যায় ০১ - মৌলিক ধারণা'
+                    }
+                    className={PREMIER_INPUT_CLASS}
+                    required
+                  />
+                </div>
 
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                  সংক্ষিপ্ত বিবরণ (ঐচ্ছিক)
-                </label>
-                <input
-                  type="text"
-                  value={itemSubtitleInput}
-                  onChange={(e) => setItemSubtitleInput(e.target.value)}
-                  placeholder={effectiveConfig.titleBn}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
-                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className={PREMIER_LABEL_CLASS}>তারিখ (ঐচ্ছিক)</label>
+                    <input
+                      type="text"
+                      value={itemDateInput}
+                      onChange={(e) => setItemDateInput(e.target.value)}
+                      placeholder="যেমন: 15-05-2026"
+                      className={PREMIER_INPUT_CLASS}
+                    />
+                  </div>
+                  <div>
+                    <label className={PREMIER_LABEL_CLASS}>সাল (ঐচ্ছিক)</label>
+                    <input
+                      type="text"
+                      value={itemYearInput}
+                      onChange={(e) => setItemYearInput(e.target.value)}
+                      placeholder="যেমন: 2026"
+                      className={`${PREMIER_INPUT_CLASS} tabular-nums`}
+                    />
+                  </div>
+                  <div>
+                    <label className={PREMIER_LABEL_CLASS}>পূর্ণমান (ঐচ্ছিক)</label>
+                    <input
+                      type="text"
+                      value={itemMarksInput}
+                      onChange={(e) => setItemMarksInput(e.target.value)}
+                      placeholder="যেমন: ১০০"
+                      className={`${PREMIER_INPUT_CLASS} tabular-nums`}
+                    />
+                  </div>
+                  <div>
+                    <label className={PREMIER_LABEL_CLASS}>সময় - মিনিট (ঐচ্ছিক)</label>
+                    <input
+                      type="text"
+                      value={itemDurationInput}
+                      onChange={(e) => setItemDurationInput(e.target.value)}
+                      placeholder="যেমন: ৬০"
+                      className={`${PREMIER_INPUT_CLASS} tabular-nums`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={PREMIER_LABEL_CLASS}>সংক্ষিপ্ত নোট / বিবরণ (ঐচ্ছিক)</label>
+                  <input
+                    type="text"
+                    value={itemNoteInput}
+                    onChange={(e) => setItemNoteInput(e.target.value)}
+                    placeholder={effectiveConfig.titleBn}
+                    className={PREMIER_INPUT_CLASS}
+                  />
+                </div>
               </div>
 
               {useExamCardUI && itemModal.subType === 'exam' && (
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                    কার্ড আইকন নির্বাচন করুন
-                  </label>
+                  <label className={PREMIER_LABEL_CLASS}>কার্ড আইকন নির্বাচন করুন</label>
                   <AutoPositionSelect
                     value={itemIconInput}
                     onChange={(val) => setItemIconInput(String(val) as SubjectPrepIconKey)}
                     options={ICON_OPTIONS.filter((o) => o.value !== 'books')}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white"
+                    className={PREMIER_INPUT_CLASS}
                     ariaLabel="কার্ড আইকন"
                   />
                 </div>
               )}
 
-              <div className="space-y-2 pt-1">
-                <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+              <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-[#0E1629] border border-slate-200/70 dark:border-[#212D46] space-y-2.5">
+                <label className="flex items-center justify-between gap-3 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <span>লক অবস্থায় রাখুন (শিক্ষার্থীদের জন্য লক থাকবে)</span>
                   <input
                     type="checkbox"
                     checked={itemLockedInput}
                     onChange={(e) => setItemLockedInput(e.target.checked)}
-                    className="rounded border-slate-300"
+                    className="w-4 h-4 rounded border-slate-300 accent-emerald-600"
                   />
-                  <span>লক অবস্থায় রাখুন (শিক্ষার্থীদের জন্য লক থাকবে)</span>
                 </label>
 
-                <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                <label className="flex items-center justify-between gap-3 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <span>পাবলিশড রাখুন (সবার জন্য দৃশ্যমান)</span>
                   <input
                     type="checkbox"
                     checked={itemPublishedInput}
                     onChange={(e) => setItemPublishedInput(e.target.checked)}
-                    className="rounded border-slate-300"
+                    className="w-4 h-4 rounded border-slate-300 accent-emerald-600"
                   />
-                  <span>পাবলিশড রাখুন (সবার জন্য দৃশ্যমান)</span>
                 </label>
               </div>
 
               <button
                 type="submit"
                 disabled={savingItem}
-                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[44px] py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-extrabold shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                {savingItem ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
+                <Save className="w-4 h-4" />
+                <span>{savingItem ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}</span>
               </button>
             </form>
           </div>
@@ -1162,7 +1285,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
 
       {/* FULLSCREEN LIVE PRACTICE EXAM RUNNER */}
       {runningExamState && (
-        <div className="fixed inset-0 z-[55] bg-slate-100 overflow-y-auto flex flex-col">
+        <div className="fixed inset-0 z-[55] bg-slate-100 dark:bg-[#0B1220] overflow-y-auto flex flex-col pt-[var(--hl-safe-top,env(safe-area-inset-top,0px))] pb-[var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))]">
           <MCQExamScreen
             exam={runningExamState.exam}
             onSubmitExam={handleSubmitExam}
@@ -1176,7 +1299,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
 
       {/* FULLSCREEN EXAM RESULT SCREEN */}
       {completedResultState && (
-        <div className="fixed inset-0 z-[55] bg-slate-50 overflow-y-auto flex flex-col">
+        <div className="fixed inset-0 z-[55] bg-slate-50 dark:bg-[#0B1220] overflow-y-auto flex flex-col pt-[var(--hl-safe-top,env(safe-area-inset-top,0px))] pb-[var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))]">
           <QuizResultScreen
             result={completedResultState.submission}
             onRetakeExam={() => {

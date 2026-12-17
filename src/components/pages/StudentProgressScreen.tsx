@@ -49,6 +49,7 @@ import { UniversalModal } from '../common/UniversalModal';
 import { safeApiFetch } from '../../services/apiConfig';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 
 interface StudentProgressScreenProps {
   user: UserProfile | null;
@@ -171,10 +172,10 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
   return (
     <div className="flex-1 bg-slate-50 dark:bg-[#0B1220] pb-24 sm:pb-16 space-y-4">
       {/* Top Banner Header */}
-      <EditableElement elementKey="progress_top_banner" titleBn="পারফর্মেন্স ও অগ্রগতি ড্যাশবোর্ড হেডার">
+      <EditableElement elementKey="progress_top_banner" titleBn="পারফর্মেন্স ও অগ্রগতি ড্যাশবোর্ড হেডার" type="banner" disableDirectClick>
       <div className="bg-gradient-to-r from-blue-800 via-indigo-900 to-slate-900 text-white p-5 rounded-b-3xl shadow-md">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center border border-white/20 shadow-inner">
               <TrendingUp className="w-6 h-6 text-emerald-400" />
             </div>
@@ -188,13 +189,16 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
             </div>
           </div>
 
-          <button
-            onClick={() => onNavigate('leaderboard')}
-            className="px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 font-bold text-xs flex items-center gap-1.5 shadow-md hover:bg-amber-300 transition-all shrink-0 tabular-nums cursor-pointer"
-          >
-            <Trophy className="w-4 h-4" />
-            <span>{user?.rank && user.rank > 0 ? `#${user.rank} র‍্যাংক` : 'র‍্যাংকিং নেই'}</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <AdminQuickEditToggle tone="dark" compact />
+            <button
+              onClick={() => onNavigate('leaderboard')}
+              className="px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 font-bold text-xs flex items-center gap-1.5 shadow-md hover:bg-amber-300 transition-all shrink-0 tabular-nums cursor-pointer"
+            >
+              <Trophy className="w-4 h-4" />
+              <span>{user?.rank && user.rank > 0 ? `#${user.rank} র‍্যাংক` : 'র‍্যাংকিং নেই'}</span>
+            </button>
+          </div>
         </div>
 
         {/* 4 Core Summary Stat Cards */}

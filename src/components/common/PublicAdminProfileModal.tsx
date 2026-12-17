@@ -29,6 +29,7 @@ import {
 } from '../../services/settingsService';
 import { sanitizeAvatarSrc } from '../../constants/defaultAvatars';
 import { SafeAvatar } from './SafeAvatar';
+import { StudentAdminChatModal } from './StudentAdminChatModal';
 
 interface PublicAdminProfileModalProps {
   isOpen: boolean;
@@ -166,6 +167,7 @@ export const PublicAdminProfileModal: React.FC<PublicAdminProfileModalProps> = (
     settingsService.getPublicAdminProfileSync()
   );
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
 
   useEffect(() => {
     const unsub = settingsService.subscribePublicAdminProfile(setProfile);
@@ -367,37 +369,54 @@ export const PublicAdminProfileModal: React.FC<PublicAdminProfileModalProps> = (
             )}
           </div>
 
-          {/* Admin Quick Edit Shortcut */}
-          {isAdmin && (onOpenSettings || onOpenOwnProfile) && (
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-end gap-2">
-              {onOpenOwnProfile && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenOwnProfile();
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold cursor-pointer"
-                >
-                  প্রোফাইল তথ্য এডিট
-                </button>
-              )}
-              {onOpenSettings && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenSettings();
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer"
-                >
-                  সোশ্যাল লিংক ম্যানেজ
-                </button>
-              )}
-            </div>
-          )}
+          {/* Direct Messaging Shortcut for Students / Users */}
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setChatOpen(true)}
+              className="flex-1 min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+            >
+              <MessageCircle className="w-4 h-4 shrink-0" />
+              <span>অ্যাডমিনকে সরাসরি মেসেজ পাঠান</span>
+            </button>
+
+            {isAdmin && (onOpenSettings || onOpenOwnProfile) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {onOpenOwnProfile && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenOwnProfile();
+                    }}
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold cursor-pointer"
+                  >
+                    প্রোফাইল তথ্য এডিট
+                  </button>
+                )}
+                {onOpenSettings && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenSettings();
+                    }}
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer"
+                  >
+                    সোশ্যাল লিংক
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
+
+      <StudentAdminChatModal
+        isOpen={chatOpen}
+        onClose={() => setChatOpen(false)}
+        adminName={profile.name || 'অ্যাডমিন'}
+      />
     </AdaptiveModalPortal>
   );
 };

@@ -1,10 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { BookOpen, Search, ChevronRight, Layers, HelpCircle, Users, CheckCircle2, BookmarkCheck, ListTree } from 'lucide-react';
+import { motion } from 'motion/react';
+import {
+  BookOpen,
+  ChevronRight,
+  Layers,
+  HelpCircle,
+  Users,
+  ListTree,
+  Sparkles,
+} from 'lucide-react';
 import { Subject, ScreenType } from '../../types';
 import { hierarchyService } from '../../services/hierarchyService';
 import { SearchBar } from '../common/SearchBar';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 import { cmsService } from '../../services/cmsService';
 import { DynamicCmsIcon } from '../cms/DynamicCmsIcon';
 import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
@@ -14,7 +24,7 @@ interface SubjectsScreenProps {
   onNavigate: (screen: ScreenType) => void;
 }
 
-export const SubjectsScreen: React.FC<SubjectsScreenProps> = ({ onSelectSubject, onNavigate }) => {
+export const SubjectsScreen: React.FC<SubjectsScreenProps> = ({ onSelectSubject }) => {
   const { isEditModeActive } = useEditablePage(
     {
       pageKey: 'subjects_prep',
@@ -44,16 +54,17 @@ export const SubjectsScreen: React.FC<SubjectsScreenProps> = ({ onSelectSubject,
 
   const mergedSubjects = cmsService.mergeContentList('subjects_prep', subjects, {
     isAdmin: isEditModeActive,
-    itemMapper: (elem) => ({
-      id: elem.id,
-      nameBn: elem.titleBn,
-      nameEn: elem.titleEn || elem.titleBn,
-      descriptionBn: elem.descriptionBn || '',
-      icon: elem.icon || 'BookOpen',
-      category: 'academic',
-      order: elem.order,
-      popular: false,
-    } as Subject),
+    itemMapper: (elem) =>
+      ({
+        id: elem.id,
+        nameBn: elem.titleBn,
+        nameEn: elem.titleEn || elem.titleBn,
+        descriptionBn: elem.descriptionBn || '',
+        icon: elem.icon || 'BookOpen',
+        category: 'academic',
+        order: elem.order,
+        popular: false,
+      } as Subject),
   });
 
   const categories = [
@@ -74,48 +85,70 @@ export const SubjectsScreen: React.FC<SubjectsScreenProps> = ({ onSelectSubject,
   });
 
   return (
-    <div className="flex-1 bg-slate-50 pb-8 space-y-4">
+    <div className="flex-1 min-h-screen bg-[#F4F7FB] dark:bg-[#0B1120] pb-12 space-y-4 transition-colors">
       {/* Header Banner */}
-      <div className="bg-white border-b border-slate-200/80 p-4 space-y-3">
-        <div>
-          <div className="flex items-center gap-2 mb-0.5">
-            <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-              হায়ারার্কিক্যাল এডুকেশন
-            </span>
+      <EditableElement
+        elementKey="subjects_header_banner"
+        titleBn="বিষয়ভিত্তিক প্রস্তুতি হেডার"
+        type="header"
+        disableDirectClick
+      >
+        <div className="bg-white/95 dark:bg-[#111A2E]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#27354F] px-4 pt-4 pb-3.5 space-y-3.5 shadow-2xs">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold tracking-wide text-blue-600 dark:text-blue-400 uppercase mb-1 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>হায়ারার্কিক্যাল এডুকেশন স্ট্রাকচার</span>
+              </p>
+              <h2 className="text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight text-balance">
+                বিষয় · টপিক · সাবটপিক
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                বিষয় নির্বাচন করে টপিক ও সাবটপিকভিত্তিক MCQ, নোটস ও কুইজে অংশ নিন
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <FormatAdminManageButton
+                formatKeyOrId="subjects_prep"
+                formatTitle="বিষয়ভিত্তিক প্রস্তুতি"
+                variant="icon"
+              />
+              <AdminQuickEditToggle tone="light" compact />
+            </div>
           </div>
-          <h2 className="text-xl font-bold text-slate-900">বিষয় ➔ টপিক ➔ সাবটপিক</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            বিষয় নির্বাচন করে টপিক ও সাবটপিকভিত্তিক MCQ, নোটস ও কুইজে অংশ নিন
-          </p>
+
+          <SearchBar
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholderBn="যেমন: গণিত, বাংলা বা ইংরেজি খুঁজুন..."
+          />
+
+          {/* Category Filter Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            {categories.map((cat) => {
+              const isActive = activeCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setActiveCategory(cat.id as any)}
+                  className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-600/20'
+                      : 'bg-slate-100 dark:bg-[#19243B] text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-[#22304D]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
+      </EditableElement>
 
-        <SearchBar
-          value={searchQuery}
-          onChange={setSearchQuery}
-          placeholderBn="বিষয় বা টপিকের নাম দিয়ে খুঁজুন..."
-        />
-
-        {/* Category Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setActiveCategory(cat.id as any)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                activeCategory === cat.id
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Subjects Grid */}
-      <div className="px-4 space-y-3">
-        {filtered.map((subject) => {
+      {/* Subjects List */}
+      <div className="px-4 space-y-3 max-w-4xl mx-auto">
+        {filtered.map((subject, idx) => {
           const topicCount = hierarchyService.getTopics(subject.id, true).length;
           const subtopics = hierarchyService.getSubtopicsBySubject(subject.id, true);
 
@@ -134,14 +167,19 @@ export const SubjectsScreen: React.FC<SubjectsScreenProps> = ({ onSelectSubject,
                 visibility: !(subject as any)._isHidden,
               }}
             >
-              <div
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, delay: Math.min(idx * 0.03, 0.24) }}
                 onClick={() => onSelectSubject(subject)}
-                className="p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-400 hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
+                className="p-4 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200/85 dark:border-[#27354F] hover:border-blue-400/70 dark:hover:border-blue-500/60 shadow-2xs hover:shadow-md dark:hover:shadow-blue-950/30 transition-all cursor-pointer group"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-3.5 min-w-0">
                     <div
-                      className={`w-12 h-12 rounded-2xl ${subject.color || 'bg-blue-600'} text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0 group-hover:scale-105 transition-transform overflow-hidden`}
+                      className={`w-12 h-12 rounded-2xl ${
+                        subject.color || 'bg-gradient-to-br from-blue-600 to-indigo-600'
+                      } text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0 group-hover:scale-105 transition-transform overflow-hidden`}
                     >
                       {subject.iconUrl ? (
                         <img src={subject.iconUrl} alt={subject.nameBn} className="w-7 h-7 object-contain" />
@@ -149,64 +187,72 @@ export const SubjectsScreen: React.FC<SubjectsScreenProps> = ({ onSelectSubject,
                         <DynamicCmsIcon iconName={subject.icon} defaultIcon={BookOpen} className="w-6 h-6" />
                       )}
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                           {subject.nameBn}
                         </h3>
                         {subject.popular && (
-                          <span className="text-[10px] bg-amber-50 text-amber-700 font-extrabold px-2 py-0.5 rounded-full border border-amber-200">
-                            জনপ্রিয়
+                          <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                            · জনপ্রিয়
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-500 font-english font-medium">
-                        {subject.nameEn}
-                      </p>
-                      <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
-                        {subject.descriptionBn}
-                      </p>
+                      {subject.nameEn && (
+                        <p className="text-[11px] text-slate-400 dark:text-slate-500 font-english font-medium">
+                          {subject.nameEn}
+                        </p>
+                      )}
+                      {subject.descriptionBn && (
+                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
+                          {subject.descriptionBn}
+                        </p>
+                      )}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 shrink-0">
                     <FormatAdminManageButton formatId={subject.id} variant="icon" />
-                    <div className="p-2 text-slate-400 group-hover:text-blue-600 transition-colors">
-                      <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                    <div className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 dark:text-slate-500 group-hover:text-blue-600 dark:group-hover:text-blue-400 group-hover:bg-blue-50 dark:group-hover:bg-blue-950/40 transition-colors">
+                      <ChevronRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
                     </div>
                   </div>
                 </div>
 
-                {/* Stats Footer */}
-                <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                  <div className="flex items-center gap-3">
-                    <span className="flex items-center gap-1 font-semibold text-slate-700">
-                      <Layers className="w-3.5 h-3.5 text-blue-600" />
+                {/* Unboxed Stats Footer */}
+                <div className="mt-3.5 pt-2.5 border-t border-slate-100 dark:border-[#212D46] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
+                      <Layers className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                       {topicCount || subject.topicsCount || subject.chaptersCount || 0} টি টপিক
                     </span>
-                    <span className="flex items-center gap-1 font-semibold text-slate-700">
-                      <ListTree className="w-3.5 h-3.5 text-indigo-600" />
+                    <span className="text-slate-300 dark:text-slate-700">·</span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
+                      <ListTree className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                       {subtopics.length} সাবটপিক
                     </span>
-                    <span className="flex items-center gap-1 font-semibold text-slate-700">
-                      <HelpCircle className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-slate-300 dark:text-slate-700">·</span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
+                      <HelpCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       {subject.questionsCount || 0} MCQ
                     </span>
                   </div>
-                  <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
+                  <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium inline-flex items-center gap-1">
                     <Users className="w-3 h-3" />
                     {subject.totalStudents || 0} শিক্ষার্থী
                   </span>
                 </div>
-              </div>
+              </motion.div>
             </EditableElement>
           );
         })}
 
         {filtered.length === 0 && (
-          <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 my-4">
-            <p className="text-sm font-semibold text-slate-600">কোনো বিষয় খুঁজে পাওয়া যায়নি</p>
-            <p className="text-xs text-slate-400 mt-1">অন্য কোনো কি-ওয়ার্ড দিয়ে অনুসন্ধান করুন</p>
+          <div className="p-8 text-center bg-white dark:bg-[#131C31] rounded-2xl border border-slate-200 dark:border-[#27354F] my-4">
+            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">কোনো বিষয় খুঁজে পাওয়া যায়নি</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+              অন্য কোনো কি-ওয়ার্ড দিয়ে অনুসন্ধান করুন
+            </p>
           </div>
         )}
       </div>

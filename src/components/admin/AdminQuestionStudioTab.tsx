@@ -22,6 +22,7 @@ import {
   Image as ImageIcon,
   Video,
   FileText,
+  Upload,
 } from 'lucide-react';
 import {
   MCQQuestion,
@@ -31,6 +32,7 @@ import {
   UserProfile,
   QuestionStatus,
   QuestionDifficulty,
+  QuestionExamAppearance,
 } from '../../types';
 import { questionBankService } from '../../services/questionBankService';
 import { hierarchyService } from '../../services/hierarchyService';
@@ -41,13 +43,15 @@ import { teamPermissionService } from '../../services/teamPermissionService';
 import { AdminBulkImportModal } from './AdminBulkImportModal';
 import { PremiumSelect } from '../common/PremiumSelect';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
-import { MathSymbolToolbar, MathTargetField } from '../common/MathSymbolToolbar';
+import { MathSymbolToolbar, MathTargetField, SubjectToolbarMode } from '../common/MathSymbolToolbar';
 import {
   EMPTY_MULTI_DESTINATION,
   MultiDestinationSelector,
   MultiDestinationValue,
 } from '../question/MultiDestinationSelector';
 import { questionRoutingService } from '../../services/questionRoutingService';
+import { ExamAppearancesEditor } from '../question/ExamAppearancesEditor';
+import { uploadQuestionImageFile } from '../../utils/questionImageUploader';
 
 interface AdminQuestionStudioTabProps {
   user: UserProfile | null;
@@ -96,6 +100,8 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
   const [formExplanationBn, setFormExplanationBn] = useState('');
   const [formStatus, setFormStatus] = useState<QuestionStatus>('published');
   const [formMultiDest, setFormMultiDest] = useState<MultiDestinationValue>(EMPTY_MULTI_DESTINATION);
+  const [formExamAppearances, setFormExamAppearances] = useState<QuestionExamAppearance[]>([]);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState('');
@@ -162,6 +168,7 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
     setFormExplanationBn('');
     setFormStatus(canPublish ? 'published' : 'pending_review');
     setFormMultiDest(EMPTY_MULTI_DESTINATION);
+    setFormExamAppearances([]);
   };
 
   const openAddModal = () => {
@@ -182,7 +189,7 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
     setFormExamYear(q.examYear || q.year || '২০২৪');
     setFormBcsYear(q.bcsYear || q.bcsYears?.[0] || '');
     setFormSource(q.source || '');
-    setFormReference(q.reference || '');
+    setFormReference(q.referenceBook || q.reference || '');
     setFormTagsInput((q.tags || []).join(', '));
     setFormQuestionImage(q.questionImage || q.imageUrl || '');
     setFormVideoSolution(q.videoSolution || '');
@@ -197,6 +204,7 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
     setFormCorrectIndex(q.correctOptionIndex ?? 0);
     setFormExplanationBn(q.explanationBn || q.explanation || '');
     setFormStatus(q.status || 'published');
+    setFormExamAppearances(q.examAppearances || []);
     setFormMultiDest({
       questionTypes:
         q.questionTypes && q.questionTypes.length > 0
@@ -284,10 +292,12 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
           bcsYears: mergedBcsYears,
           examYear: formExamYear.trim() || mergedExamYears[0] || editingQuestion.examYear,
           examYears: mergedExamYears,
+          examAppearances: formExamAppearances.length > 0 ? formExamAppearances : undefined,
           targetFormatIds: formMultiDest.targetFormatIds,
           targetExamIds: formMultiDest.targetExamIds,
           source: formSource.trim(),
           reference: formReference.trim() || undefined,
+          referenceBook: formReference.trim() || undefined,
           tags: parsedTags,
           questionImage: formQuestionImage.trim() || undefined,
           videoSolution: formVideoSolution.trim() || undefined,
@@ -345,10 +355,12 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
             bcsYears: mergedBcsYears,
             examYear: formExamYear.trim() || mergedExamYears[0],
             examYears: mergedExamYears,
+            examAppearances: formExamAppearances.length > 0 ? formExamAppearances : undefined,
             targetFormatIds: formMultiDest.targetFormatIds,
             targetExamIds: formMultiDest.targetExamIds,
             source: formSource.trim(),
             reference: formReference.trim() || undefined,
+            referenceBook: formReference.trim() || undefined,
             tags: parsedTags,
             questionImage: formQuestionImage.trim() || undefined,
             videoSolution: formVideoSolution.trim() || undefined,
@@ -781,6 +793,21 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                     <p className="text-xs font-semibold text-slate-900 dark:text-white leading-relaxed break-words">
                       {q.questionBn || q.questionText}
                     </p>
+                    {((q.examAppearances && q.examAppearances.length > 0) || q.referenceBook || q.reference) && (
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-slate-500 dark:text-slate-400">
+                        {(q.examAppearances || []).map((app, aIdx) => (
+                          <span key={aIdx} className="font-semibold text-amber-700 dark:text-amber-300">
+                            {app.examName} · {app.year}
+                            {app.boardOrSet ? ` (${app.boardOrSet})` : ''}
+                          </span>
+                        ))}
+                        {(q.referenceBook || q.reference) && (
+                          <span className="text-slate-500 dark:text-slate-400">
+                            · সূত্র: {q.referenceBook || q.reference}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                     {/* 4 options mini view */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-1.5 text-[11px] pt-1">
@@ -1027,10 +1054,18 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
                       placeholder="যেমন: বীজগণিত, বিসিএস, গুরুত্বপূর্ন"
                       value={formTagsInput}
                       onChange={(e) => setFormTagsInput(e.target.value)}
-                      className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:opacity-50"
+                      className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
                     />
                   </div>
                 </div>
+
+                <ExamAppearancesEditor
+                  appearances={formExamAppearances}
+                  onChangeAppearances={setFormExamAppearances}
+                  referenceBook={formReference}
+                  onChangeReferenceBook={setFormReference}
+                  compact
+                />
               </div>
 
               {/* Multi-Destination Placement Rules (Compact 3-Tab Drawer) */}
@@ -1050,6 +1085,15 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
               <MathSymbolToolbar
                 activeTargetId={activeMathTarget}
                 onSelectTargetId={setActiveMathTarget}
+                defaultSubjectMode={
+                  (formSubjectId.includes('english')
+                    ? 'english'
+                    : formSubjectId.includes('bangla')
+                    ? 'bangla'
+                    : formSubjectId.includes('science') || formSubjectId.includes('ict')
+                    ? 'science_ict'
+                    : 'math') as SubjectToolbarMode
+                }
                 targets={[
                   {
                     id: 'question',
@@ -1208,37 +1252,82 @@ export const AdminQuestionStudioTab: React.FC<AdminQuestionStudioTabProps> = ({
               </div>
 
               {/* Optional Media & Note PDF Strip */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <div className="relative">
-                  <ImageIcon className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="url"
-                    value={formQuestionImage}
-                    onChange={(e) => setFormQuestionImage(e.target.value)}
-                    placeholder="ছবির URL (ঐচ্ছিক)"
-                    className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] text-slate-900 dark:text-white placeholder:opacity-50"
-                  />
+              <div className="space-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <div className="relative flex-1 min-w-0">
+                      <ImageIcon className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="url"
+                        value={formQuestionImage}
+                        onChange={(e) => setFormQuestionImage(e.target.value)}
+                        placeholder="ছবির URL (ঐচ্ছিক)"
+                        className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
+                      />
+                    </div>
+                    <label className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingImage ? '...' : 'আপলোড'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        disabled={uploadingImage}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.currentTarget.value = '';
+                          if (!file) return;
+                          setUploadingImage(true);
+                          try {
+                            const url = await uploadQuestionImageFile(file);
+                            setFormQuestionImage(url);
+                          } catch (err: any) {
+                            setModalError(err?.message || 'ছবি আপলোড ব্যর্থ হয়েছে');
+                          } finally {
+                            setUploadingImage(false);
+                          }
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                  <div className="relative">
+                    <Video className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="url"
+                      value={formVideoSolution}
+                      onChange={(e) => setFormVideoSolution(e.target.value)}
+                      placeholder="ভিডিও সমাধান URL (ঐচ্ছিক)"
+                      className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
+                    />
+                  </div>
+                  <div className="relative">
+                    <FileText className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={formNotePdfRef}
+                      onChange={(e) => setFormNotePdfRef(e.target.value)}
+                      placeholder="নোট / PDF রেফারেন্স (ঐচ্ছিক)"
+                      className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
+                    />
+                  </div>
                 </div>
-                <div className="relative">
-                  <Video className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="url"
-                    value={formVideoSolution}
-                    onChange={(e) => setFormVideoSolution(e.target.value)}
-                    placeholder="ভিডিও সমাধান URL (ঐচ্ছিক)"
-                    className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] text-slate-900 dark:text-white placeholder:opacity-50"
-                  />
-                </div>
-                <div className="relative">
-                  <FileText className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={formNotePdfRef}
-                    onChange={(e) => setFormNotePdfRef(e.target.value)}
-                    placeholder="নোট / PDF রেফারেন্স (ঐচ্ছিক)"
-                    className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] text-slate-900 dark:text-white placeholder:opacity-50"
-                  />
-                </div>
+                {formQuestionImage && (
+                  <div className="relative inline-block">
+                    <img
+                      src={formQuestionImage}
+                      alt="প্রশ্নের ছবি প্রিভিউ"
+                      className="max-h-28 rounded-xl border border-slate-200 dark:border-slate-700 object-contain"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setFormQuestionImage('')}
+                      className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center shadow cursor-pointer"
+                      title="ছবি সরান"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Compact Quality + Publish Status Row */}

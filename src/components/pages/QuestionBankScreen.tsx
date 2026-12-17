@@ -62,6 +62,7 @@ import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { QuestionDetailModal } from '../qbank/QuestionDetailModal';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
@@ -480,6 +481,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               </div>
 
               <div className="flex items-center flex-wrap gap-2 shrink-0">
+                <AdminQuickEditToggle tone="dark" compact />
                 {isAdmin && (
                   <FormatAdminManageButton
                     formatKeyOrId="question_bank"

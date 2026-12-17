@@ -154,13 +154,12 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
   if (!isOpen) return null;
 
   const resolvedZIndex = modalService.getDynamicZIndex(modalId, zIndex);
-  const maxModalHeight = Math.max(240, vp.height - (vp.width < 640 ? 32 : 48));
 
   const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed flex items-center justify-center p-3.5 sm:p-5 md:p-6 overflow-hidden"
+      className="fixed flex items-center justify-center p-3 sm:p-5 md:p-6 overflow-hidden"
       style={{
         top: `${vp.offsetTop}px`,
         left: `${vp.offsetLeft}px`,
@@ -170,8 +169,8 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
         // Account for safe area insets on mobile (notches, virtual navbars, gesture bars)
         paddingTop: 'max(0.875rem, var(--hl-safe-top, env(safe-area-inset-top, 0px)))',
         paddingBottom: 'max(0.875rem, var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px)))',
-        paddingLeft: 'max(0.875rem, var(--hl-safe-left, env(safe-area-inset-left, 0px)))',
-        paddingRight: 'max(0.875rem, var(--hl-safe-right, env(safe-area-inset-right, 0px)))',
+        paddingLeft: 'max(0.75rem, var(--hl-safe-left, env(safe-area-inset-left, 0px)))',
+        paddingRight: 'max(0.75rem, var(--hl-safe-right, env(safe-area-inset-right, 0px)))',
       }}
     >
       {/* 1. Backdrop (Subtle dark blur with smooth fade-in) */}
@@ -185,43 +184,44 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
         aria-hidden="true"
       />
 
-      {/* 2. Modal Window (Adaptive viewport-safe, max-height with internal scrolling) */}
+      {/* 2. Modal Window (Strictly bounded inside safe-area wrapper via max-h-full so header/footer never clip) */}
       <div
         ref={modalRef}
         tabIndex={-1}
-        style={{ maxHeight: `${maxModalHeight}px` }}
-        className={`relative w-full ${maxWidthStyles[maxWidth]} bg-white dark:bg-[#111A24] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] flex flex-col min-h-0 overflow-hidden transition-all outline-none animate-in fade-in zoom-in-[0.96] slide-in-from-bottom-2 duration-200 font-hind ${className}`}
+        className={`relative w-full max-h-full ${maxWidthStyles[maxWidth]} bg-white dark:bg-[#111A24] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] flex flex-col min-h-0 overflow-hidden transition-all outline-none animate-in fade-in zoom-in-[0.96] slide-in-from-bottom-2 duration-200 font-hind ${className}`}
       >
         {/* Sticky/Fixed Modal Header */}
         {(title || icon || badge || !hideCloseButton) && (
           <div
-            className={`px-4 sm:px-5 py-3 sm:py-3.5 border-b flex items-center justify-between gap-3 shrink-0 ${theme.headerBg} ${theme.headerBorder}`}
+            className={`px-4 sm:px-5 py-3 sm:py-3.5 border-b flex items-start justify-between gap-3 shrink-0 ${theme.headerBg} ${theme.headerBorder}`}
           >
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
               {icon && (
                 <div
-                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 border shadow-2xs ${theme.iconBg}`}
+                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 border shadow-2xs mt-0.5 ${theme.iconBg}`}
                 >
                   {icon}
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  {badge && (
-                    <span
-                      className={`text-[10px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-md ${theme.badgeBg}`}
-                    >
-                      {badge}
-                    </span>
-                  )}
-                  {subtitle && (
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
-                      {subtitle}
-                    </span>
-                  )}
-                </div>
+                {(badge || subtitle) && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {badge && (
+                      <span
+                        className={`text-[10px] font-extrabold tracking-wide px-2 py-0.5 rounded-md shrink-0 ${theme.badgeBg}`}
+                      >
+                        {badge}
+                      </span>
+                    )}
+                    {subtitle && (
+                      <span className="text-[11px] text-slate-600 dark:text-slate-300 font-medium break-words">
+                        {subtitle}
+                      </span>
+                    )}
+                  </div>
+                )}
                 {title && (
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug truncate">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug break-words mt-0.5">
                     {title}
                   </h3>
                 )}
@@ -232,7 +232,7 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-8.5 h-8.5 rounded-full bg-white/80 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer shrink-0 border border-slate-200/60 dark:border-slate-700/60 shadow-2xs"
+                className="w-9 h-9 rounded-full bg-white/85 dark:bg-slate-800/85 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer shrink-0 border border-slate-200/70 dark:border-slate-700/70 shadow-2xs"
                 aria-label="বন্ধ করুন"
                 title="বন্ধ করুন"
               >

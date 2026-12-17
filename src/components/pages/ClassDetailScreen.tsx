@@ -32,6 +32,8 @@ import { videoProviderService } from '../../services/videoProviderService';
 import { storageService } from '../../services/storageService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
+import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 import { AutoPositionPopover } from '../common/AutoPositionPopover';
 import { studyTrackerService } from '../../services/studyTrackerService';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
@@ -289,6 +291,8 @@ export const ClassDetailScreen: React.FC<ClassDetailScreenProps> = ({
         </button>
 
         <div className="flex items-center gap-2">
+          <FormatAdminManageButton formatKeyOrId={classItem.id} formatTitle={classItem.titleBn} variant="icon" />
+          <AdminQuickEditToggle tone="dark" compact />
           <button
             onClick={handleToggleBookmark}
             className={`p-2 rounded-full border transition-all ${

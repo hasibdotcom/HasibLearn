@@ -149,7 +149,7 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
           setBackendPayload(payload);
           const s = payload.summary || payload;
           setRecentErrorsCount(Number(s?.recentErrorsCount) || 0);
-          setOpenTicketsCount(Number(s?.openTicketsCount) || 0);
+          setOpenTicketsCount((Number(s?.openTicketsCount) || 0) + (Number(s?.unreadDirectMessagesCount) || 0));
         }
       }),
     ])

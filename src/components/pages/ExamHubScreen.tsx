@@ -35,6 +35,7 @@ import { PremiumSelect } from '../common/PremiumSelect';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { useAdminEdit } from '../../context/AdminEditContext';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 import { cmsService } from '../../services/cmsService';
 import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 import {
@@ -320,17 +321,20 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
             })}
           </div>
 
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => onNavigate('admin_panel')}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-emerald-200 dark:border-emerald-700/70 text-emerald-900 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
-              title="পরীক্ষা পরিচালনা"
-            >
-              <PlusCircle className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-              <span className="hidden sm:inline">Admin</span>
-            </button>
-          )}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <AdminQuickEditToggle tone="light" compact />
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => onNavigate('admin_panel')}
+                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-emerald-200 dark:border-emerald-700/70 text-emerald-900 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                title="পরীক্ষা পরিচালনা"
+              >
+                <PlusCircle className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                <span className="hidden sm:inline">Admin</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* ================================================================= */}

@@ -22,6 +22,7 @@ import {
   ArrowRightLeft,
   Image as ImageIcon,
   Upload,
+  FileSpreadsheet,
 } from 'lucide-react';
 import {
   FormatQuestionItem,
@@ -35,6 +36,9 @@ import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
 import { MathSymbolToolbar, MathTargetField } from '../common/MathSymbolToolbar';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
+import { ExamAppearancesEditor } from '../question/ExamAppearancesEditor';
+import { AdminBulkImportModal } from '../admin/AdminBulkImportModal';
+import { QuestionExamAppearance } from '../../types';
 
 interface BcsQuestionSetModalProps {
   isOpen: boolean;
@@ -96,9 +100,12 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
     marks: number;
     negativeMarks: number;
     imageUrl: string;
+    examAppearances: QuestionExamAppearance[];
+    referenceBook: string;
   } | null>(null);
   const [savingQuestion, setSavingQuestion] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
   const [movingQuestionId, setMovingQuestionId] = useState<string | null>(null);
   const [moveTargetId, setMoveTargetId] = useState<string>('');
 
@@ -204,6 +211,8 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
       marks: 1,
       negativeMarks: 0.5,
       imageUrl: '',
+      examAppearances: [],
+      referenceBook: '',
     });
   };
 
@@ -225,6 +234,8 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
       marks: q.marks || 1,
       negativeMarks: q.negativeMarks ?? 0.5,
       imageUrl: q.imageUrl || '',
+      examAppearances: q.examAppearances || [],
+      referenceBook: q.referenceBook || '',
     });
   };
 
@@ -251,6 +262,8 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
           marks: Number(editingQuestion.marks) || 1,
           negativeMarks: Number(editingQuestion.negativeMarks ?? 0.5),
           imageUrl: editingQuestion.imageUrl.trim(),
+          examAppearances: editingQuestion.examAppearances.length > 0 ? editingQuestion.examAppearances : undefined,
+          referenceBook: editingQuestion.referenceBook.trim() || undefined,
         });
         onShowToast('প্রশ্ন সফলভাবে আপডেট করা হয়েছে');
       } else {
@@ -266,6 +279,8 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
           marks: Number(editingQuestion.marks) || 1,
           negativeMarks: Number(editingQuestion.negativeMarks ?? 0.5),
           imageUrl: editingQuestion.imageUrl.trim(),
+          examAppearances: editingQuestion.examAppearances.length > 0 ? editingQuestion.examAppearances : undefined,
+          referenceBook: editingQuestion.referenceBook.trim() || undefined,
           status: 'published',
           order: activeQuestions.length + 1,
         });
@@ -480,6 +495,15 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>+ নতুন প্রশ্ন</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsBulkImportOpen(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>বাল্ক আপলোড</span>
               </button>
 
               <button
@@ -781,6 +805,18 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                 />
               </div>
 
+                <ExamAppearancesEditor
+                  appearances={editingQuestion.examAppearances}
+                  onChangeAppearances={(next) =>
+                    setEditingQuestion({ ...editingQuestion, examAppearances: next })
+                  }
+                  referenceBook={editingQuestion.referenceBook}
+                  onChangeReferenceBook={(next) =>
+                    setEditingQuestion({ ...editingQuestion, referenceBook: next })
+                  }
+                  compact
+                />
+
               <div className="space-y-1.5">
                 <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
                   <ImageIcon className="w-3.5 h-3.5 text-emerald-600" />
@@ -792,7 +828,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                     value={editingQuestion.imageUrl}
                     onChange={(e) => setEditingQuestion({ ...editingQuestion, imageUrl: e.target.value })}
                     placeholder="ছবির URL বা আপলোড করুন..."
-                    className="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none"
+                    className="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
                   />
                   <label className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer shrink-0">
                     <Upload className="w-3.5 h-3.5" />
@@ -1056,6 +1092,19 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                     <MathMarkdownRenderer content={q.questionBn} inline />
                   </div>
 
+                  {((q.examAppearances && q.examAppearances.length > 0) || q.referenceBook || q.examSourceBn) && (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-slate-500 dark:text-slate-400">
+                      {(q.examAppearances || []).map((app, aIdx) => (
+                        <span key={aIdx} className="font-bold text-amber-700 dark:text-amber-300">
+                          {app.examName} · {app.year}
+                          {app.boardOrSet ? ` (${app.boardOrSet})` : ''}
+                        </span>
+                      ))}
+                      {q.examSourceBn && <span>· {q.examSourceBn}</span>}
+                      {q.referenceBook && <span>· রেফারেন্স: {q.referenceBook}</span>}
+                    </div>
+                  )}
+
                   {q.imageUrl && (
                     <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-1.5">
                       <img
@@ -1144,6 +1193,17 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
           )}
         </div>
       </div>
+
+      <AdminBulkImportModal
+        isOpen={isBulkImportOpen}
+        onClose={() => setIsBulkImportOpen(false)}
+        targetFormatId={format.id}
+        targetFormatTitleBn={format.titleBn}
+        targetFormatDefaultTag={mode === 'subject' ? format.titleBn : availableTags[0] || 'সাধারণ জ্ঞান'}
+        onSuccess={(count) => {
+          onShowToast(`${toBengaliDigits(count)}টি প্রশ্ন সফলভাবে "${format.titleBn}" সেটে যুক্ত হয়েছে`);
+        }}
+      />
     </AdaptiveModalPortal>
   );
 };

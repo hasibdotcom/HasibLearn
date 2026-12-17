@@ -601,6 +601,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </EditableElement>
 
         {/* Public Founder & Admin Profile + Direct Social Connect Card */}
+        <EditableElement
+          elementKey="home_public_admin_profile"
+          titleBn="প্রতিষ্ঠাতা ও অ্যাডমিন প্রোফাইল কার্ড"
+          type="card"
+          disableDirectClick
+        >
         {(() => {
           const activeLinks = (publicAdminProfile.socialLinks || []).filter(
             (l) => l.enabled !== false && l.url
@@ -680,6 +686,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
           );
         })()}
+        </EditableElement>
       </div>
 
       <PublicAdminProfileModal

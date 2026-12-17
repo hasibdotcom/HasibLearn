@@ -8,8 +8,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -39,7 +40,6 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -53,9 +53,8 @@ import com.getcapacitor.WebViewListener;
 public class MainActivity extends BridgeActivity {
     private static final String LIVE_PRODUCTION_URL = "https://hasiblearn.onrender.com";
     private static final int MAX_SILENT_RETRIES = 2;
-    private static final String OTP_NOTIFICATION_CHANNEL_ID = "hasiblearn_otp_alerts_v1";
-    private static final String OTP_NOTIFICATION_CHANNEL_NAME = "OTP & Verification Alerts";
-    private static final int REQ_POST_NOTIFICATIONS = 1042;
+    private static final String OTP_NOTIFICATION_CHANNEL_ID = "hasiblearn_otp_email_channel";
+    private static final int REQ_POST_NOTIFICATIONS = 4109;
 
     // Track latest solid opaque system bar styling so Capacitor/OEM lifecycle events never overwrite it
     private boolean lastIsDark = true;
@@ -68,11 +67,6 @@ public class MainActivity extends BridgeActivity {
     private Runnable pendingRetryRunnable = null;
     private LinearLayout reconnectingOverlay = null;
     private TextView reconnectingLabel = null;
-    private String pendingNotifTitle = null;
-    private String pendingNotifBody = null;
-    private String pendingNotifTag = null;
-    private String pendingNotifActionLabel = null;
-    private String pendingNotifInboxUrl = null;
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
 
@@ -84,10 +78,10 @@ public class MainActivity extends BridgeActivity {
         WindowCompat.setDecorFitsSystemWindows(window, true);
         applySystemBarsTheme(lastIsDark, lastStatusColor, lastNavColor);
 
-        ensureOtpNotificationChannel();
-        requestPostNotificationsPermissionIfNeeded();
         setupSafeSystemInsetsListener(window);
         setupHardwareBackDispatcher();
+        ensureOtpNotificationChannel();
+        ensurePostNotificationsPermission();
 
         if (this.bridge != null && this.bridge.getWebView() != null) {
             WebView webView = this.bridge.getWebView();
@@ -119,6 +113,84 @@ public class MainActivity extends BridgeActivity {
         // Re-apply after Capacitor's SystemBars plugin completes its posted initSystemBars() runnable
         uiHandler.post(() -> applySystemBarsTheme(lastIsDark, lastStatusColor, lastNavColor));
         uiHandler.postDelayed(() -> applySystemBarsTheme(lastIsDark, lastStatusColor, lastNavColor), 180);
+    }
+
+    private void ensurePostNotificationsPermission() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    ActivityCompat.requestPermissions(
+                        this,
+                        new String[] { Manifest.permission.POST_NOTIFICATIONS },
+                        REQ_POST_NOTIFICATIONS
+                    );
+                }
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private void ensureOtpNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (manager == null) return;
+                NotificationChannel channel = new NotificationChannel(
+                    OTP_NOTIFICATION_CHANNEL_ID,
+                    "OTP Security Alerts",
+                    NotificationManager.IMPORTANCE_HIGH
+                );
+                channel.setDescription("High-priority heads-up notification when a verification OTP email is sent.");
+                channel.enableVibration(true);
+                channel.setVibrationPattern(new long[] { 0L, 180L, 90L, 180L });
+                channel.setLockscreenVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+                Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                AudioAttributes attrs = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+                channel.setSound(soundUri, attrs);
+                manager.createNotificationChannel(channel);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private Intent buildEmailAppLaunchIntent() {
+        try {
+            Intent emailIntent = Intent.makeMainSelectorActivity(
+                Intent.ACTION_MAIN,
+                Intent.CATEGORY_APP_EMAIL
+            );
+            emailIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (emailIntent.resolveActivity(getPackageManager()) != null) {
+                return emailIntent;
+            }
+        } catch (Exception ignored) {}
+
+        String[] emailPackages = new String[] {
+            "com.google.android.gm",
+            "com.microsoft.office.outlook",
+            "com.yahoo.mobile.client.android.mail",
+            "com.samsung.android.email.provider",
+            "com.coloros.mail",
+            "com.heytap.mail",
+            "com.oppo.mail",
+            "com.miui.email",
+            "com.android.email"
+        };
+        for (String pkg : emailPackages) {
+            try {
+                Intent launchIntent = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (launchIntent != null) {
+                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    return launchIntent;
+                }
+            } catch (Exception ignored) {}
+        }
+
+        Intent fallbackMailto = new Intent(Intent.ACTION_VIEW, Uri.parse("mailto:"));
+        fallbackMailto.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return fallbackMailto;
     }
 
     private void setupReconnectingOverlay(WebView webView) {
@@ -637,43 +709,61 @@ public class MainActivity extends BridgeActivity {
         public void openEmailApp() {
             runOnUiThread(() -> {
                 try {
-                    Intent emailIntent = Intent.makeMainSelectorActivity(
-                        Intent.ACTION_MAIN,
-                        Intent.CATEGORY_APP_EMAIL
-                    );
-                    emailIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    if (emailIntent.resolveActivity(getPackageManager()) != null) {
-                        startActivity(emailIntent);
+                    startActivity(buildEmailAppLaunchIntent());
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void showEmailOtpAlertNotification(final String title, final String body) {
+            runOnUiThread(() -> {
+                try {
+                    ensureOtpNotificationChannel();
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        ensurePostNotificationsPermission();
                         return;
                     }
-                } catch (Exception ignored) {}
 
-                String[] emailPackages = new String[] {
-                    "com.google.android.gm",
-                    "com.microsoft.office.outlook",
-                    "com.yahoo.mobile.client.android.mail",
-                    "com.samsung.android.email.provider",
-                    "com.coloros.mail",
-                    "com.heytap.mail",
-                    "com.oppo.mail",
-                    "com.miui.email",
-                    "com.android.email"
-                };
-                for (String pkg : emailPackages) {
-                    try {
-                        Intent launchIntent = getPackageManager().getLaunchIntentForPackage(pkg);
-                        if (launchIntent != null) {
-                            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                            startActivity(launchIntent);
-                            return;
-                        }
-                    } catch (Exception ignored) {}
-                }
+                    NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (manager == null) return;
 
-                try {
-                    Intent fallbackMailto = new Intent(Intent.ACTION_VIEW, Uri.parse("mailto:"));
-                    fallbackMailto.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(fallbackMailto);
+                    Intent emailLaunchIntent = buildEmailAppLaunchIntent();
+                    int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        pendingFlags |= PendingIntent.FLAG_IMMUTABLE;
+                    }
+                    PendingIntent tapPendingIntent = PendingIntent.getActivity(
+                        MainActivity.this,
+                        4110,
+                        emailLaunchIntent,
+                        pendingFlags
+                    );
+
+                    String safeTitle = (title != null && !title.trim().isEmpty())
+                        ? title.trim()
+                        : "Hasib Learn • নতুন ওটিপি ইমেইল";
+                    String safeBody = (body != null && !body.trim().isEmpty())
+                        ? body.trim()
+                        : "আপনার ইমেইলে ভেরিফিকেশন ওটিপি পাঠানো হয়েছে — দেখতে ট্যাপ করুন।";
+
+                    NotificationCompat.Builder builder = new NotificationCompat.Builder(
+                        MainActivity.this,
+                        OTP_NOTIFICATION_CHANNEL_ID
+                    )
+                        .setSmallIcon(getApplicationInfo().icon)
+                        .setContentTitle(safeTitle)
+                        .setContentText(safeBody)
+                        .setStyle(new NotificationCompat.BigTextStyle().bigText(safeBody))
+                        .setPriority(NotificationCompat.PRIORITY_HIGH)
+                        .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                        .setDefaults(NotificationCompat.DEFAULT_ALL)
+                        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                        .setAutoCancel(true)
+                        .setContentIntent(tapPendingIntent);
+
+                    manager.notify(4110, builder.build());
                 } catch (Exception ignored) {}
             });
         }
@@ -700,237 +790,5 @@ public class MainActivity extends BridgeActivity {
                 } catch (Exception ignored) {}
             });
         }
-
-        @JavascriptInterface
-        public void requestNotificationPermission() {
-            runOnUiThread(() -> requestPostNotificationsPermissionIfNeeded());
-        }
-
-        @JavascriptInterface
-        public boolean areNotificationsEnabled() {
-            return hasPostNotificationPermission();
-        }
-
-        @JavascriptInterface
-        public void showNotification(final String title, final String body, final String tag) {
-            runOnUiThread(() -> postNativeOtpNotification(title, body, tag, "Open Inbox", ""));
-        }
-
-        @JavascriptInterface
-        public void showNotificationWithAction(
-            final String title,
-            final String body,
-            final String tag,
-            final String actionLabel,
-            final String inboxUrl
-        ) {
-            runOnUiThread(() -> postNativeOtpNotification(title, body, tag, actionLabel, inboxUrl));
-        }
-    }
-
-    private void ensureOtpNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try {
-                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm == null) return;
-                NotificationChannel channel = new NotificationChannel(
-                    OTP_NOTIFICATION_CHANNEL_ID,
-                    OTP_NOTIFICATION_CHANNEL_NAME,
-                    NotificationManager.IMPORTANCE_HIGH
-                );
-                channel.setDescription("Verification OTP delivery notifications shown outside the app");
-                channel.enableVibration(true);
-                channel.setVibrationPattern(new long[] { 0, 120, 60, 120 });
-                channel.enableLights(true);
-                channel.setLightColor(Color.parseColor("#10B981"));
-                channel.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
-                channel.setShowBadge(true);
-                nm.createNotificationChannel(channel);
-            } catch (Exception ignored) {}
-        }
-    }
-
-    private boolean hasPostNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-                return false;
-            }
-        }
-        try {
-            return NotificationManagerCompat.from(this).areNotificationsEnabled();
-        } catch (Exception ignored) {
-            return true;
-        }
-    }
-
-    private void requestPostNotificationsPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(
-                    this,
-                    new String[] { Manifest.permission.POST_NOTIFICATIONS },
-                    REQ_POST_NOTIFICATIONS
-                );
-            }
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQ_POST_NOTIFICATIONS
-            && grantResults != null
-            && grantResults.length > 0
-            && grantResults[0] == PackageManager.PERMISSION_GRANTED
-            && pendingNotifTitle != null) {
-            String t = pendingNotifTitle;
-            String b = pendingNotifBody;
-            String tg = pendingNotifTag;
-            String al = pendingNotifActionLabel;
-            String url = pendingNotifInboxUrl;
-            pendingNotifTitle = null;
-            pendingNotifBody = null;
-            pendingNotifTag = null;
-            pendingNotifActionLabel = null;
-            pendingNotifInboxUrl = null;
-            postNativeOtpNotification(t, b, tg, al, url);
-        }
-    }
-
-    private Intent resolveExternalInboxIntent(String inboxUrl) {
-        if (inboxUrl != null && inboxUrl.startsWith("sms:")) {
-            Intent smsMain = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MESSAGING);
-            smsMain.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (smsMain.resolveActivity(getPackageManager()) != null) {
-                return smsMain;
-            }
-            Intent smsView = new Intent(Intent.ACTION_VIEW, Uri.parse("sms:"));
-            smsView.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            return smsView;
-        }
-
-        Intent emailMain = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL);
-        emailMain.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        if (emailMain.resolveActivity(getPackageManager()) != null) {
-            return emailMain;
-        }
-
-        String[] emailPackages = new String[] {
-            "com.google.android.gm",
-            "com.microsoft.office.outlook",
-            "com.yahoo.mobile.client.android.mail",
-            "com.samsung.android.email.provider",
-            "com.coloros.mail",
-            "com.heytap.mail",
-            "com.oppo.mail",
-            "com.miui.email",
-            "com.android.email"
-        };
-        for (String pkg : emailPackages) {
-            try {
-                Intent launchIntent = getPackageManager().getLaunchIntentForPackage(pkg);
-                if (launchIntent != null) {
-                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    return launchIntent;
-                }
-            } catch (Exception ignored) {}
-        }
-
-        try {
-            Intent mailtoIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("mailto:"));
-            mailtoIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (mailtoIntent.resolveActivity(getPackageManager()) != null) {
-                return mailtoIntent;
-            }
-        } catch (Exception ignored) {}
-
-        if (inboxUrl != null && (inboxUrl.startsWith("https://") || inboxUrl.startsWith("http://"))) {
-            Intent webIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(inboxUrl));
-            webIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            return webIntent;
-        }
-        return null;
-    }
-
-    private void postNativeOtpNotification(
-        String rawTitle,
-        String rawBody,
-        String rawTag,
-        String rawActionLabel,
-        String rawInboxUrl
-    ) {
-        ensureOtpNotificationChannel();
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-            && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-            pendingNotifTitle = rawTitle;
-            pendingNotifBody = rawBody;
-            pendingNotifTag = rawTag;
-            pendingNotifActionLabel = rawActionLabel;
-            pendingNotifInboxUrl = rawInboxUrl;
-            requestPostNotificationsPermissionIfNeeded();
-            return;
-        }
-
-        try {
-            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return;
-
-            String safeTitle = (rawTitle != null && !rawTitle.trim().isEmpty())
-                ? rawTitle.trim()
-                : "Verification OTP Sent to Your Email";
-            String safeBody = (rawBody != null && !rawBody.trim().isEmpty())
-                ? rawBody.trim()
-                : "Check your Email Inbox or Spam folder for your 6-digit verification code.";
-            String safeTag = (rawTag != null && !rawTag.trim().isEmpty())
-                ? rawTag.trim()
-                : "hasiblearn-otp";
-            String safeActionLabel = (rawActionLabel != null && !rawActionLabel.trim().isEmpty())
-                ? rawActionLabel.trim()
-                : "Open Inbox";
-
-            Intent launchAppIntent = new Intent(this, MainActivity.class);
-            launchAppIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                flags |= PendingIntent.FLAG_IMMUTABLE;
-            }
-            PendingIntent openAppPendingIntent = PendingIntent.getActivity(this, 2001, launchAppIntent, flags);
-
-            Intent inboxIntent = resolveExternalInboxIntent(rawInboxUrl);
-            PendingIntent inboxPendingIntent = null;
-            if (inboxIntent != null) {
-                inboxPendingIntent = PendingIntent.getActivity(this, 2002, inboxIntent, flags);
-            }
-
-            NotificationCompat.Builder builder = new NotificationCompat.Builder(this, OTP_NOTIFICATION_CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher_round)
-                .setColor(Color.parseColor("#059669"))
-                .setContentTitle(safeTitle)
-                .setContentText(safeBody)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setDefaults(NotificationCompat.DEFAULT_ALL)
-                .setVibrate(new long[] { 0, 120, 60, 120 })
-                .setAutoCancel(true)
-                .setWhen(System.currentTimeMillis())
-                .setShowWhen(true)
-                .setContentIntent(inboxPendingIntent != null ? inboxPendingIntent : openAppPendingIntent);
-
-            try {
-                Bitmap largeIcon = BitmapFactory.decodeResource(getResources(), R.mipmap.ic_launcher);
-                if (largeIcon != null) {
-                    builder.setLargeIcon(largeIcon);
-                }
-            } catch (Exception ignored) {}
-
-            int notifId = Math.abs(safeTag.hashCode());
-            if (notifId == 0) notifId = 9001;
-            nm.notify(safeTag, notifId, builder.build());
-        } catch (Exception ignored) {}
     }
 }

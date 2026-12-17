@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { HelpCircle, ChevronDown, ChevronUp, Phone, Mail, Clock, MessageCircle, X } from 'lucide-react';
 import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
+import { StudentAdminChatModal } from '../../common/StudentAdminChatModal';
 import { settingsService, AppGlobalConfig } from '../../../services/settingsService';
 
 interface HelpSupportModalProps {
@@ -35,6 +36,7 @@ const FAQS = [
 
 export const HelpSupportModal: React.FC<HelpSupportModalProps> = ({ isOpen, onClose, onOpenFeedback }) => {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [chatOpen, setChatOpen] = useState(false);
   const [globalConfig, setGlobalConfig] = useState<AppGlobalConfig>(() =>
     settingsService.getAppGlobalConfigSync()
   );
@@ -148,10 +150,15 @@ export const HelpSupportModal: React.FC<HelpSupportModalProps> = ({ isOpen, onCl
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-slate-100 dark:border-[#27354F] bg-slate-50/50 dark:bg-[#182238]/50 flex items-center justify-between">
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">
-            আরও কোনো প্রশ্ন আছে?
-          </span>
+        <div className="px-5 py-3 border-t border-slate-100 dark:border-[#27354F] bg-slate-50/50 dark:bg-[#182238]/50 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setChatOpen(true)}
+            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            <span>অ্যাডমিনের সাথে সরাসরি চ্যাট</span>
+          </button>
           {onOpenFeedback && (
             <button
               onClick={() => {
@@ -166,6 +173,8 @@ export const HelpSupportModal: React.FC<HelpSupportModalProps> = ({ isOpen, onCl
           )}
         </div>
       </div>
+
+      <StudentAdminChatModal isOpen={chatOpen} onClose={() => setChatOpen(false)} />
     </AdaptiveModalPortal>
   );
 };

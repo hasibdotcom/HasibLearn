@@ -26,6 +26,8 @@ import { navigationService } from '../../services/navigationService';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 import { useEditablePage } from '../../hooks/useEditablePage';
+import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 import { toBengaliDigits } from '../../utils/bengali';
 
 interface MCQExamScreenProps {
@@ -583,6 +585,12 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
       {/* ===================================================================== */}
       {/* STICKY TOP EXAM HEADER: Timer, Exam Info, Palette & Top Submit        */}
       {/* ===================================================================== */}
+      <EditableElement
+        elementKey={`exam_${exam.id}_header`}
+        titleBn={`${exam.titleBn} হেডার`}
+        type="header"
+        disableDirectClick
+      >
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#131C31]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#27354F] shadow-xs px-3 sm:px-5 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.625rem)] pb-2.5">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
           {/* Left: Exit Button + Exam Info */}
@@ -644,6 +652,8 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
               </span>
             </button>
 
+            <AdminQuickEditToggle tone="light" compact />
+
             <button
               type="button"
               onClick={() => setShowConfirmSubmit(true)}
@@ -655,6 +665,7 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
           </div>
         </div>
       </header>
+      </EditableElement>
 
       {/* Tab Switch Warning Notice */}
       {tabSwitchWarning && (

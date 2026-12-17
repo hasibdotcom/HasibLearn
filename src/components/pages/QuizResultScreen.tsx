@@ -28,6 +28,7 @@ import { examService } from '../../services/examService';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 
 interface QuizResultScreenProps {
   result: ExamSubmission;
@@ -122,6 +123,12 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
   return (
     <div className="flex-1 bg-slate-50 min-h-screen pb-16 space-y-5">
       {/* Top Banner / Scoreboard */}
+      <EditableElement
+        elementKey="quiz_result_banner"
+        titleBn="পরীক্ষার ফলাফল ব্যানার"
+        type="banner"
+        disableDirectClick
+      >
       <div
         className={`px-6 sm:px-8 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+1.5rem)] sm:pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+2rem)] pb-6 sm:pb-8 rounded-b-3xl text-white shadow-lg text-center relative overflow-hidden ${
           isPass
@@ -141,6 +148,12 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
             <ArrowLeft className="w-5 h-5 stroke-[2.3]" />
           </button>
         )}
+        <div
+          style={{ top: 'calc(var(--hl-safe-top, env(safe-area-inset-top, 0px)) + 1rem)' }}
+          className="absolute right-4 z-20"
+        >
+          <AdminQuickEditToggle tone="dark" compact />
+        </div>
         <div className="relative z-10 max-w-xl mx-auto">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-white/10 backdrop-blur-md border border-white/20 mb-3 shadow-md">
             {isPass ? (
@@ -218,6 +231,7 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
           </div>
         </div>
       </div>
+      </EditableElement>
 
       {shareSuccessToast && (
         <div className="max-w-md mx-auto px-4">
@@ -229,6 +243,12 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
 
       {/* Action Buttons Section */}
       <div className="max-w-3xl mx-auto px-4">
+        <EditableElement
+          elementKey="quiz_result_actions"
+          titleBn="ফলাফল অ্যাকশন বাটন"
+          type="card"
+          disableDirectClick
+        >
         <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {/* Wrong Questions Practice Button */}
@@ -277,11 +297,18 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
             </Button>
           </div>
         </div>
+        </EditableElement>
       </div>
 
       {/* Performance Topic & Subtopic Analytics */}
       <div className="max-w-3xl mx-auto px-4 space-y-4">
         {result.topicBreakdown && Object.keys(result.topicBreakdown).length > 0 && (
+          <EditableElement
+            elementKey="quiz_result_topic_mastery"
+            titleBn="টপিকভিত্তিক দক্ষতা বিশ্লেষণ"
+            type="card"
+            disableDirectClick
+          >
           <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-3">
             <h3 className="text-xs font-black text-slate-900 flex items-center gap-1.5 uppercase tracking-wider">
               <TrendingUp className="w-4 h-4 text-blue-600" />
@@ -313,6 +340,7 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
               ))}
             </div>
           </div>
+          </EditableElement>
         )}
 
         {/* AI Recommendations for Weak Areas */}
@@ -341,6 +369,12 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
         )}
 
         {/* Detailed Solutions Section */}
+        <EditableElement
+          elementKey="quiz_result_solutions"
+          titleBn="বিস্তারিত উত্তর ও সমাধান"
+          type="section"
+          disableDirectClick
+        >
         <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-sm space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
@@ -549,6 +583,7 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
             )}
           </div>
         </div>
+        </EditableElement>
       </div>
     </div>
   );

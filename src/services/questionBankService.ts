@@ -389,12 +389,23 @@ class QuestionBankService {
       ])
     );
 
+    const examAppearances = Array.isArray(raw.examAppearances)
+      ? raw.examAppearances
+          .filter((a) => a && (a.examName || a.year))
+          .map((a) => ({
+            examName: String(a.examName || '').trim(),
+            year: String(a.year || '').trim(),
+            ...(a.boardOrSet ? { boardOrSet: String(a.boardOrSet).trim() } : {}),
+          }))
+      : undefined;
+
     // Enrich tags with multi-routing metadata (non-destructive, deduplicated)
     const enrichedTags = mergeUnique(undefined, [
       ...(raw.tags || []),
       ...examCategories,
       ...bcsYears,
       ...examYears,
+      ...((examAppearances || []).map((a) => `${a.examName} ${a.year}`.trim())),
       ...subjectIds
         .map((sid) => hierarchyService.getSubjectById(sid)?.nameBn)
         .filter((v): v is string => Boolean(v)),
@@ -438,10 +449,12 @@ class QuestionBankService {
       examNames,
       examYear: raw.examYear || raw.year || examYears[0] || '২০২৩',
       examYears,
+      examAppearances,
       targetFormatIds,
       targetExamIds,
       tags: enrichedTags,
       reference: raw.reference,
+      referenceBook: raw.referenceBook || raw.reference,
       videoSolution: raw.videoSolution,
       notePdfRef: raw.notePdfRef,
       createdBy: raw.createdBy || 'Hasib Learn Faculty',
@@ -611,6 +624,9 @@ class QuestionBankService {
           ...(q.tags || []),
           ...(q.examCategories || []),
           ...(q.examNames || []),
+          ...((q.examAppearances || []).map((a) => `${a.examName} ${a.year} ${a.boardOrSet || ''}`)),
+          q.referenceBook || '',
+          q.reference || '',
         ]
           .join(' ')
           .toLowerCase();

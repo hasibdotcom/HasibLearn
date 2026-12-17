@@ -240,20 +240,20 @@ export const UniversalAddModal: React.FC = () => {
             <div
               key={opt.id}
               onClick={() => handleSelectOption(opt)}
-              className="p-3 bg-white dark:bg-slate-800 hover:bg-blue-50/80 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-500 rounded-2xl flex items-center gap-3 cursor-pointer transition-all active:scale-98 group"
+              className="p-3.5 bg-white dark:bg-[#131C31] hover:bg-blue-50/75 dark:hover:bg-[#1A2642] border border-slate-200/90 dark:border-[#27354F] hover:border-blue-400/70 dark:hover:border-blue-500/60 rounded-2xl flex items-center gap-3 cursor-pointer transition-all active:scale-99 group shadow-2xs"
             >
-              <div className="p-2.5 bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 rounded-xl group-hover:scale-105 transition-transform shrink-0">
+              <div className="p-2.5 bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 rounded-xl group-hover:scale-105 transition-transform shrink-0">
                 <Icon className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 truncate">
+                <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 truncate transition-colors">
                   {opt.titleBn}
                 </h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
                   {opt.descriptionBn}
                 </p>
               </div>
-              <Plus className="w-4 h-4 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0" />
+              <Plus className="w-4 h-4 text-slate-400 dark:text-slate-500 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0" />
             </div>
           );
         })}

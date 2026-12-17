@@ -30,6 +30,7 @@ import { LogoIntroAnimation } from './components/common/LogoIntroAnimation';
 import { HasibLearnLogo } from './components/common/HasibLearnLogo';
 import { LiveNoticeBanner } from './components/common/LiveNoticeBanner';
 import { AppUpdateModal } from './components/common/AppUpdateModal';
+import { OtpScreenFloatingBanner } from './components/auth/OtpScreenFloatingBanner';
 import { liveUpdateService } from './services/liveUpdateService';
 
 // Pages
@@ -1456,6 +1457,9 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
           </p>
         </div>
       </UniversalModal>
+
+      {/* Floating Heads-Up Alert for Email OTP Dispatch (Zero OTP Digits) */}
+      <OtpScreenFloatingBanner />
 
       {/* Native App Version & Live Update Prompt Modal */}
       <AppUpdateModal />

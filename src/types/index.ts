@@ -403,6 +403,12 @@ export type ReportIssueType =
   | 'incorrect_info'
   | 'other';
 
+export interface QuestionExamAppearance {
+  examName: string;
+  year: string;
+  boardOrSet?: string;
+}
+
 export interface MCQQuestion {
   id: string;
   questionId?: string; // alias for id
@@ -427,8 +433,10 @@ export interface MCQQuestion {
   source?: string;
   examName?: string;
   examYear?: string;
+  examAppearances?: QuestionExamAppearance[];
   tags?: string[];
   reference?: string;
+  referenceBook?: string;
   videoSolution?: string;
   notePdfRef?: string;
   createdBy?: string;
@@ -1502,6 +1510,8 @@ export interface CouponCode {
 
 // --- Admin Audit Log ---
 export type AdminActionType =
+  | 'user_created'
+  | 'user_deleted'
   | 'user_status_changed'
   | 'user_role_changed'
   | 'entitlement_granted'

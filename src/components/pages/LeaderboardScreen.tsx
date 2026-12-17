@@ -19,6 +19,7 @@ import { progressGamificationService } from '../../services/progressGamification
 import { authService } from '../../services/authService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 import { sanitizeAvatarSrc } from '../../constants/defaultAvatars';
 import { SafeAvatar } from '../common/SafeAvatar';
 
@@ -98,8 +99,12 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
         titleBn="লিডারবোর্ড ব্যানার ও পোডিয়াম"
         type="header"
         initialData={{ titleBn: 'Hasib Learn মেধা তালিকা', subtitleBn: 'সারাদেশের সেরা শিক্ষার্থীদের র‍্যাঙ্কিং ২০২৬' }}
+        disableDirectClick
       >
-        <div className="bg-gradient-to-b from-blue-800 via-indigo-900 to-slate-900 text-white p-5 rounded-b-3xl shadow-md text-center">
+        <div className="relative bg-gradient-to-b from-blue-800 via-indigo-900 to-slate-900 text-white p-5 rounded-b-3xl shadow-md text-center">
+          <div className="flex items-center justify-end mb-1 sm:mb-0 sm:absolute sm:top-4 sm:right-4">
+            <AdminQuickEditToggle tone="dark" compact />
+          </div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-bold text-amber-300 mb-2">
             <Trophy className="w-3.5 h-3.5" />
             <span>সারাদেশের সেরা শিক্ষার্থীদের র‍্যাঙ্কিং ২০২৬</span>

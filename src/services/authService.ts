@@ -3,6 +3,7 @@ import { entitlementService } from './entitlementService';
 import { getApiUrl, isNativePlatformContext, safeApiFetch, warmUpBackend } from './apiConfig';
 import { progressGamificationService } from './progressGamificationService';
 import { clearDraftsByPrefix } from '../utils/draftStorage';
+import { notifyDeviceEmailOtpDispatched } from '../utils/otpDeviceNotifier';
 import {
   auth,
   db,
@@ -1862,6 +1863,9 @@ class AuthService implements IAuthService {
     });
 
     if (res.ok && res.data?.success) {
+      if (method === 'email' || identifier.includes('@')) {
+        void notifyDeviceEmailOtpDispatched({ emailOrMasked: identifier, purpose: 'signup' });
+      }
       return {
         success: true,
         message: res.data.message || 'আপনার ঠিকানায় ৬ সংখ্যার সাইন আপ OTP পাঠানো হয়েছে।',
@@ -2032,6 +2036,10 @@ class AuthService implements IAuthService {
     });
 
     if (res.ok && res.data?.success) {
+      const dispatchedTarget = String(res.data.targetIdentifier || cleanId || '');
+      if (dispatchedTarget.includes('@')) {
+        void notifyDeviceEmailOtpDispatched({ emailOrMasked: dispatchedTarget, purpose: 'login' });
+      }
       return {
         success: true,
         message: res.data.message || 'আপনার ঠিকানায় ৬ সংখ্যার লগইন ওটিপি পাঠানো হয়েছে।',
@@ -2585,6 +2593,8 @@ class AuthService implements IAuthService {
         challengeToken,
       };
 
+      void notifyDeviceEmailOtpDispatched({ emailOrMasked: sentEmail, purpose: 'social_verify' });
+
       return {
         success: true,
         email: sentEmail,
@@ -2682,6 +2692,7 @@ class AuthService implements IAuthService {
     });
 
     if (res.ok && res.data?.success) {
+      void notifyDeviceEmailOtpDispatched({ emailOrMasked: cleanEmail, purpose: 'social_verify' });
       return {
         success: true,
         message: res.data.message || `${cleanEmail} ঠিকানায় ৬ সংখ্যার ওটিপি পাঠানো হয়েছে।`,
@@ -2761,6 +2772,10 @@ class AuthService implements IAuthService {
         body: JSON.stringify({ identifier: cleanId }),
       });
       if (res.ok && res.data?.success) {
+        const target = String(res.data.targetIdentifier || cleanId || '');
+        if (target.includes('@')) {
+          void notifyDeviceEmailOtpDispatched({ emailOrMasked: target, purpose: 'recovery' });
+        }
         return res.data;
       }
       if (
@@ -2830,6 +2845,9 @@ class AuthService implements IAuthService {
 
     if (res.ok && res.data?.success) {
       const resolvedTarget = res.data.targetIdentifier || cleanId;
+      if (String(resolvedTarget).includes('@')) {
+        void notifyDeviceEmailOtpDispatched({ emailOrMasked: String(resolvedTarget), purpose: 'forgot_password' });
+      }
       return {
         success: true,
         message: res.data.message || `${cleanId} ঠিকানায় পাসওয়ার্ড রিসেট ওটিপি পাঠানো হয়েছে।`,

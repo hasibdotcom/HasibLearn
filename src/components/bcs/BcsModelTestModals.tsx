@@ -608,117 +608,130 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
 
   return (
     <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} baseZIndex={80} bottomSheetOnMobile>
-      <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
-        <div className="px-4 py-3.5 border-b border-slate-200 dark:border-[#27354F] flex items-center justify-between shrink-0">
-          <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-blue-600" />
-            <span>{editingFormat ? 'স্পেশাল মডেল টেস্ট এডিট' : 'নতুন স্পেশাল মডেল টেস্ট'}</span>
-          </h3>
-          <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer">
+      <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-[#212D46] bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-white dark:from-[#0F1E3A] dark:via-[#121D36] dark:to-[#131C31] flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs shrink-0">
+              <Sparkles className="w-4.5 h-4.5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                {editingFormat ? 'স্পেশাল মডেল টেস্ট এডিট' : 'নতুন স্পেশাল মডেল টেস্ট'}
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                শিরোনাম, তারিখ, সময় ও মার্কিং সেটিংস
+              </p>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} className="p-2 rounded-xl bg-slate-100 dark:bg-[#1E2B45] text-slate-500 hover:text-slate-700 dark:text-slate-300 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-3 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
-          <div>
-            <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-              মডেল টেস্টের নাম *
-            </label>
-            <input
-              type="text"
-              value={titleBn}
-              onChange={(e) => setTitleBn(e.target.value)}
-              placeholder="যেমন: স্পেশাল মডেল টেস্ট - ০২"
-              className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500"
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
+          <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-[#0E1629] border border-slate-200/70 dark:border-[#212D46] space-y-3">
             <div>
-              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                তারিখ (DD-MM-YY)
+              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
+                মডেল টেস্টের নাম *
               </label>
               <input
                 type="text"
-                value={dateStr}
-                onChange={(e) => setDateStr(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none"
+                value={titleBn}
+                onChange={(e) => setTitleBn(e.target.value)}
+                placeholder="যেমন: স্পেশাল মডেল টেস্ট - ০২"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/90 dark:border-[#27354F] text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+                required
               />
             </div>
 
-            <div>
-              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                সময় (মিনিট)
-              </label>
-              <input
-                type="number"
-                min={1}
-                value={durationMinutes}
-                onChange={(e) => setDurationMinutes(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none"
-              />
-            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
+                  তারিখ (DD-MM-YY)
+                </label>
+                <input
+                  type="text"
+                  value={dateStr}
+                  onChange={(e) => setDateStr(e.target.value)}
+                  placeholder="17-12-26"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/90 dark:border-[#27354F] text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 outline-none focus:border-blue-500 tabular-nums"
+                />
+              </div>
 
-            <div>
-              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                প্রশ্ন সংখ্যা (উপলব্ধ: {availablePoolQuestions.length})
-              </label>
-              <input
-                type="number"
-                min={1}
-                value={questionCount}
-                onChange={(e) => setQuestionCount(e.target.value)}
-                disabled={Boolean(editingFormat)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none disabled:opacity-60"
-              />
-            </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
+                  সময় (মিনিট)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={durationMinutes}
+                  onChange={(e) => setDurationMinutes(e.target.value)}
+                  placeholder="20"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/90 dark:border-[#27354F] text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 outline-none focus:border-blue-500 tabular-nums"
+                />
+              </div>
 
-            <div>
-              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                নেগেটিভ মার্কিং
-              </label>
-              <input
-                type="number"
-                step="0.05"
-                min={0}
-                value={negativeMarking}
-                onChange={(e) => setNegativeMarking(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none"
-              />
-            </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
+                  প্রশ্ন সংখ্যা (উপলব্ধ: {availablePoolQuestions.length})
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={questionCount}
+                  onChange={(e) => setQuestionCount(e.target.value)}
+                  disabled={Boolean(editingFormat)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/90 dark:border-[#27354F] text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500 disabled:opacity-60 tabular-nums"
+                />
+              </div>
 
-            <div>
-              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                স্ট্যাটাস
-              </label>
-              <AutoPositionSelect
-                value={status}
-                onChange={(val) => setStatus(val as UniversalContentStatus)}
-                options={[
-                  { value: 'published', label: 'Published' },
-                  { value: 'draft', label: 'Draft' },
-                ]}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none"
-                ariaLabel="স্ট্যাটাস"
-              />
-            </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
+                  নেগেটিভ মার্কিং
+                </label>
+                <input
+                  type="number"
+                  step="0.05"
+                  min={0}
+                  value={negativeMarking}
+                  onChange={(e) => setNegativeMarking(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/90 dark:border-[#27354F] text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500 tabular-nums"
+                />
+              </div>
 
-            <div>
-              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                অ্যাক্সেস
-              </label>
-              <AutoPositionSelect
-                value={accessLevel}
-                onChange={(val) => setAccessLevel(val as UniversalAccessLevel)}
-                options={[
-                  { value: 'free', label: 'Free' },
-                  { value: 'locked', label: 'Locked' },
-                  { value: 'premium', label: 'Premium' },
-                ]}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none"
-                ariaLabel="অ্যাক্সেস"
-              />
+              <div>
+                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
+                  স্ট্যাটাস
+                </label>
+                <AutoPositionSelect
+                  value={status}
+                  onChange={(val) => setStatus(val as UniversalContentStatus)}
+                  options={[
+                    { value: 'published', label: 'Published' },
+                    { value: 'draft', label: 'Draft' },
+                  ]}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/90 dark:border-[#27354F] text-xs font-bold text-slate-900 dark:text-white outline-none"
+                  ariaLabel="স্ট্যাটাস"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
+                  অ্যাক্সেস
+                </label>
+                <AutoPositionSelect
+                  value={accessLevel}
+                  onChange={(val) => setAccessLevel(val as UniversalAccessLevel)}
+                  options={[
+                    { value: 'free', label: 'Free' },
+                    { value: 'locked', label: 'Locked' },
+                    { value: 'premium', label: 'Premium' },
+                  ]}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/90 dark:border-[#27354F] text-xs font-bold text-slate-900 dark:text-white outline-none"
+                  ariaLabel="অ্যাক্সেস"
+                />
+              </div>
             </div>
           </div>
 
@@ -729,7 +742,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
                 onClose();
                 onOpenQuestionEditor(editingFormat.id);
               }}
-              className="w-full py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-bold cursor-pointer"
+              className="w-full min-h-[42px] py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/45 border border-indigo-200/80 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold cursor-pointer transition-colors hover:bg-indigo-100 dark:hover:bg-indigo-950/70"
             >
               এই টেস্টের প্রশ্নাবলি এডিট/যোগ করুন ({toBengaliDigits(editingFormat.questions.filter((q) => !q.isDeleted).length)} টি)
             </button>
@@ -740,7 +753,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
               <button
                 type="button"
                 onClick={handleDelete}
-                className="px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                className="min-h-[42px] px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/45 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-bold flex items-center gap-1 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>মুছুন</span>
@@ -749,7 +762,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="flex-1 min-h-[42px] py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-extrabold shadow-md shadow-blue-600/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{saving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}</span>

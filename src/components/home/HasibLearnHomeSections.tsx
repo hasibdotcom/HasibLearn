@@ -23,6 +23,12 @@ import {
   EyeOff,
   CheckCircle2,
   XCircle,
+  Plus,
+  Edit2,
+  Trash2,
+  ArrowUp,
+  ArrowDown,
+  ExternalLink,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -36,7 +42,6 @@ import {
   SectionFeatureItem,
   FormatGFeatureItem,
 } from '../../data/hasibLearnExamSectionsData';
-import { boardClassesData, BoardClassItem } from '../../data/boardBooksData';
 import { ScreenType, Subject } from '../../types';
 import { subjectsData } from '../../data/mockData';
 import { CategoryHubContext } from '../pages/DynamicCategoryHubScreen';
@@ -46,6 +51,7 @@ import { cmsService } from '../../services/cmsService';
 import { EditableElement } from '../cms/EditableElement';
 import { DynamicCmsIcon } from '../cms/DynamicCmsIcon';
 import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
+import { UniversalFormatEditorModal } from '../admin/universal/UniversalFormatEditorModal';
 import { flashcardService, FlashcardSet, FlashcardItem } from '../../services/flashcardService';
 import { AdminFlashcardEditorModal } from '../admin/flashcard/AdminFlashcardEditorModal';
 import { Settings } from 'lucide-react';
@@ -53,6 +59,16 @@ import { authService } from '../../services/authService';
 import { universalFormatService } from '../../services/universalFormatService';
 import { toBengaliDigits } from '../../services/bcsPreliminaryService';
 import { DEFAULT_CONFUSION_FORMAT_SEED } from '../../data/subjectPrepSeed';
+import {
+  boardBooksService,
+  ManagedBoardClass,
+  ManagedBoardBook,
+  ManagedBoardChapter,
+} from '../../services/boardBooksService';
+import {
+  AdminBoardBookModal,
+  BoardBookEditorTarget,
+} from '../admin/boardbooks/AdminBoardBookModal';
 
 interface HasibLearnHomeSectionsProps {
   onNavigate: (screen: ScreenType) => void;
@@ -103,10 +119,17 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
     });
   };
 
-  const { isAdmin, isPreviewMode } = useAdminEdit();
+  const { isAdmin, isPreviewMode, isEditModeActive } = useAdminEdit();
   const [, setFormatSyncTick] = useState(0);
+  const [boardClasses, setBoardClasses] = useState<ManagedBoardClass[]>(() =>
+    boardBooksService.getClasses(isAdmin || isEditModeActive)
+  );
 
   useEffect(() => {
+    setBoardClasses(boardBooksService.getClasses(isAdmin || isEditModeActive));
+    const unsubBoard = boardBooksService.subscribe(() => {
+      setBoardClasses(boardBooksService.getClasses(isAdmin || isEditModeActive));
+    });
     const unsubFormats = universalFormatService.subscribe(() => {
       setFormatSyncTick((v) => v + 1);
     });
@@ -114,10 +137,11 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       setFormatSyncTick((v) => v + 1);
     });
     return () => {
+      unsubBoard();
       unsubFormats();
       unsubCms();
     };
-  }, []);
+  }, [isAdmin, isEditModeActive]);
 
   const getDynamicJobQuestionCountLabel = (cardId: string): string => {
     const allJobFormats = universalFormatService.getAllFormats(isAdmin, 'job_solution');
@@ -297,13 +321,34 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
           formatTitle: DEFAULT_CONFUSION_FORMAT_SEED.titleBn,
         }));
 
-  // Board Books Interactive Modal State
-  const [selectedBoardClass, setSelectedBoardClass] = useState<BoardClassItem | null>(null);
+  // Board Books Interactive Modal & Admin State
+  const [selectedBoardClassId, setSelectedBoardClassId] = useState<string | null>(null);
+  const selectedBoardClass = selectedBoardClassId
+    ? boardClasses.find((c) => c.id === selectedBoardClassId) || null
+    : null;
   const [boardBookSearch, setBoardBookSearch] = useState<string>('');
   const [expandedBookId, setExpandedBookId] = useState<string | null>(null);
+  const [boardEditorTarget, setBoardEditorTarget] = useState<BoardBookEditorTarget | null>(null);
+  const [boardDeleteTarget, setBoardDeleteTarget] = useState<
+    | { kind: 'class'; classId: string; titleBn: string }
+    | { kind: 'book'; classId: string; bookId: string; titleBn: string }
+    | { kind: 'chapter'; classId: string; bookId: string; chapterId: string; titleBn: string }
+    | null
+  >(null);
+  const [selectedBoardChapterDetail, setSelectedBoardChapterDetail] = useState<{
+    classItem: ManagedBoardClass;
+    book: ManagedBoardBook;
+    chapter: ManagedBoardChapter;
+  } | null>(null);
+  const [boardToast, setBoardToast] = useState<string | null>(null);
+  const showBoardToast = (msg: string) => {
+    setBoardToast(msg);
+    setTimeout(() => setBoardToast(null), 2600);
+  };
 
   // Interactive Modals State
   const [activeModal, setActiveModal] = useState<'flashcards' | 'confusion' | null>(null);
+  const [isConfusionEditorOpen, setIsConfusionEditorOpen] = useState(false);
 
   // Confusion modal interactive state
   const [confusionSearch, setConfusionSearch] = useState('');
@@ -614,12 +659,23 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       {/* ========================================================================= */}
       {/* FORMAT A: 📚 বোর্ড বই (Premier Emerald & Forest Teal Theme) */}
       {/* ========================================================================= */}
-      <EditableElement elementKey="home_board_books_section" titleBn="বোর্ড বই সেকশন" type="section">
+      <EditableElement elementKey="home_board_books_section" titleBn="বোর্ড বই সেকশন" type="section" disableDirectClick>
       <section className="rounded-2xl bg-gradient-to-br from-[#ECFDF5] via-[#F7FEFA] to-[#E6FFFA] dark:from-[#0B2922] dark:via-[#0F1F23] dark:to-[#0C2629] border border-emerald-300/80 dark:border-emerald-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(16,185,129,0.10)]">
         <div className="rounded-xl bg-gradient-to-r from-emerald-100/85 via-emerald-50/90 to-teal-100/85 dark:from-emerald-900/45 dark:via-emerald-950/60 dark:to-teal-900/45 border border-emerald-200/80 dark:border-emerald-700/45 px-2 py-1.5 mb-2">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
-            <div className="flex items-center justify-start min-w-0">
+            <div className="flex items-center justify-start gap-1 min-w-0">
               <FormatAdminManageButton formatKeyOrId="board_books" formatTitle="বোর্ড বই" />
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setBoardEditorTarget({ mode: 'class', editing: null })}
+                  className="h-6 px-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold inline-flex items-center gap-0.5 shadow-2xs cursor-pointer shrink-0"
+                  title="নতুন শ্রেণি যোগ করুন"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span className="hidden xs:inline">শ্রেণি</span>
+                </button>
+              )}
             </div>
 
             <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
@@ -640,10 +696,10 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                     ? 'bg-gradient-to-r from-emerald-600 to-teal-600 border-emerald-600 text-white'
                     : 'bg-gradient-to-r from-white to-emerald-50 hover:to-emerald-100 dark:from-[#132C26] dark:to-[#0F2421] border-emerald-300/90 dark:border-emerald-700/60 text-emerald-700 dark:text-emerald-300'
                 }`}
-                title={expandedSections.board_books ? 'সংক্ষেপ করুন' : `সব দেখুন (${boardClassesData.length})`}
+                title={expandedSections.board_books ? 'সংক্ষেপ করুন' : `সব দেখুন (${boardClasses.length})`}
                 aria-expanded={expandedSections.board_books}
               >
-                <span>{expandedSections.board_books ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, boardClassesData.length - 3))}`}</span>
+                <span>{expandedSections.board_books ? 'সংক্ষেপ' : `আরও ${toBengaliDigits(Math.max(0, boardClasses.length - 3))}`}</span>
                 {expandedSections.board_books ? (
                   <Minimize2 className="w-3 h-3" />
                 ) : (
@@ -654,43 +710,123 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
           </div>
 
           <p className="mt-1 text-center text-[11px] sm:text-xs text-emerald-800/85 dark:text-emerald-300/90 font-semibold leading-snug truncate px-1">
-            ১ম - ১০ম শ্রেণি (NCTB) · {toBengaliDigits(boardClassesData.length)}টি শ্রেণি
+            ১ম - ১০ম শ্রেণি (NCTB) · {toBengaliDigits(boardClasses.length)}টি শ্রেণি
           </p>
         </div>
+
+        {boardToast && (
+          <div className="mb-2 px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold text-center shadow-xs">
+            {boardToast}
+          </div>
+        )}
 
         <motion.div
           layout
           className="grid grid-cols-3 gap-1.5 sm:gap-2"
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
-          {(expandedSections.board_books ? boardClassesData : boardClassesData.slice(0, 3)).map(
-            (cls) => {
+          {(expandedSections.board_books ? boardClasses : boardClasses.slice(0, 3)).map(
+            (cls, clsIdx) => {
               const Icon = cls.icon;
               return (
-                <motion.div
-                  layout
+                <EditableElement
                   key={cls.id}
-                  onClick={() => {
-                    setSelectedBoardClass(cls);
-                    setBoardBookSearch('');
-                    setExpandedBookId(null);
-                  }}
-                  className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFFFE] to-emerald-50/85 dark:from-[#142D28] dark:via-[#102521] dark:to-[#0C1D1A] border border-emerald-200/80 dark:border-emerald-700/45 shadow-[0_2px_8px_rgba(16,185,129,0.08)] hover:border-emerald-400 hover:shadow-[0_6px_14px_rgba(16,185,129,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px]"
+                  elementKey={`board_class_${cls.id}`}
+                  titleBn={cls.titleBn}
+                  type="card"
+                  disableDirectClick
+                  onCustomEdit={() => setBoardEditorTarget({ mode: 'class', editing: cls })}
+                  onCustomDelete={() =>
+                    setBoardDeleteTarget({ kind: 'class', classId: cls.id, titleBn: cls.titleBn })
+                  }
                 >
-                  <div className="absolute top-1 right-1 z-10">
-                    <FormatAdminManageButton formatKeyOrId={cls.id} formatTitle={cls.titleBn} />
-                  </div>
-                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-900/70 dark:to-teal-900/70 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-300/70 dark:ring-emerald-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
-                    <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
-                  </div>
-                  <h4 className="text-[11px] sm:text-[12px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors leading-tight line-clamp-2 break-words">
-                    {cls.titleBn}
-                  </h4>
-                  <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-emerald-700/85 dark:text-emerald-300/85 leading-tight max-w-full">
-                    <CheckSquare className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="truncate">{cls.booksCountBn}</span>
-                  </p>
-                </motion.div>
+                  <motion.div
+                    layout
+                    onClick={() => {
+                      setSelectedBoardClassId(cls.id);
+                      setBoardBookSearch('');
+                      setExpandedBookId(null);
+                    }}
+                    className={`group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFFFE] to-emerald-50/85 dark:from-[#142D28] dark:via-[#102521] dark:to-[#0C1D1A] border border-emerald-200/80 dark:border-emerald-700/45 shadow-[0_2px_8px_rgba(16,185,129,0.08)] hover:border-emerald-400 hover:shadow-[0_6px_14px_rgba(16,185,129,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[82px] sm:min-h-[90px] h-full ${
+                      cls.isHidden ? 'opacity-65 border-dashed border-amber-400' : ''
+                    }`}
+                  >
+                    <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5">
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setBoardEditorTarget({ mode: 'class', editing: cls });
+                          }}
+                          className="p-1 rounded-md bg-white/90 dark:bg-slate-800/90 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-700/60 hover:bg-emerald-50 cursor-pointer"
+                          title="শ্রেণি এডিট করুন"
+                        >
+                          <Edit2 className="w-2.5 h-2.5" />
+                        </button>
+                      )}
+                      <FormatAdminManageButton formatKeyOrId={cls.id} formatTitle={cls.titleBn} />
+                    </div>
+                    {isAdmin && cls.isHidden && (
+                      <span className="absolute top-1 left-1 text-[9px] font-bold px-1 rounded bg-amber-500 text-white">
+                        লুকানো
+                      </span>
+                    )}
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-900/70 dark:to-teal-900/70 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-300/70 dark:ring-emerald-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
+                      <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                    </div>
+                    <h4 className="text-[11px] sm:text-[12px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors leading-tight line-clamp-2 break-words">
+                      {cls.titleBn}
+                    </h4>
+                    <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-emerald-700/85 dark:text-emerald-300/85 leading-tight max-w-full">
+                      <CheckSquare className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <span className="truncate">{cls.booksCountBn}</span>
+                    </p>
+                    {isAdmin && expandedSections.board_books && (
+                      <div
+                        className="mt-1.5 flex items-center justify-center gap-1 pt-1 border-t border-emerald-200/60 dark:border-emerald-800/50 w-full"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          disabled={clsIdx === 0}
+                          onClick={() => boardBooksService.moveClass(cls.id, -1)}
+                          className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
+                          title="আগে নিন"
+                        >
+                          <ArrowUp className="w-2.5 h-2.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={clsIdx === boardClasses.length - 1}
+                          onClick={() => boardBooksService.moveClass(cls.id, 1)}
+                          className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
+                          title="পরে নিন"
+                        >
+                          <ArrowDown className="w-2.5 h-2.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => boardBooksService.toggleClassHidden(cls.id)}
+                          className="p-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 cursor-pointer"
+                          title={cls.isHidden ? 'দৃশ্যমান করুন' : 'লুকান'}
+                        >
+                          {cls.isHidden ? <Eye className="w-2.5 h-2.5" /> : <EyeOff className="w-2.5 h-2.5" />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBoardDeleteTarget({ kind: 'class', classId: cls.id, titleBn: cls.titleBn })
+                          }
+                          className="p-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 cursor-pointer"
+                          title="শ্রেণি মুছুন"
+                        >
+                          <Trash2 className="w-2.5 h-2.5" />
+                        </button>
+                      </div>
+                    )}
+                  </motion.div>
+                </EditableElement>
               );
             }
           )}
@@ -1287,12 +1423,12 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       </EditableElement>
 
       {/* ========================================================================= */}
-      {/* CLASS BOARD BOOKS INTERACTIVE UNIVERSAL MODAL                             */}
+      {/* CLASS BOARD BOOKS INTERACTIVE UNIVERSAL MODAL (FULL ADMIN EDITABLE)        */}
       {/* ========================================================================= */}
       <UniversalModal
         isOpen={Boolean(selectedBoardClass)}
         onClose={() => {
-          setSelectedBoardClass(null);
+          setSelectedBoardClassId(null);
           setBoardBookSearch('');
         }}
         title={selectedBoardClass ? `${selectedBoardClass.titleBn} - সকল বোর্ড বই` : ''}
@@ -1306,25 +1442,88 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
         icon={<BookOpen className="w-5 h-5 text-emerald-600" />}
         maxWidth="xl"
         footer={
-          <div className="flex items-center justify-between w-full">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-              {filteredClassBooks.length}টি বই তালিকাভুক্ত
+          <div className="flex items-center justify-between w-full gap-2 flex-wrap">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium tabular-nums">
+              {toBengaliDigits(filteredClassBooks.length)}টি বই তালিকাভুক্ত
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedBoardClass(null);
-                onNavigate('syllabus');
-              }}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 transition-colors cursor-pointer"
-            >
-              পূর্ণাঙ্গ সিলেবাস দেখুন
-            </button>
+            <div className="flex items-center gap-2">
+              {isAdmin && selectedBoardClass && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBoardEditorTarget({
+                      mode: 'book',
+                      classId: selectedBoardClass.id,
+                      editing: null,
+                    })
+                  }
+                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>নতুন বই যোগ</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedBoardClassId(null);
+                  onNavigate('syllabus');
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 transition-colors cursor-pointer"
+              >
+                পূর্ণাঙ্গ সিলেবাস দেখুন
+              </button>
+            </div>
           </div>
         }
       >
         {selectedBoardClass && (
           <div className="space-y-3">
+            {/* Admin Class Controls Bar */}
+            {isAdmin && (
+              <div className="p-2.5 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBoardEditorTarget({ mode: 'class', editing: selectedBoardClass })
+                    }
+                    className="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Edit2 className="w-3 h-3" />
+                    <span>শ্রেণি এডিট</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBoardEditorTarget({
+                        mode: 'book',
+                        classId: selectedBoardClass.id,
+                        editing: null,
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>বই যোগ</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => boardBooksService.toggleClassHidden(selectedBoardClass.id)}
+                    className="px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    {selectedBoardClass.isHidden ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                    <span>{selectedBoardClass.isHidden ? 'দৃশ্যমান করুন' : 'লুকান'}</span>
+                  </button>
+                </div>
+                <FormatAdminManageButton
+                  formatKeyOrId={selectedBoardClass.id}
+                  formatTitle={`${selectedBoardClass.titleBn} প্রশ্ন ও নোট`}
+                  variant="inline"
+                />
+              </div>
+            )}
+
             {/* Search Bar in Modal */}
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1333,13 +1532,13 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                 value={boardBookSearch}
                 onChange={(e) => setBoardBookSearch(e.target.value)}
                 placeholder={`${selectedBoardClass.titleBn}-এর যেকোনো বই বা বিষয় খুঁজুন...`}
-                className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
+                className="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
               />
               {boardBookSearch && (
                 <button
                   type="button"
                   onClick={() => setBoardBookSearch('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -1349,12 +1548,14 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
             {/* Book List Body */}
             <div className="space-y-2.5">
               {filteredClassBooks.length > 0 ? (
-                filteredClassBooks.map((book) => {
+                filteredClassBooks.map((book, bookIdx) => {
                   const isChaptersOpen = expandedBookId === book.id;
                   return (
                     <div
                       key={book.id}
-                      className="p-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-800 hover:border-emerald-300 dark:hover:border-emerald-500/60 transition-all space-y-2.5 shadow-2xs"
+                      className={`p-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-800 hover:border-emerald-300 dark:hover:border-emerald-500/60 transition-all space-y-2.5 shadow-2xs ${
+                        book.isHidden ? 'opacity-65 border-dashed border-amber-400' : ''
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-start gap-2.5 min-w-0 flex-1">
@@ -1363,17 +1564,22 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
+                              <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 break-words">
                                 {book.titleBn}
                               </h4>
                               <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-200/60 dark:border-emerald-700/60">
                                 {book.subjectBn}
                               </span>
+                              {isAdmin && book.isHidden && (
+                                <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.5 rounded">
+                                  লুকানো
+                                </span>
+                              )}
                             </div>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5 leading-snug">
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5 leading-snug break-words">
                               {book.descriptionBn}
                             </p>
-                            <div className="flex items-center gap-3 text-[10px] text-slate-400 font-medium mt-1">
+                            <div className="flex items-center gap-2 sm:gap-3 text-[10px] text-slate-400 font-medium mt-1 flex-wrap">
                               <span>{book.editionBn}</span>
                               <span>•</span>
                               <span>{book.pagesCountBn}</span>
@@ -1384,14 +1590,104 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                         </div>
                       </div>
 
+                      {/* Admin Book Editing Bar */}
+                      {isAdmin && (
+                        <div className="flex items-center justify-between gap-1.5 flex-wrap px-2 py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700/70">
+                          <div className="flex items-center gap-1 flex-wrap">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setBoardEditorTarget({
+                                  mode: 'book',
+                                  classId: selectedBoardClass.id,
+                                  editing: book,
+                                })
+                              }
+                              className="px-2 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                              <span>এডিট</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setExpandedBookId(book.id);
+                                setBoardEditorTarget({
+                                  mode: 'chapter',
+                                  classId: selectedBoardClass.id,
+                                  bookId: book.id,
+                                  editing: null,
+                                });
+                              }}
+                              className="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Plus className="w-3 h-3" />
+                              <span>অধ্যায়</span>
+                            </button>
+                            <FormatAdminManageButton
+                              formatKeyOrId={book.id}
+                              formatTitle={book.titleBn}
+                              variant="inline"
+                            />
+                          </div>
+                          <div className="flex items-center gap-1">
+                            {!boardBookSearch.trim() && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={bookIdx === 0}
+                                  onClick={() => boardBooksService.moveBook(selectedBoardClass.id, book.id, -1)}
+                                  className="p-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
+                                  title="উপরে নিন"
+                                >
+                                  <ArrowUp className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={bookIdx === filteredClassBooks.length - 1}
+                                  onClick={() => boardBooksService.moveBook(selectedBoardClass.id, book.id, 1)}
+                                  className="p-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
+                                  title="নিচে নিন"
+                                >
+                                  <ArrowDown className="w-3 h-3" />
+                                </button>
+                              </>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => boardBooksService.toggleBookHidden(selectedBoardClass.id, book.id)}
+                              className="p-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 cursor-pointer"
+                              title={book.isHidden ? 'দৃশ্যমান করুন' : 'লুকান'}
+                            >
+                              {book.isHidden ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setBoardDeleteTarget({
+                                  kind: 'book',
+                                  classId: selectedBoardClass.id,
+                                  bookId: book.id,
+                                  titleBn: book.titleBn,
+                                })
+                              }
+                              className="p-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 cursor-pointer"
+                              title="বই মুছুন"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
                       {/* Action Buttons */}
-                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/70 flex-wrap">
                         <button
                           type="button"
                           onClick={() => setExpandedBookId(isChaptersOpen ? null : book.id)}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                         >
-                          <span>{isChaptersOpen ? 'সূচিপত্র বন্ধ করুন' : 'সূচিপত্র ও পাঠ্যক্রম'}</span>
+                          <span>{isChaptersOpen ? 'সূচিপত্র বন্ধ করুন' : `সূচিপত্র ও পাঠ্যক্রম (${toBengaliDigits(book.chapters.length)})`}</span>
                           <ChevronDown
                             className={`w-3.5 h-3.5 transition-transform duration-200 ${
                               isChaptersOpen ? 'rotate-180' : 'rotate-0'
@@ -1399,39 +1695,167 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                           />
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedBoardClass(null);
-                            onNavigate('syllabus');
-                          }}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-[11px] font-bold text-white shadow-2xs transition-colors cursor-pointer"
-                        >
-                          <span>সিলেবাসে পড়ুন</span>
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          {book.pdfUrl && (
+                            <a
+                              href={book.pdfUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-[11px] font-bold text-white shadow-2xs transition-colors"
+                            >
+                              <span>PDF পড়ুন</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedBoardClassId(null);
+                              onNavigate('syllabus');
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-[11px] font-bold text-white shadow-2xs transition-colors cursor-pointer"
+                          >
+                            <span>সিলেবাসে পড়ুন</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
 
                       {/* Chapters Accordion */}
                       {isChaptersOpen && (
-                        <div className="pt-2 pl-2 sm:pl-4 space-y-1.5 border-t border-dashed border-slate-200 dark:border-slate-700 animate-in fade-in duration-150">
-                          <h5 className="text-[11px] font-bold text-slate-700 dark:text-slate-300">নির্বাচিত সূচিপত্র:</h5>
-                          <div className="space-y-1 max-h-36 overflow-y-auto">
-                            {book.chapters.map((ch) => (
-                              <div
-                                key={ch.id}
-                                className="flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-200 py-1 px-2 rounded-md bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700"
+                        <div className="pt-2 pl-1 sm:pl-3 space-y-2 border-t border-dashed border-slate-200 dark:border-slate-700 animate-in fade-in duration-150">
+                          <div className="flex items-center justify-between gap-2">
+                            <h5 className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                              নির্বাচিত সূচিপত্র ({toBengaliDigits(book.chapters.length)}):
+                            </h5>
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setBoardEditorTarget({
+                                    mode: 'chapter',
+                                    classId: selectedBoardClass.id,
+                                    bookId: book.id,
+                                    editing: null,
+                                  })
+                                }
+                                className="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold inline-flex items-center gap-0.5 cursor-pointer"
                               >
-                                <span className="font-medium truncate mr-2">
-                                  অধ্যায় {ch.number}: {ch.titleBn}
-                                </span>
-                                {ch.pagesBn && (
-                                  <span className="text-[10px] text-slate-400 shrink-0">
-                                    পৃষ্ঠা {ch.pagesBn}
-                                  </span>
-                                )}
-                              </div>
-                            ))}
+                                <Plus className="w-3 h-3" />
+                                <span>নতুন অধ্যায়</span>
+                              </button>
+                            )}
+                          </div>
+                          <div className="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
+                            {book.chapters.length === 0 ? (
+                              <p className="text-[11px] text-slate-400 py-2 text-center">
+                                এখনো কোনো অধ্যায় যোগ করা হয়নি।
+                              </p>
+                            ) : (
+                              book.chapters.map((ch, chIdx) => (
+                                <div
+                                  key={ch.id}
+                                  className={`flex items-center justify-between gap-2 text-[11px] text-slate-700 dark:text-slate-200 py-1.5 px-2.5 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 ${
+                                    ch.isHidden ? 'opacity-60 border-dashed border-amber-400' : ''
+                                  }`}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setSelectedBoardChapterDetail({
+                                        classItem: selectedBoardClass,
+                                        book,
+                                        chapter: ch,
+                                      })
+                                    }
+                                    className="flex-1 min-w-0 text-left hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+                                  >
+                                    <span className="font-semibold break-words">
+                                      অধ্যায় {toBengaliDigits(ch.number)}: {ch.titleBn}
+                                    </span>
+                                    {ch.pagesBn && (
+                                      <span className="text-[10px] text-slate-400 ml-2">
+                                        (পৃষ্ঠা {ch.pagesBn})
+                                      </span>
+                                    )}
+                                  </button>
+
+                                  {isAdmin ? (
+                                    <div className="flex items-center gap-1 shrink-0">
+                                      <button
+                                        type="button"
+                                        disabled={chIdx === 0}
+                                        onClick={() =>
+                                          boardBooksService.moveChapter(
+                                            selectedBoardClass.id,
+                                            book.id,
+                                            ch.id,
+                                            -1
+                                          )
+                                        }
+                                        className="p-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
+                                        title="উপরে নিন"
+                                      >
+                                        <ArrowUp className="w-2.5 h-2.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={chIdx === book.chapters.length - 1}
+                                        onClick={() =>
+                                          boardBooksService.moveChapter(
+                                            selectedBoardClass.id,
+                                            book.id,
+                                            ch.id,
+                                            1
+                                          )
+                                        }
+                                        className="p-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
+                                        title="নিচে নিন"
+                                      >
+                                        <ArrowDown className="w-2.5 h-2.5" />
+                                      </button>
+                                      <FormatAdminManageButton
+                                        formatKeyOrId={ch.practiceFormatId || ch.id}
+                                        formatTitle={ch.titleBn}
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setBoardEditorTarget({
+                                            mode: 'chapter',
+                                            classId: selectedBoardClass.id,
+                                            bookId: book.id,
+                                            editing: ch,
+                                          })
+                                        }
+                                        className="p-1 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 cursor-pointer"
+                                        title="অধ্যায় এডিট"
+                                      >
+                                        <Edit2 className="w-2.5 h-2.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setBoardDeleteTarget({
+                                            kind: 'chapter',
+                                            classId: selectedBoardClass.id,
+                                            bookId: book.id,
+                                            chapterId: ch.id,
+                                            titleBn: ch.titleBn,
+                                          })
+                                        }
+                                        className="p-1 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 cursor-pointer"
+                                        title="অধ্যায় মুছুন"
+                                      >
+                                        <Trash2 className="w-2.5 h-2.5" />
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                  )}
+                                </div>
+                              ))
+                            )}
                           </div>
                         </div>
                       )}
@@ -1439,14 +1863,171 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   );
                 })
               ) : (
-                <div className="text-center py-8 text-slate-400 text-xs">
-                  কোনো বই পাওয়া যায়নি। অন্য অনুসন্ধান চেষ্টা করুন।
+                <div className="text-center py-8 text-slate-400 text-xs space-y-2">
+                  <p>কোনো বই পাওয়া যায়নি। অন্য অনুসন্ধান চেষ্টা করুন।</p>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBoardEditorTarget({
+                          mode: 'book',
+                          classId: selectedBoardClass.id,
+                          editing: null,
+                        })
+                      }
+                      className="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>প্রথম বই যোগ করুন</span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>
           </div>
         )}
       </UniversalModal>
+
+      {/* Chapter Detail Reader Modal */}
+      {selectedBoardChapterDetail && (
+        <UniversalModal
+          isOpen={Boolean(selectedBoardChapterDetail)}
+          onClose={() => setSelectedBoardChapterDetail(null)}
+          title={`অধ্যায় ${toBengaliDigits(selectedBoardChapterDetail.chapter.number)}: ${selectedBoardChapterDetail.chapter.titleBn}`}
+          subtitle={`${selectedBoardChapterDetail.classItem.titleBn} • ${selectedBoardChapterDetail.book.titleBn}`}
+          badge={
+            selectedBoardChapterDetail.chapter.pagesBn
+              ? `পৃষ্ঠা ${selectedBoardChapterDetail.chapter.pagesBn}`
+              : selectedBoardChapterDetail.book.subjectBn
+          }
+          themeColor="emerald"
+          maxWidth="md"
+          zIndex={82}
+          icon={<BookOpen className="w-5 h-5" />}
+          footer={
+            <div className="flex items-center justify-between gap-2 w-full flex-wrap">
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ctx = selectedBoardChapterDetail;
+                    setSelectedBoardChapterDetail(null);
+                    setBoardEditorTarget({
+                      mode: 'chapter',
+                      classId: ctx.classItem.id,
+                      bookId: ctx.book.id,
+                      editing: ctx.chapter,
+                    });
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                  <span>অধ্যায় এডিট</span>
+                </button>
+              )}
+              <div className="flex items-center gap-2 ml-auto">
+                {selectedBoardChapterDetail.chapter.pdfUrl && (
+                  <a
+                    href={selectedBoardChapterDetail.chapter.pdfUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1"
+                  >
+                    <span>PDF পড়ুন</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedBoardChapterDetail(null);
+                    setSelectedBoardClassId(null);
+                    onNavigate('syllabus');
+                  }}
+                  className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                >
+                  সিলেবাস ও অনুশীলনে যান
+                </button>
+              </div>
+            </div>
+          }
+        >
+          <div className="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/75 border border-slate-200 dark:border-slate-700 space-y-2">
+              <p className="font-bold text-slate-900 dark:text-white">
+                {selectedBoardChapterDetail.book.titleBn} — {selectedBoardChapterDetail.book.subjectBn}
+              </p>
+              <p className="leading-relaxed whitespace-pre-line break-words">
+                {selectedBoardChapterDetail.chapter.summaryBn ||
+                  'এই অধ্যায়ের বিস্তারিত পাঠ, নোট এবং অনুশীলন প্রশ্ন সিলেবাস ও প্রশ্নব্যাংক বিভাগে সংযুক্ত রয়েছে।'}
+              </p>
+            </div>
+          </div>
+        </UniversalModal>
+      )}
+
+      {/* Board Books Admin Delete Confirmation */}
+      <UniversalModal
+        isOpen={Boolean(boardDeleteTarget)}
+        onClose={() => setBoardDeleteTarget(null)}
+        title="মুছে ফেলার নিশ্চিতকরণ"
+        themeColor="rose"
+        maxWidth="sm"
+        zIndex={90}
+        icon={<Trash2 className="w-5 h-5" />}
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setBoardDeleteTarget(null)}
+              className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+            >
+              বাতিল
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!boardDeleteTarget) return;
+                if (boardDeleteTarget.kind === 'class') {
+                  await boardBooksService.deleteClass(boardDeleteTarget.classId);
+                  if (selectedBoardClassId === boardDeleteTarget.classId) {
+                    setSelectedBoardClassId(null);
+                  }
+                } else if (boardDeleteTarget.kind === 'book') {
+                  await boardBooksService.deleteBook(
+                    boardDeleteTarget.classId,
+                    boardDeleteTarget.bookId
+                  );
+                } else {
+                  await boardBooksService.deleteChapter(
+                    boardDeleteTarget.classId,
+                    boardDeleteTarget.bookId,
+                    boardDeleteTarget.chapterId
+                  );
+                }
+                showBoardToast(`“${boardDeleteTarget.titleBn}” মুছে ফেলা হয়েছে`);
+                setBoardDeleteTarget(null);
+              }}
+              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+            >
+              মুছে ফেলুন
+            </button>
+          </div>
+        }
+      >
+        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+          আপনি কি নিশ্চিতভাবে{' '}
+          <strong className="text-slate-900 dark:text-white">“{boardDeleteTarget?.titleBn}”</strong>{' '}
+          মুছে ফেলতে চান?
+        </p>
+      </UniversalModal>
+
+      {/* Admin Board Book Class/Book/Chapter Add & Edit Modal */}
+      <AdminBoardBookModal
+        target={boardEditorTarget}
+        onClose={() => setBoardEditorTarget(null)}
+        onSaved={(msg) => showBoardToast(msg)}
+      />
 
       {/* ========================================================================= */}
       {/* INTERACTIVE FLASHCARDS UNIVERSAL MODAL                                    */}
@@ -1670,23 +2251,35 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
         themeColor="rose"
         maxWidth="md"
         footer={
-          <div className="flex items-center justify-between w-full gap-2">
+          <div className="flex items-center justify-between w-full gap-2 flex-wrap">
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
               মোট {toBengaliDigits(confusionQuestions.length)}টি কনফিউশন প্রশ্ন
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveModal(null);
-                try {
-                  sessionStorage.setItem('hl_qbank_preset', 'with_explanation');
-                } catch {}
-                onNavigate('question_bank');
-              }}
-              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-xs font-bold text-white transition-colors cursor-pointer shadow-xs"
-            >
-              প্রশ্নব্যাংকে আরও দেখুন
-            </button>
+            <div className="flex items-center gap-2">
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setIsConfusionEditorOpen(true)}
+                  className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-800 dark:text-rose-200 text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                >
+                  <Settings className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                  <span>ম্যানেজ / প্রশ্ন যোগ</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveModal(null);
+                  try {
+                    sessionStorage.setItem('hl_qbank_preset', 'with_explanation');
+                  } catch {}
+                  onNavigate('question_bank');
+                }}
+                className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-xs font-bold text-white transition-colors cursor-pointer shadow-xs"
+              >
+                প্রশ্নব্যাংকে আরও দেখুন
+              </button>
+            </div>
           </div>
         }
       >
@@ -1885,6 +2478,17 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
           );
         })()}
       </UniversalModal>
+
+      {/* Confusion Q&A Universal Format Admin Editor */}
+      {isAdmin && (
+        <UniversalFormatEditorModal
+          isOpen={isConfusionEditorOpen}
+          onClose={() => setIsConfusionEditorOpen(false)}
+          formatId="f6_confusion"
+          initialTab="questions"
+          onSaved={() => setFormatSyncTick((v) => v + 1)}
+        />
+      )}
     </div>
   );
 };

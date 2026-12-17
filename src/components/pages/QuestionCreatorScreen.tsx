@@ -15,6 +15,9 @@ import {
   Sparkles,
   AlertCircle,
   ArrowLeft,
+  FileSpreadsheet,
+  Upload,
+  X,
 } from 'lucide-react';
 import {
   ScreenType,
@@ -25,6 +28,7 @@ import {
   QuestionDifficulty,
   QuestionStatus,
   MCQQuestion,
+  QuestionExamAppearance,
 } from '../../types';
 import { hierarchyService } from '../../services/hierarchyService';
 import { questionBankService } from '../../services/questionBankService';
@@ -33,7 +37,7 @@ import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { authService } from '../../services/authService';
 import { useAdminEdit } from '../../context/AdminEditContext';
-import { MathSymbolToolbar, MathTargetField } from '../common/MathSymbolToolbar';
+import { MathSymbolToolbar, MathTargetField, SubjectToolbarMode } from '../common/MathSymbolToolbar';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 import { clearDraftsByPrefix } from '../../utils/draftStorage';
 import {
@@ -42,6 +46,9 @@ import {
   MultiDestinationValue,
 } from '../question/MultiDestinationSelector';
 import { questionRoutingService } from '../../services/questionRoutingService';
+import { ExamAppearancesEditor } from '../question/ExamAppearancesEditor';
+import { AdminBulkImportModal } from '../admin/AdminBulkImportModal';
+import { uploadQuestionImageFile } from '../../utils/questionImageUploader';
 
 interface QuestionCreatorScreenProps {
   user: UserProfile | null;
@@ -209,6 +216,13 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
     editQuestionData?.notePdfRef || '',
     { enabled: isCreateMode }
   );
+  const [examAppearances, setExamAppearances] = usePersistentDraft<QuestionExamAppearance[]>(
+    'q_creator_exam_appearances',
+    editQuestionData?.examAppearances || [],
+    { enabled: isCreateMode }
+  );
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   // Multi-destination routing rules (Subjects, Chapters, Exams, Years, App Sections, Live Exams)
   const [multiDest, setMultiDest] = usePersistentDraft<MultiDestinationValue>(
@@ -395,6 +409,7 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
       examType: combinedExamCategories[0] || examName,
       examYear,
       examYears: combinedExamYears,
+      examAppearances: examAppearances.length > 0 ? examAppearances : undefined,
       bcsYear: bcsYear.trim() || combinedBcsYears[0] || editQuestionData?.bcsYear,
       bcsYears: combinedBcsYears,
       targetFormatIds: multiDest.targetFormatIds,
@@ -402,6 +417,7 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
       source: source.trim(),
       tags,
       reference: reference.trim() || undefined,
+      referenceBook: reference.trim() || undefined,
       videoSolution: videoSolution.trim() || undefined,
       notePdfRef: notePdfRef.trim() || undefined,
       status: user?.role === 'teacher' ? 'pending_review' : status,
@@ -455,6 +471,7 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
           clearDraftsByPrefix('q_creator_ref');
           clearDraftsByPrefix('q_creator_video');
           clearDraftsByPrefix('q_creator_pdf');
+          clearDraftsByPrefix('q_creator_exam_appearances');
           setQuestionText('');
           setQuestionImage('');
           setOptionA('');
@@ -466,6 +483,7 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
           setReference('');
           setVideoSolution('');
           setNotePdfRef('');
+          setExamAppearances([]);
           setSavedSuccess(false);
         }, 1500);
       }
@@ -517,14 +535,24 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => (onDoneEditing ? onDoneEditing() : onNavigate('question_bank'))}
-            className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>ফিরে যান</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsBulkImportOpen(true)}
+              className="px-3 py-1.5 bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-300/35 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-200" />
+              <span className="hidden sm:inline">বাল্ক আপলোড</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => (onDoneEditing ? onDoneEditing() : onNavigate('question_bank'))}
+              className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>ফিরে যান</span>
+            </button>
+          </div>
         </div>
 
         {launchPreset === 'add_option' && (
@@ -701,10 +729,18 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
                 value={tagsInput}
                 onChange={(e) => setTagsInput(e.target.value)}
                 placeholder="যেমন: অনুসিদ্ধান্ত, বীজগণিত, BCS"
-                className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white placeholder:opacity-50"
+                className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
               />
             </div>
           </div>
+
+          <ExamAppearancesEditor
+            appearances={examAppearances}
+            onChangeAppearances={setExamAppearances}
+            referenceBook={reference}
+            onChangeReferenceBook={setReference}
+            compact
+          />
         </div>
 
         {/* 1.5 MULTI-DESTINATION PLACEMENT RULES (Compact 3-Tab Drawer) */}
@@ -724,6 +760,15 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
         <MathSymbolToolbar
           activeTargetId={activeMathTarget}
           onSelectTargetId={setActiveMathTarget}
+          defaultSubjectMode={
+            (subjectId.includes('english')
+              ? 'english'
+              : subjectId.includes('bangla')
+              ? 'bangla'
+              : subjectId.includes('science') || subjectId.includes('ict')
+              ? 'science_ict'
+              : 'math') as SubjectToolbarMode
+          }
           targets={[
             {
               id: 'question',
@@ -858,37 +903,82 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
         </div>
 
         {/* 5. OPTIONAL MEDIA & PDF LINKS */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div className="relative">
-            <ImageIcon className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="url"
-              value={questionImage}
-              onChange={(e) => setQuestionImage(e.target.value)}
-              placeholder="প্রশ্নের ছবির URL (ঐচ্ছিক)"
-              className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] font-medium text-slate-900 dark:text-white placeholder:opacity-50"
-            />
+        <div className="space-y-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div className="flex items-center gap-1.5">
+              <div className="relative flex-1 min-w-0">
+                <ImageIcon className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="url"
+                  value={questionImage}
+                  onChange={(e) => setQuestionImage(e.target.value)}
+                  placeholder="প্রশ্নের ছবির URL (ঐচ্ছিক)"
+                  className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] font-medium text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
+                />
+              </div>
+              <label className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0">
+                <Upload className="w-3.5 h-3.5" />
+                <span>{isUploadingImage ? '...' : 'আপলোড'}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  disabled={isUploadingImage}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.currentTarget.value = '';
+                    if (!file) return;
+                    setIsUploadingImage(true);
+                    try {
+                      const url = await uploadQuestionImageFile(file);
+                      setQuestionImage(url);
+                    } catch (err: any) {
+                      setFormError(err?.message || 'ছবি আপলোড ব্যর্থ হয়েছে');
+                    } finally {
+                      setIsUploadingImage(false);
+                    }
+                  }}
+                  className="hidden"
+                />
+              </label>
+            </div>
+            <div className="relative">
+              <Video className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="url"
+                value={videoSolution}
+                onChange={(e) => setVideoSolution(e.target.value)}
+                placeholder="ভিডিও সমাধান URL (ঐচ্ছিক)"
+                className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] font-medium text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
+              />
+            </div>
+            <div className="relative">
+              <FileText className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={notePdfRef}
+                onChange={(e) => setNotePdfRef(e.target.value)}
+                placeholder="নোট / PDF রেফারেন্স (ঐচ্ছিক)"
+                className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] font-medium text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
+              />
+            </div>
           </div>
-          <div className="relative">
-            <Video className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="url"
-              value={videoSolution}
-              onChange={(e) => setVideoSolution(e.target.value)}
-              placeholder="ভিডিও সমাধান URL (ঐচ্ছিক)"
-              className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] font-medium text-slate-900 dark:text-white placeholder:opacity-50"
-            />
-          </div>
-          <div className="relative">
-            <FileText className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={notePdfRef}
-              onChange={(e) => setNotePdfRef(e.target.value)}
-              placeholder="নোট / PDF রেফারেন্স (ঐচ্ছিক)"
-              className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] font-medium text-slate-900 dark:text-white placeholder:opacity-50"
-            />
-          </div>
+          {questionImage && (
+            <div className="relative inline-block">
+              <img
+                src={questionImage}
+                alt="প্রশ্নের ছবি প্রিভিউ"
+                className="max-h-28 rounded-xl border border-slate-200 dark:border-slate-700 object-contain"
+              />
+              <button
+                type="button"
+                onClick={() => setQuestionImage('')}
+                className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center shadow cursor-pointer"
+                title="ছবি সরান"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* 6. PUBLISHING STATUS & ACTIONS */}
@@ -935,6 +1025,15 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
           </div>
         </div>
       </form>
+
+      <AdminBulkImportModal
+        isOpen={isBulkImportOpen}
+        onClose={() => setIsBulkImportOpen(false)}
+        onSuccess={(count) => {
+          setSuccessMessage(`অভিনন্দন! ফাইল থেকে ${count}টি প্রশ্ন সফলভাবে প্রশ্নব্যাংকে যুক্ত হয়েছে।`);
+          setSavedSuccess(true);
+        }}
+      />
     </div>
   );
 };

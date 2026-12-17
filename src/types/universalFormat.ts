@@ -44,6 +44,9 @@ export interface FormatQuestionItem {
   shortcutFormulaBn?: string;   // শর্টকাট সূত্র বা সমাধান টেকনিক
   stepByStepSolutionBn?: string;// ধাপভিত্তিক সমাধান
   imageUrl?: string;            // প্রশ্নের ছবি / ডায়াগ্রাম URL
+  examAppearances?: Array<{ examName: string; year: string; boardOrSet?: string }>;
+  referenceBook?: string;       // রেফারেন্স বই / অধ্যায় / পৃষ্ঠা
+  examSourceBn?: string;        // উৎস / বোর্ড
   status: UniversalContentStatus;
   order: number;
   isDeleted?: boolean;

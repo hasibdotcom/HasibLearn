@@ -12,10 +12,21 @@ import {
   Search,
   Check,
   BookOpen,
+  SlidersHorizontal,
+  Lock,
+  Save,
 } from 'lucide-react';
+import {
+  parseExamSubtitleParts,
+  buildExamSubtitleBn,
+  PREMIER_INPUT_CLASS,
+  PREMIER_LABEL_CLASS,
+} from '../../utils/examMetaHelpers';
 import { Exam, ExamSubmission, ScreenType } from '../../types';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
+import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { universalFormatService } from '../../services/universalFormatService';
 import { UniversalFormatEditorModal } from '../admin/universal/UniversalFormatEditorModal';
@@ -116,9 +127,50 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
     bcsPreliminaryService.getCachedAttempts()
   );
 
-  // Configuration fields for Custom Special Model Test
-  const [noOfQuestion, setNoOfQuestion] = useState('100');
-  const [negMarking, setNegMarking] = useState('0.5');
+  // Configuration fields for Custom Special Model Test (persisted cleanly)
+  const [noOfQuestion, setNoOfQuestion] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('hl_bcs_custom_mt_cfg_v1');
+      if (saved) return JSON.parse(saved).noOfQuestion || '100';
+    } catch {}
+    return '100';
+  });
+  const [negMarking, setNegMarking] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('hl_bcs_custom_mt_cfg_v1');
+      if (saved) return JSON.parse(saved).negMarking || '0.5';
+    } catch {}
+    return '0.5';
+  });
+  const [customTitleBn, setCustomTitleBn] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('hl_bcs_custom_mt_cfg_v1');
+      if (saved) return JSON.parse(saved).titleBn || 'কাস্টম মডেল টেস্ট';
+    } catch {}
+    return 'কাস্টম মডেল টেস্ট';
+  });
+  const [customDateOverride, setCustomDateOverride] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('hl_bcs_custom_mt_cfg_v1');
+      if (saved) return JSON.parse(saved).dateStr || '';
+    } catch {}
+    return '';
+  });
+  const [customDurationOverride, setCustomDurationOverride] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('hl_bcs_custom_mt_cfg_v1');
+      if (saved) return JSON.parse(saved).durationMinutes || '';
+    } catch {}
+    return '';
+  });
+  const [customIsLocked, setCustomIsLocked] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('hl_bcs_custom_mt_cfg_v1');
+      if (saved) return Boolean(JSON.parse(saved).isLocked);
+    } catch {}
+    return false;
+  });
+  const [customConfigModalOpen, setCustomConfigModalOpen] = useState(false);
 
   // Detail modal states
   const [selectedQuestionSet, setSelectedQuestionSet] = useState<{
@@ -127,15 +179,20 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
     mode: 'previous_exam' | 'subject';
   } | null>(null);
 
-  // Tab 1 Admin Add/Edit Exam modal
+  // Tab 1 Admin Add/Edit Exam modal (separated structured fields)
   const [examFormModal, setExamFormModal] = useState<{
     open: boolean;
     editing: UniversalFormatRecord | null;
     mode: 'previous_exam' | 'subject';
   }>({ open: false, editing: null, mode: 'previous_exam' });
   const [examFormTitle, setExamFormTitle] = useState('');
-  const [examFormSubtitle, setExamFormSubtitle] = useState('');
+  const [examFormDate, setExamFormDate] = useState('');
+  const [examFormYear, setExamFormYear] = useState('');
+  const [examFormFullMarks, setExamFormFullMarks] = useState('');
+  const [examFormDuration, setExamFormDuration] = useState('');
+  const [examFormNote, setExamFormNote] = useState('');
   const [examFormLocked, setExamFormLocked] = useState(false);
+  const [examFormPublished, setExamFormPublished] = useState(true);
   const [savingExamForm, setSavingExamForm] = useState(false);
 
   // Tab 2 Admin Add Subject modal
@@ -339,18 +396,21 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
   // Parse custom config inputs safely
   const parsedNoOfQ = Math.max(1, parseInt(noOfQuestion, 10) || 100);
   const parsedNegMark = Math.max(0, parseFloat(negMarking) || 0);
-  const todayDateStr = formatTodayDashDate();
+  const todayDateStr = customDateOverride.trim() || formatTodayDashDate();
   const totalPoolCount = bcsQuestionPool.length;
   const possibleTestsCount = totalPoolCount > 0 ? Math.max(1, Math.floor(totalPoolCount / Math.min(parsedNoOfQ, totalPoolCount))) : 0;
   const effectiveCustomCount = totalPoolCount > 0 ? Math.min(parsedNoOfQ, totalPoolCount) : parsedNoOfQ;
-  const customDurationMinutes = Math.max(5, Math.round(parsedNoOfQ * 0.6));
+  const customDurationMinutes = Math.max(
+    5,
+    parseInt(customDurationOverride, 10) || Math.round(parsedNoOfQ * 0.6)
+  );
 
   // Build ordered Model Test cards list: Card 1 = Custom Model Test + Cards 2..N = Admin Special Model Tests
   const modelTestCards: ModelTestCardConfig[] = useMemo(() => {
     const customCard: ModelTestCardConfig = {
       id: 'bcs_model_custom',
       serialBn: toBengaliDigits(1),
-      titleBn: 'কাস্টম মডেল টেস্ট',
+      titleBn: customTitleBn.trim() || 'কাস্টম মডেল টেস্ট',
       dateStr: todayDateStr,
       totalQuestions: parsedNoOfQ,
       fullMarks: parsedNoOfQ,
@@ -358,7 +418,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
       negativeMarking: parsedNegMark,
       isCustom: true,
       status: 'published',
-      accessLevel: 'free',
+      accessLevel: customIsLocked ? 'locked' : 'free',
       questions: bcsQuestionPool.slice(0, effectiveCustomCount),
     };
 
@@ -391,6 +451,8 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
 
     return [customCard, ...dynamicCards];
   }, [
+    customTitleBn,
+    customIsLocked,
     parsedNoOfQ,
     parsedNegMark,
     todayDateStr,
@@ -614,9 +676,15 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
 
   const openExamForm = (mode: 'previous_exam' | 'subject', editing: UniversalFormatRecord | null) => {
     if (!isAdmin) return;
+    const parts = parseExamSubtitleParts(editing?.subtitleBn, editing?.metadata);
     setExamFormTitle(editing?.titleBn || '');
-    setExamFormSubtitle(editing?.subtitleBn || '');
+    setExamFormDate(parts.examDate);
+    setExamFormYear(parts.year);
+    setExamFormFullMarks(parts.fullMarks);
+    setExamFormDuration(parts.durationMinutes);
+    setExamFormNote(parts.noteBn);
     setExamFormLocked(editing ? editing.accessLevel === 'locked' || editing.accessLevel === 'premium' : false);
+    setExamFormPublished(editing ? editing.status === 'published' : true);
     setExamFormModal({ open: true, editing, mode });
   };
 
@@ -625,13 +693,33 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
     if (!isAdmin || !examFormTitle.trim()) return;
     setSavingExamForm(true);
     try {
+      const builtSubtitle =
+        examFormModal.mode === 'subject'
+          ? examFormNote.trim() || buildExamSubtitleBn({ fullMarks: examFormFullMarks, durationMinutes: examFormDuration })
+          : buildExamSubtitleBn({
+              examDate: examFormDate,
+              year: examFormYear,
+              fullMarks: examFormFullMarks,
+              durationMinutes: examFormDuration,
+              noteBn: examFormNote,
+            });
+      const nextMeta = {
+        ...(examFormModal.editing?.metadata || {}),
+        examDate: examFormDate.trim(),
+        examYear: examFormYear.trim(),
+        fullMarks: examFormFullMarks.trim(),
+        durationMinutes: examFormDuration.trim(),
+        noteBn: examFormNote.trim(),
+      };
       if (examFormModal.editing) {
         await universalFormatService.updateFormat(examFormModal.editing.id, {
           titleBn: examFormTitle.trim(),
           titleEn: examFormTitle.trim(),
-          subtitleBn: examFormSubtitle.trim(),
-          subtitleEn: examFormSubtitle.trim(),
+          subtitleBn: builtSubtitle,
+          subtitleEn: examFormDate.trim() || builtSubtitle,
           accessLevel: examFormLocked ? 'locked' : 'free',
+          status: examFormPublished ? 'published' : 'draft',
+          metadata: nextMeta,
         });
         showToast('সফলভাবে আপডেট করা হয়েছে');
       } else {
@@ -647,13 +735,14 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
           categoryGroup: 'job_solution',
           titleBn: examFormTitle.trim(),
           titleEn: examFormTitle.trim(),
-          subtitleBn: examFormSubtitle.trim(),
-          subtitleEn: examFormSubtitle.trim(),
+          subtitleBn: builtSubtitle,
+          subtitleEn: examFormDate.trim() || builtSubtitle,
           iconName: examFormModal.mode === 'subject' ? 'BookOpen' : 'Award',
           themeColor: 'from-emerald-600 to-teal-700',
           order: orderBase,
           accessLevel: examFormLocked ? 'locked' : 'free',
-          status: 'published',
+          status: examFormPublished ? 'published' : 'draft',
+          metadata: nextMeta,
         });
         showToast('নতুন আইটেম সফলভাবে যোগ করা হয়েছে');
       }
@@ -663,6 +752,25 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
     } finally {
       setSavingExamForm(false);
     }
+  };
+
+  const handleSaveCustomModelTestConfig = (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      localStorage.setItem(
+        'hl_bcs_custom_mt_cfg_v1',
+        JSON.stringify({
+          titleBn: customTitleBn.trim() || 'কাস্টম মডেল টেস্ট',
+          dateStr: customDateOverride.trim(),
+          durationMinutes: customDurationOverride.trim(),
+          noOfQuestion,
+          negMarking,
+          isLocked: customIsLocked,
+        })
+      );
+    } catch {}
+    setCustomConfigModalOpen(false);
+    showToast('কাস্টম মডেল টেস্ট কনফিগারেশন সংরক্ষিত হয়েছে');
   };
 
   const handleCreateSubject = async (e: React.FormEvent) => {
@@ -709,11 +817,12 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
         elementKey="bcs_preli_header"
         titleBn="বিসিএস প্রিলিমিনারি হেডার ও টাইটেল"
         type="header"
+        disableDirectClick
         initialData={{ titleBn: 'বিসিএস প্রিলিমিনারি', subtitleBn: 'জব সমাধান' }}
       >
         <header className="bg-gradient-to-b from-[#D7F3DF] via-[#E6F8EC] to-[#F3FBF5] dark:from-[#0B1E15] dark:via-[#0E241A] dark:to-[#112B1F] border-b border-emerald-200/80 dark:border-emerald-800/60 sticky top-0 z-30 rounded-b-[26px] shadow-2xs">
           <div className="max-w-2xl mx-auto px-3.5 sm:px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.75rem)] pb-3 space-y-2.5">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleBack}
@@ -736,6 +845,13 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                   ৫০তম – ১০ম
                 </span>
               </div>
+
+              <FormatAdminManageButton
+                formatKeyOrId="bcs_preli"
+                formatTitle="বিসিএস প্রিলিমিনারি"
+                variant="icon"
+              />
+              <AdminQuickEditToggle tone="emerald" compact />
             </div>
 
             <div className="flex items-center gap-1 text-[11px] text-emerald-900/75 dark:text-emerald-300/80 font-medium px-1">
@@ -764,6 +880,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
           elementKey="bcs_preli_tabs"
           titleBn="বিসিএস প্রিলিমিনারি ট্যাব বার"
           type="structure"
+          disableDirectClick
         >
           <div className="bg-white dark:bg-[#131C31] p-1 rounded-2xl flex items-center gap-1 border border-emerald-100 dark:border-[#27354F] shadow-2xs">
             <button
@@ -812,6 +929,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
             elementKey="bcs_preli_exams_list"
             titleBn="বিসিএস বিগত পরীক্ষা তালিকা"
             type="card"
+            disableDirectClick
           >
             <div className="space-y-2.5 animate-in fade-in duration-150">
               {/* Search + Admin Action */}
@@ -909,6 +1027,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
             elementKey="bcs_preli_subjects_list"
             titleBn="বিসিএস বিষয়ভিত্তিক তালিকা"
             type="card"
+            disableDirectClick
           >
             <div className="space-y-2.5 animate-in fade-in duration-150">
               {/* Search + Admin Add Subject */}
@@ -1002,6 +1121,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
             elementKey="bcs_preli_model_test_card"
             titleBn="স্পেশাল মডেল টেস্ট কন্ট্রোল ও ফলাফল কার্ড"
             type="card"
+            disableDirectClick
           >
             <div className="space-y-3 animate-in fade-in duration-150">
               {/* 1. TOP SUMMARY STRIP: মোট প্রশ্ন | সম্ভাব্য টেস্ট */}
@@ -1130,14 +1250,18 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                         : undefined
                     }
                     isLocked={isLocked}
-                    canEdit={Boolean(isAdmin && !card.isCustom && card.formatRecord)}
-                    editTitle="মডেল টেস্ট এডিট"
-                    onEdit={() =>
-                      setAdminModelTestModal({
-                        open: true,
-                        editing: card.formatRecord || null,
-                      })
-                    }
+                    canEdit={isAdmin}
+                    editTitle={card.isCustom ? 'কাস্টম মডেল টেস্ট কনফিগারেশন এডিট' : 'মডেল টেস্ট এডিট'}
+                    onEdit={() => {
+                      if (card.isCustom) {
+                        setCustomConfigModalOpen(true);
+                      } else {
+                        setAdminModelTestModal({
+                          open: true,
+                          editing: card.formatRecord || null,
+                        });
+                      }
+                    }}
                     fullMarks={card.fullMarks}
                     durationMinutes={card.durationMinutes}
                     dateLabel={card.dateStr}
@@ -1222,7 +1346,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
         onShowToast={showToast}
       />
 
-      {/* ADMIN ADD/EDIT PREVIOUS EXAM OR SUBJECT MODAL */}
+      {/* ADMIN ADD/EDIT PREVIOUS EXAM OR SUBJECT MODAL (Separated Premier Fields) */}
       {isAdmin && (
         <AdaptiveModalPortal
           isOpen={examFormModal.open}
@@ -1230,70 +1354,257 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
           baseZIndex={85}
           bottomSheetOnMobile
         >
-          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
-            <div className="px-4 py-3.5 flex items-center justify-between border-b border-slate-100 dark:border-[#27354F] shrink-0">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Award className="w-4 h-4 text-emerald-600" />
-                <span>
-                  {examFormModal.editing
-                    ? examFormModal.mode === 'subject'
-                      ? 'বিষয় সম্পাদনা করুন'
-                      : 'বিসিএস পরীক্ষা সম্পাদনা করুন'
-                    : examFormModal.mode === 'subject'
-                    ? 'নতুন বিসিএস বিষয় যোগ করুন'
-                    : 'নতুন বিসিএস পরীক্ষা যোগ করুন'}
-                </span>
-              </h3>
+          <div className="bg-white dark:bg-[#131C31] w-full max-w-lg max-h-full rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
+            <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 dark:border-[#212D46] bg-gradient-to-r from-emerald-50/90 via-teal-50/50 to-white dark:from-[#0E241C] dark:via-[#112136] dark:to-[#131C31] shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                  <Award className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                    {examFormModal.editing
+                      ? examFormModal.mode === 'subject'
+                        ? 'বিষয় সম্পাদনা করুন'
+                        : 'বিসিএস পরীক্ষা সম্পাদনা করুন'
+                      : examFormModal.mode === 'subject'
+                      ? 'নতুন বিসিএস বিষয় যোগ করুন'
+                      : 'নতুন বিসিএস পরীক্ষা যোগ করুন'}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    প্রতিটি তথ্য আলাদা ঘরে নির্ভুলভাবে লিখুন
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setExamFormModal({ open: false, editing: null, mode: 'previous_exam' })}
-                className="text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E2B45] text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#273859] cursor-pointer"
               >
                 বাতিল
               </button>
             </div>
 
-            <form onSubmit={handleSaveExamForm} className="p-4 space-y-3 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0">
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                  {examFormModal.mode === 'subject' ? 'বিষয়ের নাম *' : 'পরীক্ষার নাম *'}
-                </label>
-                <input
-                  type="text"
-                  value={examFormTitle}
-                  onChange={(e) => setExamFormTitle(e.target.value)}
-                  placeholder={examFormModal.mode === 'subject' ? 'যেমন: বাংলা ব্যাকরণ' : 'যেমন: 51st BCS Preliminary'}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-emerald-500"
-                  required
-                />
+            <form onSubmit={handleSaveExamForm} className="p-4 sm:p-5 space-y-4 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0">
+              <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-[#0E1629] border border-slate-200/70 dark:border-[#212D46] space-y-3">
+                <div>
+                  <label className={PREMIER_LABEL_CLASS}>
+                    {examFormModal.mode === 'subject' ? 'বিষয়ের নাম *' : 'পরীক্ষার নাম *'}
+                  </label>
+                  <input
+                    type="text"
+                    value={examFormTitle}
+                    onChange={(e) => setExamFormTitle(e.target.value)}
+                    placeholder={examFormModal.mode === 'subject' ? 'যেমন: বাংলা ব্যাকরণ' : 'যেমন: 50th BCS Preliminary'}
+                    className={PREMIER_INPUT_CLASS}
+                    required
+                  />
+                </div>
+
+                {examFormModal.mode === 'previous_exam' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className={PREMIER_LABEL_CLASS}>পরীক্ষার তারিখ</label>
+                      <input
+                        type="text"
+                        value={examFormDate}
+                        onChange={(e) => setExamFormDate(e.target.value)}
+                        placeholder="যেমন: January, 2026 বা 22-04-2026"
+                        className={PREMIER_INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label className={PREMIER_LABEL_CLASS}>সাল</label>
+                      <input
+                        type="text"
+                        value={examFormYear}
+                        onChange={(e) => setExamFormYear(e.target.value)}
+                        placeholder="যেমন: 2026"
+                        className={`${PREMIER_INPUT_CLASS} tabular-nums`}
+                      />
+                    </div>
+                    <div>
+                      <label className={PREMIER_LABEL_CLASS}>পূর্ণমান (নম্বর)</label>
+                      <input
+                        type="text"
+                        value={examFormFullMarks}
+                        onChange={(e) => setExamFormFullMarks(e.target.value)}
+                        placeholder="যেমন: ২০০"
+                        className={`${PREMIER_INPUT_CLASS} tabular-nums`}
+                      />
+                    </div>
+                    <div>
+                      <label className={PREMIER_LABEL_CLASS}>সময় (মিনিট)</label>
+                      <input
+                        type="text"
+                        value={examFormDuration}
+                        onChange={(e) => setExamFormDuration(e.target.value)}
+                        placeholder="যেমন: ১২০"
+                        className={`${PREMIER_INPUT_CLASS} tabular-nums`}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className={PREMIER_LABEL_CLASS}>
+                    {examFormModal.mode === 'subject' ? 'সংক্ষিপ্ত বিবরণ / টপিক নোট' : 'অতিরিক্ত নোট / বিবরণ (ঐচ্ছিক)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={examFormNote}
+                    onChange={(e) => setExamFormNote(e.target.value)}
+                    placeholder={examFormModal.mode === 'subject' ? 'টপিক বা সিলেবাস পরিচিতি...' : 'যেমন: পূর্ণাঙ্গ বিসিএস প্রিলি সমাধান'}
+                    className={PREMIER_INPUT_CLASS}
+                  />
+                </div>
               </div>
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                  {examFormModal.mode === 'subject' ? 'সংক্ষিপ্ত বিবরণ' : 'তারিখ (যেমন: 22.4.26 বা January, 2026)'}
+
+              <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-[#0E1629] border border-slate-200/70 dark:border-[#212D46] space-y-2.5">
+                <label className="flex items-center justify-between gap-3 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <span className="flex items-center gap-2">
+                    <Lock className="w-3.5 h-3.5 text-amber-500" />
+                    <span>শুরুতে লক হিসেবে রাখুন</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={examFormLocked}
+                    onChange={(e) => setExamFormLocked(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-300 accent-emerald-600"
+                  />
                 </label>
-                <input
-                  type="text"
-                  value={examFormSubtitle}
-                  onChange={(e) => setExamFormSubtitle(e.target.value)}
-                  placeholder={examFormModal.mode === 'subject' ? 'টপিক পরিচিতি...' : 'তারিখ লিখুন...'}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
-                />
+
+                <label className="flex items-center justify-between gap-3 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <span>পাবলিশড রাখুন (সবার জন্য দৃশ্যমান)</span>
+                  <input
+                    type="checkbox"
+                    checked={examFormPublished}
+                    onChange={(e) => setExamFormPublished(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-300 accent-emerald-600"
+                  />
+                </label>
               </div>
-              <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={examFormLocked}
-                  onChange={(e) => setExamFormLocked(e.target.checked)}
-                  className="rounded border-slate-300"
-                />
-                <span>শুরুতে লক হিসেবে রাখুন</span>
-              </label>
+
               <button
                 type="submit"
                 disabled={savingExamForm}
-                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[44px] py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-extrabold shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                {savingExamForm ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
+                <Save className="w-4 h-4" />
+                <span>{savingExamForm ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}</span>
+              </button>
+            </form>
+          </div>
+        </AdaptiveModalPortal>
+      )}
+
+      {/* ADMIN CUSTOM MODEL TEST CARD #1 CONFIGURATION MODAL */}
+      {isAdmin && (
+        <AdaptiveModalPortal
+          isOpen={customConfigModalOpen}
+          onClose={() => setCustomConfigModalOpen(false)}
+          baseZIndex={85}
+          bottomSheetOnMobile
+        >
+          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
+            <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 dark:border-[#212D46] bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-white dark:from-[#0F1E3A] dark:via-[#121D36] dark:to-[#131C31] shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                  <SlidersHorizontal className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                    কাস্টম মডেল টেস্ট এডিট
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    ১ম কার্ডের শিরোনাম, প্রশ্ন সংখ্যা, সময় ও তারিখ নির্ধারণ করুন
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCustomConfigModalOpen(false)}
+                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E2B45] text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
+              >
+                বাতিল
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveCustomModelTestConfig} className="p-4 sm:p-5 space-y-3.5 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0">
+              <div>
+                <label className={PREMIER_LABEL_CLASS}>কার্ডের শিরোনাম *</label>
+                <input
+                  type="text"
+                  required
+                  value={customTitleBn}
+                  onChange={(e) => setCustomTitleBn(e.target.value)}
+                  placeholder="যেমন: কাস্টম মডেল টেস্ট"
+                  className={PREMIER_INPUT_CLASS}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={PREMIER_LABEL_CLASS}>প্রশ্ন সংখ্যা / পূর্ণমান</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={200}
+                    value={noOfQuestion}
+                    onChange={(e) => setNoOfQuestion(e.target.value)}
+                    className={`${PREMIER_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+                <div>
+                  <label className={PREMIER_LABEL_CLASS}>সময় (মিনিট)</label>
+                  <input
+                    type="number"
+                    min={5}
+                    placeholder={String(Math.round(parsedNoOfQ * 0.6))}
+                    value={customDurationOverride}
+                    onChange={(e) => setCustomDurationOverride(e.target.value)}
+                    className={`${PREMIER_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+                <div>
+                  <label className={PREMIER_LABEL_CLASS}>নেগেটিভ মার্কিং</label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min={0}
+                    max={2}
+                    value={negMarking}
+                    onChange={(e) => setNegMarking(e.target.value)}
+                    className={`${PREMIER_INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+                <div>
+                  <label className={PREMIER_LABEL_CLASS}>তারিখ (ঐচ্ছিক)</label>
+                  <input
+                    type="text"
+                    value={customDateOverride}
+                    onChange={(e) => setCustomDateOverride(e.target.value)}
+                    placeholder={formatTodayDashDate()}
+                    className={PREMIER_INPUT_CLASS}
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/70 dark:bg-[#0E1629] border border-slate-200/70 dark:border-[#212D46] text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                <span>শিক্ষার্থীদের জন্য লক হিসেবে রাখুন</span>
+                <input
+                  type="checkbox"
+                  checked={customIsLocked}
+                  onChange={(e) => setCustomIsLocked(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-300 accent-blue-600"
+                />
+              </label>
+
+              <button
+                type="submit"
+                className="w-full min-h-[44px] py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-extrabold shadow-md shadow-blue-600/20 flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Save className="w-4 h-4" />
+                <span>সংরক্ষণ করুন</span>
               </button>
             </form>
           </div>
@@ -1308,60 +1619,56 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
           baseZIndex={80}
           bottomSheetOnMobile
         >
-          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
-            <div className="px-4 py-3.5 flex items-center justify-between border-b border-slate-100 dark:border-[#27354F] shrink-0">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+          <div className="bg-white dark:bg-[#131C31] w-full max-w-md max-h-full rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-[#27354F] shadow-2xl flex flex-col min-h-0 overflow-hidden">
+            <div className="px-5 py-4 flex items-center justify-between border-b border-slate-100 dark:border-[#212D46] bg-gradient-to-r from-blue-50/80 to-white dark:from-[#0F1E3A] dark:to-[#131C31] shrink-0">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-blue-600" />
                 <span>নতুন বিসিএস বিষয় যোগ করুন</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddSubjectModal(false)}
-                className="text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E2B45] text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
               >
                 বাতিল
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubject} className="p-4 space-y-3 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0">
+            <form onSubmit={handleCreateSubject} className="p-4 sm:p-5 space-y-3.5 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0">
               <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                  বিষয়ের নাম *
-                </label>
+                <label className={PREMIER_LABEL_CLASS}>বিষয়ের নাম *</label>
                 <input
                   type="text"
                   value={newSubjectName}
                   onChange={(e) => setNewSubjectName(e.target.value)}
                   placeholder="যেমন: ইংরেজি গ্রামার স্পেশাল"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                  className={PREMIER_INPUT_CLASS}
                   required
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                  সংক্ষিপ্ত বিবরণ
-                </label>
+                <label className={PREMIER_LABEL_CLASS}>সংক্ষিপ্ত বিবরণ</label>
                 <input
                   type="text"
                   value={newSubjectSub}
                   onChange={(e) => setNewSubjectSub(e.target.value)}
                   placeholder="টপিক বা সিলেবাস পরিচিতি..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none"
+                  className={PREMIER_INPUT_CLASS}
                 />
               </div>
-              <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+              <label className="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50/70 dark:bg-[#0E1629] border border-slate-200/70 dark:border-[#212D46] text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                <span>শুরুতে লক হিসেবে রাখুন</span>
                 <input
                   type="checkbox"
                   checked={newSubjectLocked}
                   onChange={(e) => setNewSubjectLocked(e.target.checked)}
-                  className="rounded border-slate-300"
+                  className="w-4 h-4 rounded border-slate-300 accent-blue-600"
                 />
-                <span>শুরুতে লক হিসেবে রাখুন</span>
               </label>
               <button
                 type="submit"
                 disabled={savingSubject}
-                className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[42px] py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
               >
                 {savingSubject ? 'যোগ হচ্ছে...' : 'বিষয় সংরক্ষণ করুন'}
               </button>
@@ -1453,7 +1760,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
 
       {/* FULLSCREEN LIVE EXAM RUNNER ("পরীক্ষা দিন") */}
       {runningExamState && (
-        <div className="fixed inset-0 z-[55] bg-slate-100 overflow-y-auto flex flex-col">
+        <div className="fixed inset-0 z-[55] bg-slate-100 dark:bg-[#0B1220] overflow-y-auto flex flex-col pt-[var(--hl-safe-top,env(safe-area-inset-top,0px))] pb-[var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))]">
           <MCQExamScreen
             exam={runningExamState.exam}
             onSubmitExam={handleSubmitBcsExam}
@@ -1467,7 +1774,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
 
       {/* FULLSCREEN EXAM RESULT SCREEN */}
       {completedResultState && (
-        <div className="fixed inset-0 z-[55] bg-slate-50 overflow-y-auto flex flex-col">
+        <div className="fixed inset-0 z-[55] bg-slate-50 dark:bg-[#0B1220] overflow-y-auto flex flex-col pt-[var(--hl-safe-top,env(safe-area-inset-top,0px))] pb-[var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))]">
           <QuizResultScreen
             result={completedResultState.submission}
             onRetakeExam={() => {

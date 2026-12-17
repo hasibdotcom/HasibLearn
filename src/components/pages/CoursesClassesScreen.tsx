@@ -24,6 +24,8 @@ import { hierarchyService } from '../../services/hierarchyService';
 import { PremiumSelect } from '../common/PremiumSelect';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
+import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 
 interface CoursesClassesScreenProps {
   user: UserProfile | null;
@@ -130,15 +132,16 @@ export const CoursesClassesScreen: React.FC<CoursesClassesScreenProps> = ({
         titleBn="কোর্স ও ক্লাস হাব হেডার"
         type="header"
         initialData={{ titleBn: 'অনলাইন ক্লাস ও কোর্স হাব', subtitleBn: 'একাডেমিক ও ক্যারিয়ার কোর্স' }}
+        disableDirectClick
       >
         <div className="bg-gradient-to-b from-blue-700 via-blue-800 to-slate-900 text-white px-4 pt-5 pb-6 rounded-b-3xl shadow-md">
           <div className="max-w-5xl mx-auto space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2.5 bg-white/10 rounded-2xl border border-white/20">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="p-2.5 bg-white/10 rounded-2xl border border-white/20 shrink-0">
                   <Video className="w-5 h-5 text-blue-200" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-[10px] font-black uppercase tracking-wider bg-blue-500/30 text-blue-200 px-2 py-0.5 rounded-full">
                     একাডেমিক ও ক্যারিয়ার কোর্স
                   </span>
@@ -146,14 +149,23 @@ export const CoursesClassesScreen: React.FC<CoursesClassesScreenProps> = ({
                 </div>
               </div>
 
-              {/* Bookmarks Shortcut */}
-              <button
-                onClick={() => onNavigate('bookmarks')}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-xs font-bold transition-all cursor-pointer"
-              >
-                <Heart className="w-3.5 h-3.5 text-rose-300 fill-rose-300" />
-                <span>বুকমার্ক</span>
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <AdminQuickEditToggle tone="dark" compact />
+                <FormatAdminManageButton
+                  formatKeyOrId="courses"
+                  formatTitle="কোর্স ও ক্লাস"
+                  variant="inline"
+                  onManageClick={() => onNavigate('admin_panel')}
+                />
+                {/* Bookmarks Shortcut */}
+                <button
+                  onClick={() => onNavigate('bookmarks')}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                >
+                  <Heart className="w-3.5 h-3.5 text-rose-300 fill-rose-300" />
+                  <span>বুকমার্ক</span>
+                </button>
+              </div>
             </div>
 
           {/* Search & Filter Bar */}

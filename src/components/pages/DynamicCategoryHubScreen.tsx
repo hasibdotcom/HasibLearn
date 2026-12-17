@@ -38,6 +38,7 @@ import {
 import { UniversalModal } from '../common/UniversalModal';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
+import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 import { cmsService } from '../../services/cmsService';
 import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 import { AdminTabItemEditorModal } from '../admin/exam/AdminTabItemEditorModal';
@@ -352,6 +353,13 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
       {/* ========================================================
           PAGE HEADER (Soft Green Tone + Brand: "Hasib Learn")
          ======================================================== */}
+      <EditableElement
+        elementKey={`hub_header_${context.categoryId}`}
+        titleBn={`${currentCategoryTitle} হেডার`}
+        type="header"
+        disableDirectClick
+        initialData={{ titleBn: currentCategoryTitle }}
+      >
       <header className="bg-gradient-to-b from-[#E2F5E7] via-[#EBF8EF] to-[#F4FAF6] dark:from-[#0B1E15] dark:via-[#0E241A] dark:to-[#112B1F] border-b border-emerald-200/90 dark:border-emerald-800/60 sticky top-0 z-30 shadow-xs rounded-b-2xl sm:rounded-b-3xl transition-colors">
         <div className="max-w-2xl mx-auto px-3.5 sm:px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.75rem)] pb-3.5 space-y-3">
           {/* Rounded rectangular title container */}
@@ -377,14 +385,15 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
               </h1>
             </div>
 
-            {/* Right: Admin Manage Button & Badge */}
+            {/* Right: Admin Manage Button & Quick Edit Toggle */}
             <div className="flex items-center gap-1.5 shrink-0">
               <FormatAdminManageButton
                 formatKeyOrId={context.categoryId}
                 formatTitle={currentCategoryTitle}
                 variant="inline"
               />
-              <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/40 px-2.5 py-0.5 rounded-lg border border-emerald-200/80 dark:border-emerald-800/60 shrink-0">
+              <AdminQuickEditToggle tone="emerald" compact />
+              <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/40 px-2.5 py-0.5 rounded-lg border border-emerald-200/80 dark:border-emerald-800/60 shrink-0 hidden sm:flex">
                 <Sparkles className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                 <span>ফরম্যাট প্রস্তুত</span>
               </div>
@@ -426,6 +435,12 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
               LEFT TAB = "সাল ভিত্তিক" (or "অধ্যায় ভিত্তিক")
               RIGHT TAB = "পরীক্ষা ভিত্তিক" (or "আপডেট প্রশ্ন")
              ======================================================== */}
+          <EditableElement
+            elementKey={`hub_tabs_${context.categoryId}`}
+            titleBn={`${currentCategoryTitle} ট্যাব বার`}
+            type="structure"
+            disableDirectClick
+          >
           <div className="grid grid-cols-2 gap-2 pt-0.5">
             <button
               type="button"
@@ -471,6 +486,7 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
               </span>
             </button>
           </div>
+          </EditableElement>
 
           {/* Quick Search & Admin Add Action */}
           <div className="flex items-center gap-2">
@@ -511,12 +527,19 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
           </div>
         </div>
       </header>
+      </EditableElement>
 
       {/* ========================================================
           MAIN CONTENT AREA (Reusable White Rounded Cards)
          ======================================================== */}
       <main className="max-w-2xl mx-auto px-3.5 sm:px-4 py-3.5 space-y-2.5">
         {filteredItems.length === 0 ? (
+          <EditableElement
+            elementKey={`hub_empty_${context.categoryId}`}
+            titleBn="খালি অবস্থা বার্তা"
+            type="card"
+            disableDirectClick
+          >
           <div className="bg-white dark:bg-[#13221C] rounded-2xl p-8 border border-emerald-100 dark:border-emerald-900/40 text-center space-y-2.5 shadow-xs">
             <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center">
               <Sparkles className="w-6 h-6" />
@@ -552,6 +575,7 @@ const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({
               </button>
             )}
           </div>
+          </EditableElement>
         ) : (
           filteredItems.map((item, idx) => {
             const totalQ =

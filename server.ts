@@ -3064,11 +3064,13 @@ function buildBrevoEmailPayload(
 ) {
   const rawFrom = customEnv.BREVO_FROM_EMAIL || customEnv.BREVO_SENDER_EMAIL || '';
   const parsedSender = parseEmailSender(rawFrom, 'hasiblearnsupport@gmail.com');
+  const senderObj = {
+    name: parsedSender.name || 'Hasib Learn',
+    email: parsedSender.email || 'hasiblearnsupport@gmail.com',
+  };
   return {
-    sender: {
-      name: parsedSender.name || 'Hasib Learn',
-      email: parsedSender.email || 'hasiblearnsupport@gmail.com',
-    },
+    sender: senderObj,
+    replyTo: senderObj,
     to: [{ email: toEmail.trim() }],
     subject,
     htmlContent,
@@ -3138,21 +3140,25 @@ async function sendOtpEmail(
   const entityRefId = `hl-otp-${type}-${Date.now()}-${emailRefToken}`;
   const uniqueEmailHeaders: Record<string, string> = {
     'X-Entity-Ref-ID': entityRefId,
+    'X-Priority': '1 (Highest)',
+    Importance: 'high',
+    'X-MSMail-Priority': 'High',
+    'X-Auto-Response-Suppress': 'OOF, AutoReply',
   };
 
   const baseSubject =
     type === 'forgot_password'
-      ? `Hasib Learn: ${code} is your Password Reset OTP`
+      ? `${code} is your Hasib Learn Password Reset OTP`
       : type === 'login'
-      ? `Hasib Learn: ${code} is your Login OTP`
+      ? `${code} is your Hasib Learn Login OTP`
       : type === 'admin_grant'
-      ? `Hasib Learn: ${code} is your Admin Role Approval OTP`
-      : `Hasib Learn: ${code} is your Verification OTP`;
+      ? `${code} is your Hasib Learn Admin Approval OTP`
+      : `${code} is your Hasib Learn Verification OTP`;
 
-  // Unique timestamp + ref tag prevents Gmail/Inbox conversation stacking so the newest OTP always arrives separately
+  // Unique timestamp + ref tag prevents Gmail/Inbox conversation stacking so every new OTP triggers a fresh screen notification
   const subject = `${baseSubject} [${sentTimeDhaka} · #${emailRefToken}]`;
 
-  const plainText = `Your Hasib Learn OTP is ${code} (Account: ${toEmail}, Time: ${sentTimeDhaka}, Ref: #${emailRefToken}). Valid for 5 minutes. Never share this code with anyone.`;
+  const plainText = `Your Hasib Learn OTP is ${code}. Valid for 5 minutes (Account: ${toEmail}, Ref: #${emailRefToken}). Never share this code with anyone.`;
 
   const logoCandidates = [
     path.join(process.cwd(), 'public', 'assets', 'branding', 'hasiblearn-logo-icon-64.png'),
@@ -3310,11 +3316,11 @@ async function sendOtpEmail(
               </td>
             </tr>
 
-            <!-- Minimal Footer -->
+            <!-- Minimal Security Footer -->
             <tr>
               <td style="padding: 8px 16px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
                 <p style="margin: 0; font-size: 10px; color: #64748b;">
-                  &copy; ${new Date().getFullYear()} Hasib Learn &middot; বাংলাদেশের আধুনিক শিক্ষা প্ল্যাটফর্ম
+                  Hasib Learn Security &middot; Automated verification message
                 </p>
               </td>
             </tr>
@@ -3428,6 +3434,7 @@ async function sendOtpEmail(
         text: plainText,
         html: inlineCidHtmlContent,
         messageId: `<${entityRefId}@hasiblearn.app>`,
+        priority: 'high',
         headers: uniqueEmailHeaders,
         ...(logoBuffer
           ? {
@@ -7735,6 +7742,216 @@ app.get('/api/admin/users', requireAdmin, async (_req: AuthenticatedRequest, res
   }
 });
 
+app.post('/api/admin/users/request-create-admin-otp', requireAdmin, async (req: AuthenticatedRequest, res) => {
+  try {
+    const author = req.auth!;
+    let actorEmail = normalizeEmail(author.email || '');
+    if (!actorEmail || !actorEmail.includes('@')) {
+      const actorRecord = await findUserByAnyIdentifier({ uid: author.uid });
+      actorEmail = normalizeEmail(actorRecord?.email || '');
+    }
+    if (!actorEmail || !actorEmail.includes('@') || !actorEmail.includes('.')) {
+      return res.status(400).json({
+        error: 'আপনার অ্যাডমিন অ্যাকাউন্টে ভেরিফাইড ইমেইল যুক্ত নেই। নতুন অ্যাডমিন তৈরি করতে ভেরিফাইড ইমেইল প্রয়োজন।',
+      });
+    }
+
+    const scopedIdentifier = `${author.uid}::create_admin`;
+    const rateCheck = await checkAndApplyOtpRateLimits('admin_grant', scopedIdentifier);
+    if (!rateCheck.allowed) {
+      return res.status(rateCheck.statusCode || 429).json({
+        error: rateCheck.error,
+        waitSeconds: rateCheck.waitSeconds,
+        waitMinutes: rateCheck.waitMinutes,
+      });
+    }
+
+    const code = crypto.randomInt(100000, 1000000).toString();
+    const mailResult = await sendOtpEmail(actorEmail, code, 'admin_grant');
+    if (!mailResult.sent) {
+      return res.status(503).json({
+        error: mailResult.error || 'অ্যাডমিন অনুমোদন ওটিপি ইমেইল পাঠানো যায়নি। অনুগ্রহ করে কিছুক্ষণ পর চেষ্টা করুন।',
+      });
+    }
+
+    await createAndPersistOtpSession({
+      purpose: 'admin_grant',
+      identifier: scopedIdentifier,
+      method: 'email',
+      code,
+    });
+
+    const maskedEmail = maskIdentifier(actorEmail);
+    return res.json({
+      success: true,
+      maskedEmail,
+      expiresInSeconds: 300,
+      message: `নতুন অ্যাডমিন অনুমোদনের জন্য আপনার ইমেইল (${maskedEmail})-এ ৬ সংখ্যার ওটিপি পাঠানো হয়েছে।`,
+    });
+  } catch {
+    return res.status(500).json({ error: 'নতুন অ্যাডমিন অনুমোদন ওটিপি পাঠাতে সমস্যা হয়েছে।' });
+  }
+});
+
+app.post('/api/admin/users', requireAdmin, async (req: AuthenticatedRequest, res) => {
+  try {
+    const author = req.auth!;
+    const {
+      name,
+      email,
+      phone,
+      password,
+      role = 'student',
+      classLevel,
+      targetExam,
+      institution,
+      district,
+      department,
+      isPremium,
+      otpCode,
+    } = req.body || {};
+
+    const cleanName = String(name || '').trim();
+    const resolvedEmail = email ? normalizeEmail(String(email)) : '';
+    const resolvedPhone = phone ? normalizePhoneNumber(String(phone)) : '';
+    const cleanRole = String(role || 'student').trim() as 'student' | 'teacher' | 'admin';
+    const cleanPassword = String(password || '');
+
+    if (!cleanName || cleanName.length < 2) {
+      return res.status(400).json({ error: 'ব্যবহারকারীর পূর্ণ নাম প্রদান করুন।' });
+    }
+    if (!['student', 'teacher', 'admin'].includes(cleanRole)) {
+      return res.status(400).json({ error: 'সঠিক ভূমিকা নির্বাচন করুন (student, teacher, admin)।' });
+    }
+    if (!resolvedEmail && !resolvedPhone) {
+      return res.status(400).json({ error: 'ইমেইল অথবা মোবাইল নম্বর প্রদান করুন।' });
+    }
+    if (cleanRole === 'admin' && (!resolvedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resolvedEmail))) {
+      return res.status(400).json({ error: 'অ্যাডমিন অ্যাকাউন্টের জন্য সঠিক ইমেইল ঠিকানা আবশ্যক।' });
+    }
+    if (resolvedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resolvedEmail)) {
+      return res.status(400).json({ error: 'অনুগ্রহ করে সঠিক ইমেইল ঠিকানা লিখুন।' });
+    }
+    if (cleanPassword.length < 6) {
+      return res.status(400).json({ error: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' });
+    }
+
+    if (cleanRole === 'admin') {
+      const cleanOtp = toEnglishDigits(cleanInvisibleChars(String(otpCode || ''))).trim();
+      if (!cleanOtp || !/^\d{6}$/.test(cleanOtp)) {
+        return res.status(400).json({
+          error: 'নতুন অ্যাডমিন তৈরি করতে আপনার অ্যাডমিন ইমেইলে পাঠানো ৬ সংখ্যার ওটিপি কোড প্রদান করুন।',
+          code: 'otp_required',
+          requiresOtp: true,
+        });
+      }
+      const scopedIdentifier = `${author.uid}::create_admin`;
+      const otpVerification = await verifyAndConsumeOtpAtomic({
+        purpose: 'admin_grant',
+        identifier: scopedIdentifier,
+        code: cleanOtp,
+      });
+      if (!otpVerification.success) {
+        return res.status(otpVerification.statusCode || 400).json({
+          error: otpVerification.error || 'ওটিপি যাচাইকরণ ব্যর্থ হয়েছে।',
+          code: 'invalid_admin_grant_otp',
+          remainingAttempts: otpVerification.remainingAttempts,
+        });
+      }
+    }
+
+    const availability = await checkEmailAndPhoneAvailability(resolvedEmail, resolvedPhone);
+    if (!availability.available) {
+      return res.status(409).json({ error: availability.message });
+    }
+
+    const newUid = `usr_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const adminFs = getAdminFirestore();
+    const cleanRoll = adminFs
+      ? await allocateAndReserveRollNumber(adminFs, newUid)
+      : await getNextUniqueRollNumber();
+
+    const { hash: passwordHash, salt: passwordSalt } = hashPassword(cleanPassword);
+    const nowIso = new Date().toISOString();
+    const defaultAvatar = getDefaultAvatarForGenderServer('', cleanName || resolvedEmail || resolvedPhone);
+
+    const newUser: StoredUser = {
+      id: newUid,
+      uid: newUid,
+      rollNumber: cleanRoll,
+      name: cleanName,
+      email: resolvedEmail,
+      phone: resolvedPhone,
+      phoneNumber: resolvedPhone,
+      photoURL: defaultAvatar,
+      avatarUrl: defaultAvatar,
+      role: cleanRole,
+      status: 'active',
+      provider: 'admin_created',
+      classLevel: String(classLevel || (cleanRole === 'student' ? 'HSC 2026' : '')).trim(),
+      targetExam: String(targetExam || (cleanRole === 'student' ? 'বিসিএস ও চাকরি' : '')).trim(),
+      institution: String(institution || '').trim(),
+      district: String(district || '').trim(),
+      department: String(department || '').trim(),
+      isPremium: cleanRole === 'admin' ? true : Boolean(isPremium),
+      ...(cleanRole === 'teacher'
+        ? {
+            teacherStatus: 'active',
+            teacherApprovedAt: nowIso,
+            teacherApprovedBy: author.email || author.uid,
+          }
+        : {}),
+      points: 0,
+      rank: 0,
+      streakDays: 0,
+      examsTaken: 0,
+      questionsSolved: 0,
+      avgAccuracy: 0,
+      joinedDate: 'আজ',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      lastLoginAt: nowIso,
+      passwordHash,
+      passwordSalt,
+    };
+
+    await saveUserDocument(newUser);
+    const users = getStoredUsers();
+    users.unshift(newUser);
+    saveStoredUsers(users);
+    invalidateUserLookupCaches();
+
+    await recordAdminActivity({
+      action: 'USER_CREATED',
+      actorUid: author.uid,
+      actorEmail: author.email,
+      targetType: 'user',
+      targetId: newUid,
+      targetName: cleanName,
+      detailsBn:
+        cleanRole === 'admin'
+          ? `ওটিপি ভেরিফিকেশনের মাধ্যমে নতুন অ্যাডমিন (${cleanName}) তৈরি করা হয়েছে।`
+          : `অ্যাডমিন কর্তৃক নতুন ${cleanRole === 'teacher' ? 'শিক্ষক' : 'শিক্ষার্থী'} (${cleanName}) তৈরি করা হয়েছে।`,
+      metadata: { role: cleanRole, rollNumber: cleanRoll, otpVerified: cleanRole === 'admin' },
+    });
+
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'users', action: 'created', uid: newUid, role: cleanRole },
+    });
+
+    return res.json({
+      success: true,
+      user: sanitizeUserForResponse(newUser),
+      message: `${cleanName} সফলভাবে ${
+        cleanRole === 'admin' ? 'অ্যাডমিন' : cleanRole === 'teacher' ? 'শিক্ষক' : 'শিক্ষার্থী'
+      } হিসেবে যুক্ত হয়েছেন।`,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: err?.message || 'নতুন ব্যবহারকারী তৈরি করতে সমস্যা হয়েছে।' });
+  }
+});
+
 app.post('/api/admin/users/:uid/request-admin-grant-otp', requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
     const targetUid = String(req.params.uid || '').trim();
@@ -7986,7 +8203,7 @@ app.delete('/api/admin/users/:uid', requireAdmin, async (req: AuthenticatedReque
       users.splice(idx, 1);
       saveStoredUsers(users);
     }
-    invalidateUserLookupCaches(existingTarget || targetUid);
+    invalidateUserLookupCaches();
     await recordAdminActivity({
       action: 'USER_DELETED',
       actorUid: req.auth!.uid,
@@ -10201,6 +10418,68 @@ app.post(['/api/admin/universal-formats/upload', '/api/admin/cms/upload'], requi
   } catch (err: any) {
     console.error('[HasibLearn Media Upload] Error:', err);
     return res.status(500).json({ error: 'ফাইল আপলোড করতে সমস্যা হয়েছে: ' + (err.message || 'অজানা ত্রুটি') });
+  }
+});
+
+// 7b. Question Bank Image Upload Endpoint (Teachers & Admins, Image-only strict check)
+app.post('/api/question-bank/upload-image', requireTeacherOrAdmin, async (req: AuthenticatedRequest, res) => {
+  try {
+    const { fileName, fileData } = req.body || {};
+    if (!fileName || typeof fileName !== 'string' || !fileData || typeof fileData !== 'string') {
+      return res.status(400).json({ error: 'ছবির নাম এবং ডাটা প্রদান করুন।' });
+    }
+    const ext = path.extname(fileName).toLowerCase();
+    const allowedImageExts = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];
+    if (ext && !allowedImageExts.includes(ext)) {
+      return res.status(400).json({ error: 'শুধুমাত্র PNG, JPG, JPEG, WEBP বা GIF ছবি আপলোড করা যাবে।' });
+    }
+    const matches = fileData.match(/^data:([A-Za-z0-9.+\/-]+);base64,([\s\S]+)$/);
+    let mimeType = '';
+    let base64Raw = fileData;
+    if (matches && matches.length === 3) {
+      mimeType = matches[1].toLowerCase();
+      base64Raw = matches[2];
+    }
+    if (mimeType && !mimeType.startsWith('image/')) {
+      return res.status(400).json({ error: 'অবৈধ ছবির MIME টাইপ।' });
+    }
+    const cleanB64 = base64Raw.replace(/\s+/g, '');
+    if (!cleanB64 || !/^[A-Za-z0-9+/=_-]+$/.test(cleanB64)) {
+      return res.status(400).json({ error: 'অবৈধ ইমেজ এনকোডিং।' });
+    }
+    const buffer = Buffer.from(cleanB64, 'base64');
+    if (!buffer || buffer.length === 0) {
+      return res.status(400).json({ error: 'খালি ছবি আপলোড করা যাবে না।' });
+    }
+    if (buffer.length > 10 * 1024 * 1024) {
+      return res.status(413).json({ error: 'ছবির আকার ১০ মেগাবাইটের বেশি হতে পারবে না।' });
+    }
+
+    const cleanName = path.basename(fileName).replace(/[^a-zA-Z0-9._-]/g, '_') || `question_${Date.now()}${ext || '.png'}`;
+    const uniqueFileName = `${Date.now()}_${crypto.randomBytes(3).toString('hex')}_${cleanName}`;
+    const fileHash = crypto.createHash('sha256').update(buffer).digest('hex');
+
+    const uploadStorage = await firebasePersistence.saveUploadedBinary({
+      uniqueFileName,
+      buffer,
+      contentType: mimeType || resolveContentTypeByFileName(uniqueFileName),
+      originalName: fileName,
+      fileType: 'image',
+      fileHash,
+      uploadedBy: req.auth?.email || req.auth?.uid || 'teacher',
+    });
+
+    return res.json({
+      success: true,
+      url: `/uploads/${uniqueFileName}`,
+      fileName: uniqueFileName,
+      originalName: fileName,
+      fileType: 'image',
+      sizeBytes: buffer.length,
+      storageBackend: uploadStorage.storageBackend,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: 'প্রশ্নের ছবি আপলোড করতে সমস্যা হয়েছে।' });
   }
 });
 
