@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { motion } from 'motion/react';
+import { ArrowLeft, CheckCircle2, FilePlus2, ShieldAlert } from 'lucide-react';
 import { MCQQuestion, ScreenType, UserProfile } from '../../types';
 import { CleanQuestionComposer, CleanQuestionFormValue } from '../question/CleanQuestionComposer';
 import { buildCleanValueFromMcq, saveCleanQuestion } from '../question/CleanQuestionModal';
@@ -89,8 +90,8 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
 
   if (isTeacherInactive) {
     return (
-      <div className="flex-1 bg-slate-50 dark:bg-slate-950 p-6 flex items-center justify-center">
-        <div className="max-w-md w-full rounded-2xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 p-6 text-center space-y-3">
+      <div className="flex-1 bg-slate-50 dark:bg-[#070E1A] p-6 flex items-center justify-center">
+        <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#0D1726] border border-rose-200 dark:border-rose-800 p-6 text-center space-y-3">
           <ShieldAlert className="w-10 h-10 text-rose-600 mx-auto" />
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             প্রশ্ন যোগ করার অনুমতি স্থগিত রয়েছে
@@ -104,9 +105,14 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
   }
 
   return (
-    <div className="flex-1 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24 transition-colors duration-200">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-4 sm:pt-7 space-y-4">
-        <div className="flex items-center gap-3">
+    <div className="flex-1 bg-gradient-to-b from-slate-100 via-teal-50/35 to-slate-50 dark:from-[#070E1A] dark:via-[#0B1726] dark:to-[#070E1A] text-slate-900 dark:text-slate-100 pb-20 transition-colors duration-200 overflow-x-hidden">
+      <div className="max-w-xl mx-auto px-3 sm:px-5 pt-3 sm:pt-5 space-y-2.5">
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="relative overflow-hidden rounded-2xl px-3.5 py-2.5 bg-gradient-to-r from-[#0A4D68] via-[#0F766E] to-[#059669] text-white flex items-center gap-2.5 shadow-md shadow-teal-900/20"
+        >
           <button
             type="button"
             onClick={() => {
@@ -114,20 +120,27 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
               else onNavigate('home');
             }}
             aria-label="পিছনে যান"
-            className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:border-teal-500 cursor-pointer shrink-0 transition-colors"
+            className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white cursor-pointer shrink-0 transition-colors"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4" />
           </button>
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-            {editQuestionData ? 'প্রশ্ন সম্পাদনা' : 'নতুন প্রশ্ন যোগ করুন'}
-          </h1>
-        </div>
+          <div className="flex items-center gap-2 min-w-0">
+            <FilePlus2 className="w-4 h-4 text-emerald-100 shrink-0" />
+            <h1 className="text-[15px] font-bold tracking-tight truncate">
+              {editQuestionData ? 'প্রশ্ন সম্পাদনা' : 'নতুন প্রশ্ন যোগ করুন'}
+            </h1>
+          </div>
+        </motion.div>
 
         {successMsg && (
-          <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200 text-sm font-medium">
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 text-xs font-semibold"
+          >
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{successMsg}</span>
-          </div>
+          </motion.div>
         )}
 
         <CleanQuestionComposer

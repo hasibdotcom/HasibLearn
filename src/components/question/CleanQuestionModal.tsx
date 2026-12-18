@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { motion } from 'motion/react';
+import { X, FilePlus2, Edit3 } from 'lucide-react';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { CleanQuestionComposer, CleanQuestionFormValue } from './CleanQuestionComposer';
 import { EMPTY_DESTINATIONS_SELECTION } from './QuestionDestinationsSheet';
@@ -15,9 +16,7 @@ export interface CleanQuestionModalProps {
   onClose: () => void;
   title?: string;
   user?: UserProfile | null;
-  // When editing an existing MCQQuestion (Question Bank / Admin Studio)
   editMcqQuestion?: MCQQuestion | null;
-  // When adding/editing inside a specific Universal Format (BCS / Job Solution / Subject Prep / etc.)
   currentFormatId?: string;
   currentFormatTitle?: string;
   editFormatQuestion?: Partial<FormatQuestionItem> | null;
@@ -183,7 +182,6 @@ export async function saveCleanQuestion(params: {
     new Set([...(activeFormatId ? [activeFormatId] : []), ...dest.targetFormatIds])
   );
 
-  // 1. Save / Update inside current Universal Format if opened inside one
   let savedQuestionId = editMcqQuestion?.id || editFormatQuestion?.id;
   if (activeFormatId) {
     const fmtPayload = {
@@ -207,14 +205,13 @@ export async function saveCleanQuestion(params: {
         negativeMarks: 0.25,
         order:
           universalFormatService.getFormatById(activeFormatId)?.questions.length
-            ? (universalFormatService.getFormatById(activeFormatId)!.questions.length + 1)
+            ? universalFormatService.getFormatById(activeFormatId)!.questions.length + 1
             : savedFormatOrder,
       });
       savedQuestionId = createdFmtQ?.id || savedQuestionId;
     }
   }
 
-  // 2. Save / Update inside Question Bank & route to all extra selected destinations
   if (shouldSaveInQuestionBank || dest.targetFormatIds.length > 0 || dest.targetExamIds.length > 0) {
     const effectiveTypes: ('previous' | 'practice')[] =
       qTypes.length > 0 ? qTypes : ['previous'];
@@ -366,49 +363,71 @@ export const CleanQuestionModal: React.FC<CleanQuestionModalProps> = ({
     }
   };
 
-  const resolvedTitle =
-    title ||
-    (editMcqQuestion || editFormatQuestion?.id ? 'প্রশ্ন সম্পাদনা করুন' : 'নতুন প্রশ্ন যোগ করুন');
+  const isEdit = Boolean(editMcqQuestion || editFormatQuestion?.id);
+  const resolvedTitle = title || (isEdit ? 'প্রশ্ন সম্পাদনা করুন' : 'নতুন প্রশ্ন যোগ করুন');
 
   return (
-    <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} backdropClassName="bg-slate-950/60 backdrop-blur-sm">
-      <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
-          <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">
-              {resolvedTitle}
-            </h2>
-            {currentFormatTitle && (
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                {currentFormatTitle}
-              </p>
-            )}
+    <AdaptiveModalPortal
+      isOpen={isOpen}
+      onClose={onClose}
+      containerClassName="p-2 sm:p-4"
+      backdropClassName="bg-slate-950/65 backdrop-blur-sm"
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 18, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 14, scale: 0.96 }}
+        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        className="w-full max-w-lg max-h-[94dvh] flex flex-col rounded-2xl bg-white dark:bg-[#0D1726] border border-slate-200/80 dark:border-slate-700/80 shadow-[0_24px_60px_-14px_rgba(10,77,104,0.42)] overflow-hidden"
+      >
+        {/* Premier Compact Gradient Header */}
+        <div className="relative overflow-hidden px-4 py-3 bg-gradient-to-r from-[#0A4D68] via-[#0F766E] to-[#059669] text-white flex items-center justify-between gap-2.5 shrink-0">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-8 -right-6 w-28 h-28 rounded-full bg-emerald-300/20 blur-xl"
+          />
+          <div className="relative flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0">
+              {isEdit ? <Edit3 className="w-4 h-4 text-emerald-100" /> : <FilePlus2 className="w-4 h-4 text-emerald-100" />}
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-[14.5px] sm:text-base font-bold leading-tight truncate">
+                {resolvedTitle}
+              </h2>
+              {currentFormatTitle && (
+                <p className="text-[11px] text-emerald-100/90 truncate mt-0.5">
+                  {currentFormatTitle}
+                </p>
+              )}
+            </div>
           </div>
+
           <button
             type="button"
             onClick={onClose}
             aria-label="বন্ধ করুন"
-            className="w-10 h-10 rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center shrink-0 cursor-pointer"
+            className="relative w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 bg-slate-50/50 dark:bg-slate-950/40">
+        {/* Direct Single-Layer Body (Zero Double Border / Zero Clipping) */}
+        <div className="flex-1 min-h-0 min-w-0 overflow-hidden flex flex-col">
           <CleanQuestionComposer
             value={form}
             onChange={setForm}
             onSubmit={handleSubmit}
             onCancel={onClose}
-            submitLabel={editMcqQuestion || editFormatQuestion?.id ? 'আপডেট করুন' : 'সংরক্ষণ করুন'}
+            submitLabel={isEdit ? 'আপডেট করুন' : 'সংরক্ষণ করুন'}
             isSaving={saving}
             errorMsg={errorMsg}
             lockedFormatId={currentFormatId}
             currentFormatTitle={currentFormatTitle}
-            compact
+            embeddedInModal
           />
         </div>
-      </div>
+      </motion.div>
     </AdaptiveModalPortal>
   );
 };

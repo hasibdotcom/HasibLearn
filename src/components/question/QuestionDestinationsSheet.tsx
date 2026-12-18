@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Check,
   ChevronDown,
   ChevronUp,
+  Layers,
   Search,
   X,
 } from 'lucide-react';
@@ -60,14 +62,14 @@ export function getSelectedDestinationLabels(
   if (currentFormatTitle) {
     items.push({
       key: 'current_fmt',
-      label: `${currentFormatTitle} (বর্তমান জায়গা)`,
+      label: `${currentFormatTitle} (বর্তমান)`,
       remove: (p) => p,
     });
   }
   if (sel.includeQuestionBankPrevious) {
     items.push({
       key: 'qb_prev',
-      label: 'প্রশ্নব্যাংক (বিগত পরীক্ষা)',
+      label: 'প্রশ্নব্যাংক (বিগত)',
       remove: (p) => ({ ...p, includeQuestionBankPrevious: false }),
     });
   }
@@ -153,6 +155,7 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
   const [search, setSearch] = useState('');
   const [openSections, setOpenSections] = useState<string[]>([
     'qbank',
+    'categories',
     'subjects',
     'exams',
     'bcs',
@@ -222,85 +225,104 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
     onClick: () => void,
     sublabel?: string
   ) => (
-    <button
+    <motion.button
       key={key}
       type="button"
+      whileTap={{ scale: 0.98 }}
       onClick={onClick}
-      className={`w-full min-h-[44px] px-3 py-2 rounded-xl border text-left flex items-center gap-3 transition-colors cursor-pointer ${
+      className={`w-full min-w-0 min-h-[38px] px-2.5 py-1.5 rounded-xl border text-left flex items-center gap-2 transition-all cursor-pointer ${
         checked
-          ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-500 text-teal-950 dark:text-teal-100'
-          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700'
+          ? 'bg-gradient-to-r from-emerald-50 to-teal-50/70 dark:from-emerald-950/45 dark:to-teal-950/35 border-teal-500 text-teal-950 dark:text-teal-100 shadow-2xs'
+          : 'bg-white dark:bg-[#122033] border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-200 hover:border-teal-400/70'
       }`}
     >
       <span
-        className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+        className={`w-4.5 h-4.5 rounded-md border flex items-center justify-center shrink-0 transition-all ${
           checked
-            ? 'bg-teal-600 border-teal-600 text-white'
+            ? 'bg-gradient-to-br from-emerald-500 to-teal-600 border-emerald-500 text-white shadow-2xs'
             : 'border-slate-300 dark:border-slate-600 bg-transparent'
         }`}
       >
-        {checked && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+        {checked && <Check className="w-3 h-3 stroke-[2.8]" />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] font-semibold truncate">{label}</span>
+        <span className="block text-[12px] font-semibold truncate">{label}</span>
         {sublabel && (
-          <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">
+          <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">
             {sublabel}
           </span>
         )}
       </span>
-    </button>
+    </motion.button>
   );
 
   return (
-    <AdaptiveModalPortal isOpen={isOpen} onClose={onClose} backdropClassName="bg-slate-950/60 backdrop-blur-sm">
-      <div className="w-full max-w-xl max-h-[88vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
-          <div className="min-w-0">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
-              কোথায় কোথায় অ্যাড করবেন
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-              {totalCount > 0
-                ? `${toBengaliDigits(totalCount)}টি জায়গা নির্বাচিত — এক সাথে সব জায়গায় যুক্ত হবে`
-                : 'যতগুলো জায়গা দরকার নির্বাচন করুন'}
-            </p>
+    <AdaptiveModalPortal
+      isOpen={isOpen}
+      onClose={onClose}
+      containerClassName="p-2.5 sm:p-4"
+      backdropClassName="bg-slate-950/65 backdrop-blur-sm"
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 18, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 14, scale: 0.96 }}
+        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        className="w-full max-w-lg max-h-[88dvh] flex flex-col rounded-2xl bg-white dark:bg-[#0D1726] border border-slate-200/80 dark:border-slate-700/80 shadow-[0_24px_60px_-14px_rgba(10,77,104,0.45)] overflow-hidden"
+      >
+        {/* Premier Gradient Header */}
+        <div className="relative overflow-hidden px-4 py-3 bg-gradient-to-r from-[#0A4D68] via-[#0F766E] to-[#059669] text-white flex items-center justify-between gap-2.5 shrink-0">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-8 -right-6 w-28 h-28 rounded-full bg-cyan-300/20 blur-xl"
+          />
+          <div className="relative flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+              <Layers className="w-4 h-4 text-emerald-100" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-[14.5px] font-bold truncate">কোথায় কোথায় অ্যাড করবেন</h3>
+              <p className="text-[11px] text-emerald-100/90 tabular-nums truncate">
+                {totalCount > 0
+                  ? `${toBengaliDigits(totalCount)}টি জায়গা নির্বাচিত — একসাথে যুক্ত হবে`
+                  : 'একাধিক জায়গা একসাথে নির্বাচন করুন'}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="বন্ধ করুন"
-            className="w-10 h-10 rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center shrink-0 cursor-pointer"
+            className="relative w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Search */}
-        <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-800/80 shrink-0">
+        <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800/80 shrink-0 bg-slate-50/70 dark:bg-[#09111E]/70">
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-teal-600/70 dark:text-teal-400/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="খুঁজুন (বিসিএস, গণিত, ব্যাংক, প্রাইমারি, পরীক্ষা...)"
-              className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white outline-none focus:border-teal-500 placeholder:text-slate-400/45 dark:placeholder:text-slate-500/40"
+              placeholder="খুঁজুন (বিসিএস, গণিত, ব্যাংক, প্রাইমারি...)"
+              className="w-full h-9 pl-9 pr-3 rounded-xl bg-white dark:bg-[#122033] border border-slate-200 dark:border-slate-700 text-xs sm:text-[13px] text-slate-900 dark:text-white outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 placeholder:text-slate-400/50 dark:placeholder:text-slate-500/45"
             />
           </div>
         </div>
 
         {/* Scrollable Destinations List */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3.5 py-3 space-y-3">
           {/* 1. Question Bank */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <button
               type="button"
               onClick={() => toggleSection('qbank')}
-              className="w-full flex items-center justify-between text-left py-1 cursor-pointer"
+              className="w-full flex items-center justify-between text-left py-0.5 cursor-pointer"
             >
-              <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+              <span className="text-[11.5px] font-bold text-[#0A4D68] dark:text-teal-300">
                 প্রশ্নব্যাংক
               </span>
               {openSections.includes('qbank') || q ? (
@@ -310,7 +332,7 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
               )}
             </button>
             {(openSections.includes('qbank') || q) && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                 {renderCheckRow(
                   'qb_prev',
                   'বিগত পরীক্ষার প্রশ্নব্যাংক',
@@ -335,15 +357,15 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
             )}
           </div>
 
-          {/* 2. Exam Categories (BCS, Bank, Judicial, Primary, etc.) */}
+          {/* 2. Exam Categories */}
           {filteredCategories.length > 0 && (
-            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
               <button
                 type="button"
                 onClick={() => toggleSection('categories')}
-                className="w-full flex items-center justify-between text-left py-1 cursor-pointer"
+                className="w-full flex items-center justify-between text-left py-0.5 cursor-pointer"
               >
-                <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                <span className="text-[11.5px] font-bold text-indigo-700 dark:text-indigo-300">
                   পরীক্ষার বিভাগ ({toBengaliDigits(filteredCategories.length)})
                 </span>
                 {openSections.includes('categories') || q ? (
@@ -353,17 +375,18 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
                 )}
               </button>
               {(openSections.includes('categories') || q) && (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-1.5">
                   {filteredCategories.map((cat) =>
                     renderCheckRow(
                       cat.id,
-                      cat.labelBn,
+                      cat.shortBn,
                       value.examCategories.includes(cat.value),
                       () =>
                         onChange({
                           ...value,
                           examCategories: toggleItem(value.examCategories, cat.value),
-                        })
+                        }),
+                      cat.labelBn
                     )
                   )}
                 </div>
@@ -371,15 +394,15 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
             </div>
           )}
 
-          {/* 3. Subjects & Expandable Topics */}
+          {/* 3. Subjects & Topics */}
           {filteredSubjects.length > 0 && (
-            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
               <button
                 type="button"
                 onClick={() => toggleSection('subjects')}
-                className="w-full flex items-center justify-between text-left py-1 cursor-pointer"
+                className="w-full flex items-center justify-between text-left py-0.5 cursor-pointer"
               >
-                <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                <span className="text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
                   পড়ালেখা ও বিষয়সমূহ ({toBengaliDigits(filteredSubjects.length)})
                 </span>
                 {openSections.includes('subjects') || q ? (
@@ -389,12 +412,12 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
                 )}
               </button>
               {(openSections.includes('subjects') || q) && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   {filteredSubjects.map((sub) => {
                     const checked = value.subjectIds.includes(sub.id);
                     const subTopics = checked ? hierarchyService.getTopics(sub.id, true) : [];
                     return (
-                      <div key={sub.id} className="space-y-1.5">
+                      <div key={sub.id} className="space-y-1 min-w-0">
                         {renderCheckRow(sub.id, sub.nameBn, checked, () =>
                           onChange({
                             ...value,
@@ -402,7 +425,7 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
                           })
                         )}
                         {subTopics.length > 0 && (
-                          <div className="pl-4 flex flex-wrap gap-1.5">
+                          <div className="pl-3 flex flex-wrap gap-1">
                             {subTopics.slice(0, 12).map((tp) => {
                               const tpChecked = value.topicIds.includes(tp.id);
                               return (
@@ -415,7 +438,7 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
                                       topicIds: toggleItem(value.topicIds, tp.id),
                                     })
                                   }
-                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border cursor-pointer transition-colors ${
+                                  className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold border cursor-pointer transition-colors ${
                                     tpChecked
                                       ? 'bg-teal-600 text-white border-teal-600'
                                       : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -435,15 +458,15 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
             </div>
           )}
 
-          {/* 4. All Live / Model Exams */}
+          {/* 4. Exams */}
           {filteredExams.length > 0 && (
-            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
               <button
                 type="button"
                 onClick={() => toggleSection('exams')}
-                className="w-full flex items-center justify-between text-left py-1 cursor-pointer"
+                className="w-full flex items-center justify-between text-left py-0.5 cursor-pointer"
               >
-                <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                <span className="text-[11.5px] font-bold text-amber-700 dark:text-amber-300">
                   পরীক্ষা ও মডেল টেস্ট ({toBengaliDigits(filteredExams.length)})
                 </span>
                 {openSections.includes('exams') || q ? (
@@ -453,7 +476,7 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
                 )}
               </button>
               {(openSections.includes('exams') || q) && (
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   {filteredExams.map((ex) =>
                     renderCheckRow(
                       ex.id,
@@ -472,7 +495,7 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
             </div>
           )}
 
-          {/* 5. All Universal Format Hubs across the entire app */}
+          {/* 5. All Universal Formats */}
           {filteredFormatGroups.map((group) => {
             const isOpenGroup = Boolean(q) || openSections.includes(group.id);
             const selectedInGroup = group.formats.filter((f) =>
@@ -481,14 +504,14 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
             return (
               <div
                 key={group.id}
-                className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800"
+                className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800/80"
               >
                 <button
                   type="button"
                   onClick={() => toggleSection(group.id)}
-                  className="w-full flex items-center justify-between text-left py-1 cursor-pointer"
+                  className="w-full flex items-center justify-between text-left py-0.5 cursor-pointer"
                 >
-                  <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                  <span className="text-[11.5px] font-bold text-slate-900 dark:text-slate-100 truncate pr-2">
                     {group.titleBn}{' '}
                     <span className="font-normal text-slate-500 dark:text-slate-400 tabular-nums">
                       ({toBengaliDigits(group.formats.length)})
@@ -498,9 +521,9 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
                     </span>
                   </span>
                   {isOpenGroup ? (
-                    <ChevronUp className="w-4 h-4 text-slate-400" />
+                    <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                    <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
                   )}
                 </button>
                 {isOpenGroup && (
@@ -526,19 +549,20 @@ export const QuestionDestinationsSheet: React.FC<QuestionDestinationsSheetProps>
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 flex items-center justify-between gap-3 shrink-0">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300 tabular-nums">
-            মোট নির্বাচিত: {toBengaliDigits(totalCount)}টি
+        <div className="px-4 py-2.5 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-[#09111E]/95 flex items-center justify-between gap-2 shrink-0">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
+            নির্বাচিত: {toBengaliDigits(totalCount)}টি
           </span>
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.97 }}
             onClick={onClose}
-            className="min-h-[44px] px-6 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold cursor-pointer transition-colors"
+            className="h-9 px-5 rounded-xl bg-gradient-to-r from-[#0A4D68] via-[#0F766E] to-[#059669] text-white text-xs font-bold cursor-pointer shadow-sm shadow-teal-700/25 hover:brightness-110 transition-all"
           >
             সম্পন্ন
-          </button>
+          </motion.button>
         </div>
-      </div>
+      </motion.div>
     </AdaptiveModalPortal>
   );
 };
