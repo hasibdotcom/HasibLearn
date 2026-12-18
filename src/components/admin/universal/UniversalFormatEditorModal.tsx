@@ -59,6 +59,8 @@ import { DynamicCmsIcon } from '../../cms/DynamicCmsIcon';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
 import { AutoPositionSelect } from '../../common/AutoPositionSelect';
 import { MathSymbolToolbar, MathTargetField } from '../../common/MathSymbolToolbar';
+import { ExamAppearancesEditor } from '../../question/ExamAppearancesEditor';
+import { AdminBulkImportModal } from '../AdminBulkImportModal';
 
 interface UniversalFormatEditorModalProps {
   isOpen: boolean;
@@ -89,6 +91,7 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
   const [editingFile, setEditingFile] = useState<Partial<FormatFileItem> | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgressMsg, setUploadProgressMsg] = useState<string | null>(null);
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
 
   // Search in tabs
   const [searchQuery, setSearchQuery] = useState('');
@@ -261,6 +264,8 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
           explanationBn: editingQuestion.explanationBn || '',
           shortcutFormulaBn: editingQuestion.shortcutFormulaBn || '',
           imageUrl: editingQuestion.imageUrl || '',
+          examAppearances: editingQuestion.examAppearances || [],
+          referenceBook: editingQuestion.referenceBook || '',
           status: editingQuestion.status || 'published',
           order: editingQuestion.order || activeFormat.questions.length + 1,
         });
@@ -681,31 +686,49 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                     placeholder="প্রশ্ন খুঁজুন..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
+                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setEditingQuestion({
-                      questionBn: '',
-                      questionEn: '',
-                      questionType: 'mcq',
-                      optionsBn: ['', '', '', ''],
-                      correctAnswerBn: '',
-                      correctIndex: 0,
-                      marks: 1,
-                      negativeMarks: 0.25,
-                      explanationBn: '',
-                      shortcutFormulaBn: '',
-                      status: 'published',
-                    })
-                  }
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>নতুন প্রশ্ন যোগ করুন</span>
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const activeFmt = await ensureFormatExists();
+                      if (activeFmt.id !== format.id) {
+                        loadFormat(activeFmt.id);
+                      }
+                      setIsBulkImportOpen(true);
+                    }}
+                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>বাল্ক আপলোড</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingQuestion({
+                        questionBn: '',
+                        questionEn: '',
+                        questionType: 'mcq',
+                        optionsBn: ['', '', '', ''],
+                        correctAnswerBn: '',
+                        correctIndex: 0,
+                        marks: 1,
+                        negativeMarks: 0.25,
+                        explanationBn: '',
+                        shortcutFormulaBn: '',
+                        examAppearances: [],
+                        referenceBook: '',
+                        status: 'published',
+                      })
+                    }
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>নতুন প্রশ্ন যোগ করুন</span>
+                  </button>
+                </div>
               </div>
 
               {/* Questions List */}
@@ -772,6 +795,23 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                             <p className="text-[11px] text-indigo-600 dark:text-indigo-400 pt-1 line-clamp-1">
                               <strong>ব্যাখ্যা:</strong> {q.explanationBn}
                             </p>
+                          )}
+                          {((q.examAppearances && q.examAppearances.length > 0) || q.referenceBook) && (
+                            <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px]">
+                              {(q.examAppearances || []).map((ap, apIdx) => (
+                                <span
+                                  key={`${ap.examName}_${ap.year}_${apIdx}`}
+                                  className="px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 font-bold"
+                                >
+                                  {ap.examName} ({ap.year}){ap.boardOrSet ? ` · ${ap.boardOrSet}` : ''}
+                                </span>
+                              ))}
+                              {q.referenceBook && (
+                                <span className="text-slate-500 dark:text-slate-400 font-medium">
+                                  বই: {q.referenceBook}
+                                </span>
+                              )}
+                            </div>
                           )}
                         </div>
 
@@ -1461,7 +1501,7 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                     onFocus={() => setActiveMathTarget('question')}
                     onChange={(e) => setEditingQuestion({ ...editingQuestion, questionBn: e.target.value })}
                     placeholder="যেমন: বাংলাদেশের সংবিধান কত তারিখে কার্যকর হয়?"
-                    className="font-math w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
+                    className="font-math w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
                   />
                 </div>
 
@@ -1500,7 +1540,7 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                             });
                           }}
                           placeholder={`অপশন ${['ক', 'খ', 'গ', 'ঘ'][oIdx]}`}
-                          className="font-math flex-1 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
+                          className="font-math flex-1 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
                           required
                         />
                         <input
@@ -1531,7 +1571,7 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                     onFocus={() => setActiveMathTarget('explanation')}
                     onChange={(e) => setEditingQuestion({ ...editingQuestion, explanationBn: e.target.value })}
                     placeholder="প্রশ্নের বিস্তারিত ব্যাখ্যা ও তথ্যসূত্র..."
-                    className="font-math w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
+                    className="font-math w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
                   />
                 </div>
 
@@ -1544,9 +1584,21 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                     onFocus={() => setActiveMathTarget('shortcut')}
                     onChange={(e) => setEditingQuestion({ ...editingQuestion, shortcutFormulaBn: e.target.value })}
                     placeholder="যেমন: শতকরা হার = (লাভ/ক্রয়মূল্য) × ১০০"
-                    className="font-math w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
+                    className="font-math w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
                   />
                 </div>
+
+                <ExamAppearancesEditor
+                  compact
+                  appearances={editingQuestion.examAppearances || []}
+                  onChangeAppearances={(next) =>
+                    setEditingQuestion((prev) => (prev ? { ...prev, examAppearances: next } : prev))
+                  }
+                  referenceBook={editingQuestion.referenceBook || ''}
+                  onChangeReferenceBook={(val) =>
+                    setEditingQuestion((prev) => (prev ? { ...prev, referenceBook: val } : prev))
+                  }
+                />
 
                 <div className="space-y-1.5">
                   <label className="font-bold flex items-center gap-1">
@@ -1559,7 +1611,7 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                       value={editingQuestion.imageUrl || ''}
                       onChange={(e) => setEditingQuestion({ ...editingQuestion, imageUrl: e.target.value })}
                       placeholder="ছবির URL বা আপলোড করুন..."
-                      className="flex-1 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border rounded-xl"
+                      className="flex-1 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
                     />
                     <label className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold cursor-pointer shrink-0">
                       <Upload className="w-3.5 h-3.5" />
@@ -1605,11 +1657,15 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                   )}
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t">
-                  <button type="button" onClick={() => setEditingQuestion(null)} className="px-4 py-2 bg-slate-100 rounded-xl font-bold">
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setEditingQuestion(null)}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold cursor-pointer"
+                  >
                     বাতিল
                   </button>
-                  <button type="submit" className="px-5 py-2 bg-indigo-600 text-white rounded-xl font-bold">
+                  <button type="submit" className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold cursor-pointer">
                     সংরক্ষণ করুন
                   </button>
                 </div>
@@ -1917,6 +1973,20 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
           )}
         </AdaptiveModalPortal>
 
+        <AdminBulkImportModal
+          isOpen={isBulkImportOpen}
+          onClose={() => setIsBulkImportOpen(false)}
+          targetFormatId={format.id}
+          targetFormatTitleBn={format.titleBn}
+          targetFormatDefaultTag={format.titleBn}
+          onSuccess={(count) => {
+            setIsBulkImportOpen(false);
+            loadFormat(format.id);
+            const updated = universalFormatService.getFormatById(format.id);
+            if (updated && onSaved) onSaved(updated);
+            showSuccess(`${count}টি প্রশ্ন সফলভাবে বাল্ক আপলোড হয়েছে!`);
+          }}
+        />
       </div>
     </AdaptiveModalPortal>
   );

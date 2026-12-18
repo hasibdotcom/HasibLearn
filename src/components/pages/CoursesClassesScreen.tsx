@@ -17,10 +17,13 @@ import {
   Users,
   Video,
   Zap,
+  Edit2,
+  Plus,
 } from 'lucide-react';
 import { Course, ClassItem, LiveClassItem, ScreenType, UserProfile } from '../../types';
 import { courseService } from '../../services/courseService';
 import { hierarchyService } from '../../services/hierarchyService';
+import { useAdminEdit } from '../../context/AdminEditContext';
 import { PremiumSelect } from '../common/PremiumSelect';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
@@ -44,6 +47,7 @@ export const CoursesClassesScreen: React.FC<CoursesClassesScreenProps> = ({
   onSelectLiveClass,
   onSelectTeacher,
 }) => {
+  const { isAdmin, openEditor, openAddModal } = useAdminEdit();
   const { isEditModeActive } = useEditablePage({
     pageKey: 'courses',
     pageTitleBn: 'অনলাইন কোর্স ও ভিডিও ক্লাস',
@@ -150,6 +154,17 @@ export const CoursesClassesScreen: React.FC<CoursesClassesScreenProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => openAddModal({ defaultType: 'card' })}
+                    className="h-8 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs cursor-pointer"
+                    title="নতুন কোর্স যোগ করুন"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span className="hidden xs:inline">কোর্স</span>
+                  </button>
+                )}
                 <AdminQuickEditToggle tone="dark" compact />
                 <FormatAdminManageButton
                   formatKeyOrId="courses"
@@ -457,6 +472,31 @@ export const CoursesClassesScreen: React.FC<CoursesClassesScreenProps> = ({
                       <Clock className="w-3 h-3" />
                       <span>{course.totalClasses}টি ক্লাস</span>
                     </div>
+                    {isAdmin && (
+                      <div
+                        className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openEditor({
+                              id: course.id,
+                              pageKey: 'courses',
+                              elementKey: course.id,
+                              type: 'card',
+                              titleBn: course.titleBn,
+                              descriptionBn: course.descriptionBn,
+                            })
+                          }
+                          className="p-1.5 rounded-xl bg-white/95 hover:bg-white text-blue-700 shadow-xs cursor-pointer"
+                          title="কোর্স এডিট করুন"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                        </button>
+                        <FormatAdminManageButton formatKeyOrId={course.id} formatTitle={course.titleBn} variant="icon" />
+                      </div>
+                    )}
                   </div>
 
                   {/* Course Details */}
@@ -552,9 +592,32 @@ export const CoursesClassesScreen: React.FC<CoursesClassesScreenProps> = ({
                     </div>
                   </div>
 
-                  <button className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shrink-0 transition-colors">
-                    প্লে করুন
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {isAdmin && (
+                      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openEditor({
+                              id: cls.id,
+                              pageKey: 'courses',
+                              elementKey: cls.id,
+                              type: 'card',
+                              titleBn: cls.titleBn,
+                            })
+                          }
+                          className="p-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-blue-700 cursor-pointer"
+                          title="ক্লাস এডিট করুন"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                        </button>
+                        <FormatAdminManageButton formatKeyOrId={cls.id} formatTitle={cls.titleBn} variant="icon" />
+                      </div>
+                    )}
+                    <button className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shrink-0 transition-colors cursor-pointer">
+                      প্লে করুন
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -588,9 +651,33 @@ export const CoursesClassesScreen: React.FC<CoursesClassesScreenProps> = ({
                       </span>
                     )}
 
-                    <span className="text-xs text-slate-400 font-bold">
-                      {live.durationMinutes} মিনিট
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs text-slate-400 font-bold">
+                        {live.durationMinutes} মিনিট
+                      </span>
+                      {isAdmin && (
+                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openEditor({
+                                id: live.id,
+                                pageKey: 'courses',
+                                elementKey: live.id,
+                                type: 'card',
+                                titleBn: live.titleBn,
+                                descriptionBn: live.descriptionBn,
+                              })
+                            }
+                            className="p-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-blue-700 cursor-pointer"
+                            title="লাইভ ক্লাস এডিট করুন"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                          </button>
+                          <FormatAdminManageButton formatKeyOrId={live.id} formatTitle={live.titleBn} variant="icon" />
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <div className="space-y-1.5">

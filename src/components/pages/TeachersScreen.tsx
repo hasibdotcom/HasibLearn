@@ -7,6 +7,7 @@ import {
   ChevronRight,
   ShieldCheck,
   ArrowLeft,
+  Edit2,
 } from 'lucide-react';
 import { TeacherProfile, ScreenType } from '../../types';
 import { adminService } from '../../services/adminService';
@@ -24,6 +25,7 @@ import {
 import { sanitizeAvatarSrc } from '../../constants/defaultAvatars';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { SafeAvatar } from '../common/SafeAvatar';
+import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 
 interface TeachersScreenProps {
   onNavigate: (screen: ScreenType) => void;
@@ -48,7 +50,7 @@ export const TeachersScreen: React.FC<TeachersScreenProps> = ({ onNavigate }) =>
     return dirTeachers.length > 0 ? dirTeachers : courseService.getTeachers();
   };
 
-  const { isAdmin } = useAdminEdit();
+  const { isAdmin, openEditor } = useAdminEdit();
   const [teachersList, setTeachersList] = useState<TeacherProfile[]>(() => getLiveTeachers());
   const [selectedTeacher, setSelectedTeacher] = useState<TeacherProfile | null>(null);
   const [publicAdminProfile, setPublicAdminProfile] = useState<PublicAdminProfile>(() =>
@@ -211,7 +213,15 @@ export const TeachersScreen: React.FC<TeachersScreenProps> = ({ onNavigate }) =>
               <p className="text-xs text-blue-100/90">বুয়েট, ঢাবি ও বিসিএস ক্যাডারদের প্রত্যক্ষ তত্ত্বাবধান</p>
             </div>
           </div>
-          <AdminQuickEditToggle tone="dark" compact />
+          <div className="flex items-center gap-1.5 shrink-0">
+            <FormatAdminManageButton
+              formatKeyOrId="teachers"
+              formatTitle="শিক্ষকমণ্ডলী"
+              variant="icon"
+              onManageClick={() => onNavigate('admin_panel')}
+            />
+            <AdminQuickEditToggle tone="dark" compact />
+          </div>
         </div>
       </EditableElement>
 
@@ -262,14 +272,31 @@ export const TeachersScreen: React.FC<TeachersScreenProps> = ({ onNavigate }) =>
                   </div>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowAdminProfileModal(true)}
-                  className="min-h-[38px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
-                >
-                  <span>প্রোফাইল ও সোশ্যাল</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try {
+                          sessionStorage.setItem('hl_settings_auto_action', 'profile');
+                        } catch {}
+                        onNavigate('settings');
+                      }}
+                      className="min-h-[38px] px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                      title="অ্যাডমিন প্রোফাইল এডিট করুন"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowAdminProfileModal(true)}
+                    className="min-h-[38px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                  >
+                    <span>প্রোফাইল ও সোশ্যাল</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
 
               {activeLinks.length > 0 && (
@@ -351,6 +378,34 @@ export const TeachersScreen: React.FC<TeachersScreenProps> = ({ onNavigate }) =>
                       {t.institutionBn}
                     </p>
                   </div>
+                  {isAdmin && (
+                    <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openEditor({
+                            id: `teacher_card_${t.id}`,
+                            pageKey: 'teachers',
+                            elementKey: `teacher_card_${t.id}`,
+                            type: 'card',
+                            titleBn: t.name,
+                            subtitleBn: t.titleBn,
+                            descriptionBn: t.bioBn,
+                          })
+                        }
+                        className="p-1.5 rounded-xl bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-50 cursor-pointer"
+                        title="শিক্ষক প্রোফাইল এডিট করুন"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <FormatAdminManageButton
+                        formatKeyOrId={`teacher_${t.id}`}
+                        formatTitle={t.name}
+                        variant="icon"
+                        onManageClick={() => onNavigate('admin_panel')}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">

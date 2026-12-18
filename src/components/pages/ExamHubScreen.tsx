@@ -3,6 +3,7 @@ import {
   ChevronsRight,
   LayoutGrid,
   List,
+  Edit2,
   CheckSquare,
   GraduationCap,
   BookOpen,
@@ -450,60 +451,68 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                       type="card"
                       disableDirectClick
                     >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedCategoryTarget({ category: cat, kind: 'subject' })
-                        }
-                        className="relative w-full bg-white rounded-2xl border border-emerald-100/80 shadow-[0_2px_10px_rgba(20,83,45,0.05)] hover:shadow-[0_6px_16px_rgba(20,83,45,0.11)] hover:border-emerald-300 active:scale-[0.98] transition-all p-2.5 sm:p-3 flex flex-col items-center text-center cursor-pointer"
-                      >
+                      <div className="relative w-full">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedCategoryTarget({ category: cat, kind: 'subject' })
+                          }
+                          className="w-full bg-white rounded-2xl border border-emerald-100/80 shadow-[0_2px_10px_rgba(20,83,45,0.05)] hover:shadow-[0_6px_16px_rgba(20,83,45,0.11)] hover:border-emerald-300 active:scale-[0.98] transition-all p-2.5 sm:p-3 flex flex-col items-center text-center cursor-pointer"
+                        >
+                          <CategoryCardIllustration
+                            illustrationKey={cat.illustrationKey}
+                            className="w-16 h-12 sm:w-20 sm:h-14 mb-1.5"
+                          />
+                          <span className="text-[11.5px] sm:text-xs font-bold text-[#1F2937] leading-tight line-clamp-1 w-full">
+                            {cat.titleBn}
+                          </span>
+                          <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
+                            <CheckSquare className="w-3.5 h-3.5 text-slate-500 stroke-[2]" />
+                            <span>{toBengaliDigits(cat.questionCount)}</span>
+                          </div>
+                        </button>
                         {isAdmin && (
                           <span className="absolute top-1.5 right-1.5 z-10">
                             <FormatAdminManageButton formatId={cat.id} formatTitle={cat.titleBn} variant="icon" />
                           </span>
                         )}
-                        <CategoryCardIllustration
-                          illustrationKey={cat.illustrationKey}
-                          className="w-16 h-12 sm:w-20 sm:h-14 mb-1.5"
-                        />
-                        <span className="text-[11.5px] sm:text-xs font-bold text-[#1F2937] leading-tight line-clamp-1 w-full">
-                          {cat.titleBn}
-                        </span>
-                        <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
-                          <CheckSquare className="w-3.5 h-3.5 text-slate-500 stroke-[2]" />
-                          <span>{toBengaliDigits(cat.questionCount)}</span>
-                        </div>
-                      </button>
+                      </div>
                     </EditableElement>
                   ))}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {subjectCategories.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() =>
-                        setSelectedCategoryTarget({ category: cat, kind: 'subject' })
-                      }
-                      className="bg-white rounded-2xl border border-emerald-100/80 shadow-xs hover:border-emerald-300 p-3 flex items-center gap-3 text-left cursor-pointer transition-all"
-                    >
-                      <CategoryCardIllustration
-                        illustrationKey={cat.illustrationKey}
-                        className="w-14 h-11 shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">
-                          {cat.titleBn}
+                    <div key={cat.id} className="relative w-full">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedCategoryTarget({ category: cat, kind: 'subject' })
+                        }
+                        className="w-full bg-white dark:bg-[#131C31] rounded-2xl border border-emerald-100/80 dark:border-emerald-900/50 shadow-xs hover:border-emerald-300 p-3 flex items-center gap-3 text-left cursor-pointer transition-all"
+                      >
+                        <CategoryCardIllustration
+                          illustrationKey={cat.illustrationKey}
+                          className="w-14 h-11 shrink-0"
+                        />
+                        <div className="flex-1 min-w-0 pr-8">
+                          <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                            {cat.titleBn}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            {cat.subtitleBn}
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                          {cat.subtitleBn}
+                        <span className="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-black tabular-nums shrink-0">
+                          {toBengaliDigits(cat.questionCount)}
+                        </span>
+                      </button>
+                      {isAdmin && (
+                        <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5">
+                          <FormatAdminManageButton formatId={cat.id} formatTitle={cat.titleBn} variant="icon" />
                         </div>
-                      </div>
-                      <span className="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-black tabular-nums shrink-0">
-                        {toBengaliDigits(cat.questionCount)}
-                      </span>
-                    </button>
+                      )}
+                    </div>
                   ))}
                 </div>
               )}
@@ -560,60 +569,68 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                       type="card"
                       disableDirectClick
                     >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedCategoryTarget({ category: cat, kind: 'recruitment' })
-                        }
-                        className="relative w-full bg-white rounded-2xl border border-emerald-100/80 shadow-[0_2px_10px_rgba(20,83,45,0.05)] hover:shadow-[0_6px_16px_rgba(20,83,45,0.11)] hover:border-emerald-300 active:scale-[0.98] transition-all p-2.5 sm:p-3 flex flex-col items-center text-center cursor-pointer"
-                      >
+                      <div className="relative w-full">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedCategoryTarget({ category: cat, kind: 'recruitment' })
+                          }
+                          className="w-full bg-white rounded-2xl border border-emerald-100/80 shadow-[0_2px_10px_rgba(20,83,45,0.05)] hover:shadow-[0_6px_16px_rgba(20,83,45,0.11)] hover:border-emerald-300 active:scale-[0.98] transition-all p-2.5 sm:p-3 flex flex-col items-center text-center cursor-pointer"
+                        >
+                          <CategoryCardIllustration
+                            illustrationKey={cat.illustrationKey}
+                            className="w-16 h-12 sm:w-20 sm:h-14 mb-1.5"
+                          />
+                          <span className="text-[11.5px] sm:text-xs font-bold text-[#1F2937] leading-tight line-clamp-1 w-full">
+                            {cat.titleBn}
+                          </span>
+                          <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
+                            <CheckSquare className="w-3.5 h-3.5 text-slate-500 stroke-[2]" />
+                            <span>{toBengaliDigits(cat.questionCount)}</span>
+                          </div>
+                        </button>
                         {isAdmin && (
                           <span className="absolute top-1.5 right-1.5 z-10">
                             <FormatAdminManageButton formatId={cat.id} formatTitle={cat.titleBn} variant="icon" />
                           </span>
                         )}
-                        <CategoryCardIllustration
-                          illustrationKey={cat.illustrationKey}
-                          className="w-16 h-12 sm:w-20 sm:h-14 mb-1.5"
-                        />
-                        <span className="text-[11.5px] sm:text-xs font-bold text-[#1F2937] leading-tight line-clamp-1 w-full">
-                          {cat.titleBn}
-                        </span>
-                        <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
-                          <CheckSquare className="w-3.5 h-3.5 text-slate-500 stroke-[2]" />
-                          <span>{toBengaliDigits(cat.questionCount)}</span>
-                        </div>
-                      </button>
+                      </div>
                     </EditableElement>
                   ))}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {recruitmentCategories.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() =>
-                        setSelectedCategoryTarget({ category: cat, kind: 'recruitment' })
-                      }
-                      className="bg-white rounded-2xl border border-emerald-100/80 shadow-xs hover:border-emerald-300 p-3 flex items-center gap-3 text-left cursor-pointer transition-all"
-                    >
-                      <CategoryCardIllustration
-                        illustrationKey={cat.illustrationKey}
-                        className="w-14 h-11 shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">
-                          {cat.titleBn}
+                    <div key={cat.id} className="relative w-full">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedCategoryTarget({ category: cat, kind: 'recruitment' })
+                        }
+                        className="w-full bg-white dark:bg-[#131C31] rounded-2xl border border-emerald-100/80 dark:border-emerald-900/50 shadow-xs hover:border-emerald-300 p-3 flex items-center gap-3 text-left cursor-pointer transition-all"
+                      >
+                        <CategoryCardIllustration
+                          illustrationKey={cat.illustrationKey}
+                          className="w-14 h-11 shrink-0"
+                        />
+                        <div className="flex-1 min-w-0 pr-8">
+                          <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                            {cat.titleBn}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            {cat.subtitleBn}
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                          {cat.subtitleBn}
+                        <span className="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-black tabular-nums shrink-0">
+                          {toBengaliDigits(cat.questionCount)}
+                        </span>
+                      </button>
+                      {isAdmin && (
+                        <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5">
+                          <FormatAdminManageButton formatId={cat.id} formatTitle={cat.titleBn} variant="icon" />
                         </div>
-                      </div>
-                      <span className="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-black tabular-nums shrink-0">
-                        {toBengaliDigits(cat.questionCount)}
-                      </span>
-                    </button>
+                      )}
+                    </div>
                   ))}
                 </div>
               )}
@@ -670,56 +687,64 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                       type="card"
                       disableDirectClick
                     >
-                      <button
-                        type="button"
-                        onClick={() => setSelectedChapterSubject(item)}
-                        className="relative w-full bg-white rounded-2xl border border-emerald-100/80 shadow-[0_2px_10px_rgba(20,83,45,0.05)] hover:shadow-[0_6px_16px_rgba(20,83,45,0.11)] hover:border-emerald-300 active:scale-[0.98] transition-all p-2.5 sm:p-3 flex flex-col items-center text-center cursor-pointer"
-                      >
+                      <div className="relative w-full">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedChapterSubject(item)}
+                          className="w-full bg-white rounded-2xl border border-emerald-100/80 shadow-[0_2px_10px_rgba(20,83,45,0.05)] hover:shadow-[0_6px_16px_rgba(20,83,45,0.11)] hover:border-emerald-300 active:scale-[0.98] transition-all p-2.5 sm:p-3 flex flex-col items-center text-center cursor-pointer"
+                        >
+                          <CategoryCardIllustration
+                            illustrationKey={item.illustrationKey}
+                            className="w-16 h-12 sm:w-20 sm:h-14 mb-1.5"
+                          />
+                          <span className="text-[11.5px] sm:text-xs font-bold text-[#1F2937] leading-tight line-clamp-1 w-full">
+                            {item.subject.nameBn}
+                          </span>
+                          <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
+                            <CheckSquare className="w-3.5 h-3.5 text-slate-500 stroke-[2]" />
+                            <span>{toBengaliDigits(item.questionCount)}</span>
+                          </div>
+                        </button>
                         {isAdmin && (
                           <span className="absolute top-1.5 right-1.5 z-10">
                             <FormatAdminManageButton formatId={item.subject.id} formatTitle={item.subject.nameBn} variant="icon" />
                           </span>
                         )}
-                        <CategoryCardIllustration
-                          illustrationKey={item.illustrationKey}
-                          className="w-16 h-12 sm:w-20 sm:h-14 mb-1.5"
-                        />
-                        <span className="text-[11.5px] sm:text-xs font-bold text-[#1F2937] leading-tight line-clamp-1 w-full">
-                          {item.subject.nameBn}
-                        </span>
-                        <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
-                          <CheckSquare className="w-3.5 h-3.5 text-slate-500 stroke-[2]" />
-                          <span>{toBengaliDigits(item.questionCount)}</span>
-                        </div>
-                      </button>
+                      </div>
                     </EditableElement>
                   ))}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {chapterSubjects.map((item) => (
-                    <button
-                      key={item.subject.id}
-                      type="button"
-                      onClick={() => setSelectedChapterSubject(item)}
-                      className="bg-white rounded-2xl border border-emerald-100/80 shadow-xs hover:border-emerald-300 p-3 flex items-center gap-3 text-left cursor-pointer transition-all"
-                    >
-                      <CategoryCardIllustration
-                        illustrationKey={item.illustrationKey}
-                        className="w-14 h-11 shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">
-                          {item.subject.nameBn}
+                    <div key={item.subject.id} className="relative w-full">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedChapterSubject(item)}
+                        className="w-full bg-white dark:bg-[#131C31] rounded-2xl border border-emerald-100/80 dark:border-emerald-900/50 shadow-xs hover:border-emerald-300 p-3 flex items-center gap-3 text-left cursor-pointer transition-all"
+                      >
+                        <CategoryCardIllustration
+                          illustrationKey={item.illustrationKey}
+                          className="w-14 h-11 shrink-0"
+                        />
+                        <div className="flex-1 min-w-0 pr-8">
+                          <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                            {item.subject.nameBn}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 tabular-nums">
+                            {toBengaliDigits(item.chaptersCount)}টি অধ্যায়
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-500 truncate mt-0.5 tabular-nums">
-                          {toBengaliDigits(item.chaptersCount)}টি অধ্যায়
+                        <span className="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-black tabular-nums shrink-0">
+                          {toBengaliDigits(item.questionCount)}
+                        </span>
+                      </button>
+                      {isAdmin && (
+                        <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5">
+                          <FormatAdminManageButton formatId={item.subject.id} formatTitle={item.subject.nameBn} variant="icon" />
                         </div>
-                      </div>
-                      <span className="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-black tabular-nums shrink-0">
-                        {toBengaliDigits(item.questionCount)}
-                      </span>
-                    </button>
+                      )}
+                    </div>
                   ))}
                 </div>
               )}

@@ -1199,7 +1199,6 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                             formatKeyOrId={q.sourceId || q.id}
                             formatTitle={q.subjectNameBn || 'প্রশ্ন'}
                             variant="icon"
-                            onManageClick={() => onNavigate('admin_panel')}
                           />
                         )}
                         <button

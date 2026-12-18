@@ -16,6 +16,8 @@ import {
   Sigma,
   Trophy,
   Zap,
+  Edit2,
+  Plus,
 } from 'lucide-react';
 import { Subject, Topic, Subtopic, Exam, ScreenType } from '../../types';
 import { hierarchyService } from '../../services/hierarchyService';
@@ -26,6 +28,7 @@ import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 import { cmsService } from '../../services/cmsService';
 import { GlobalExamCard } from '../common/GlobalExamCard';
 import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
+import { useAdminEdit } from '../../context/AdminEditContext';
 
 interface ChapterListScreenProps {
   subject: Subject;
@@ -44,6 +47,7 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
   onSelectSubtopicForPractice,
   onBack,
 }) => {
+  const { isAdmin, openEditor, openAddModal } = useAdminEdit();
   const { isEditModeActive } = useEditablePage(
     {
       pageKey: `chapters_${subject.id}`,
@@ -201,6 +205,17 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
               <span className="text-xs text-blue-200/90 hidden sm:inline tabular-nums">
                 {topics.length} অধ্যায় · {totalSubtopicsCount} সাবটপিক
               </span>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => openAddModal({ defaultType: 'structure' })}
+                  className="h-8 px-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  title="নতুন অধ্যায় যোগ করুন"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span className="hidden xs:inline">অধ্যায়</span>
+                </button>
+              )}
               <FormatAdminManageButton formatKeyOrId={subject.id} formatTitle={subject.nameBn} variant="icon" />
               <AdminQuickEditToggle tone="dark" compact />
             </div>
@@ -381,9 +396,34 @@ export const ChapterListScreen: React.FC<ChapterListScreenProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openEditor({
+                              id: topic.id,
+                              pageKey: `chapters_${subject.id}`,
+                              elementKey: topic.id,
+                              type: 'structure',
+                              titleBn: topic.nameBn,
+                              titleEn: topic.nameEn,
+                              descriptionBn: topic.descriptionBn,
+                              badgeText: topic.division || topic.branchBn,
+                              visibility: !(topic as any)._isHidden,
+                            })
+                          }
+                          className="p-1.5 rounded-xl bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-50 cursor-pointer"
+                          title="অধ্যায় এডিট করুন"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       <FormatAdminManageButton formatId={topic.id} formatTitle={topic.nameBn} variant="icon" />
-                      <span className="text-xs font-bold text-blue-600 dark:text-blue-400 tabular-nums hidden sm:inline">
+                      <span
+                        onClick={() => toggleExpand(topic.id)}
+                        className="text-xs font-bold text-blue-600 dark:text-blue-400 tabular-nums hidden sm:inline cursor-pointer"
+                      >
                         {subtopics.length} সাবটপিক
                       </span>
                       <ChevronDown

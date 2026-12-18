@@ -8,6 +8,8 @@ import {
   Users,
   ListTree,
   Sparkles,
+  Edit2,
+  Plus,
 } from 'lucide-react';
 import { Subject, ScreenType } from '../../types';
 import { hierarchyService } from '../../services/hierarchyService';
@@ -18,6 +20,7 @@ import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 import { cmsService } from '../../services/cmsService';
 import { DynamicCmsIcon } from '../cms/DynamicCmsIcon';
 import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
+import { useAdminEdit } from '../../context/AdminEditContext';
 
 interface SubjectsScreenProps {
   onSelectSubject: (subject: Subject) => void;
@@ -25,6 +28,7 @@ interface SubjectsScreenProps {
 }
 
 export const SubjectsScreen: React.FC<SubjectsScreenProps> = ({ onSelectSubject }) => {
+  const { isAdmin, openEditor, openAddModal } = useAdminEdit();
   const { isEditModeActive } = useEditablePage(
     {
       pageKey: 'subjects_prep',
@@ -108,6 +112,17 @@ export const SubjectsScreen: React.FC<SubjectsScreenProps> = ({ onSelectSubject 
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => openAddModal({ defaultType: 'structure' })}
+                  className="h-8 px-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs cursor-pointer"
+                  title="নতুন বিষয় যোগ করুন"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>বিষয়</span>
+                </button>
+              )}
               <FormatAdminManageButton
                 formatKeyOrId="subjects_prep"
                 formatTitle="বিষয়ভিত্তিক প্রস্তুতি"
@@ -211,9 +226,34 @@ export const SubjectsScreen: React.FC<SubjectsScreenProps> = ({ onSelectSubject 
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
-                    <FormatAdminManageButton formatId={subject.id} variant="icon" />
-                    <div className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 dark:text-slate-500 group-hover:text-blue-600 dark:group-hover:text-blue-400 group-hover:bg-blue-50 dark:group-hover:bg-blue-950/40 transition-colors">
+                  <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openEditor({
+                            id: subject.id,
+                            pageKey: 'subjects_prep',
+                            elementKey: subject.id,
+                            type: 'structure',
+                            titleBn: subject.nameBn,
+                            titleEn: subject.nameEn,
+                            descriptionBn: subject.descriptionBn,
+                            icon: subject.icon || 'BookOpen',
+                            visibility: !(subject as any)._isHidden,
+                          })
+                        }
+                        className="p-1.5 rounded-xl bg-white/90 dark:bg-slate-800/90 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-700/70 hover:bg-blue-50 cursor-pointer"
+                        title="বিষয় এডিট করুন"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <FormatAdminManageButton formatId={subject.id} formatTitle={subject.nameBn} variant="icon" />
+                    <div
+                      onClick={() => onSelectSubject(subject)}
+                      className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 dark:text-slate-500 group-hover:text-blue-600 dark:group-hover:text-blue-400 group-hover:bg-blue-50 dark:group-hover:bg-blue-950/40 transition-colors cursor-pointer"
+                    >
                       <ChevronRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
                     </div>
                   </div>

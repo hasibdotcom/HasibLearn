@@ -6,12 +6,15 @@ import {
   ChevronRight,
   TrendingUp,
   Target,
+  Edit2,
 } from 'lucide-react';
 import { syllabusService } from '../../services/syllabusService';
 import { studyTrackerService } from '../../services/studyTrackerService';
 import { Subject, SyllabusSearchResult, ScreenType, UserProfile } from '../../types';
 import { EditableElement } from '../cms/EditableElement';
 import { AutoPositionPopover } from '../common/AutoPositionPopover';
+import { useAdminEdit } from '../../context/AdminEditContext';
+import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageButton';
 
 interface SyllabusHomeSectionProps {
   onOpenSyllabus: (filterCategoryId?: string) => void;
@@ -30,6 +33,7 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
   onNavigate,
   user,
 }) => {
+  const { isAdmin, openEditor } = useAdminEdit();
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [activeTab, setActiveTab] = useState<'all' | 'my' | 'ongoing' | 'progress'>('all');
@@ -94,17 +98,40 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
           </div>
         </div>
 
-        {/* Replaced 'সব দেখুন' with the essential Target / Progress Action Shortcut from the removed Welcome card */}
-        <button
-          onClick={() => (onNavigate ? onNavigate('progress') : onOpenSyllabus())}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-[#F2FBF8] dark:bg-slate-800/90 dark:hover:bg-slate-800 border border-[#E1E7EE] dark:border-slate-700 text-[#059669] dark:text-emerald-400 text-[11px] font-bold transition-all shadow-xs hover:border-[#A7F3D0] dark:hover:border-emerald-500/60 active:scale-95 cursor-pointer shrink-0"
-          title="আপনার লক্ষ্য ও সার্বিক অগ্রগতি দেখুন"
-          aria-label="টার্গেট অগ্রগতি"
-        >
-          <Target className="w-3 h-3 text-[#059669] dark:text-emerald-400 shrink-0" />
-          <span className="font-bold">টার্গেট ও অগ্রগতি</span>
-          <ChevronRight className="w-3 h-3 text-[#059669] dark:text-emerald-400 shrink-0" />
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {isAdmin && (
+            <>
+              <FormatAdminManageButton formatKeyOrId="academic" formatTitle="সিলেবাস" />
+              <button
+                type="button"
+                onClick={() =>
+                  openEditor({
+                    id: 'elem_home_syllabus_section',
+                    pageKey: 'home',
+                    elementKey: 'home_syllabus_section',
+                    type: 'section',
+                    titleBn: 'সিলেবাস',
+                    subtitleBn: 'ক্লাস, বিষয় ও প্রতিযোগিতামূলক সম্পূর্ণ প্রস্তুতি',
+                  })
+                }
+                className="w-7 h-7 rounded-lg bg-white hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-slate-700 border border-emerald-200 dark:border-emerald-700/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center cursor-pointer shadow-2xs"
+                title="সিলেবাস সেকশন এডিট করুন"
+              >
+                <Edit2 className="w-3 h-3" />
+              </button>
+            </>
+          )}
+          <button
+            onClick={() => (onNavigate ? onNavigate('progress') : onOpenSyllabus())}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-[#F2FBF8] dark:bg-slate-800/90 dark:hover:bg-slate-800 border border-[#E1E7EE] dark:border-slate-700 text-[#059669] dark:text-emerald-400 text-[11px] font-bold transition-all shadow-xs hover:border-[#A7F3D0] dark:hover:border-emerald-500/60 active:scale-95 cursor-pointer shrink-0"
+            title="আপনার লক্ষ্য ও সার্বিক অগ্রগতি দেখুন"
+            aria-label="টার্গেট অগ্রগতি"
+          >
+            <Target className="w-3 h-3 text-[#059669] dark:text-emerald-400 shrink-0" />
+            <span className="font-bold">টার্গেট ও অগ্রগতি</span>
+            <ChevronRight className="w-3 h-3 text-[#059669] dark:text-emerald-400 shrink-0" />
+          </button>
+        </div>
       </div>
 
       {/* 2. Interactive Real-Time Search Bar */}
@@ -193,6 +220,28 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
         <div className="absolute right-3 top-3 text-white/20 group-hover:text-white/30 group-hover:scale-105 transition-all duration-200">
           <BookOpen className="w-16 h-16" />
         </div>
+        {isAdmin && (
+          <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() =>
+                openEditor({
+                  id: 'elem_home_syllabus_hero',
+                  pageKey: 'home',
+                  elementKey: 'home_syllabus_hero',
+                  type: 'card',
+                  titleBn: 'সকল পাঠ্যবিষয়',
+                  subtitleBn: 'প্রাথমিক থেকে উচ্চশিক্ষা ও প্রতিযোগিতামূলক পরীক্ষার সকল বিষয়, অধ্যায় ও প্রশ্ন',
+                })
+              }
+              className="p-1.5 rounded-xl bg-white/90 hover:bg-white text-emerald-700 shadow-xs cursor-pointer"
+              title="কার্ড এডিট করুন"
+            >
+              <Edit2 className="w-3 h-3" />
+            </button>
+            <FormatAdminManageButton formatKeyOrId="academic" formatTitle="সকল পাঠ্যবিষয়" />
+          </div>
+        )}
 
         <div className="relative z-10 space-y-2">
           {/* Interactive Level filter chips */}
@@ -251,12 +300,32 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
             onOpenSyllabus('academic');
           }}
           style={{ '--hl-stagger': 1 } as React.CSSProperties}
-          className={`hl-premier-stagger hl-premier-card p-2 sm:p-2.5 rounded-xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-blue-50/90 via-white to-sky-50/90 dark:from-blue-950/60 dark:via-[#111D33] dark:to-sky-950/50 shadow-[0_2px_8px_rgba(37,99,235,0.07)] ${
+          className={`relative hl-premier-stagger hl-premier-card p-2 sm:p-2.5 rounded-xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-blue-50/90 via-white to-sky-50/90 dark:from-blue-950/60 dark:via-[#111D33] dark:to-sky-950/50 shadow-[0_2px_8px_rgba(37,99,235,0.07)] ${
             activeTab === 'my'
               ? 'border-blue-500 ring-1 ring-blue-500/25'
               : 'border-blue-200/85 dark:border-blue-800/50 hover:border-blue-400'
           }`}
         >
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openEditor({
+                  id: 'elem_home_quick_my_syllabus',
+                  pageKey: 'home',
+                  elementKey: 'home_quick_my_syllabus',
+                  type: 'card',
+                  titleBn: 'আমার সিলেবাস',
+                  subtitleBn: 'নির্বাচিত বিষয়',
+                });
+              }}
+              className="absolute top-1.5 right-1.5 p-1 rounded-md bg-white/90 dark:bg-slate-800/90 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-700/60 cursor-pointer"
+              title="এডিট করুন"
+            >
+              <Edit2 className="w-2.5 h-2.5" />
+            </button>
+          )}
           <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-sky-500 text-white flex items-center justify-center font-bold text-sm mb-1 shadow-xs shadow-blue-500/25">
             <BookOpen className="w-3.5 h-3.5" />
           </div>
@@ -274,12 +343,32 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
             else onOpenSyllabus();
           }}
           style={{ '--hl-stagger': 2 } as React.CSSProperties}
-          className={`hl-premier-stagger hl-premier-card p-2 sm:p-2.5 rounded-xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-amber-50/90 via-white to-orange-50/90 dark:from-amber-950/55 dark:via-[#211914] dark:to-orange-950/45 shadow-[0_2px_8px_rgba(217,119,6,0.07)] ${
+          className={`relative hl-premier-stagger hl-premier-card p-2 sm:p-2.5 rounded-xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-amber-50/90 via-white to-orange-50/90 dark:from-amber-950/55 dark:via-[#211914] dark:to-orange-950/45 shadow-[0_2px_8px_rgba(217,119,6,0.07)] ${
             activeTab === 'ongoing'
               ? 'border-amber-500 ring-1 ring-amber-500/25'
               : 'border-amber-200/85 dark:border-amber-800/50 hover:border-amber-400'
           }`}
         >
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openEditor({
+                  id: 'elem_home_quick_ongoing',
+                  pageKey: 'home',
+                  elementKey: 'home_quick_ongoing',
+                  type: 'card',
+                  titleBn: 'চলমান অধ্যায়',
+                  subtitleBn: ongoingTitle,
+                });
+              }}
+              className="absolute top-1.5 right-1.5 p-1 rounded-md bg-white/90 dark:bg-slate-800/90 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-700/60 cursor-pointer"
+              title="এডিট করুন"
+            >
+              <Edit2 className="w-2.5 h-2.5" />
+            </button>
+          )}
           <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center font-bold text-sm mb-1 shadow-xs shadow-amber-500/25">
             <Target className="w-3.5 h-3.5" />
           </div>
@@ -296,12 +385,32 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
             onNavigate ? onNavigate('progress') : onOpenSyllabus();
           }}
           style={{ '--hl-stagger': 3 } as React.CSSProperties}
-          className={`hl-premier-stagger hl-premier-card p-2 sm:p-2.5 rounded-xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/90 dark:from-emerald-950/55 dark:via-[#102124] dark:to-teal-950/45 shadow-[0_2px_8px_rgba(16,185,129,0.07)] ${
+          className={`relative hl-premier-stagger hl-premier-card p-2 sm:p-2.5 rounded-xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/90 dark:from-emerald-950/55 dark:via-[#102124] dark:to-teal-950/45 shadow-[0_2px_8px_rgba(16,185,129,0.07)] ${
             activeTab === 'progress'
               ? 'border-emerald-500 ring-1 ring-emerald-500/25'
               : 'border-emerald-200/85 dark:border-emerald-800/50 hover:border-emerald-400'
           }`}
         >
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openEditor({
+                  id: 'elem_home_quick_progress',
+                  pageKey: 'home',
+                  elementKey: 'home_quick_progress',
+                  type: 'card',
+                  titleBn: 'আমার অগ্রগতি',
+                  subtitleBn: `${completionPct}% সম্পন্ন`,
+                });
+              }}
+              className="absolute top-1.5 right-1.5 p-1 rounded-md bg-white/90 dark:bg-slate-800/90 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-700/60 cursor-pointer"
+              title="এডিট করুন"
+            >
+              <Edit2 className="w-2.5 h-2.5" />
+            </button>
+          )}
           <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-bold text-sm mb-1 shadow-xs shadow-emerald-500/25">
             <TrendingUp className="w-3.5 h-3.5" />
           </div>

@@ -69,6 +69,8 @@ import {
   AdminBoardBookModal,
   BoardBookEditorTarget,
 } from '../admin/boardbooks/AdminBoardBookModal';
+import { HomeSectionItemModal, HomeSectionCardTarget } from './HomeSectionItemModal';
+import { CmsElementConfig } from '../../types/cms';
 
 interface HasibLearnHomeSectionsProps {
   onNavigate: (screen: ScreenType) => void;
@@ -136,12 +138,118 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
     const unsubCms = cmsService.subscribe(() => {
       setFormatSyncTick((v) => v + 1);
     });
+    [
+      'home_job_solution',
+      'home_subject_prep',
+      'home_chapter_prep',
+      'home_recent_affairs',
+      'home_study_room',
+      'home_all_features',
+    ].forEach((pk) => {
+      cmsService.getPageConfig(pk).catch(() => {});
+    });
     return () => {
       unsubBoard();
       unsubFormats();
       unsubCms();
     };
   }, [isAdmin, isEditModeActive]);
+
+  const [sectionItemTarget, setSectionItemTarget] = useState<HomeSectionCardTarget | null>(null);
+  const [sectionDeleteTarget, setSectionDeleteTarget] = useState<{
+    pageKey: string;
+    sectionTitleBn: string;
+    id: string;
+    titleBn: string;
+  } | null>(null);
+
+  const handleToggleHomeSectionItemHidden = async (
+    pageKey: string,
+    sectionTitleBn: string,
+    item: any
+  ) => {
+    const currentlyHidden = Boolean(item._isHidden);
+    const elem: CmsElementConfig = {
+      id: item.id,
+      pageKey,
+      elementKey: item.id,
+      type: 'structure',
+      titleBn: item.titleBn,
+      subtitleBn: item.subtitleBn || item.questionCountBn || '',
+      icon: item.iconName || 'Sparkles',
+      badgeText: item.badge || item.badgeText,
+      visibility: currentlyHidden,
+      order: item._order,
+    };
+    const ok = await cmsService.saveElement(elem, {
+      pageKey,
+      pageTitleBn: sectionTitleBn,
+      pageType: 'home',
+    });
+    if (ok) {
+      showBoardToast(
+        currentlyHidden
+          ? `"${item.titleBn}" দৃশ্যমান করা হয়েছে।`
+          : `"${item.titleBn}" লুকানো হয়েছে।`
+      );
+      setFormatSyncTick((v) => v + 1);
+    }
+  };
+
+  const handleMoveHomeSectionItem = async (
+    pageKey: string,
+    sectionTitleBn: string,
+    list: any[],
+    idx: number,
+    delta: -1 | 1
+  ) => {
+    const targetIdx = idx + delta;
+    if (targetIdx < 0 || targetIdx >= list.length) return;
+    const reordered = [...list];
+    const [moved] = reordered.splice(idx, 1);
+    reordered.splice(targetIdx, 0, moved);
+
+    // Ensure every item in the list has a CMS record so reordering persists cleanly
+    await Promise.all(
+      reordered.map((entry, orderIdx) =>
+        cmsService.saveElement(
+          {
+            id: entry.id,
+            pageKey,
+            elementKey: entry.id,
+            type: 'structure',
+            titleBn: entry.titleBn,
+            subtitleBn: entry.subtitleBn || entry.questionCountBn || '',
+            icon: entry.iconName || 'Sparkles',
+            badgeText: entry.badge || entry.badgeText,
+            visibility: !entry._isHidden,
+            order: orderIdx + 1,
+          },
+          { pageKey, pageTitleBn: sectionTitleBn, pageType: 'home' }
+        )
+      )
+    );
+    await cmsService.reorderElements(
+      pageKey,
+      reordered.map((entry) => entry.id)
+    );
+    setFormatSyncTick((v) => v + 1);
+    showBoardToast('ক্রম সফলভাবে পরিবর্তন হয়েছে।');
+  };
+
+  const handleConfirmDeleteSectionItem = async () => {
+    if (!sectionDeleteTarget) return;
+    const ok = await cmsService.deleteElement(
+      sectionDeleteTarget.id,
+      sectionDeleteTarget.pageKey,
+      sectionDeleteTarget.sectionTitleBn
+    );
+    setSectionDeleteTarget(null);
+    if (ok) {
+      setFormatSyncTick((v) => v + 1);
+      showBoardToast(`"${sectionDeleteTarget.titleBn}" মুছে ফেলা হয়েছে।`);
+    }
+  };
 
   const getDynamicJobQuestionCountLabel = (cardId: string): string => {
     const allJobFormats = universalFormatService.getAllFormats(isAdmin, 'job_solution');
@@ -841,8 +949,25 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       <section className="rounded-2xl bg-gradient-to-br from-[#EFF6FF] via-[#F6FAFF] to-[#E0F2FE] dark:from-[#0D1E3A] dark:via-[#101A2F] dark:to-[#0C223B] border border-blue-300/80 dark:border-blue-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(37,99,235,0.10)]">
         <div className="rounded-xl bg-gradient-to-r from-blue-100/85 via-sky-50/90 to-blue-100/85 dark:from-blue-900/45 dark:via-blue-950/60 dark:to-sky-900/45 border border-blue-200/80 dark:border-blue-700/45 px-2 py-1.5 mb-2">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
-            <div className="flex items-center justify-start min-w-0">
+            <div className="flex items-center justify-start gap-1 min-w-0">
               <FormatAdminManageButton formatKeyOrId="job_solution" formatTitle="জব সমাধান" />
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSectionItemTarget({
+                      sectionPageKey: 'home_job_solution',
+                      sectionTitleBn: 'জব সমাধান',
+                      item: null,
+                    })
+                  }
+                  className="h-6 px-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold inline-flex items-center gap-0.5 shadow-2xs cursor-pointer shrink-0"
+                  title="নতুন বিভাগ যোগ করুন"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span className="hidden xs:inline">বিভাগ</span>
+                </button>
+              )}
             </div>
 
             <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
@@ -887,30 +1012,87 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
           {(expandedSections.job_solution ? liveJobSolution : liveJobSolution.slice(0, 3)).map(
-            (item) => {
+            (item, itemIdx) => {
               const Icon = item.icon;
+              const isHiddenItem = Boolean((item as any)._isHidden);
               return (
                 <EditableElement
                   key={item.id}
                   elementKey={item.id}
                   titleBn={item.titleBn}
                   type="structure"
+                  disableDirectClick
+                  onCustomEdit={() =>
+                    setSectionItemTarget({
+                      sectionPageKey: 'home_job_solution',
+                      sectionTitleBn: 'জব সমাধান',
+                      item: {
+                        id: item.id,
+                        titleBn: item.titleBn,
+                        subtitleBn: (item as any).subtitleBn || item.questionCountBn,
+                        iconName: (item as any).iconName || 'Briefcase',
+                        badgeText: (item as any).badge,
+                        isHidden: isHiddenItem,
+                        order: (item as any)._order,
+                      },
+                    })
+                  }
+                  onCustomDelete={() =>
+                    setSectionDeleteTarget({
+                      pageKey: 'home_job_solution',
+                      sectionTitleBn: 'জব সমাধান',
+                      id: item.id,
+                      titleBn: item.titleBn,
+                    })
+                  }
                   initialData={{
                     id: item.id,
                     titleBn: item.titleBn,
                     subtitleBn: item.questionCountBn,
                     icon: (item as any).iconName || 'Briefcase',
-                    visibility: !(item as any)._isHidden,
+                    visibility: !isHiddenItem,
                   }}
                 >
                   <motion.div
                     layout
                     onClick={() => handleJobSolutionClick(item)}
-                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFDFE] to-blue-50/85 dark:from-[#152542] dark:via-[#121F38] dark:to-[#0E192E] border border-blue-200/80 dark:border-blue-700/45 shadow-[0_2px_8px_rgba(37,99,235,0.08)] hover:border-blue-400 hover:shadow-[0_6px_14px_rgba(37,99,235,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
+                    className={`group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFDFE] to-blue-50/85 dark:from-[#152542] dark:via-[#121F38] dark:to-[#0E192E] border border-blue-200/80 dark:border-blue-700/45 shadow-[0_2px_8px_rgba(37,99,235,0.08)] hover:border-blue-400 hover:shadow-[0_6px_14px_rgba(37,99,235,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full ${
+                      isHiddenItem ? 'opacity-65 border-dashed border-amber-400' : ''
+                    }`}
                   >
-                    <div className="absolute top-1 right-1 z-10">
+                    <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5">
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSectionItemTarget({
+                              sectionPageKey: 'home_job_solution',
+                              sectionTitleBn: 'জব সমাধান',
+                              item: {
+                                id: item.id,
+                                titleBn: item.titleBn,
+                                subtitleBn: (item as any).subtitleBn || item.questionCountBn,
+                                iconName: (item as any).iconName || 'Briefcase',
+                                badgeText: (item as any).badge,
+                                isHidden: isHiddenItem,
+                                order: (item as any)._order,
+                              },
+                            });
+                          }}
+                          className="p-1 rounded-md bg-white/90 dark:bg-slate-800/90 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-700/60 hover:bg-blue-50 cursor-pointer"
+                          title="এডিট করুন"
+                        >
+                          <Edit2 className="w-2.5 h-2.5" />
+                        </button>
+                      )}
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
+                    {isAdmin && isHiddenItem && (
+                      <span className="absolute top-1 left-1 text-[9px] font-bold px-1 rounded bg-amber-500 text-white">
+                        লুকানো
+                      </span>
+                    )}
                     <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-blue-100 to-sky-100 dark:from-blue-900/70 dark:to-sky-900/70 text-blue-700 dark:text-blue-300 ring-1 ring-blue-300/70 dark:ring-blue-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
                       <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-blue-700 dark:text-blue-300" />
                     </div>
@@ -921,6 +1103,17 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                       <CheckSquare className="w-2.5 h-2.5 text-blue-600 dark:text-blue-400 shrink-0" />
                       <span className="truncate">{item.questionCountBn}</span>
                     </p>
+                    {isAdmin && expandedSections.job_solution && (
+                      <div
+                        className="mt-1.5 flex items-center justify-center gap-1 pt-1 border-t border-blue-200/60 dark:border-blue-800/50 w-full"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button type="button" disabled={itemIdx === 0} onClick={() => handleMoveHomeSectionItem('home_job_solution', 'জব সমাধান', liveJobSolution, itemIdx, -1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="আগে নিন"><ArrowUp className="w-2.5 h-2.5" /></button>
+                        <button type="button" disabled={itemIdx === liveJobSolution.length - 1} onClick={() => handleMoveHomeSectionItem('home_job_solution', 'জব সমাধান', liveJobSolution, itemIdx, 1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="পরে নিন"><ArrowDown className="w-2.5 h-2.5" /></button>
+                        <button type="button" onClick={() => handleToggleHomeSectionItemHidden('home_job_solution', 'জব সমাধান', item)} className="p-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 cursor-pointer" title={isHiddenItem ? 'দৃশ্যমান করুন' : 'লুকান'}>{isHiddenItem ? <Eye className="w-2.5 h-2.5" /> : <EyeOff className="w-2.5 h-2.5" />}</button>
+                        <button type="button" onClick={() => setSectionDeleteTarget({ pageKey: 'home_job_solution', sectionTitleBn: 'জব সমাধান', id: item.id, titleBn: item.titleBn })} className="p-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 cursor-pointer" title="মুছুন"><Trash2 className="w-2.5 h-2.5" /></button>
+                      </div>
+                    )}
                   </motion.div>
                 </EditableElement>
               );
@@ -937,8 +1130,25 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       <section className="rounded-2xl bg-gradient-to-br from-[#FFFBEB] via-[#FFFDF7] to-[#FFEDD5] dark:from-[#2C1C0B] dark:via-[#1E1712] dark:to-[#2B190D] border border-amber-300/85 dark:border-amber-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(217,119,6,0.10)]">
         <div className="rounded-xl bg-gradient-to-r from-amber-100/90 via-orange-50/90 to-amber-100/90 dark:from-amber-900/45 dark:via-amber-950/60 dark:to-orange-900/45 border border-amber-200/85 dark:border-amber-700/45 px-2 py-1.5 mb-2">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
-            <div className="flex items-center justify-start min-w-0">
+            <div className="flex items-center justify-start gap-1 min-w-0">
               <FormatAdminManageButton formatKeyOrId="subject_prep" formatTitle="বিষয়ভিত্তিক প্রস্তুতি" />
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSectionItemTarget({
+                      sectionPageKey: 'home_subject_prep',
+                      sectionTitleBn: 'বিষয়ভিত্তিক প্রস্তুতি',
+                      item: null,
+                    })
+                  }
+                  className="h-6 px-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold inline-flex items-center gap-0.5 shadow-2xs cursor-pointer shrink-0"
+                  title="নতুন বিষয় যোগ করুন"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span className="hidden xs:inline">বিষয়</span>
+                </button>
+              )}
             </div>
 
             <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
@@ -983,30 +1193,87 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
           {(expandedSections.format_2 ? liveSubjectPrep : liveSubjectPrep.slice(0, 3)).map(
-            (item) => {
+            (item, itemIdx) => {
               const Icon = item.icon;
+              const isHiddenItem = Boolean((item as any)._isHidden);
               return (
                 <EditableElement
                   key={item.id}
                   elementKey={item.id}
                   titleBn={item.titleBn}
                   type="structure"
+                  disableDirectClick
+                  onCustomEdit={() =>
+                    setSectionItemTarget({
+                      sectionPageKey: 'home_subject_prep',
+                      sectionTitleBn: 'বিষয়ভিত্তিক প্রস্তুতি',
+                      item: {
+                        id: item.id,
+                        titleBn: item.titleBn,
+                        subtitleBn: item.subtitleBn || item.questionCountBn,
+                        iconName: (item as any).iconName || 'BookOpen',
+                        badgeText: (item as any).badge,
+                        isHidden: isHiddenItem,
+                        order: (item as any)._order,
+                      },
+                    })
+                  }
+                  onCustomDelete={() =>
+                    setSectionDeleteTarget({
+                      pageKey: 'home_subject_prep',
+                      sectionTitleBn: 'বিষয়ভিত্তিক প্রস্তুতি',
+                      id: item.id,
+                      titleBn: item.titleBn,
+                    })
+                  }
                   initialData={{
                     id: item.id,
                     titleBn: item.titleBn,
                     subtitleBn: item.subtitleBn || item.questionCountBn,
                     icon: (item as any).iconName || 'BookOpen',
-                    visibility: !(item as any)._isHidden,
+                    visibility: !isHiddenItem,
                   }}
                 >
                   <motion.div
                     layout
                     onClick={() => handleFormat2Click(item)}
-                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FFFDF9] to-amber-50/85 dark:from-[#291E14] dark:via-[#221911] dark:to-[#1A130D] border border-amber-200/85 dark:border-amber-700/45 shadow-[0_2px_8px_rgba(217,119,6,0.08)] hover:border-amber-400 hover:shadow-[0_6px_14px_rgba(217,119,6,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
+                    className={`group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FFFDF9] to-amber-50/85 dark:from-[#291E14] dark:via-[#221911] dark:to-[#1A130D] border border-amber-200/85 dark:border-amber-700/45 shadow-[0_2px_8px_rgba(217,119,6,0.08)] hover:border-amber-400 hover:shadow-[0_6px_14px_rgba(217,119,6,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full ${
+                      isHiddenItem ? 'opacity-65 border-dashed border-amber-500' : ''
+                    }`}
                   >
-                    <div className="absolute top-1 right-1 z-10">
+                    <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5">
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSectionItemTarget({
+                              sectionPageKey: 'home_subject_prep',
+                              sectionTitleBn: 'বিষয়ভিত্তিক প্রস্তুতি',
+                              item: {
+                                id: item.id,
+                                titleBn: item.titleBn,
+                                subtitleBn: item.subtitleBn || item.questionCountBn,
+                                iconName: (item as any).iconName || 'BookOpen',
+                                badgeText: (item as any).badge,
+                                isHidden: isHiddenItem,
+                                order: (item as any)._order,
+                              },
+                            });
+                          }}
+                          className="p-1 rounded-md bg-white/90 dark:bg-slate-800/90 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-700/60 hover:bg-amber-50 cursor-pointer"
+                          title="এডিট করুন"
+                        >
+                          <Edit2 className="w-2.5 h-2.5" />
+                        </button>
+                      )}
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
+                    {isAdmin && isHiddenItem && (
+                      <span className="absolute top-1 left-1 text-[9px] font-bold px-1 rounded bg-amber-500 text-white">
+                        লুকানো
+                      </span>
+                    )}
                     <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/70 dark:to-orange-900/70 text-amber-700 dark:text-amber-300 ring-1 ring-amber-300/75 dark:ring-amber-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
                       <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-amber-700 dark:text-amber-300" />
                     </div>
@@ -1017,6 +1284,17 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                       <CheckSquare className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 shrink-0" />
                       <span className="truncate">{item.questionCountBn}</span>
                     </p>
+                    {isAdmin && expandedSections.format_2 && (
+                      <div
+                        className="mt-1.5 flex items-center justify-center gap-1 pt-1 border-t border-amber-200/60 dark:border-amber-800/50 w-full"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button type="button" disabled={itemIdx === 0} onClick={() => handleMoveHomeSectionItem('home_subject_prep', 'বিষয়ভিত্তিক প্রস্তুতি', liveSubjectPrep, itemIdx, -1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="আগে নিন"><ArrowUp className="w-2.5 h-2.5" /></button>
+                        <button type="button" disabled={itemIdx === liveSubjectPrep.length - 1} onClick={() => handleMoveHomeSectionItem('home_subject_prep', 'বিষয়ভিত্তিক প্রস্তুতি', liveSubjectPrep, itemIdx, 1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="পরে নিন"><ArrowDown className="w-2.5 h-2.5" /></button>
+                        <button type="button" onClick={() => handleToggleHomeSectionItemHidden('home_subject_prep', 'বিষয়ভিত্তিক প্রস্তুতি', item)} className="p-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 cursor-pointer" title={isHiddenItem ? 'দৃশ্যমান করুন' : 'লুকান'}>{isHiddenItem ? <Eye className="w-2.5 h-2.5" /> : <EyeOff className="w-2.5 h-2.5" />}</button>
+                        <button type="button" onClick={() => setSectionDeleteTarget({ pageKey: 'home_subject_prep', sectionTitleBn: 'বিষয়ভিত্তিক প্রস্তুতি', id: item.id, titleBn: item.titleBn })} className="p-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 cursor-pointer" title="মুছুন"><Trash2 className="w-2.5 h-2.5" /></button>
+                      </div>
+                    )}
                   </motion.div>
                 </EditableElement>
               );
@@ -1033,8 +1311,25 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       <section className="rounded-2xl bg-gradient-to-br from-[#FFF1F2] via-[#FFF8F9] to-[#FCE7F3] dark:from-[#2E111E] dark:via-[#1F131D] dark:to-[#2C1025] border border-rose-300/80 dark:border-rose-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(225,29,72,0.10)]">
         <div className="rounded-xl bg-gradient-to-r from-rose-100/85 via-pink-50/90 to-rose-100/85 dark:from-rose-900/45 dark:via-rose-950/60 dark:to-pink-900/45 border border-rose-200/80 dark:border-rose-700/45 px-2 py-1.5 mb-2">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
-            <div className="flex items-center justify-start min-w-0">
+            <div className="flex items-center justify-start gap-1 min-w-0">
               <FormatAdminManageButton formatKeyOrId="chapter_prep" formatTitle="অধ্যায় ভিত্তিক প্রস্তুতি" />
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSectionItemTarget({
+                      sectionPageKey: 'home_chapter_prep',
+                      sectionTitleBn: 'অধ্যায় ভিত্তিক প্রস্তুতি',
+                      item: null,
+                    })
+                  }
+                  className="h-6 px-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold inline-flex items-center gap-0.5 shadow-2xs cursor-pointer shrink-0"
+                  title="নতুন বিষয় যোগ করুন"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span className="hidden xs:inline">বিষয়</span>
+                </button>
+              )}
             </div>
 
             <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
@@ -1079,30 +1374,87 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
           {(expandedSections.format_4 ? liveChapterPrep : liveChapterPrep.slice(0, 3)).map(
-            (item) => {
+            (item, itemIdx) => {
               const Icon = item.icon;
+              const isHiddenItem = Boolean((item as any)._isHidden);
               return (
                 <EditableElement
                   key={item.id}
                   elementKey={item.id}
                   titleBn={item.titleBn}
                   type="structure"
+                  disableDirectClick
+                  onCustomEdit={() =>
+                    setSectionItemTarget({
+                      sectionPageKey: 'home_chapter_prep',
+                      sectionTitleBn: 'অধ্যায় ভিত্তিক প্রস্তুতি',
+                      item: {
+                        id: item.id,
+                        titleBn: item.titleBn,
+                        subtitleBn: item.subtitleBn || item.questionCountBn,
+                        iconName: (item as any).iconName || 'Bookmark',
+                        badgeText: (item as any).badge,
+                        isHidden: isHiddenItem,
+                        order: (item as any)._order,
+                      },
+                    })
+                  }
+                  onCustomDelete={() =>
+                    setSectionDeleteTarget({
+                      pageKey: 'home_chapter_prep',
+                      sectionTitleBn: 'অধ্যায় ভিত্তিক প্রস্তুতি',
+                      id: item.id,
+                      titleBn: item.titleBn,
+                    })
+                  }
                   initialData={{
                     id: item.id,
                     titleBn: item.titleBn,
                     subtitleBn: item.subtitleBn || item.questionCountBn,
                     icon: (item as any).iconName || 'Bookmark',
-                    visibility: !(item as any)._isHidden,
+                    visibility: !isHiddenItem,
                   }}
                 >
                   <motion.div
                     layout
                     onClick={() => handleFormat4Click(item)}
-                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FFFAFB] to-rose-50/85 dark:from-[#2B1623] dark:via-[#23121D] dark:to-[#1B0D16] border border-rose-200/80 dark:border-rose-700/45 shadow-[0_2px_8px_rgba(225,29,72,0.08)] hover:border-rose-400 hover:shadow-[0_6px_14px_rgba(225,29,72,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
+                    className={`group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FFFAFB] to-rose-50/85 dark:from-[#2B1623] dark:via-[#23121D] dark:to-[#1B0D16] border border-rose-200/80 dark:border-rose-700/45 shadow-[0_2px_8px_rgba(225,29,72,0.08)] hover:border-rose-400 hover:shadow-[0_6px_14px_rgba(225,29,72,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full ${
+                      isHiddenItem ? 'opacity-65 border-dashed border-amber-400' : ''
+                    }`}
                   >
-                    <div className="absolute top-1 right-1 z-10">
+                    <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5">
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSectionItemTarget({
+                              sectionPageKey: 'home_chapter_prep',
+                              sectionTitleBn: 'অধ্যায় ভিত্তিক প্রস্তুতি',
+                              item: {
+                                id: item.id,
+                                titleBn: item.titleBn,
+                                subtitleBn: item.subtitleBn || item.questionCountBn,
+                                iconName: (item as any).iconName || 'Bookmark',
+                                badgeText: (item as any).badge,
+                                isHidden: isHiddenItem,
+                                order: (item as any)._order,
+                              },
+                            });
+                          }}
+                          className="p-1 rounded-md bg-white/90 dark:bg-slate-800/90 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-700/60 hover:bg-rose-50 cursor-pointer"
+                          title="এডিট করুন"
+                        >
+                          <Edit2 className="w-2.5 h-2.5" />
+                        </button>
+                      )}
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
+                    {isAdmin && isHiddenItem && (
+                      <span className="absolute top-1 left-1 text-[9px] font-bold px-1 rounded bg-amber-500 text-white">
+                        লুকানো
+                      </span>
+                    )}
                     <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-rose-100 to-pink-100 dark:from-rose-900/70 dark:to-pink-900/70 text-rose-700 dark:text-rose-300 ring-1 ring-rose-300/70 dark:ring-rose-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
                       <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-rose-700 dark:text-rose-300" />
                     </div>
@@ -1113,6 +1465,17 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                       <CheckSquare className="w-2.5 h-2.5 text-rose-600 dark:text-rose-400 shrink-0" />
                       <span className="truncate">{item.questionCountBn}</span>
                     </p>
+                    {isAdmin && expandedSections.format_4 && (
+                      <div
+                        className="mt-1.5 flex items-center justify-center gap-1 pt-1 border-t border-rose-200/60 dark:border-rose-800/50 w-full"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button type="button" disabled={itemIdx === 0} onClick={() => handleMoveHomeSectionItem('home_chapter_prep', 'অধ্যায় ভিত্তিক প্রস্তুতি', liveChapterPrep, itemIdx, -1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="আগে নিন"><ArrowUp className="w-2.5 h-2.5" /></button>
+                        <button type="button" disabled={itemIdx === liveChapterPrep.length - 1} onClick={() => handleMoveHomeSectionItem('home_chapter_prep', 'অধ্যায় ভিত্তিক প্রস্তুতি', liveChapterPrep, itemIdx, 1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="পরে নিন"><ArrowDown className="w-2.5 h-2.5" /></button>
+                        <button type="button" onClick={() => handleToggleHomeSectionItemHidden('home_chapter_prep', 'অধ্যায় ভিত্তিক প্রস্তুতি', item)} className="p-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 cursor-pointer" title={isHiddenItem ? 'দৃশ্যমান করুন' : 'লুকান'}>{isHiddenItem ? <Eye className="w-2.5 h-2.5" /> : <EyeOff className="w-2.5 h-2.5" />}</button>
+                        <button type="button" onClick={() => setSectionDeleteTarget({ pageKey: 'home_chapter_prep', sectionTitleBn: 'অধ্যায় ভিত্তিক প্রস্তুতি', id: item.id, titleBn: item.titleBn })} className="p-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 cursor-pointer" title="মুছুন"><Trash2 className="w-2.5 h-2.5" /></button>
+                      </div>
+                    )}
                   </motion.div>
                 </EditableElement>
               );
@@ -1129,8 +1492,25 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       <section className="rounded-2xl bg-gradient-to-br from-[#F5F3FF] via-[#FAF8FF] to-[#FAE8FF] dark:from-[#20133A] dark:via-[#17132B] dark:to-[#271138] border border-violet-300/80 dark:border-violet-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(124,58,237,0.10)]">
         <div className="rounded-xl bg-gradient-to-r from-violet-100/85 via-purple-50/90 to-fuchsia-100/80 dark:from-violet-900/45 dark:via-violet-950/60 dark:to-fuchsia-900/45 border border-violet-200/80 dark:border-violet-700/45 px-2 py-1.5 mb-2">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
-            <div className="flex items-center justify-start min-w-0">
+            <div className="flex items-center justify-start gap-1 min-w-0">
               <FormatAdminManageButton formatKeyOrId="recent_affairs" formatTitle="স্পেশাল ফিচার" />
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSectionItemTarget({
+                      sectionPageKey: 'home_recent_affairs',
+                      sectionTitleBn: 'স্পেশাল ফিচার',
+                      item: null,
+                    })
+                  }
+                  className="h-6 px-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[10px] font-bold inline-flex items-center gap-0.5 shadow-2xs cursor-pointer shrink-0"
+                  title="নতুন ফিচার যোগ করুন"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span className="hidden xs:inline">যোগ</span>
+                </button>
+              )}
             </div>
 
             <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
@@ -1175,30 +1555,87 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
           {(expandedSections.format_5 ? liveRecentAffairs : liveRecentAffairs.slice(0, 3)).map(
-            (item) => {
+            (item, itemIdx) => {
               const Icon = item.icon;
+              const isHiddenItem = Boolean((item as any)._isHidden);
               return (
                 <EditableElement
                   key={item.id}
                   elementKey={item.id}
                   titleBn={item.titleBn}
                   type="structure"
+                  disableDirectClick
+                  onCustomEdit={() =>
+                    setSectionItemTarget({
+                      sectionPageKey: 'home_recent_affairs',
+                      sectionTitleBn: 'স্পেশাল ফিচার',
+                      item: {
+                        id: item.id,
+                        titleBn: item.titleBn,
+                        subtitleBn: item.subtitleBn,
+                        iconName: (item as any).iconName || 'Sparkles',
+                        badgeText: (item as any).badge,
+                        isHidden: isHiddenItem,
+                        order: (item as any)._order,
+                      },
+                    })
+                  }
+                  onCustomDelete={() =>
+                    setSectionDeleteTarget({
+                      pageKey: 'home_recent_affairs',
+                      sectionTitleBn: 'স্পেশাল ফিচার',
+                      id: item.id,
+                      titleBn: item.titleBn,
+                    })
+                  }
                   initialData={{
                     id: item.id,
                     titleBn: item.titleBn,
                     subtitleBn: item.subtitleBn,
                     icon: (item as any).iconName || 'Sparkles',
-                    visibility: !(item as any)._isHidden,
+                    visibility: !isHiddenItem,
                   }}
                 >
                   <motion.div
                     layout
                     onClick={() => handleFormat5Click(item)}
-                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFAFF] to-violet-50/85 dark:from-[#221A40] dark:via-[#1C1535] dark:to-[#151029] border border-violet-200/80 dark:border-violet-700/45 shadow-[0_2px_8px_rgba(124,58,237,0.08)] hover:border-violet-400 hover:shadow-[0_6px_14px_rgba(124,58,237,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
+                    className={`group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFAFF] to-violet-50/85 dark:from-[#221A40] dark:via-[#1C1535] dark:to-[#151029] border border-violet-200/80 dark:border-violet-700/45 shadow-[0_2px_8px_rgba(124,58,237,0.08)] hover:border-violet-400 hover:shadow-[0_6px_14px_rgba(124,58,237,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full ${
+                      isHiddenItem ? 'opacity-65 border-dashed border-amber-400' : ''
+                    }`}
                   >
-                    <div className="absolute top-1 right-1 z-10">
+                    <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5">
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSectionItemTarget({
+                              sectionPageKey: 'home_recent_affairs',
+                              sectionTitleBn: 'স্পেশাল ফিচার',
+                              item: {
+                                id: item.id,
+                                titleBn: item.titleBn,
+                                subtitleBn: item.subtitleBn,
+                                iconName: (item as any).iconName || 'Sparkles',
+                                badgeText: (item as any).badge,
+                                isHidden: isHiddenItem,
+                                order: (item as any)._order,
+                              },
+                            });
+                          }}
+                          className="p-1 rounded-md bg-white/90 dark:bg-slate-800/90 text-violet-700 dark:text-violet-300 border border-violet-200/80 dark:border-violet-700/60 hover:bg-violet-50 cursor-pointer"
+                          title="এডিট করুন"
+                        >
+                          <Edit2 className="w-2.5 h-2.5" />
+                        </button>
+                      )}
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
+                    {isAdmin && isHiddenItem && (
+                      <span className="absolute top-1 left-1 text-[9px] font-bold px-1 rounded bg-amber-500 text-white">
+                        লুকানো
+                      </span>
+                    )}
                     <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-violet-100 to-fuchsia-100 dark:from-violet-900/70 dark:to-fuchsia-900/70 text-violet-700 dark:text-violet-300 ring-1 ring-violet-300/70 dark:ring-violet-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
                       <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-violet-700 dark:text-violet-300" />
                     </div>
@@ -1209,6 +1646,17 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                       <CheckSquare className="w-2.5 h-2.5 text-violet-600 dark:text-violet-400 shrink-0" />
                       <span className="truncate">{item.subtitleBn}</span>
                     </p>
+                    {isAdmin && expandedSections.format_5 && (
+                      <div
+                        className="mt-1.5 flex items-center justify-center gap-1 pt-1 border-t border-violet-200/60 dark:border-violet-800/50 w-full"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button type="button" disabled={itemIdx === 0} onClick={() => handleMoveHomeSectionItem('home_recent_affairs', 'স্পেশাল ফিচার', liveRecentAffairs, itemIdx, -1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="আগে নিন"><ArrowUp className="w-2.5 h-2.5" /></button>
+                        <button type="button" disabled={itemIdx === liveRecentAffairs.length - 1} onClick={() => handleMoveHomeSectionItem('home_recent_affairs', 'স্পেশাল ফিচার', liveRecentAffairs, itemIdx, 1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="পরে নিন"><ArrowDown className="w-2.5 h-2.5" /></button>
+                        <button type="button" onClick={() => handleToggleHomeSectionItemHidden('home_recent_affairs', 'স্পেশাল ফিচার', item)} className="p-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 cursor-pointer" title={isHiddenItem ? 'দৃশ্যমান করুন' : 'লুকান'}>{isHiddenItem ? <Eye className="w-2.5 h-2.5" /> : <EyeOff className="w-2.5 h-2.5" />}</button>
+                        <button type="button" onClick={() => setSectionDeleteTarget({ pageKey: 'home_recent_affairs', sectionTitleBn: 'স্পেশাল ফিচার', id: item.id, titleBn: item.titleBn })} className="p-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 cursor-pointer" title="মুছুন"><Trash2 className="w-2.5 h-2.5" /></button>
+                      </div>
+                    )}
                   </motion.div>
                 </EditableElement>
               );
@@ -1225,8 +1673,25 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       <section className="rounded-2xl bg-gradient-to-br from-[#ECFEFF] via-[#F5FDFF] to-[#E0F2FE] dark:from-[#0B2633] dark:via-[#0F1E2A] dark:to-[#0C2436] border border-cyan-300/80 dark:border-cyan-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(6,182,212,0.10)]">
         <div className="rounded-xl bg-gradient-to-r from-cyan-100/85 via-sky-50/90 to-cyan-100/85 dark:from-cyan-900/45 dark:via-cyan-950/60 dark:to-sky-900/45 border border-cyan-200/80 dark:border-cyan-700/45 px-2 py-1.5 mb-2">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
-            <div className="flex items-center justify-start min-w-0">
+            <div className="flex items-center justify-start gap-1 min-w-0">
               <FormatAdminManageButton formatKeyOrId="study_room" formatTitle="অনলাইন স্টাডি রুম" />
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSectionItemTarget({
+                      sectionPageKey: 'home_study_room',
+                      sectionTitleBn: 'অনলাইন স্টাডি রুম',
+                      item: null,
+                    })
+                  }
+                  className="h-6 px-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-[10px] font-bold inline-flex items-center gap-0.5 shadow-2xs cursor-pointer shrink-0"
+                  title="নতুন রুম যোগ করুন"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span className="hidden xs:inline">রুম</span>
+                </button>
+              )}
             </div>
 
             <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
@@ -1271,30 +1736,87 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
           {(expandedSections.format_6 ? liveStudyRoom : liveStudyRoom.slice(0, 3)).map(
-            (item) => {
+            (item, itemIdx) => {
               const Icon = item.icon;
+              const isHiddenItem = Boolean((item as any)._isHidden);
               return (
                 <EditableElement
                   key={item.id}
                   elementKey={item.id}
                   titleBn={item.titleBn}
                   type="structure"
+                  disableDirectClick
+                  onCustomEdit={() =>
+                    setSectionItemTarget({
+                      sectionPageKey: 'home_study_room',
+                      sectionTitleBn: 'অনলাইন স্টাডি রুম',
+                      item: {
+                        id: item.id,
+                        titleBn: item.titleBn,
+                        subtitleBn: item.subtitleBn,
+                        iconName: (item as any).iconName || 'Users',
+                        badgeText: (item as any).badge,
+                        isHidden: isHiddenItem,
+                        order: (item as any)._order,
+                      },
+                    })
+                  }
+                  onCustomDelete={() =>
+                    setSectionDeleteTarget({
+                      pageKey: 'home_study_room',
+                      sectionTitleBn: 'অনলাইন স্টাডি রুম',
+                      id: item.id,
+                      titleBn: item.titleBn,
+                    })
+                  }
                   initialData={{
                     id: item.id,
                     titleBn: item.titleBn,
                     subtitleBn: item.subtitleBn,
                     icon: (item as any).iconName || 'Users',
-                    visibility: !(item as any)._isHidden,
+                    visibility: !isHiddenItem,
                   }}
                 >
                   <motion.div
                     layout
                     onClick={() => handleFormat6Click(item)}
-                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#F9FEFF] to-cyan-50/85 dark:from-[#122838] dark:via-[#0F212E] dark:to-[#0B1924] border border-cyan-200/80 dark:border-cyan-700/45 shadow-[0_2px_8px_rgba(6,182,212,0.08)] hover:border-cyan-400 hover:shadow-[0_6px_14px_rgba(6,182,212,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
+                    className={`group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#F9FEFF] to-cyan-50/85 dark:from-[#122838] dark:via-[#0F212E] dark:to-[#0B1924] border border-cyan-200/80 dark:border-cyan-700/45 shadow-[0_2px_8px_rgba(6,182,212,0.08)] hover:border-cyan-400 hover:shadow-[0_6px_14px_rgba(6,182,212,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full ${
+                      isHiddenItem ? 'opacity-65 border-dashed border-amber-400' : ''
+                    }`}
                   >
-                    <div className="absolute top-1 right-1 z-10">
+                    <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5">
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSectionItemTarget({
+                              sectionPageKey: 'home_study_room',
+                              sectionTitleBn: 'অনলাইন স্টাডি রুম',
+                              item: {
+                                id: item.id,
+                                titleBn: item.titleBn,
+                                subtitleBn: item.subtitleBn,
+                                iconName: (item as any).iconName || 'Users',
+                                badgeText: (item as any).badge,
+                                isHidden: isHiddenItem,
+                                order: (item as any)._order,
+                              },
+                            });
+                          }}
+                          className="p-1 rounded-md bg-white/90 dark:bg-slate-800/90 text-cyan-700 dark:text-cyan-300 border border-cyan-200/80 dark:border-cyan-700/60 hover:bg-cyan-50 cursor-pointer"
+                          title="এডিট করুন"
+                        >
+                          <Edit2 className="w-2.5 h-2.5" />
+                        </button>
+                      )}
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
+                    {isAdmin && isHiddenItem && (
+                      <span className="absolute top-1 left-1 text-[9px] font-bold px-1 rounded bg-amber-500 text-white">
+                        লুকানো
+                      </span>
+                    )}
                     <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-cyan-100 to-sky-100 dark:from-cyan-900/70 dark:to-sky-900/70 text-cyan-700 dark:text-cyan-300 ring-1 ring-cyan-300/70 dark:ring-cyan-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
                       <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-cyan-700 dark:text-cyan-300" />
                     </div>
@@ -1305,6 +1827,17 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                       <CheckSquare className="w-2.5 h-2.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
                       <span className="truncate">{item.subtitleBn}</span>
                     </p>
+                    {isAdmin && expandedSections.format_6 && (
+                      <div
+                        className="mt-1.5 flex items-center justify-center gap-1 pt-1 border-t border-cyan-200/60 dark:border-cyan-800/50 w-full"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button type="button" disabled={itemIdx === 0} onClick={() => handleMoveHomeSectionItem('home_study_room', 'অনলাইন স্টাডি রুম', liveStudyRoom, itemIdx, -1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="আগে নিন"><ArrowUp className="w-2.5 h-2.5" /></button>
+                        <button type="button" disabled={itemIdx === liveStudyRoom.length - 1} onClick={() => handleMoveHomeSectionItem('home_study_room', 'অনলাইন স্টাডি রুম', liveStudyRoom, itemIdx, 1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="পরে নিন"><ArrowDown className="w-2.5 h-2.5" /></button>
+                        <button type="button" onClick={() => handleToggleHomeSectionItemHidden('home_study_room', 'অনলাইন স্টাডি রুম', item)} className="p-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 cursor-pointer" title={isHiddenItem ? 'দৃশ্যমান করুন' : 'লুকান'}>{isHiddenItem ? <Eye className="w-2.5 h-2.5" /> : <EyeOff className="w-2.5 h-2.5" />}</button>
+                        <button type="button" onClick={() => setSectionDeleteTarget({ pageKey: 'home_study_room', sectionTitleBn: 'অনলাইন স্টাডি রুম', id: item.id, titleBn: item.titleBn })} className="p-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 cursor-pointer" title="মুছুন"><Trash2 className="w-2.5 h-2.5" /></button>
+                      </div>
+                    )}
                   </motion.div>
                 </EditableElement>
               );
@@ -1321,8 +1854,25 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       <section className="rounded-2xl bg-gradient-to-br from-[#EEF2FF] via-[#F7F8FF] to-[#E0E7FF] dark:from-[#141A3B] dark:via-[#12162E] dark:to-[#181B3F] border border-indigo-300/80 dark:border-indigo-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(79,70,229,0.10)]">
         <div className="rounded-xl bg-gradient-to-r from-indigo-100/85 via-blue-50/90 to-indigo-100/85 dark:from-indigo-900/45 dark:via-indigo-950/60 dark:to-blue-900/45 border border-indigo-200/80 dark:border-indigo-700/45 px-2 py-1.5 mb-2">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
-            <div className="flex items-center justify-start min-w-0">
+            <div className="flex items-center justify-start gap-1 min-w-0">
               <FormatAdminManageButton formatKeyOrId="all_features" formatTitle="যাবতীয় ফিচার সমূহ" />
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSectionItemTarget({
+                      sectionPageKey: 'home_all_features',
+                      sectionTitleBn: 'যাবতীয় ফিচার সমূহ',
+                      item: null,
+                    })
+                  }
+                  className="h-6 px-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold inline-flex items-center gap-0.5 shadow-2xs cursor-pointer shrink-0"
+                  title="নতুন ফিচার যোগ করুন"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span className="hidden xs:inline">ফিচার</span>
+                </button>
+              )}
             </div>
 
             <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
@@ -1370,28 +1920,85 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
             (item, idx) => {
               const Icon = item.icon;
               const jewel = formatGAccents[idx % formatGAccents.length];
+              const isHiddenItem = Boolean((item as any)._isHidden);
               return (
                 <EditableElement
                   key={item.id}
                   elementKey={item.id}
                   titleBn={item.titleBn}
                   type="structure"
+                  disableDirectClick
+                  onCustomEdit={() =>
+                    setSectionItemTarget({
+                      sectionPageKey: 'home_all_features',
+                      sectionTitleBn: 'যাবতীয় ফিচার সমূহ',
+                      item: {
+                        id: item.id,
+                        titleBn: item.titleBn,
+                        subtitleBn: item.subtitleBn,
+                        iconName: (item as any).iconName || 'Sparkles',
+                        badgeText: (item as any).badge,
+                        isHidden: isHiddenItem,
+                        order: (item as any)._order,
+                      },
+                    })
+                  }
+                  onCustomDelete={() =>
+                    setSectionDeleteTarget({
+                      pageKey: 'home_all_features',
+                      sectionTitleBn: 'যাবতীয় ফিচার সমূহ',
+                      id: item.id,
+                      titleBn: item.titleBn,
+                    })
+                  }
                   initialData={{
                     id: item.id,
                     titleBn: item.titleBn,
                     subtitleBn: item.subtitleBn,
                     icon: (item as any).iconName || 'Sparkles',
-                    visibility: !(item as any)._isHidden,
+                    visibility: !isHiddenItem,
                   }}
                 >
                   <motion.div
                     layout
                     onClick={() => handleFormatGClick(item)}
-                    className="group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FAFBFD] to-indigo-50/75 dark:from-[#1B2242] dark:via-[#161C38] dark:to-[#11162C] border border-indigo-200/80 dark:border-indigo-700/45 shadow-[0_2px_8px_rgba(79,70,229,0.08)] hover:border-indigo-400 hover:shadow-[0_6px_14px_rgba(79,70,229,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full"
+                    className={`group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FAFBFD] to-indigo-50/75 dark:from-[#1B2242] dark:via-[#161C38] dark:to-[#11162C] border border-indigo-200/80 dark:border-indigo-700/45 shadow-[0_2px_8px_rgba(79,70,229,0.08)] hover:border-indigo-400 hover:shadow-[0_6px_14px_rgba(79,70,229,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full ${
+                      isHiddenItem ? 'opacity-65 border-dashed border-amber-400' : ''
+                    }`}
                   >
-                    <div className="absolute top-1 right-1 z-10">
+                    <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5">
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSectionItemTarget({
+                              sectionPageKey: 'home_all_features',
+                              sectionTitleBn: 'যাবতীয় ফিচার সমূহ',
+                              item: {
+                                id: item.id,
+                                titleBn: item.titleBn,
+                                subtitleBn: item.subtitleBn,
+                                iconName: (item as any).iconName || 'Sparkles',
+                                badgeText: (item as any).badge,
+                                isHidden: isHiddenItem,
+                                order: (item as any)._order,
+                              },
+                            });
+                          }}
+                          className="p-1 rounded-md bg-white/90 dark:bg-slate-800/90 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-700/60 hover:bg-indigo-50 cursor-pointer"
+                          title="এডিট করুন"
+                        >
+                          <Edit2 className="w-2.5 h-2.5" />
+                        </button>
+                      )}
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
+                    {isAdmin && isHiddenItem && (
+                      <span className="absolute top-1 left-1 text-[9px] font-bold px-1 rounded bg-amber-500 text-white">
+                        লুকানো
+                      </span>
+                    )}
                     <div
                       className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0"
                       style={{
@@ -1413,6 +2020,17 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                       <CheckSquare className="w-2.5 h-2.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                       <span className="truncate">{item.subtitleBn}</span>
                     </p>
+                    {isAdmin && expandedSections.all_features && (
+                      <div
+                        className="mt-1.5 flex items-center justify-center gap-1 pt-1 border-t border-indigo-200/60 dark:border-indigo-800/50 w-full"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button type="button" disabled={idx === 0} onClick={() => handleMoveHomeSectionItem('home_all_features', 'যাবতীয় ফিচার সমূহ', liveAllFeatures, idx, -1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="আগে নিন"><ArrowUp className="w-2.5 h-2.5" /></button>
+                        <button type="button" disabled={idx === liveAllFeatures.length - 1} onClick={() => handleMoveHomeSectionItem('home_all_features', 'যাবতীয় ফিচার সমূহ', liveAllFeatures, idx, 1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="পরে নিন"><ArrowDown className="w-2.5 h-2.5" /></button>
+                        <button type="button" onClick={() => handleToggleHomeSectionItemHidden('home_all_features', 'যাবতীয় ফিচার সমূহ', item)} className="p-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 cursor-pointer" title={isHiddenItem ? 'দৃশ্যমান করুন' : 'লুকান'}>{isHiddenItem ? <Eye className="w-2.5 h-2.5" /> : <EyeOff className="w-2.5 h-2.5" />}</button>
+                        <button type="button" onClick={() => setSectionDeleteTarget({ pageKey: 'home_all_features', sectionTitleBn: 'যাবতীয় ফিচার সমূহ', id: item.id, titleBn: item.titleBn })} className="p-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 cursor-pointer" title="মুছুন"><Trash2 className="w-2.5 h-2.5" /></button>
+                      </div>
+                    )}
                   </motion.div>
                 </EditableElement>
               );
@@ -2488,6 +3106,55 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
           initialTab="questions"
           onSaved={() => setFormatSyncTick((v) => v + 1)}
         />
+      )}
+
+      {/* Board-Books-Parity Home Section Item Add/Edit Modal */}
+      {isAdmin && (
+        <HomeSectionItemModal
+          target={sectionItemTarget}
+          onClose={() => setSectionItemTarget(null)}
+          onSaved={(msg) => {
+            setFormatSyncTick((v) => v + 1);
+            showBoardToast(msg);
+          }}
+        />
+      )}
+
+      {/* Home Section Item Delete Confirmation Modal */}
+      {isAdmin && sectionDeleteTarget && (
+        <UniversalModal
+          isOpen={Boolean(sectionDeleteTarget)}
+          onClose={() => setSectionDeleteTarget(null)}
+          title="আইটেম মুছে ফেলবেন?"
+          subtitle={sectionDeleteTarget.sectionTitleBn}
+          themeColor="emerald"
+          maxWidth="sm"
+          zIndex={110}
+          icon={<Trash2 className="w-5 h-5 text-rose-600" />}
+          footer={
+            <div className="flex items-center justify-end gap-2 w-full">
+              <button
+                type="button"
+                onClick={() => setSectionDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
+              >
+                বাতিল
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteSectionItem}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+              >
+                মুছে ফেলুন
+              </button>
+            </div>
+          }
+        >
+          <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+            আপনি কি নিশ্চিত যে <strong>&ldquo;{sectionDeleteTarget.titleBn}&rdquo;</strong> কার্ডটি{' '}
+            {sectionDeleteTarget.sectionTitleBn} সেকশন থেকে মুছে ফেলতে চান?
+          </p>
+        </UniversalModal>
       )}
     </div>
   );
