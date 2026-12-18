@@ -9,6 +9,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Edit2,
   Eye,
   EyeOff,
   FileText,
@@ -23,6 +24,7 @@ import {
   LayoutGrid,
   List,
   Play,
+  Plus,
   RotateCcw,
   Save,
   Search,
@@ -67,6 +69,7 @@ import { FormatAdminManageButton } from '../admin/universal/FormatAdminManageBut
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 import { toBengaliDigits } from '../../utils/bengali';
+import { CleanQuestionModal } from '../question/CleanQuestionModal';
 
 interface QuestionBankScreenProps {
   user: UserProfile | null;
@@ -124,7 +127,10 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
   onNavigate,
   onStartCustomExam,
 }) => {
-  const { isAdmin } = useAdminEdit();
+  const { isAdmin, openEditor } = useAdminEdit();
+  const [isAddQuestionOpen, setIsAddQuestionOpen] = useState(false);
+  const [editingMcq, setEditingMcq] = useState<MCQQuestion | null>(null);
+  const [deletingQuestion, setDeletingQuestion] = useState<UnifiedQuestionRecord | null>(null);
   useEditablePage({
     pageKey: 'question_bank',
     pageTitleBn: 'প্রশ্ন ব্যাংক',
@@ -483,12 +489,45 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               <div className="flex items-center flex-wrap gap-2 shrink-0">
                 <AdminQuickEditToggle tone="dark" compact />
                 {isAdmin && (
-                  <FormatAdminManageButton
-                    formatKeyOrId="question_bank"
-                    formatTitle="প্রশ্নব্যাংক পরিচালনা"
-                    variant="inline"
-                    onManageClick={() => onNavigate('admin_panel')}
-                  />
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingMcq(null);
+                        setIsAddQuestionOpen(true);
+                      }}
+                      className="min-h-[42px] px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm active:scale-[0.98] transition-all"
+                      title="নতুন প্রশ্ন যোগ করুন"
+                    >
+                      <Plus className="w-4 h-4 stroke-[2.5]" />
+                      <span>প্রশ্ন যোগ</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openEditor({
+                          id: 'qbank_hero_header',
+                          elementKey: 'qbank_hero_header',
+                          titleBn: 'প্রশ্নব্যাংক হেডার',
+                          type: 'header',
+                        })
+                      }
+                      className="min-h-[42px] min-w-[42px] rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer transition-colors"
+                      title="হেডার এডিট করুন"
+                      aria-label="হেডার এডিট করুন"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                    <FormatAdminManageButton
+                      formatKeyOrId="question_bank"
+                      formatTitle="প্রশ্নব্যাংক পরিচালনা"
+                      variant="inline"
+                      onManageClick={() => {
+                        setEditingMcq(null);
+                        setIsAddQuestionOpen(true);
+                      }}
+                    />
+                  </>
                 )}
                 <button
                   type="button"
@@ -1195,11 +1234,51 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
 
                       <div className="flex items-center gap-1.5 shrink-0">
                         {isAdmin && (
-                          <FormatAdminManageButton
-                            formatKeyOrId={q.sourceId || q.id}
-                            formatTitle={q.subjectNameBn || 'প্রশ্ন'}
-                            variant="icon"
-                          />
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const targetMcq: MCQQuestion = q.rawMcq || {
+                                  id: q.sourceId || q.id,
+                                  subjectId: q.subjectId || 'gk',
+                                  topicId: '',
+                                  questionText: q.questionBn,
+                                  questionBn: q.questionBn,
+                                  options: q.optionsBn,
+                                  optionsBn: q.optionsBn,
+                                  correctAnswer: q.correctIndex,
+                                  correctOptionIndex: q.correctIndex,
+                                  explanation: q.explanationBn,
+                                  explanationBn: q.explanationBn,
+                                  reference: q.referenceBn || q.examNameBn || '',
+                                  referenceBook: q.referenceBn || q.examNameBn || '',
+                                  difficulty: 'মাঝারি',
+                                  status: 'published',
+                                };
+                                setEditingMcq(targetMcq);
+                                setIsAddQuestionOpen(true);
+                              }}
+                              className="min-h-[36px] min-w-[36px] p-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                              title="প্রশ্ন এডিট করুন"
+                              aria-label="প্রশ্ন এডিট করুন"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingQuestion(q)}
+                              className="min-h-[36px] min-w-[36px] p-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-300 hover:bg-rose-600 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                              title="প্রশ্ন মুছুন"
+                              aria-label="প্রশ্ন মুছুন"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                            <FormatAdminManageButton
+                              formatKeyOrId={q.sourceId || q.id}
+                              formatTitle={q.subjectNameBn || 'প্রশ্ন'}
+                              variant="icon"
+                            />
+                          </>
                         )}
                         <button
                           type="button"
@@ -1768,6 +1847,77 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
         }}
         onToast={showToast}
       />
+
+      {/* Admin Clean Question Create / Edit Modal */}
+      {isAdmin && (
+        <CleanQuestionModal
+          isOpen={isAddQuestionOpen}
+          onClose={() => {
+            setIsAddQuestionOpen(false);
+            setEditingMcq(null);
+          }}
+          user={user}
+          editMcqQuestion={editingMcq}
+          onSaved={({ message }) => {
+            showToast(message);
+            setVersion((v) => v + 1);
+          }}
+        />
+      )}
+
+      {/* Admin Delete Question Confirm Modal */}
+      <AdaptiveModalPortal
+        isOpen={Boolean(isAdmin && deletingQuestion)}
+        onClose={() => setDeletingQuestion(null)}
+        backdropClassName="bg-slate-950/60 backdrop-blur-sm"
+      >
+        <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-2xl">
+          <div className="space-y-1">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              প্রশ্নটি মুছে ফেলবেন?
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3">
+              {deletingQuestion?.questionBn}
+            </p>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setDeletingQuestion(null)}
+              className="min-h-[40px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
+            >
+              বাতিল
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!deletingQuestion) return;
+                try {
+                  if (deletingQuestion.rawMcq) {
+                    await questionBankService.deleteQuestionAsync(deletingQuestion.rawMcq.id);
+                  } else if (deletingQuestion.formatId) {
+                    await universalFormatService.deleteQuestion(
+                      deletingQuestion.formatId,
+                      deletingQuestion.sourceId || deletingQuestion.id
+                    );
+                  } else {
+                    await questionBankService.deleteQuestionAsync(deletingQuestion.sourceId || deletingQuestion.id);
+                  }
+                  showToast('প্রশ্নটি মুছে ফেলা হয়েছে');
+                  setVersion((v) => v + 1);
+                } catch {
+                  showToast('প্রশ্ন মুছতে সমস্যা হয়েছে');
+                } finally {
+                  setDeletingQuestion(null);
+                }
+              }}
+              className="min-h-[40px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+            >
+              মুছে ফেলুন
+            </button>
+          </div>
+        </div>
+      </AdaptiveModalPortal>
 
       {/* Practice Mode Modal */}
       {isPracticeModalOpen && (

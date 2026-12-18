@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Mail, X, ShieldCheck } from 'lucide-react';
+import { Mail, X, ExternalLink } from 'lucide-react';
 import {
   OTP_EMAIL_DISPATCH_EVENT,
   OtpEmailDispatchDetail,
@@ -21,12 +21,22 @@ export const OtpScreenFloatingBanner: React.FC = () => {
       if (dismissTimer) window.clearTimeout(dismissTimer);
       dismissTimer = window.setTimeout(() => {
         setActiveAlert(null);
-      }, 9500);
+      }, 12000);
     };
 
     const handleSwMessage = (ev: MessageEvent) => {
       if (ev.data?.type === 'hasib_open_email_app') {
-        openDeviceEmailApp();
+        if (ev.data?.inboxUrl) {
+          const a = document.createElement('a');
+          a.href = String(ev.data.inboxUrl);
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        } else {
+          openDeviceEmailApp();
+        }
       }
     };
 
@@ -57,36 +67,37 @@ export const OtpScreenFloatingBanner: React.FC = () => {
           role="status"
           aria-live="polite"
         >
-          <div
-            onClick={() => {
-              setActiveAlert(null);
-              openDeviceEmailApp();
-            }}
-            className="flex items-center gap-3 p-3 rounded-2xl bg-white/95 dark:bg-[#0D1A2D]/95 backdrop-blur-xl border border-emerald-200 dark:border-emerald-500/40 shadow-[0_18px_40px_-10px_rgba(5,150,105,0.28)] cursor-pointer hover:border-emerald-400 active:scale-[0.99] transition-all"
-          >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0A5363] to-[#059669] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <Mail className="w-4.5 h-4.5" />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
-                  নতুন ওটিপি আপনার ইমেইলে পাঠানো হয়েছে
-                </span>
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/95 dark:bg-[#0D1A2D]/95 backdrop-blur-xl border border-emerald-200 dark:border-emerald-500/40 shadow-[0_18px_40px_-10px_rgba(5,150,105,0.28)]">
+            <a
+              href={activeAlert.inboxUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                setActiveAlert(null);
+              }}
+              className="flex items-center gap-3 min-w-0 flex-1 rounded-xl p-1 -m-1 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/30 transition-colors cursor-pointer"
+            >
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0A5363] to-[#059669] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <Mail className="w-4.5 h-4.5" />
               </div>
-              <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug mt-0.5">
-                {activeAlert.maskedEmail ? `${activeAlert.maskedEmail} — ` : ''}
-                যে ফোনে ইমেইলটি লগইন আছে সেখানে ইমেইল দেখতে এখানে ট্যাপ করুন।
-              </p>
-            </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                    ওটিপি ইমেইল পাঠানো হয়েছে
+                  </span>
+                  <ExternalLink className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug mt-0.5">
+                  {activeAlert.maskedEmail ? `${activeAlert.maskedEmail} · ` : ''}
+                  ফোনের ইমেইল নোটিফিকেশনে কোডটি সরাসরি দেখা যাবে। {activeAlert.inboxLabel} খুলতে ট্যাপ করুন।
+                </p>
+              </div>
+            </a>
 
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setActiveAlert(null);
-              }}
+              onClick={() => setActiveAlert(null)}
               aria-label="নোটিফিকেশন বন্ধ করুন"
               className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center shrink-0 cursor-pointer"
             >

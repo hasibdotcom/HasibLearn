@@ -421,7 +421,7 @@ export interface MCQQuestion {
   chapterId?: string; // alias for topicId
   questionText?: string;
   questionImage?: string;
-  options?: [string, string, string, string];
+  options?: string[];
   optionA?: string;
   optionB?: string;
   optionC?: string;
@@ -454,7 +454,7 @@ export interface MCQQuestion {
   subtopicName?: string;
   subtopicNameBn?: string;
   questionBn?: string; // alias for questionText
-  optionsBn?: [string, string, string, string]; // alias for options
+  optionsBn?: string[]; // alias for options
   correctOptionIndex?: number; // alias for correctAnswer
   explanationBn?: string; // alias for explanation
   imageUrl?: string; // alias for questionImage

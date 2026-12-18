@@ -14,6 +14,7 @@ import {
   HelpCircle,
   Flame,
   PlusCircle,
+  Plus,
   BookPlus,
   Library,
   ShieldCheck,
@@ -84,7 +85,7 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
   onNavigate,
   onOpenCategoryHub,
 }) => {
-  const { isAdmin } = useAdminEdit();
+  const { isAdmin, openEditor, openAddModal } = useAdminEdit();
   const { isEditModeActive } = useEditablePage(
     {
       pageKey: 'exam_hub',
@@ -352,24 +353,44 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                 type="banner"
                 disableDirectClick
               >
-                <button
-                  type="button"
-                  onClick={() => setShowFavFolderModal(true)}
-                  className="w-full text-left bg-white rounded-2xl border border-emerald-100/90 shadow-[0_3px_14px_rgba(20,83,45,0.06)] hover:shadow-[0_6px_20px_rgba(20,83,45,0.10)] hover:border-emerald-300 active:scale-[0.99] transition-all px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-3 sm:gap-4 cursor-pointer"
-                >
-                  <div className="shrink-0 flex items-center justify-center">
-                    <BannerFavFolderIllustration className="w-16 h-13 sm:w-20 sm:h-16" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h2 className="text-[15px] sm:text-lg font-black text-[#12452B] leading-snug">
-                      ফেভারিট ফোল্ডার থেকে মডেল টেস্ট
-                    </h2>
-                    <p className="text-xs sm:text-[13px] font-semibold text-slate-600 mt-0.5 truncate">
-                      ফোল্ডার থেকে কাস্টম মডেল টেস্ট
-                    </p>
-                  </div>
-                  <ChevronsRight className="w-6 h-6 text-slate-400 shrink-0" />
-                </button>
+                <div className="relative w-full">
+                  <button
+                    type="button"
+                    onClick={() => setShowFavFolderModal(true)}
+                    className="w-full text-left bg-white dark:bg-[#131C31] rounded-2xl border border-emerald-100/90 dark:border-emerald-900/50 shadow-[0_3px_14px_rgba(20,83,45,0.06)] hover:shadow-[0_6px_20px_rgba(20,83,45,0.10)] hover:border-emerald-300 active:scale-[0.99] transition-all px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-3 sm:gap-4 cursor-pointer"
+                  >
+                    <div className="shrink-0 flex items-center justify-center">
+                      <BannerFavFolderIllustration className="w-16 h-13 sm:w-20 sm:h-16" />
+                    </div>
+                    <div className="flex-1 min-w-0 pr-8">
+                      <h2 className="text-[15px] sm:text-lg font-black text-[#12452B] dark:text-emerald-200 leading-snug">
+                        ফেভারিট ফোল্ডার থেকে মডেল টেস্ট
+                      </h2>
+                      <p className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5 truncate">
+                        ফোল্ডার থেকে কাস্টম মডেল টেস্ট
+                      </p>
+                    </div>
+                    <ChevronsRight className="w-6 h-6 text-slate-400 shrink-0" />
+                  </button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openEditor({
+                          id: 'exam_banner_fav_folder',
+                          elementKey: 'exam_banner_fav_folder',
+                          titleBn: 'ফেভারিট ফোল্ডার থেকে মডেল টেস্ট',
+                          type: 'banner',
+                        })
+                      }
+                      aria-label="ব্যানার এডিট করুন"
+                      title="এডিট করুন"
+                      className="absolute top-2 right-2 z-10 w-8 h-8 rounded-lg bg-white/95 dark:bg-slate-800 border border-emerald-200 dark:border-slate-600 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer shadow-xs transition-colors"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </EditableElement>
 
               {/* Banner 2: কাস্টম মডেল টেস্ট তৈরি */}
@@ -379,24 +400,44 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                 type="banner"
                 disableDirectClick
               >
-                <button
-                  type="button"
-                  onClick={() => setCustomModalMode('custom')}
-                  className="w-full text-left bg-white rounded-2xl border border-emerald-100/90 shadow-[0_3px_14px_rgba(20,83,45,0.06)] hover:shadow-[0_6px_20px_rgba(20,83,45,0.10)] hover:border-emerald-300 active:scale-[0.99] transition-all px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-3 sm:gap-4 cursor-pointer"
-                >
-                  <div className="shrink-0 flex items-center justify-center">
-                    <BannerCustomTestIllustration className="w-16 h-13 sm:w-20 sm:h-16" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h2 className="text-[15px] sm:text-lg font-black text-[#12452B] leading-snug">
-                      কাস্টম মডেল টেস্ট তৈরি
-                    </h2>
-                    <p className="text-xs sm:text-[13px] font-semibold text-slate-600 mt-0.5 truncate">
-                      ক্যাটাগরি ও সাবজেক্ট এর সমন্বয়
-                    </p>
-                  </div>
-                  <ChevronsRight className="w-6 h-6 text-slate-400 shrink-0" />
-                </button>
+                <div className="relative w-full">
+                  <button
+                    type="button"
+                    onClick={() => setCustomModalMode('custom')}
+                    className="w-full text-left bg-white dark:bg-[#131C31] rounded-2xl border border-emerald-100/90 dark:border-emerald-900/50 shadow-[0_3px_14px_rgba(20,83,45,0.06)] hover:shadow-[0_6px_20px_rgba(20,83,45,0.10)] hover:border-emerald-300 active:scale-[0.99] transition-all px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-3 sm:gap-4 cursor-pointer"
+                  >
+                    <div className="shrink-0 flex items-center justify-center">
+                      <BannerCustomTestIllustration className="w-16 h-13 sm:w-20 sm:h-16" />
+                    </div>
+                    <div className="flex-1 min-w-0 pr-8">
+                      <h2 className="text-[15px] sm:text-lg font-black text-[#12452B] dark:text-emerald-200 leading-snug">
+                        কাস্টম মডেল টেস্ট তৈরি
+                      </h2>
+                      <p className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5 truncate">
+                        ক্যাটাগরি ও সাবজেক্ট এর সমন্বয়
+                      </p>
+                    </div>
+                    <ChevronsRight className="w-6 h-6 text-slate-400 shrink-0" />
+                  </button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openEditor({
+                          id: 'exam_banner_custom_test',
+                          elementKey: 'exam_banner_custom_test',
+                          titleBn: 'কাস্টম মডেল টেস্ট তৈরি',
+                          type: 'banner',
+                        })
+                      }
+                      aria-label="ব্যানার এডিট করুন"
+                      title="এডিট করুন"
+                      className="absolute top-2 right-2 z-10 w-8 h-8 rounded-lg bg-white/95 dark:bg-slate-800 border border-emerald-200 dark:border-slate-600 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer shadow-xs transition-colors"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </EditableElement>
             </section>
 
@@ -416,11 +457,38 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                     </h2>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
+                    {isAdmin && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openAddModal({ defaultType: 'card' })}
+                          className="h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                          title="নতুন কার্ড যোগ করুন"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">যোগ</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openEditor({
+                              id: 'exam_section_subject_header',
+                              elementKey: 'exam_section_subject_header',
+                              titleBn: 'বিষয় ভিত্তিক কাস্টম মডেল টেস্ট',
+                              type: 'header',
+                            })
+                          }
+                          aria-label="সেকশন এডিট করুন"
+                          className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
                     <FormatAdminManageButton
                       formatKeyOrId="exam_subject_categories"
                       formatTitle="বিষয় ভিত্তিক মডেল টেস্ট"
                       variant="inline"
-                      onManageClick={() => onNavigate('admin_panel')}
                     />
                     <button
                       type="button"
@@ -472,9 +540,25 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                           </div>
                         </button>
                         {isAdmin && (
-                          <span className="absolute top-1.5 right-1.5 z-10">
+                          <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openEditor({
+                                  id: `exam_subj_cat_${cat.id}`,
+                                  elementKey: `exam_subj_cat_${cat.id}`,
+                                  titleBn: cat.titleBn,
+                                  type: 'card',
+                                })
+                              }
+                              aria-label={`${cat.titleBn} এডিট করুন`}
+                              title="এডিট করুন"
+                              className="w-6.5 h-6.5 rounded-lg bg-white/95 dark:bg-slate-800 border border-blue-200 dark:border-slate-600 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer shadow-xs transition-colors"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                            </button>
                             <FormatAdminManageButton formatId={cat.id} formatTitle={cat.titleBn} variant="icon" />
-                          </span>
+                          </div>
                         )}
                       </div>
                     </EditableElement>
@@ -508,7 +592,22 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                         </span>
                       </button>
                       {isAdmin && (
-                        <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5">
+                        <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openEditor({
+                                id: `exam_subj_cat_${cat.id}`,
+                                elementKey: `exam_subj_cat_${cat.id}`,
+                                titleBn: cat.titleBn,
+                                type: 'card',
+                              })
+                            }
+                            aria-label={`${cat.titleBn} এডিট করুন`}
+                            className="w-6.5 h-6.5 rounded-lg bg-white/95 dark:bg-slate-800 border border-blue-200 dark:border-slate-600 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer shadow-xs transition-colors"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                          </button>
                           <FormatAdminManageButton formatId={cat.id} formatTitle={cat.titleBn} variant="icon" />
                         </div>
                       )}
@@ -534,11 +633,37 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                     </h2>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
+                    {isAdmin && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openAddModal({ defaultType: 'card' })}
+                          className="h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">যোগ</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openEditor({
+                              id: 'exam_section_recruitment_header',
+                              elementKey: 'exam_section_recruitment_header',
+                              titleBn: 'নিয়োগ পরীক্ষার মডেল টেস্ট',
+                              type: 'header',
+                            })
+                          }
+                          aria-label="সেকশন এডিট করুন"
+                          className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
                     <FormatAdminManageButton
                       formatKeyOrId="exam_recruitment_categories"
                       formatTitle="নিয়োগ পরীক্ষার মডেল টেস্ট"
                       variant="inline"
-                      onManageClick={() => onNavigate('admin_panel')}
                     />
                     <button
                       type="button"
@@ -590,9 +715,24 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                           </div>
                         </button>
                         {isAdmin && (
-                          <span className="absolute top-1.5 right-1.5 z-10">
+                          <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openEditor({
+                                  id: `exam_rec_cat_${cat.id}`,
+                                  elementKey: `exam_rec_cat_${cat.id}`,
+                                  titleBn: cat.titleBn,
+                                  type: 'card',
+                                })
+                              }
+                              aria-label={`${cat.titleBn} এডিট করুন`}
+                              className="w-6.5 h-6.5 rounded-lg bg-white/95 dark:bg-slate-800 border border-blue-200 dark:border-slate-600 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer shadow-xs transition-colors"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                            </button>
                             <FormatAdminManageButton formatId={cat.id} formatTitle={cat.titleBn} variant="icon" />
-                          </span>
+                          </div>
                         )}
                       </div>
                     </EditableElement>
@@ -626,7 +766,22 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                         </span>
                       </button>
                       {isAdmin && (
-                        <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5">
+                        <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openEditor({
+                                id: `exam_rec_cat_${cat.id}`,
+                                elementKey: `exam_rec_cat_${cat.id}`,
+                                titleBn: cat.titleBn,
+                                type: 'card',
+                              })
+                            }
+                            aria-label={`${cat.titleBn} এডিট করুন`}
+                            className="w-6.5 h-6.5 rounded-lg bg-white/95 dark:bg-slate-800 border border-blue-200 dark:border-slate-600 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer shadow-xs transition-colors"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                          </button>
                           <FormatAdminManageButton formatId={cat.id} formatTitle={cat.titleBn} variant="icon" />
                         </div>
                       )}
@@ -652,11 +807,37 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                     </h2>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
+                    {isAdmin && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openAddModal({ defaultType: 'card' })}
+                          className="h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">যোগ</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openEditor({
+                              id: 'exam_section_chapter_header',
+                              elementKey: 'exam_section_chapter_header',
+                              titleBn: 'অধ্যায় ভিত্তিক মডেল টেস্ট',
+                              type: 'header',
+                            })
+                          }
+                          aria-label="সেকশন এডিট করুন"
+                          className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
                     <FormatAdminManageButton
                       formatKeyOrId="exam_chapter_categories"
                       formatTitle="অধ্যায় ভিত্তিক মডেল টেস্ট"
                       variant="inline"
-                      onManageClick={() => onNavigate('admin_panel')}
                     />
                     <button
                       type="button"
@@ -706,9 +887,24 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                           </div>
                         </button>
                         {isAdmin && (
-                          <span className="absolute top-1.5 right-1.5 z-10">
+                          <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openEditor({
+                                  id: `exam_chap_subj_${item.subject.id}`,
+                                  elementKey: `exam_chap_subj_${item.subject.id}`,
+                                  titleBn: item.subject.nameBn,
+                                  type: 'card',
+                                })
+                              }
+                              aria-label={`${item.subject.nameBn} এডিট করুন`}
+                              className="w-6.5 h-6.5 rounded-lg bg-white/95 dark:bg-slate-800 border border-blue-200 dark:border-slate-600 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer shadow-xs transition-colors"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                            </button>
                             <FormatAdminManageButton formatId={item.subject.id} formatTitle={item.subject.nameBn} variant="icon" />
-                          </span>
+                          </div>
                         )}
                       </div>
                     </EditableElement>
@@ -740,7 +936,22 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                         </span>
                       </button>
                       {isAdmin && (
-                        <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5">
+                        <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openEditor({
+                                id: `exam_chap_subj_${item.subject.id}`,
+                                elementKey: `exam_chap_subj_${item.subject.id}`,
+                                titleBn: item.subject.nameBn,
+                                type: 'card',
+                              })
+                            }
+                            aria-label={`${item.subject.nameBn} এডিট করুন`}
+                            className="w-6.5 h-6.5 rounded-lg bg-white/95 dark:bg-slate-800 border border-blue-200 dark:border-slate-600 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer shadow-xs transition-colors"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                          </button>
                           <FormatAdminManageButton formatId={item.subject.id} formatTitle={item.subject.nameBn} variant="icon" />
                         </div>
                       )}
@@ -758,24 +969,43 @@ export const ExamHubScreen: React.FC<ExamHubScreenProps> = ({
                 type="banner"
                 disableDirectClick
               >
-                <button
-                  type="button"
-                  onClick={() => setCustomModalMode('preferred')}
-                  className="w-full text-left bg-white rounded-2xl border border-emerald-100/90 shadow-[0_3px_14px_rgba(20,83,45,0.06)] hover:shadow-[0_6px_20px_rgba(20,83,45,0.10)] hover:border-emerald-300 active:scale-[0.99] transition-all px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-3 sm:gap-4 cursor-pointer"
-                >
-                  <div className="shrink-0 flex items-center justify-center">
-                    <BannerBottomCreateIllustration className="w-16 h-13 sm:w-20 sm:h-16" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h2 className="text-[15px] sm:text-lg font-black text-[#12452B] leading-snug">
-                      পছন্দমতো মডেল টেস্ট তৈরি
-                    </h2>
-                    <p className="text-xs sm:text-[13px] font-semibold text-slate-600 mt-0.5 truncate">
-                      ফেভারিট প্রশ্ন দিয়ে মডেল টেস্ট তৈরি
-                    </p>
-                  </div>
-                  <ChevronsRight className="w-6 h-6 text-slate-400 shrink-0" />
-                </button>
+                <div className="relative w-full">
+                  <button
+                    type="button"
+                    onClick={() => setCustomModalMode('preferred')}
+                    className="w-full text-left bg-white dark:bg-[#131C31] rounded-2xl border border-emerald-100/90 dark:border-emerald-900/50 shadow-[0_3px_14px_rgba(20,83,45,0.06)] hover:shadow-[0_6px_20px_rgba(20,83,45,0.10)] hover:border-emerald-300 active:scale-[0.99] transition-all px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-3 sm:gap-4 cursor-pointer"
+                  >
+                    <div className="shrink-0 flex items-center justify-center">
+                      <BannerBottomCreateIllustration className="w-16 h-13 sm:w-20 sm:h-16" />
+                    </div>
+                    <div className="flex-1 min-w-0 pr-8">
+                      <h2 className="text-[15px] sm:text-lg font-black text-[#12452B] dark:text-emerald-200 leading-snug">
+                        পছন্দমতো মডেল টেস্ট তৈরি
+                      </h2>
+                      <p className="text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5 truncate">
+                        ফেভারিট প্রশ্ন দিয়ে মডেল টেস্ট তৈরি
+                      </p>
+                    </div>
+                    <ChevronsRight className="w-6 h-6 text-slate-400 shrink-0" />
+                  </button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openEditor({
+                          id: 'exam_banner_preferred_test',
+                          elementKey: 'exam_banner_preferred_test',
+                          titleBn: 'পছন্দমতো মডেল টেস্ট তৈরি',
+                          type: 'banner',
+                        })
+                      }
+                      aria-label="ব্যানার এডিট করুন"
+                      className="absolute top-2 right-2 z-10 w-8 h-8 rounded-lg bg-white/95 dark:bg-slate-800 border border-emerald-200 dark:border-slate-600 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer shadow-xs transition-colors"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </EditableElement>
             </section>
           </div>

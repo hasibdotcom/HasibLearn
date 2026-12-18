@@ -61,6 +61,7 @@ import { AutoPositionSelect } from '../../common/AutoPositionSelect';
 import { MathSymbolToolbar, MathTargetField } from '../../common/MathSymbolToolbar';
 import { ExamAppearancesEditor } from '../../question/ExamAppearancesEditor';
 import { AdminBulkImportModal } from '../AdminBulkImportModal';
+import { CleanQuestionModal } from '../../question/CleanQuestionModal';
 
 interface UniversalFormatEditorModalProps {
   isOpen: boolean;
@@ -1424,255 +1425,21 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
 
         </div>
 
-        {/* Question Modal Sub-form */}
-        <AdaptiveModalPortal
+        {/* Question Modal Sub-form (Clean Minimal Format) */}
+        <CleanQuestionModal
           isOpen={Boolean(editingQuestion)}
           onClose={() => setEditingQuestion(null)}
-          baseZIndex={110}
-          backdropClassName="bg-slate-950/80 backdrop-blur-xs"
-          containerClassName="p-3"
-        >
-          {editingQuestion && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-5 shadow-2xl space-y-3.5 max-h-full overflow-y-auto overscroll-contain">
-              <div className="flex items-center justify-between border-b pb-2">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                  {editingQuestion.id ? 'প্রশ্ন সম্পাদনা' : 'নতুন প্রশ্ন তৈরি'}
-                </h4>
-                <button type="button" onClick={() => setEditingQuestion(null)} className="p-1 text-slate-400 hover:text-slate-600">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <form onSubmit={handleSaveQuestion} className="space-y-3 text-xs">
-                <MathSymbolToolbar
-                  compact
-                  activeTargetId={activeMathTarget}
-                  onSelectTargetId={setActiveMathTarget}
-                  targets={[
-                    {
-                      id: 'question',
-                      label: 'প্রশ্ন',
-                      value: editingQuestion.questionBn || '',
-                      onChange: (val) => setEditingQuestion((prev) => (prev ? { ...prev, questionBn: val } : prev)),
-                      elementRef: qTextRef,
-                    },
-                    ...[0, 1, 2, 3].map((idx) => ({
-                      id: `opt${idx}`,
-                      label: `অপশন ${['ক', 'খ', 'গ', 'ঘ'][idx]}`,
-                      value: (editingQuestion.optionsBn || ['', '', '', ''])[idx] || '',
-                      onChange: (val: string) =>
-                        setEditingQuestion((prev) => {
-                          if (!prev) return prev;
-                          const nextOpts = [...(prev.optionsBn || ['', '', '', ''])];
-                          nextOpts[idx] = val;
-                          const selectedIdx = typeof prev.correctIndex === 'number' ? prev.correctIndex : 0;
-                          return {
-                            ...prev,
-                            optionsBn: nextOpts,
-                            correctAnswerBn: selectedIdx === idx ? val : prev.correctAnswerBn,
-                          };
-                        }),
-                      elementRef: [qOpt0Ref, qOpt1Ref, qOpt2Ref, qOpt3Ref][idx],
-                    })),
-                    {
-                      id: 'explanation',
-                      label: 'ব্যাখ্যা',
-                      value: editingQuestion.explanationBn || '',
-                      onChange: (val) => setEditingQuestion((prev) => (prev ? { ...prev, explanationBn: val } : prev)),
-                      elementRef: qExpRef,
-                    },
-                    {
-                      id: 'shortcut',
-                      label: 'শর্টকাট সূত্র',
-                      value: editingQuestion.shortcutFormulaBn || '',
-                      onChange: (val) => setEditingQuestion((prev) => (prev ? { ...prev, shortcutFormulaBn: val } : prev)),
-                      elementRef: qShortRef,
-                    },
-                  ] satisfies MathTargetField[]}
-                />
-
-                <div>
-                  <label className="block font-bold mb-1">প্রশ্নের মূল বক্তব্য (বাংলা)*</label>
-                  <textarea
-                    ref={qTextRef}
-                    rows={2}
-                    required
-                    value={editingQuestion.questionBn || ''}
-                    onFocus={() => setActiveMathTarget('question')}
-                    onChange={(e) => setEditingQuestion({ ...editingQuestion, questionBn: e.target.value })}
-                    placeholder="যেমন: বাংলাদেশের সংবিধান কত তারিখে কার্যকর হয়?"
-                    className="font-math w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="block font-bold">৪টি অপশন (MCQ)* — সঠিক উত্তরের রেডিও বাটনে টিক দিন</label>
-                  {(editingQuestion.optionsBn || ['', '', '', '']).map((opt, oIdx) => {
-                    const currentCorrectIdx =
-                      typeof editingQuestion.correctIndex === 'number'
-                        ? editingQuestion.correctIndex
-                        : Math.max(
-                            0,
-                            (editingQuestion.optionsBn || []).findIndex(
-                              (o) => o && o === editingQuestion.correctAnswerBn
-                            )
-                          );
-                    return (
-                      <div key={oIdx} className="flex items-center gap-2">
-                        <span className="w-6 text-center font-bold text-slate-500">
-                          {['ক', 'খ', 'গ', 'ঘ'][oIdx] || oIdx + 1}
-                        </span>
-                        <input
-                          ref={[qOpt0Ref, qOpt1Ref, qOpt2Ref, qOpt3Ref][oIdx]}
-                          type="text"
-                          value={opt}
-                          onFocus={() => setActiveMathTarget(`opt${oIdx}`)}
-                          onChange={(e) => {
-                            const nextVal = e.target.value;
-                            const newOpts = [...(editingQuestion.optionsBn || ['', '', '', ''])];
-                            newOpts[oIdx] = nextVal;
-                            setEditingQuestion({
-                              ...editingQuestion,
-                              optionsBn: newOpts,
-                              correctIndex: currentCorrectIdx,
-                              correctAnswerBn:
-                                currentCorrectIdx === oIdx ? nextVal : editingQuestion.correctAnswerBn,
-                            });
-                          }}
-                          placeholder={`অপশন ${['ক', 'খ', 'গ', 'ঘ'][oIdx]}`}
-                          className="font-math flex-1 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
-                          required
-                        />
-                        <input
-                          type="radio"
-                          name="correctOpt"
-                          checked={currentCorrectIdx === oIdx}
-                          onChange={() =>
-                            setEditingQuestion({
-                              ...editingQuestion,
-                              correctAnswerBn: opt,
-                              correctIndex: oIdx,
-                            })
-                          }
-                          title="সঠিক উত্তর হিসেবে চিহ্নিত করুন"
-                          className="w-4 h-4 text-emerald-600 cursor-pointer"
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div>
-                  <label className="block font-bold mb-1">বিস্তারিত ব্যাখ্যা (Explanation)</label>
-                  <textarea
-                    ref={qExpRef}
-                    rows={3}
-                    value={editingQuestion.explanationBn || ''}
-                    onFocus={() => setActiveMathTarget('explanation')}
-                    onChange={(e) => setEditingQuestion({ ...editingQuestion, explanationBn: e.target.value })}
-                    placeholder="প্রশ্নের বিস্তারিত ব্যাখ্যা ও তথ্যসূত্র..."
-                    className="font-math w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold mb-1">সংক্ষিপ্ত সূত্র বা সমাধান টেকনিক (Shortcut)</label>
-                  <input
-                    ref={qShortRef}
-                    type="text"
-                    value={editingQuestion.shortcutFormulaBn || ''}
-                    onFocus={() => setActiveMathTarget('shortcut')}
-                    onChange={(e) => setEditingQuestion({ ...editingQuestion, shortcutFormulaBn: e.target.value })}
-                    placeholder="যেমন: শতকরা হার = (লাভ/ক্রয়মূল্য) × ১০০"
-                    className="font-math w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
-                  />
-                </div>
-
-                <ExamAppearancesEditor
-                  compact
-                  appearances={editingQuestion.examAppearances || []}
-                  onChangeAppearances={(next) =>
-                    setEditingQuestion((prev) => (prev ? { ...prev, examAppearances: next } : prev))
-                  }
-                  referenceBook={editingQuestion.referenceBook || ''}
-                  onChangeReferenceBook={(val) =>
-                    setEditingQuestion((prev) => (prev ? { ...prev, referenceBook: val } : prev))
-                  }
-                />
-
-                <div className="space-y-1.5">
-                  <label className="font-bold flex items-center gap-1">
-                    <ImageIcon className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>প্রশ্নের ছবি / ডায়াগ্রাম (ঐচ্ছিক)</span>
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={editingQuestion.imageUrl || ''}
-                      onChange={(e) => setEditingQuestion({ ...editingQuestion, imageUrl: e.target.value })}
-                      placeholder="ছবির URL বা আপলোড করুন..."
-                      className="flex-1 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30"
-                    />
-                    <label className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold cursor-pointer shrink-0">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{isUploading ? '...' : 'আপলোড'}</span>
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
-                        disabled={isUploading}
-                        onChange={async (e) => {
-                          const f = e.target.files?.[0];
-                          if (!f) return;
-                          setIsUploading(true);
-                          try {
-                            const res = await universalFormatService.uploadMedia(f, 'image');
-                            setEditingQuestion((prev) => (prev ? { ...prev, imageUrl: res.url } : null));
-                            showSuccess('প্রশ্নের ছবি আপলোড হয়েছে!');
-                          } catch (err: any) {
-                            setErrorMsg(err?.message || 'ছবি আপলোড ব্যর্থ।');
-                          } finally {
-                            setIsUploading(false);
-                          }
-                          e.currentTarget.value = '';
-                        }}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
-                  {editingQuestion.imageUrl && (
-                    <div className="relative inline-block">
-                      <img
-                        src={editingQuestion.imageUrl}
-                        alt="প্রশ্নের ছবি"
-                        className="max-h-28 rounded-xl border border-slate-200 object-contain"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setEditingQuestion({ ...editingQuestion, imageUrl: '' })}
-                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center cursor-pointer"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => setEditingQuestion(null)}
-                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold cursor-pointer"
-                  >
-                    বাতিল
-                  </button>
-                  <button type="submit" className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold cursor-pointer">
-                    সংরক্ষণ করুন
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-        </AdaptiveModalPortal>
+          currentFormatId={format.id}
+          currentFormatTitle={format.titleBn}
+          editFormatQuestion={editingQuestion}
+          ensureFormatExists={ensureFormatExists}
+          onSaved={({ message }) => {
+            loadFormat(format.id);
+            const updated = universalFormatService.getFormatById(format.id);
+            if (updated && onSaved) onSaved(updated);
+            showSuccess(message);
+          }}
+        />
 
         {/* Video Class Sub-form Modal */}
         <AdaptiveModalPortal

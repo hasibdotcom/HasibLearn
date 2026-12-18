@@ -20,6 +20,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const inboxUrl = (event.notification.data && event.notification.data.inboxUrl) || 'https://mail.google.com/mail/u/0/#inbox';
   event.waitUntil(
     (async () => {
       try {
@@ -32,11 +33,11 @@ self.addEventListener('notificationclick', (event) => {
           if ('focus' in client) {
             await client.focus();
           }
-          client.postMessage({ type: 'hasib_open_email_app' });
+          client.postMessage({ type: 'hasib_open_email_app', inboxUrl });
           return;
         }
         if (self.clients.openWindow) {
-          await self.clients.openWindow('mailto:');
+          await self.clients.openWindow(inboxUrl);
         }
       } catch (_) {}
     })()

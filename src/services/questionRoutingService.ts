@@ -344,13 +344,18 @@ class QuestionRoutingService {
       'মাঝারি': 'medium',
       'কঠিন': 'hard',
     };
-    const opts = [
-      q.options?.[0] || q.optionsBn?.[0] || '',
-      q.options?.[1] || q.optionsBn?.[1] || '',
-      q.options?.[2] || q.optionsBn?.[2] || '',
-      q.options?.[3] || q.optionsBn?.[3] || '',
-    ];
-    const cIdx = q.correctAnswer ?? q.correctOptionIndex ?? 0;
+    const rawOpts = (
+      q.options && q.options.length > 0
+        ? q.options
+        : q.optionsBn && q.optionsBn.length > 0
+        ? q.optionsBn
+        : []
+    ).map((o) => String(o ?? ''));
+    const opts = rawOpts.length >= 2 ? rawOpts : ['', '', '', ''];
+    const cIdx = Math.min(
+      Math.max(0, q.correctAnswer ?? q.correctOptionIndex ?? 0),
+      opts.length - 1
+    );
 
     return {
       id: q.id,

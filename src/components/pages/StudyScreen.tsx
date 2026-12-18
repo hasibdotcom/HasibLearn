@@ -13,6 +13,7 @@ import {
   CheckSquare,
   Clock,
   Compass,
+  Edit2,
   FileText,
   Filter,
   Flame,
@@ -21,6 +22,7 @@ import {
   History,
   Layers,
   Play,
+  Plus,
   RotateCcw,
   Search,
   SlidersHorizontal,
@@ -232,7 +234,7 @@ function ContentCoverThumb({ item }: { item: StudyItem }) {
 }
 
 export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) => {
-  const { isAdmin } = useAdminEdit();
+  const { isAdmin, openEditor, openAddModal } = useAdminEdit();
   useEditablePage({
     pageKey: 'study_tracker',
     pageTitleBn: 'পড়ালেখা ও প্রগতি ড্যাশবোর্ড',
@@ -632,6 +634,31 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
+            {isAdmin && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openEditor({
+                      id: `study_card_${item.id}`,
+                      elementKey: `study_card_${item.id}`,
+                      titleBn: item.titleBn,
+                      type: 'card',
+                    })
+                  }
+                  aria-label={`${item.titleBn} এডিট করুন`}
+                  title="এডিট করুন"
+                  className="min-h-[38px] min-w-[38px] p-1.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                </button>
+                <FormatAdminManageButton
+                  formatKeyOrId={item.id}
+                  formatTitle={item.titleBn}
+                  variant="icon"
+                />
+              </>
+            )}
             <button
               type="button"
               onClick={() => handleToggleBookmark(item)}
@@ -821,12 +848,38 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
               <div className="flex items-center flex-wrap gap-2 shrink-0">
                 <AdminQuickEditToggle tone="dark" compact />
                 {isAdmin && (
-                  <FormatAdminManageButton
-                    formatKeyOrId="study_tracker"
-                    formatTitle="পড়ালেখা পরিচালনা"
-                    variant="inline"
-                    onManageClick={() => onNavigate('admin_panel')}
-                  />
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openAddModal({ defaultType: 'card' })}
+                      className="min-h-[42px] px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm transition-all"
+                      title="নতুন পড়া বা নোট যোগ করুন"
+                    >
+                      <Plus className="w-4 h-4 stroke-[2.5]" />
+                      <span>যোগ করুন</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openEditor({
+                          id: 'study_dashboard_header',
+                          elementKey: 'study_dashboard_header',
+                          titleBn: 'পড়ালেখা ড্যাশবোর্ড হেডার',
+                          type: 'header',
+                        })
+                      }
+                      aria-label="হেডার এডিট করুন"
+                      title="হেডার এডিট করুন"
+                      className="min-h-[42px] min-w-[42px] rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer transition-colors"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                    <FormatAdminManageButton
+                      formatKeyOrId="study_tracker"
+                      formatTitle="পড়ালেখা পরিচালনা"
+                      variant="inline"
+                    />
+                  </>
                 )}
                 <button
                   type="button"
