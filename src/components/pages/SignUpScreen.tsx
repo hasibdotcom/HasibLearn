@@ -118,16 +118,12 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
   const [password, setPassword] = usePersistentDraft<string>('auth_signup_pw', '', {
     storage: 'session',
   });
-  const [confirmPassword, setConfirmPassword] = usePersistentDraft<string>('auth_signup_cpw', '', {
-    storage: 'session',
-  });
 
   // Refs & defensive guards so typed text (especially Email) never disappears when focusing Password or toggling options
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const customPrepRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
-  const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const typedNameGuardRef = useRef<string>(name || '');
   const typedEmailGuardRef = useRef<string>(email || '');
   const typedCustomPrepGuardRef = useRef<string>(customTargetExam || '');
@@ -377,25 +373,12 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
       return;
     }
 
-    const domConfirmVal = confirmPasswordRef.current?.value;
-    const rawConfirm =
-      typeof domConfirmVal === 'string' && domConfirmVal.length > 0
-        ? domConfirmVal
-        : confirmPassword || '';
-    if (rawPw !== rawConfirm) {
-      setErrorMsg('Password and Confirm Password do not match. Please try again.');
-      triggerShake();
-      confirmPasswordRef.current?.focus();
-      return;
-    }
-
     handleNameChange(cleanName);
     handleEmailChange(cleanEmail);
     if (targetExam === CUSTOM_PREP_OPTION) {
       handleCustomPrepChange(resolvedPreparation);
     }
     setPassword(rawPw);
-    setConfirmPassword(rawConfirm);
     setSubmittedIdentifier(cleanEmail);
 
     inFlightOtpRequestRef.current = true;
@@ -891,7 +874,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                     )}
                   </div>
 
-                  {/* 4. Vertical Stack: Password on top, Confirm Password underneath */}
+                  {/* 4. Password */}
                   <div className="hl-stagger-enter space-y-1" style={{ animationDelay: '135ms' }}>
                     <div>
                       <label
@@ -911,37 +894,6 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
                         autoComplete="off"
                         required
                         minLength={8}
-                        leftIcon={
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
-                            <Lock className="w-3.5 h-3.5" />
-                          </div>
-                        }
-                        eyeButtonClassName="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 cursor-pointer transition-colors"
-                        eyeIconClassName="w-3.5 h-3.5"
-                        className="w-full pl-8.5 pr-9 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#05141A]/90 border border-slate-200 dark:border-emerald-400/20 hover:border-emerald-400/70 dark:hover:border-emerald-400/50 focus:bg-white dark:focus:bg-[#092026] focus:border-emerald-600 dark:focus:border-emerald-400 text-[13px] sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 placeholder:font-normal focus:outline-none focus:ring-3 focus:ring-emerald-500/15 transition-all duration-200"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="hl-signup-confirm-password"
-                        className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-0.5 leading-tight"
-                      >
-                        Confirm Password <span className="text-emerald-600 dark:text-emerald-400">*</span>
-                      </label>
-                      <PasswordInput
-                        id="hl-signup-confirm-password"
-                        inputRef={confirmPasswordRef}
-                        name="hl_signup_confirm_password"
-                        value={confirmPassword}
-                        onValueChange={setConfirmPassword}
-                        onFocus={syncPendingFieldsFromDom}
-                        placeholder="Re-enter your password"
-                        autoComplete="off"
-                        required
-                        minLength={8}
-                        showAriaLabel="Show confirm password"
-                        hideAriaLabel="Hide confirm password"
                         leftIcon={
                           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600/75 dark:text-emerald-400/80 group-focus-within:text-emerald-500 group-focus-within:scale-110 transition-all duration-200">
                             <Lock className="w-3.5 h-3.5" />
