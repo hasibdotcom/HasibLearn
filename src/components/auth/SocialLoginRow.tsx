@@ -196,6 +196,10 @@ export const SocialLoginRow: React.FC<SocialLoginRowProps> = ({
         </button>
       </div>
 
+      <p className="mt-1.5 text-[10px] sm:text-[10.5px] leading-snug text-center text-slate-500 dark:text-slate-400">
+        প্রথমবার Google, Facebook বা GitHub দিয়ে অ্যাকাউন্ট খুললেও ইমেইল OTP যাচাই লাগবে
+      </p>
+
       {inlineError && (
         <div
           role="alert"

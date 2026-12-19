@@ -65,6 +65,9 @@ interface AdminPanelScreenProps {
   onOpenVisualEditor?: (pageKey: string) => void;
   onSelectCourse?: (course: any) => void;
   onViewCertificate?: (code: string) => void;
+  initialModule?: string;
+  initialSubTab?: string;
+  onLocationChange?: (moduleId: string, subTab?: string, labelBn?: string) => void;
 }
 
 export type AdminTabType = AdminEnterpriseModuleId;
@@ -91,15 +94,43 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
   onOpenVisualEditor,
   onSelectCourse,
   onViewCertificate,
+  initialModule,
+  initialSubTab,
+  onLocationChange,
 }) => {
   const isOwner = teamPermissionService.isOwner(user);
-  const { setPreviewMode } = useAdminEdit();
+  const { setPreviewMode, setCurrentPageContext } = useAdminEdit();
 
-  const [activeModule, setActiveModule] = useState<AdminEnterpriseModuleId>('dashboard');
-  const [studySubTab, setStudySubTab] = useState<StudySubTab>('hierarchy');
-  const [qbSubTab, setQbSubTab] = useState<QuestionBankSubTab>('questions');
-  const [examSubTab, setExamSubTab] = useState<ExamSubTab>('exams');
-  const [securitySubTab, setSecuritySubTab] = useState<SecuritySubTab>('rbac');
+  const resolvedInitMod: AdminEnterpriseModuleId =
+    initialModule && ALL_MODULE_IDS.has(initialModule as AdminEnterpriseModuleId)
+      ? (initialModule as AdminEnterpriseModuleId)
+      : 'dashboard';
+
+  const [activeModule, setActiveModule] = useState<AdminEnterpriseModuleId>(resolvedInitMod);
+  const [studySubTab, setStudySubTab] = useState<StudySubTab>(
+    resolvedInitMod === 'study_management' &&
+      ['hierarchy', 'content', 'courses', 'universal_formats', 'subject_prep', 'job_solution', 'visual_cms'].includes(String(initialSubTab))
+      ? (initialSubTab as StudySubTab)
+      : 'hierarchy'
+  );
+  const [qbSubTab, setQbSubTab] = useState<QuestionBankSubTab>(
+    resolvedInitMod === 'question_bank' &&
+      ['questions', 'review_queue', 'coverage'].includes(String(initialSubTab))
+      ? (initialSubTab as QuestionBankSubTab)
+      : 'questions'
+  );
+  const [examSubTab, setExamSubTab] = useState<ExamSubTab>(
+    resolvedInitMod === 'exam_management' &&
+      ['exams', 'teachers'].includes(String(initialSubTab))
+      ? (initialSubTab as ExamSubTab)
+      : 'exams'
+  );
+  const [securitySubTab, setSecuritySubTab] = useState<SecuritySubTab>(
+    resolvedInitMod === 'admin_security' &&
+      ['rbac', 'sessions', 'audit', 'monitoring', 'trash'].includes(String(initialSubTab))
+      ? (initialSubTab as SecuritySubTab)
+      : 'rbac'
+  );
   const [cmsViewMode, setCmsViewMode] = useState<'home_cms' | 'detailed_papers'>('home_cms');
 
   const [stats, setStats] = useState<AdminDashboardStats>(() => adminService.getDashboardStats());
@@ -136,6 +167,28 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
   useEffect(() => {
     setPreviewMode('admin');
   }, [setPreviewMode]);
+
+  useEffect(() => {
+    const activeSub =
+      activeModule === 'study_management'
+        ? studySubTab
+        : activeModule === 'question_bank'
+        ? qbSubTab
+        : activeModule === 'exam_management'
+        ? examSubTab
+        : activeModule === 'admin_security'
+        ? securitySubTab
+        : '';
+    const modMeta = ADMIN_MODULES.find((m) => m.id === activeModule);
+    const labelBn = modMeta?.labelBn || 'অ্যাডমিন প্যানেল';
+    const pageKey = activeSub ? `admin_${activeModule}_${activeSub}` : `admin_${activeModule}`;
+    setCurrentPageContext({
+      pageKey,
+      pageTitleBn: labelBn,
+      pageType: 'admin',
+    });
+    onLocationChange?.(activeModule, activeSub || undefined, labelBn);
+  }, [activeModule, studySubTab, qbSubTab, examSubTab, securitySubTab, setCurrentPageContext, onLocationChange]);
 
   useEffect(() => {
     refreshCounters();

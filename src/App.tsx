@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { MotionConfig } from 'motion/react';
 import { BookOpen, Sparkles } from 'lucide-react';
 import {
@@ -89,6 +89,8 @@ import { navigationService } from './services/navigationService';
 import { AdminEditProvider, useAdminEdit } from './context/AdminEditContext';
 import { AdminModePreviewBanner } from './components/cms/AdminModePreviewBanner';
 import { GlobalAdminToolbar } from './components/cms/GlobalAdminToolbar';
+import { AdminLocationBar } from './components/cms/AdminLocationBar';
+import { AdminLocationState, parseAdminLocationFromUrl } from './utils/adminLocationLink';
 import { UniversalAdminEditorModal } from './components/cms/UniversalAdminEditorModal';
 import { UniversalAddModal } from './components/cms/UniversalAddModal';
 import { DeleteConfirmModal } from './components/cms/DeleteConfirmModal';
@@ -221,6 +223,24 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
   const [certInitialCode, setCertInitialCode] = useState<string>('');
 
   const [showCoursesComingSoonModal, setShowCoursesComingSoonModal] = useState<boolean>(false);
+  const [adminLocationState, setAdminLocationState] = useState<{
+    moduleId?: string;
+    subTab?: string;
+    labelBn?: string;
+  }>({});
+  const deepLinkAppliedRef = useRef<boolean>(false);
+
+  const handleAdminLocationChange = useCallback(
+    (moduleId: string, subTab?: string, labelBn?: string) => {
+      setAdminLocationState((prev) => {
+        if (prev.moduleId === moduleId && prev.subTab === subTab && prev.labelBn === labelBn) {
+          return prev;
+        }
+        return { moduleId, subTab, labelBn };
+      });
+    },
+    []
+  );
   const [unreadNotifCount, setUnreadNotifCount] = useState<number>(() =>
     currentUser ? progressGamificationService.getUnreadNotificationCountSync() : 0
   );
@@ -245,6 +265,119 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       setIsOtpCeremonyHold(holding);
     });
   }, []);
+
+  // Restore deep-linked permanent admin location URL once auth state finishes loading.
+  useEffect(() => {
+    if (authLoading || deepLinkAppliedRef.current) return;
+    if (!currentUser) return;
+    const parsed = parseAdminLocationFromUrl();
+    if (!parsed) {
+      deepLinkAppliedRef.current = true;
+      return;
+    }
+
+    // Never open admin-only surfaces from URL params for non-admin accounts.
+    if (
+      (parsed.screen === 'admin_panel' || parsed.screen === 'visual_cms_editor') &&
+      !isRealAdmin
+    ) {
+      deepLinkAppliedRef.current = true;
+      return;
+    }
+
+    deepLinkAppliedRef.current = true;
+
+    let nextCategoryCtx: CategoryHubContext | undefined;
+    if (parsed.screen === 'category_hub' && parsed.categoryId) {
+      nextCategoryCtx = {
+        sectionType: (parsed.sectionType || 'job_solution') as CategoryHubContext['sectionType'],
+        categoryId: parsed.categoryId,
+        categoryTitle: parsed.categoryTitle || parsed.categoryId,
+      };
+      setCategoryHubContext(nextCategoryCtx);
+    }
+
+    let nextSubject: Subject | undefined;
+    if (parsed.subjectId) {
+      if (parsed.screen === 'notes') {
+        setNoteInitialSubjectId(parsed.subjectId);
+      } else {
+        const foundSub = subjectsData.find((s) => s.id === parsed.subjectId);
+        if (foundSub) {
+          nextSubject = foundSub;
+          setSelectedSubject(foundSub);
+        }
+      }
+    }
+
+    if (parsed.syllabusLevelId) {
+      setSyllabusInitialLevelId(parsed.syllabusLevelId);
+    }
+
+    let nextCourse: Course | undefined;
+    if (parsed.courseId) {
+      const foundCourse = courseService.getCourseById(parsed.courseId);
+      if (foundCourse) {
+        nextCourse = foundCourse;
+        setSelectedCourse(foundCourse);
+      }
+    }
+
+    let nextClass: ClassItem | undefined;
+    if (parsed.classId) {
+      const foundClass = courseService.getClassById(parsed.classId);
+      if (foundClass) {
+        nextClass = foundClass;
+        setSelectedClass(foundClass);
+      }
+    }
+
+    let nextLive: LiveClassItem | undefined;
+    if (parsed.liveClassId) {
+      const foundLive = courseService.getLiveClassById(parsed.liveClassId);
+      if (foundLive) {
+        nextLive = foundLive;
+        setSelectedLiveClass(foundLive);
+      }
+    }
+
+    if (parsed.visualCmsPageKey) {
+      setVisualCmsPageKey(parsed.visualCmsPageKey);
+    }
+
+    if (parsed.examId) {
+      const foundExam = examService.getAllExams(isRealAdmin ? 'admin' : 'student').find((e) => e.id === parsed.examId);
+      if (foundExam) {
+        setActiveExam(foundExam);
+      }
+    }
+
+    if (parsed.screen === 'admin_panel' && (parsed.adminModule || parsed.adminSubTab)) {
+      setAdminLocationState({
+        moduleId: parsed.adminModule || 'dashboard',
+        subTab: parsed.adminSubTab,
+      });
+    }
+
+    if (parsed.screen !== 'courses' && !['splash', 'login', 'signup'].includes(parsed.screen)) {
+      const nextTab = getTabForScreen(parsed.screen);
+      setCurrentScreen(parsed.screen);
+      setCurrentTab(nextTab);
+      navigationService.push(
+        parsed.screen,
+        {
+          categoryHubContext: nextCategoryCtx || categoryHubContext,
+          selectedSubject: nextSubject || selectedSubject,
+          selectedCourse: nextCourse || selectedCourse,
+          selectedClass: nextClass || selectedClass,
+          selectedLiveClass: nextLive || selectedLiveClass,
+          noteInitialSubjectId: parsed.screen === 'notes' && parsed.subjectId ? parsed.subjectId : noteInitialSubjectId,
+        },
+        nextTab,
+        true
+      );
+    }
+  }, [authLoading, currentUser, isRealAdmin]);
 
   // Determine bottom navigation tab for any screen
   const getTabForScreen = (screen: ScreenType): BottomNavTab => {
@@ -577,8 +710,11 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
   // Dynamic titles for header (keep forgot_password accessible even while logged in from Settings)
   const isUnauthOnlyScreen = ['splash', 'login', 'signup'].includes(currentScreen);
   const isAuthScreen = ['splash', 'login', 'signup', 'forgot_password'].includes(currentScreen);
+  const hasPendingSocialOtp = Boolean(!currentUser && authService.getPendingSocialChallenge());
   const activeScreen: ScreenType =
-    isOtpCeremonyHold && isUnauthOnlyScreen
+    hasPendingSocialOtp && !['login', 'signup'].includes(currentScreen)
+      ? 'login'
+      : isOtpCeremonyHold && isUnauthOnlyScreen
       ? currentScreen
       : currentUser
       ? (isUnauthOnlyScreen ? 'home' : currentScreen)
@@ -805,33 +941,62 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       ? { ...currentUser, role: effectiveRole }
       : currentUser;
 
+  const currentAdminLocation: AdminLocationState = {
+    screen: activeScreen,
+    pageTitleBn:
+      activeScreen === 'admin_panel'
+        ? adminLocationState.labelBn || 'অ্যাডমিন প্যানেল'
+        : titleBn,
+    categoryHubContext: activeScreen === 'category_hub' ? categoryHubContext : undefined,
+    subjectId: activeScreen === 'chapters' ? selectedSubject?.id : undefined,
+    subjectNameBn: activeScreen === 'chapters' ? selectedSubject?.nameBn : undefined,
+    syllabusLevelId: activeScreen === 'syllabus' ? syllabusInitialLevelId : undefined,
+    noteSubjectId: activeScreen === 'notes' ? noteInitialSubjectId : undefined,
+    courseId: activeScreen === 'course_detail' ? selectedCourse?.id : undefined,
+    classId: activeScreen === 'class_detail' ? selectedClass?.id : undefined,
+    liveClassId: activeScreen === 'live_class' ? selectedLiveClass?.id : undefined,
+    examId:
+      activeScreen === 'exam' || activeScreen === 'quiz_result'
+        ? activeExam?.id || examResult?.examId
+        : undefined,
+    visualCmsPageKey: activeScreen === 'visual_cms_editor' ? visualCmsPageKey : undefined,
+    adminModule: activeScreen === 'admin_panel' ? adminLocationState.moduleId : undefined,
+    adminSubTab: activeScreen === 'admin_panel' ? adminLocationState.subTab : undefined,
+  };
+
   if (activeScreen === 'admin_panel' && isRealAdmin) {
     return (
-      <div className="h-screen h-[100dvh] w-full overflow-hidden">
+      <div className="h-screen h-[100dvh] w-full flex flex-col overflow-hidden">
         {showIntro && (
           <LogoIntroAnimation minDurationMs={4800} onComplete={() => setShowIntro(false)} />
         )}
-        <AdminPanelScreen
-          user={currentUser}
-          onNavigate={(screen) => navigateTo(screen)}
-          onOpenVisualEditor={(pageKey) => {
-            if (pageKey) setVisualCmsPageKey(pageKey);
-            navigateTo('visual_cms_editor');
-          }}
-          onViewCertificate={(code) => {
-            setCertInitialCode(code || '');
-            navigateTo('certificate_verify');
-          }}
-          onSelectCourse={handleSelectCourse}
-          onLogout={async () => {
-            await authService.logout();
-            setInitialIdentifier('');
-            setInitialRollNumber('');
-            setAuthBannerMessage('');
-            setCurrentUser(null);
-            navigateTo('login', true);
-          }}
-        />
+        <AdminLocationBar location={currentAdminLocation} />
+        <div className="flex-1 min-h-0 w-full overflow-hidden">
+          <AdminPanelScreen
+            user={currentUser}
+            onNavigate={(screen) => navigateTo(screen)}
+            initialModule={adminLocationState.moduleId}
+            initialSubTab={adminLocationState.subTab}
+            onLocationChange={handleAdminLocationChange}
+            onOpenVisualEditor={(pageKey) => {
+              if (pageKey) setVisualCmsPageKey(pageKey);
+              navigateTo('visual_cms_editor');
+            }}
+            onViewCertificate={(code) => {
+              setCertInitialCode(code || '');
+              navigateTo('certificate_verify');
+            }}
+            onSelectCourse={handleSelectCourse}
+            onLogout={async () => {
+              await authService.logout();
+              setInitialIdentifier('');
+              setInitialRollNumber('');
+              setAuthBannerMessage('');
+              setCurrentUser(null);
+              navigateTo('login', true);
+            }}
+          />
+        </div>
         <GlobalAdminToolbar />
         <UniversalAdminEditorModal />
         <UniversalAddModal />
@@ -848,10 +1013,11 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
 
   if (activeScreen === 'visual_cms_editor' && isRealAdmin) {
     return (
-      <div className="min-h-screen w-full overflow-x-clip">
+      <div className="min-h-screen w-full flex flex-col overflow-x-clip">
         {showIntro && (
           <LogoIntroAnimation minDurationMs={4800} onComplete={() => setShowIntro(false)} />
         )}
+        <AdminLocationBar location={currentAdminLocation} />
         <VisualCmsEditorScreen
           pageKey={visualCmsPageKey}
           user={currentUser}
@@ -869,6 +1035,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         {showIntro && (
           <LogoIntroAnimation minDurationMs={4800} onComplete={() => setShowIntro(false)} />
         )}
+        <AdminLocationBar location={currentAdminLocation} />
 
         <main key={activeScreen} className="flex-1 flex flex-col w-full overflow-x-clip animate-fade-in">
           {activeScreen === 'splash' && (
@@ -947,6 +1114,9 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       {showIntro && (
         <LogoIntroAnimation minDurationMs={7000} onComplete={() => setShowIntro(false)} />
       )}
+
+      {/* Permanent Admin-Only Location Link Bar (strictly invisible to non-admins) */}
+      <AdminLocationBar location={currentAdminLocation} />
 
       {/* Top Mobile/App Header */}
       <Header

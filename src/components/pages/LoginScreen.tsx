@@ -150,9 +150,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   }, []);
 
   useEffect(() => {
-    if (step !== 'otp') return;
+    if (step !== 'otp' && step !== 'social_email_otp') return;
     return navigationService.registerBackHandler(() => {
       if (isLoading || isCompletingOtp) return true;
+      if (step === 'social_email_otp') {
+        void authService.cancelPendingSocialChallenge();
+        if (hasCeremonyHoldRef.current) {
+          hasCeremonyHoldRef.current = false;
+          authService.endOtpCeremonyHold();
+        }
+        setPendingSocialChallenge(null);
+      }
       setStep('credentials');
       setErrorMsg('');
       setSuccessMsg('');

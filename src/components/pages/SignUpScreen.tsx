@@ -218,11 +218,23 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({ onNavigate, onSignUp
     };
   }, []);
 
-  // Hardware/Edge-Swipe Back handler from OTP or Success step
+  // Hardware/Edge-Swipe Back handler from OTP, Social OTP, or Success step
   useEffect(() => {
-    if (step !== 'otp' && step !== 'success') return;
+    if (step !== 'otp' && step !== 'social_email_otp' && step !== 'success') return;
     return navigationService.registerBackHandler(() => {
       if (isLoading || isCompletingOtp) return true;
+      if (step === 'social_email_otp') {
+        void authService.cancelPendingSocialChallenge();
+        if (hasCeremonyHoldRef.current) {
+          hasCeremonyHoldRef.current = false;
+          authService.endOtpCeremonyHold();
+        }
+        setPendingSocialChallenge(null);
+        setErrorMsg('');
+        setStatusMsg('');
+        setStep('personal');
+        return true;
+      }
       if (step === 'success') {
         clearDraftsByPrefix('auth_signup_');
         clearDraftsByPrefix('otp_signup_', 'session');

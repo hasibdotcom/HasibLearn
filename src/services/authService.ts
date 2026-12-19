@@ -257,6 +257,8 @@ class AuthService implements IAuthService {
     sourceProvider: SocialAuthProvider;
   } | null = null;
 
+  private static readonly PENDING_SOCIAL_CHALLENGE_KEY = 'hasiblearn_pending_social_challenge_v1';
+
   constructor() {
     this.init();
 
@@ -266,6 +268,55 @@ class AuthService implements IAuthService {
         this.syncUserEntitlement();
       }
     });
+  }
+
+  private setPendingSocialChallenge(challenge: PendingSocialChallenge | null): void {
+    this.pendingSocialChallenge = challenge;
+    try {
+      if (typeof sessionStorage === 'undefined') return;
+      if (challenge) {
+        sessionStorage.setItem(
+          AuthService.PENDING_SOCIAL_CHALLENGE_KEY,
+          JSON.stringify(challenge)
+        );
+      } else {
+        sessionStorage.removeItem(AuthService.PENDING_SOCIAL_CHALLENGE_KEY);
+      }
+    } catch {}
+  }
+
+  private restorePendingSocialChallenge(): PendingSocialChallenge | null {
+    try {
+      if (typeof sessionStorage === 'undefined') return null;
+      const raw = sessionStorage.getItem(AuthService.PENDING_SOCIAL_CHALLENGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as PendingSocialChallenge;
+      if (!parsed || !parsed.provider || (parsed.provider !== 'google' && parsed.provider !== 'facebook' && parsed.provider !== 'github')) {
+        return null;
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  private isVerifiedSocialDocData(data: Record<string, any> | undefined | null): boolean {
+    if (!data) return false;
+    const roll = String(
+      data.rollNumber ||
+        data.roll_number ||
+        data.permanentRoll ||
+        data.roll ||
+        data.studentRoll ||
+        ''
+    ).trim();
+    if (!roll) return false;
+    if (data.socialOtpVerified === false) return false;
+    return Boolean(
+      data.socialOtpVerified === true ||
+        data.otpVerified === true ||
+        data.emailVerified === true
+    );
   }
 
   private isLoggedOut(): boolean {
@@ -358,8 +409,15 @@ class AuthService implements IAuthService {
   private init() {
     const isExplicitlyLoggedOut = this.isLoggedOut();
 
-    // 1. Check cached user from local storage only if NOT explicitly logged out
-    if (!isExplicitlyLoggedOut) {
+    // Restore any in-progress social OTP challenge so refreshing mid-OTP
+    // NEVER bypasses 6-digit OTP verification for Google, Facebook, or GitHub.
+    const restoredChallenge = !isExplicitlyLoggedOut ? this.restorePendingSocialChallenge() : null;
+    if (restoredChallenge) {
+      this.pendingSocialChallenge = restoredChallenge;
+      this.currentUser = null;
+      this.clearCachedUser();
+    } else if (!isExplicitlyLoggedOut) {
+      // 1. Check cached user from local storage only if NOT explicitly logged out
       const cached = this.getCachedUser();
       if (cached) {
         // Never blindly trust cached 'admin' role in localStorage without a verified auth token or Firebase user
@@ -384,6 +442,7 @@ class AuthService implements IAuthService {
     } else {
       this.currentUser = null;
       this.clearCachedUser();
+      this.setPendingSocialChallenge(null);
     }
 
     // 2. If live Firebase is configured, check any pending OAuth redirect result first and listen to Firebase Auth state
@@ -398,6 +457,11 @@ class AuthService implements IAuthService {
           this.pendingRedirectPromise = null;
         }
         if (this.socialLoginInFlight || this.pendingSocialChallenge) {
+          this.currentUser = null;
+          this.clearCachedUser();
+          this.initialized = true;
+          this.syncUserEntitlement();
+          this.notifyListeners();
           return;
         }
         if (
@@ -420,10 +484,20 @@ class AuthService implements IAuthService {
             const profile = await this.fetchExistingFirestoreProfile(fbUser);
             this.currentUser = profile;
             this.saveCachedUser(profile);
-          } catch (err) {
-            console.warn('[Hasib Learn] Profile not found or fetch error for auth user:', err);
-            this.currentUser = null;
-            this.clearCachedUser();
+          } catch (err: any) {
+            if (err?.message === 'SOCIAL_OTP_REQUIRED') {
+              // Unverified first-time Google/Facebook/GitHub session:
+              // NEVER auto-login into the portal — sign out Firebase auth cleanly so user must complete OTP.
+              this.currentUser = null;
+              this.clearCachedUser();
+              if (auth) {
+                void signOut(auth).catch(() => {});
+              }
+            } else {
+              console.warn('[Hasib Learn] Profile not found or fetch error for auth user:', err);
+              this.currentUser = null;
+              this.clearCachedUser();
+            }
           }
         } else {
           // User is signed out or session invalid from live Firebase
@@ -668,6 +742,10 @@ class AuthService implements IAuthService {
       }
 
       if (!userSnapshot || !userSnapshot.exists()) {
+        // First-time Google/Facebook/GitHub users MUST verify 6-digit Email OTP before any profile/roll is created.
+        if (isSocialOnlyFirebaseUser) {
+          throw new Error('SOCIAL_OTP_REQUIRED');
+        }
         console.info('[HasibLearn Auth] Initializing profile for authenticated Firebase user:', fbUser.email, uid);
         let permanentRoll = isOwnerAdmin ? 'HL-000001' : '';
 
@@ -761,6 +839,10 @@ class AuthService implements IAuthService {
       }
 
       const data = userSnapshot.data() as Partial<UserProfile> & Record<string, any>;
+      // Even if a Firestore stub exists for a social user, block portal entry unless OTP was verified.
+      if (isSocialOnlyFirebaseUser && !this.isVerifiedSocialDocData(data)) {
+        throw new Error('SOCIAL_OTP_REQUIRED');
+      }
       // Update lastLoginAt
       try {
         await updateDoc(userDocRef, {
@@ -1776,7 +1858,7 @@ class AuthService implements IAuthService {
 
   async logout(): Promise<void> {
     this.resetOtpCeremonyHold();
-    this.pendingSocialChallenge = null;
+    this.setPendingSocialChallenge(null);
     this.pendingSocialIdToken = null;
     this.pendingLinkCredential = null;
     this.setLogoutFlag();
@@ -2187,7 +2269,7 @@ class AuthService implements IAuthService {
   }
 
   public async cancelPendingSocialChallenge(): Promise<void> {
-    this.pendingSocialChallenge = null;
+    this.setPendingSocialChallenge(null);
     this.pendingSocialIdToken = null;
     this.pendingLinkCredential = null;
     if (isFirebaseConfigured && auth?.currentUser && !this.currentUser) {
@@ -2280,7 +2362,7 @@ class AuthService implements IAuthService {
       otpSent: false,
       conflictFallback: false,
     };
-    this.pendingSocialChallenge = baseChallenge;
+    this.setPendingSocialChallenge(baseChallenge);
 
     if (extractedEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(extractedEmail)) {
       try {
@@ -2349,7 +2431,7 @@ class AuthService implements IAuthService {
       otpSent: false,
       conflictFallback: true,
     };
-    this.pendingSocialChallenge = baseChallenge;
+    this.setPendingSocialChallenge(baseChallenge);
 
     if (conflictEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(conflictEmail)) {
       try {
@@ -2471,7 +2553,7 @@ class AuthService implements IAuthService {
     }
 
     this.socialLoginInFlight = true;
-    this.pendingSocialChallenge = null;
+    this.setPendingSocialChallenge(null);
     this.pendingSocialIdToken = null;
     try {
       if (provider === 'facebook' && supportsInAppFacebookOAuth) {
@@ -2566,6 +2648,14 @@ class AuthService implements IAuthService {
       throw new Error('সোশ্যাল লগইন সেশন পাওয়া যায়নি। অনুগ্রহ করে আবার লগইন বাটনে ক্লিক করুন।');
     }
 
+    let resolvedIdToken = this.pendingSocialIdToken || undefined;
+    if (!resolvedIdToken && !active.conflictFallback && isFirebaseConfigured && auth?.currentUser) {
+      try {
+        resolvedIdToken = await auth.currentUser.getIdToken(false);
+        this.pendingSocialIdToken = resolvedIdToken;
+      } catch {}
+    }
+
     const res = await safeApiFetch('/api/auth/social/request-otp', {
       method: 'POST',
       body: JSON.stringify({
@@ -2574,8 +2664,8 @@ class AuthService implements IAuthService {
         name: active.name,
         photoURL: active.avatarUrl,
         providerUid: active.providerUid,
-        idToken: this.pendingSocialIdToken || undefined,
-        conflictFallback: Boolean(active.conflictFallback || !this.pendingSocialIdToken),
+        idToken: resolvedIdToken,
+        conflictFallback: Boolean(active.conflictFallback || !resolvedIdToken),
       }),
     });
 
@@ -2585,13 +2675,13 @@ class AuthService implements IAuthService {
       const statusMessage =
         res.data.message || `${sentEmail} ঠিকানায় ৬ সংখ্যার ভেরিফিকেশন ওটিপি পাঠানো হয়েছে।`;
 
-      this.pendingSocialChallenge = {
+      this.setPendingSocialChallenge({
         ...active,
         email: sentEmail,
         otpSent: true,
         otpStatusMessage: statusMessage,
         challengeToken,
-      };
+      });
 
       void notifyDeviceEmailOtpDispatched({ emailOrMasked: sentEmail, purpose: 'social_verify' });
 
@@ -2629,6 +2719,13 @@ class AuthService implements IAuthService {
 
     const active = this.pendingSocialChallenge;
     const resolvedToken = challengeTokenOverride || active?.challengeToken || '';
+    let resolvedIdToken = this.pendingSocialIdToken || undefined;
+    if (!resolvedIdToken && isFirebaseConfigured && auth?.currentUser) {
+      try {
+        resolvedIdToken = await auth.currentUser.getIdToken(false);
+        this.pendingSocialIdToken = resolvedIdToken;
+      } catch {}
+    }
 
     const res = await safeApiFetch('/api/auth/social/verify-otp', {
       method: 'POST',
@@ -2636,7 +2733,7 @@ class AuthService implements IAuthService {
         email: cleanEmail,
         code: cleanCode,
         challengeToken: resolvedToken || undefined,
-        idToken: this.pendingSocialIdToken || undefined,
+        idToken: resolvedIdToken,
         provider: active?.provider,
         name: active?.name,
         photoURL: active?.avatarUrl,
@@ -2650,7 +2747,7 @@ class AuthService implements IAuthService {
           ? serverProvider
           : active?.provider || 'google';
 
-      this.pendingSocialChallenge = null;
+      this.setPendingSocialChallenge(null);
       this.pendingSocialIdToken = null;
 
       const normalized = await this.completeServerLoginSession(

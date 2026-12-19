@@ -353,7 +353,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
   );
 
   return (
-    <div className="h-screen h-[100dvh] w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex overflow-hidden">
+    <div className="h-full min-h-0 w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex overflow-hidden">
       {/* Desktop Fixed Sidebar */}
       <aside
         className={`hidden lg:flex flex-col shrink-0 h-full border-r border-slate-200 dark:border-slate-800 transition-all duration-200 z-40 ${

@@ -77,6 +77,10 @@ export interface UserProfile {
     | 'github'
     | 'github.com'
     | 'custom';
+  emailVerified?: boolean;
+  otpVerified?: boolean;
+  socialOtpVerified?: boolean;
+  otpVerifiedAt?: string;
   avatarUrl?: string;
   classLevel: string; // e.g., 'Class 10 (SSC)', 'HSC 2026', 'Admission', 'BCS/Job'
   targetExam: string;
