@@ -24,7 +24,26 @@ export type SubjectPrepIconKey =
   | 'edu_officer'
   | 'judicial'
   | 'admission'
-  | 'books';
+  | 'books'
+  | 'english'
+  | 'science'
+  | 'bangla'
+  | 'math'
+  | 'interview'
+  | 'ict'
+  | 'bangladesh'
+  | 'international'
+  | 'geography'
+  | 'ethics'
+  | 'mental'
+  | 'gk'
+  | 'economy'
+  | 'health'
+  | 'agriculture'
+  | 'history'
+  | 'calendar'
+  | 'quiz'
+  | 'writing';
 
 export interface TargetSubjectConfig {
   key: TargetSubjectPrepKey;

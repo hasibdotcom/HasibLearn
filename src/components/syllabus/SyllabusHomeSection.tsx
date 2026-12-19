@@ -75,7 +75,7 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
       titleBn="হোম সিলেবাস ও অগ্রগতি সেকশন"
       type="section"
     >
-      <section className="space-y-2.5 my-0.5">
+      <section className="space-y-2">
         {/* 1. Header Bar with Clean Typography */}
         <div className="flex items-center justify-between px-0.5">
         <div className="flex items-center gap-2">

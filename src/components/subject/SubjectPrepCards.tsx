@@ -75,7 +75,7 @@ export const SubjectExamProgressCard: React.FC<SubjectExamProgressCardProps> = (
       <div className="flex items-center justify-between gap-3">
         {/* Left: Custom Mint-Cloud Domain SVG Icon */}
         <div className="relative shrink-0">
-          <SubjectPrepBadgeIcon iconKey={iconKey} className="w-12 h-12 sm:w-13 sm:h-13" />
+          <SubjectPrepBadgeIcon iconKey={iconKey} title={title} className="w-12 h-12 sm:w-13 sm:h-13" />
           {isLocked && (
             <span
               className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-slate-800 text-white flex items-center justify-center shadow-xs border border-white dark:border-slate-900"
@@ -231,6 +231,7 @@ export const SubjectExamProgressCard: React.FC<SubjectExamProgressCardProps> = (
 
 interface SubjectYearChapterRowCardProps {
   title: string;
+  iconKey?: SubjectPrepIconKey | string;
   subtitleBn?: string;
   hasStudyNotes?: boolean;
   totalQuestions: number;
@@ -251,6 +252,7 @@ interface SubjectYearChapterRowCardProps {
 
 export const SubjectYearChapterRowCard: React.FC<SubjectYearChapterRowCardProps> = ({
   title,
+  iconKey,
   subtitleBn,
   hasStudyNotes,
   totalQuestions,
@@ -286,9 +288,9 @@ export const SubjectYearChapterRowCard: React.FC<SubjectYearChapterRowCardProps>
       className="bg-white dark:bg-[#131C31] rounded-2xl border border-emerald-100/95 dark:border-[#27354F] hover:border-emerald-400 dark:hover:border-emerald-600 px-3.5 py-3 shadow-[0_2px_8px_rgba(16,185,129,0.06)] transition-all cursor-pointer active:scale-[0.995]"
     >
       <div className="flex items-center justify-between gap-3">
-        {/* Left: Stacked Books Mint-Cloud SVG Icon */}
+        {/* Left: Contextual Topic/Subject Domain SVG Icon */}
         <div className="shrink-0">
-          <SubjectPrepBadgeIcon iconKey="books" className="w-12 h-12 sm:w-13 sm:h-13" />
+          <SubjectPrepBadgeIcon iconKey={iconKey} title={title} className="w-12 h-12 sm:w-13 sm:h-13" />
         </div>
 
         {/* Center: Year/Chapter Title + Total Questions */}

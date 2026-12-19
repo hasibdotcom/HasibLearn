@@ -267,7 +267,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div className={`flex-1 bg-[#F1F4F8] dark:bg-[#0B1220] text-[#1F2937] dark:text-slate-100 ${isAdmin ? 'pb-36 sm:pb-24' : 'pb-28 sm:pb-16'}`}>
-      <div className="px-3 sm:px-4 pt-2 sm:pt-3 space-y-2.5 sm:space-y-3 max-w-4xl mx-auto">
+      <div className="px-3 sm:px-4 pt-2 sm:pt-3 space-y-2 max-w-4xl mx-auto">
         {/* Role Switch Callout Banner if Teacher or Admin */}
         {isAdmin && (
           <div
@@ -315,7 +315,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         />
 
         {/* 3, 4, 5, 6. TOP FEATURE SECTION: প্রশ্ন ব্যাংক, অনলাইন ক্লাস, কাস্টম পরীক্ষা, হ্যান্ড নোট (Compact 4-in-a-Row) */}
-        <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+        <div className="grid grid-cols-4 gap-2">
           {quickShortcuts.map((sc, idx) => {
             const Icon = sc.icon;
             const fallback = shortcutPalette[idx % shortcutPalette.length];

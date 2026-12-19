@@ -487,7 +487,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
         subjectTitleBn: effectiveConfig.titleBn,
         subType,
         tabType: subType === 'exam' ? 'left' : 'right',
-        iconKey: isExamCard ? itemIconInput : 'books',
+        iconKey: isExamCard ? itemIconInput : (itemModal.editing?.metadata?.iconKey || 'books'),
         examDate: itemDateInput.trim(),
         examYear: itemYearInput.trim(),
         fullMarks: itemMarksInput.trim(),
@@ -831,6 +831,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
                 <SubjectYearChapterRowCard
                   key={fmt.id}
                   title={fmt.titleBn}
+                  iconKey={fmt.metadata?.iconKey}
                   subtitleBn={effectiveConfig.mode === 'recent_affairs' ? fmt.subtitleBn : undefined}
                   hasStudyNotes={
                     Array.isArray(fmt.metadata?.studyNotesBn) && fmt.metadata.studyNotesBn.length > 0
@@ -923,6 +924,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
                 <SubjectYearChapterRowCard
                   key={fmt.id}
                   title={fmt.titleBn}
+                  iconKey={fmt.metadata?.iconKey}
                   totalQuestions={totalQ}
                   readCount={readCount}
                   isLocked={isLocked}
