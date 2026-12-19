@@ -132,7 +132,7 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
   const modalRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
-  const theme = themeColorStyles[themeColor];
+  const theme = themeColorStyles[themeColor] || themeColorStyles.emerald;
   const vp = useVisualViewport(isOpen);
 
   // Register modal with global modal service for Android Hardware Back and body scroll locking
@@ -188,7 +188,7 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
       <div
         ref={modalRef}
         tabIndex={-1}
-        className={`relative w-full max-h-full ${maxWidthStyles[maxWidth]} bg-white dark:bg-[#111A24] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] flex flex-col min-h-0 overflow-hidden transition-all outline-none animate-in fade-in zoom-in-[0.96] slide-in-from-bottom-2 duration-200 font-hind ${className}`}
+        className={`relative w-full max-h-full ${maxWidthStyles[maxWidth] || maxWidthStyles.md} bg-white dark:bg-[#111A24] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] flex flex-col min-h-0 overflow-hidden transition-all outline-none animate-in fade-in zoom-in-[0.96] slide-in-from-bottom-2 duration-200 font-hind ${className}`}
       >
         {/* Sticky/Fixed Modal Header */}
         {(title || icon || badge || !hideCloseButton) && (

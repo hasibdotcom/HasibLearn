@@ -30,6 +30,7 @@ import { LogoIntroAnimation } from './components/common/LogoIntroAnimation';
 import { HasibLearnLogo } from './components/common/HasibLearnLogo';
 import { LiveNoticeBanner } from './components/common/LiveNoticeBanner';
 import { AppUpdateModal } from './components/common/AppUpdateModal';
+import { AppErrorBoundary } from './components/common/AppErrorBoundary';
 import { OtpScreenFloatingBanner } from './components/auth/OtpScreenFloatingBanner';
 import { liveUpdateService } from './services/liveUpdateService';
 
@@ -99,6 +100,78 @@ import { DynamicFormatModal } from './components/cms/DynamicFormatModal';
 import { ReorderModal } from './components/cms/ReorderModal';
 import { GlobalThemeEditorModal } from './components/cms/GlobalThemeEditorModal';
 import { GlobalHeaderNavEditorModal } from './components/cms/GlobalHeaderNavEditorModal';
+
+const SCREEN_ROUTE_ALIASES: Record<string, ScreenType> = {
+  live_class_room: 'live_class',
+  teacher_profile: 'teachers',
+  certificates: 'certificate_verify',
+  certificate: 'certificate_verify',
+  admin_courses: 'admin_panel',
+  my_courses: 'courses',
+  qbank: 'question_bank',
+  exams: 'exam_hub',
+  result: 'quiz_result',
+  ai_assistant: 'home',
+  ai_math: 'home',
+  ai_study_plan: 'home',
+  ai_question_generator: 'home',
+};
+
+const RENDERABLE_SCREENS = new Set<string>([
+  'splash',
+  'login',
+  'signup',
+  'forgot_password',
+  'home',
+  'study',
+  'subjects',
+  'syllabus',
+  'chapters',
+  'question_bank',
+  'bcs_preli',
+  'teacher_recruitment',
+  'bank_jobs',
+  'ministries',
+  'edu_officer',
+  'judicial',
+  'admission',
+  'category_hub',
+  'custom_exam_creator',
+  'exam_hub',
+  'courses',
+  'course_detail',
+  'class_detail',
+  'live_class',
+  'bookmarks',
+  'teachers',
+  'teacher_dashboard',
+  'question_creator',
+  'admin_panel',
+  'search',
+  'premium',
+  'exam',
+  'quiz_result',
+  'notes',
+  'leaderboard',
+  'progress',
+  'notifications',
+  'profile',
+  'settings',
+  'certificate_verify',
+  'visual_cms_editor',
+]);
+
+function normalizeScreenRoute(raw: string): ScreenType {
+  const clean = String(raw || '').trim().toLowerCase();
+  if (!clean) return 'home';
+  if (clean in SCREEN_ROUTE_ALIASES) {
+    return SCREEN_ROUTE_ALIASES[clean];
+  }
+  if (RENDERABLE_SCREENS.has(clean)) {
+    return clean as ScreenType;
+  }
+  return 'home';
+}
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => authService.getCurrentUserSync());
@@ -449,10 +522,14 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
 
   // Navigation Handler with full hierarchical state stack
   const navigateTo = (screen: ScreenType, resetHistory: boolean = false) => {
-    if (screen === 'courses') {
+    const rawTarget = String(screen || '').trim().toLowerCase();
+    const resolvedScreen = normalizeScreenRoute(rawTarget);
+
+    if (resolvedScreen === 'courses') {
       setShowCoursesComingSoonModal(true);
       return;
     }
+    screen = resolvedScreen;
 
     // Protected pages requiring authenticated session (mandatory OTP verification)
     const protectedScreens: ScreenType[] = [
@@ -863,7 +940,10 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       case 'syllabus':
         return { titleBn: 'সকল পাঠ্যবিষয় ও সিলেবাস', subtitleBn: 'শ্রেণি ও বিষয়ভিত্তিক পূর্ণাঙ্গ গাইড' };
       case 'chapters':
-        return { titleBn: selectedSubject.nameBn, subtitleBn: `${selectedSubject.nameEn} অধ্যায়সমূহ` };
+        return {
+          titleBn: selectedSubject?.nameBn || 'অধ্যায়সমূহ',
+          subtitleBn: selectedSubject?.nameEn ? `${selectedSubject.nameEn} অধ্যায়সমূহ` : undefined,
+        };
       case 'question_bank':
         return { titleBn: 'প্রশ্নব্যাংক', subtitleBn: 'সকল প্রশ্ন ও অনুশীলন' };
       case 'custom_exam_creator':
@@ -972,30 +1052,35 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         )}
         <AdminLocationBar location={currentAdminLocation} />
         <div className="flex-1 min-h-0 w-full overflow-hidden">
-          <AdminPanelScreen
-            user={currentUser}
-            onNavigate={(screen) => navigateTo(screen)}
-            initialModule={adminLocationState.moduleId}
-            initialSubTab={adminLocationState.subTab}
-            onLocationChange={handleAdminLocationChange}
-            onOpenVisualEditor={(pageKey) => {
-              if (pageKey) setVisualCmsPageKey(pageKey);
-              navigateTo('visual_cms_editor');
-            }}
-            onViewCertificate={(code) => {
-              setCertInitialCode(code || '');
-              navigateTo('certificate_verify');
-            }}
-            onSelectCourse={handleSelectCourse}
-            onLogout={async () => {
-              await authService.logout();
-              setInitialIdentifier('');
-              setInitialRollNumber('');
-              setAuthBannerMessage('');
-              setCurrentUser(null);
-              navigateTo('login', true);
-            }}
-          />
+          <AppErrorBoundary
+            resetKey={`${activeScreen}:${adminLocationState.moduleId || ''}:${adminLocationState.subTab || ''}`}
+            onGoHome={() => navigateTo('home', true)}
+          >
+            <AdminPanelScreen
+              user={currentUser}
+              onNavigate={(screen) => navigateTo(screen)}
+              initialModule={adminLocationState.moduleId}
+              initialSubTab={adminLocationState.subTab}
+              onLocationChange={handleAdminLocationChange}
+              onOpenVisualEditor={(pageKey) => {
+                if (pageKey) setVisualCmsPageKey(pageKey);
+                navigateTo('visual_cms_editor');
+              }}
+              onViewCertificate={(code) => {
+                setCertInitialCode(code || '');
+                navigateTo('certificate_verify');
+              }}
+              onSelectCourse={handleSelectCourse}
+              onLogout={async () => {
+                await authService.logout();
+                setInitialIdentifier('');
+                setInitialRollNumber('');
+                setAuthBannerMessage('');
+                setCurrentUser(null);
+                navigateTo('login', true);
+              }}
+            />
+          </AppErrorBoundary>
         </div>
         <GlobalAdminToolbar />
         <UniversalAdminEditorModal />
@@ -1018,12 +1103,17 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
           <LogoIntroAnimation minDurationMs={4800} onComplete={() => setShowIntro(false)} />
         )}
         <AdminLocationBar location={currentAdminLocation} />
-        <VisualCmsEditorScreen
-          pageKey={visualCmsPageKey}
-          user={currentUser}
-          onNavigate={(screen) => navigateTo(screen)}
-          onBack={handleBack}
-        />
+        <AppErrorBoundary
+          resetKey={`visual_cms:${visualCmsPageKey}`}
+          onGoHome={() => navigateTo('home', true)}
+        >
+          <VisualCmsEditorScreen
+            pageKey={visualCmsPageKey}
+            user={currentUser}
+            onNavigate={(screen) => navigateTo(screen)}
+            onBack={handleBack}
+          />
+        </AppErrorBoundary>
         <AppUpdateModal />
       </div>
     );
@@ -1038,6 +1128,10 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         <AdminLocationBar location={currentAdminLocation} />
 
         <main key={activeScreen} className="flex-1 flex flex-col w-full overflow-x-clip animate-fade-in">
+          <AppErrorBoundary
+            resetKey={activeScreen}
+            onGoHome={() => navigateTo(currentUser ? 'home' : 'login', true)}
+          >
           {activeScreen === 'splash' && (
             <SplashScreen onNavigate={(screen) => navigateTo(screen)} />
           )}
@@ -1101,6 +1195,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
               }}
             />
           )}
+          </AppErrorBoundary>
         </main>
 
         <AppUpdateModal />
@@ -1159,6 +1254,10 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
             : 'calc(68px + var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px)))',
         }}
       >
+        <AppErrorBoundary
+          resetKey={activeScreen}
+          onGoHome={() => navigateTo('home', true)}
+        >
 
         {activeScreen === 'home' && (
           <HomeScreen
@@ -1199,7 +1298,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
 
         {activeScreen === 'chapters' && (
           <ChapterListScreen
-            subject={selectedSubject}
+            subject={selectedSubject || subjectsData[0]}
             onStartChapterQuiz={handleStartChapterQuiz}
             onViewNotes={handleViewNotes}
             onNavigate={(screen) => navigateTo(screen)}
@@ -1578,6 +1677,34 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
             </button>
           </div>
         )}
+
+        {(!RENDERABLE_SCREENS.has(activeScreen) ||
+          (activeScreen === 'course_detail' && !selectedCourse) ||
+          (activeScreen === 'class_detail' && !selectedClass) ||
+          (activeScreen === 'exam' && !activeExam) ||
+          (activeScreen === 'quiz_result' && !examResult)) && (
+          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4 min-h-[360px]">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+              <BookOpen className="w-7 h-7" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                তথ্য লোড হচ্ছে...
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400 max-w-xs leading-relaxed">
+                অনুগ্রহ করে একটু অপেক্ষা করুন অথবা নিচের বাটনে চাপ দিয়ে হোমপেজে ফিরে যান।
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigateTo('home', true)}
+              className="px-5 py-2.5 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 transition-all shadow-sm cursor-pointer"
+            >
+              হোমপেজে ফিরে যান
+            </button>
+          </div>
+        )}
+        </AppErrorBoundary>
       </main>
 
       {/* Persistent Mobile Bottom Navigation */}

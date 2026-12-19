@@ -542,18 +542,21 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
 
   // Helper to match and select subject if available
   const handleSubjectSelection = (item: CategoryCardData, targetScreen: ScreenType = 'chapters') => {
-    if (item.filterParam && subjectsData[item.filterParam]) {
-      if (onSelectSubject) {
-        onSelectSubject(subjectsData[item.filterParam]);
-      }
-      onNavigate(targetScreen);
-    } else {
-      const sub = Object.values(subjectsData)[0];
-      if (sub && onSelectSubject) {
-        onSelectSubject(sub);
-      }
-      onNavigate(targetScreen);
+    const rawKey = String(item.filterParam || '').trim().toLowerCase();
+    const matched = rawKey
+      ? subjectsData.find(
+          (s) =>
+            s &&
+            (s.id?.toLowerCase() === rawKey ||
+              s.nameEn?.toLowerCase() === rawKey ||
+              s.nameBn === item.filterParam)
+        )
+      : undefined;
+    const resolved = matched || subjectsData[0];
+    if (resolved && onSelectSubject) {
+      onSelectSubject(resolved);
     }
+    onNavigate(targetScreen);
   };
 
   // Click handler for Format 1 (জব সমাধান — সকল নিবেদিত সেকশন)

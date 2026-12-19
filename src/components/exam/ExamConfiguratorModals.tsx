@@ -1057,9 +1057,8 @@ export const ChapterModelTestModal: React.FC<{
     }
   }, [isOpen, chapterData]);
 
-  if (!subjectItem || !chapterData) return null;
-
   const selectedChaptersPool = useMemo(() => {
+    if (!chapterData) return [];
     if (selectedChapterIds.length === 0) return chapterData.subjectQuestions;
     const byId = new Map<string, MCQQuestion>();
     chapterData.chapters
@@ -1067,6 +1066,8 @@ export const ChapterModelTestModal: React.FC<{
       .forEach((c) => c.questions.forEach((q) => byId.set(q.id, q)));
     return Array.from(byId.values());
   }, [chapterData, selectedChapterIds]);
+
+  if (!subjectItem || !chapterData) return null;
 
   const effectivePool =
     selectedChaptersPool.length > 0

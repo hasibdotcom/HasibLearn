@@ -64,6 +64,7 @@ export interface PendingSocialChallenge {
   otpStatusMessage?: string;
   challengeToken?: string;
   conflictFallback?: boolean;
+  emailSource?: 'provider' | 'user_input';
 }
 
 export interface SocialInitiationResult {
@@ -2361,6 +2362,7 @@ class AuthService implements IAuthService {
       providerUid: String(firebaseUser?.uid || ''),
       otpSent: false,
       conflictFallback: false,
+      emailSource: extractedEmail ? 'provider' : 'user_input',
     };
     this.setPendingSocialChallenge(baseChallenge);
 
@@ -2430,6 +2432,7 @@ class AuthService implements IAuthService {
       providerUid: '',
       otpSent: false,
       conflictFallback: true,
+      emailSource: conflictEmail ? 'provider' : 'user_input',
     };
     this.setPendingSocialChallenge(baseChallenge);
 
@@ -2648,6 +2651,15 @@ class AuthService implements IAuthService {
       throw new Error('সোশ্যাল লগইন সেশন পাওয়া যায়নি। অনুগ্রহ করে আবার লগইন বাটনে ক্লিক করুন।');
     }
 
+    const lockedSource = this.pendingSocialChallenge || active;
+    if (
+      lockedSource.email &&
+      lockedSource.emailSource === 'provider' &&
+      cleanEmail !== normalizeEmail(lockedSource.email)
+    ) {
+      throw new Error('এই সোশ্যাল অ্যাকাউন্টের মূল ইমেইল ছাড়া অন্য কোনো ইমেইল ব্যবহার করা যাবে না।');
+    }
+
     let resolvedIdToken = this.pendingSocialIdToken || undefined;
     if (!resolvedIdToken && !active.conflictFallback && isFirebaseConfigured && auth?.currentUser) {
       try {
@@ -2674,6 +2686,10 @@ class AuthService implements IAuthService {
       const challengeToken = String(res.data.challengeToken || '');
       const statusMessage =
         res.data.message || `${sentEmail} ঠিকানায় ৬ সংখ্যার ভেরিফিকেশন ওটিপি পাঠানো হয়েছে।`;
+      const resolvedEmailSource: 'provider' | 'user_input' =
+        res.data.emailSource === 'provider' || lockedSource.emailSource === 'provider'
+          ? 'provider'
+          : 'user_input';
 
       this.setPendingSocialChallenge({
         ...active,
@@ -2681,6 +2697,7 @@ class AuthService implements IAuthService {
         otpSent: true,
         otpStatusMessage: statusMessage,
         challengeToken,
+        emailSource: resolvedEmailSource,
       });
 
       void notifyDeviceEmailOtpDispatched({ emailOrMasked: sentEmail, purpose: 'social_verify' });
@@ -2718,6 +2735,13 @@ class AuthService implements IAuthService {
     }
 
     const active = this.pendingSocialChallenge;
+    if (
+      active?.email &&
+      active.emailSource === 'provider' &&
+      cleanEmail !== normalizeEmail(active.email)
+    ) {
+      throw new Error('এই সোশ্যাল অ্যাকাউন্টের মূল ইমেইল ছাড়া অন্য কোনো ইমেইল যাচাই করা যাবে না।');
+    }
     const resolvedToken = challengeTokenOverride || active?.challengeToken || '';
     let resolvedIdToken = this.pendingSocialIdToken || undefined;
     if (!resolvedIdToken && isFirebaseConfigured && auth?.currentUser) {

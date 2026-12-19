@@ -13276,6 +13276,7 @@ interface SocialChallengeTokenPayload {
   name: string;
   photoURL: string;
   conflictFallback: boolean;
+  emailSource?: 'provider' | 'user_input';
   iat: number;
   exp: number;
 }
@@ -13287,6 +13288,7 @@ function generateSocialChallengeToken(payload: {
   name: string;
   photoURL: string;
   conflictFallback?: boolean;
+  emailSource?: 'provider' | 'user_input';
 }): string {
   const nowSec = Math.floor(Date.now() / 1000);
   const fullPayload: SocialChallengeTokenPayload = {
@@ -13296,6 +13298,7 @@ function generateSocialChallengeToken(payload: {
     name: cleanInvisibleChars(payload.name || '').trim(),
     photoURL: typeof payload.photoURL === 'string' ? payload.photoURL.trim().slice(0, 500) : '',
     conflictFallback: Boolean(payload.conflictFallback),
+    emailSource: payload.emailSource || 'user_input',
     iat: nowSec,
     exp: nowSec + 15 * 60, // 15 minutes
   };
@@ -13809,7 +13812,16 @@ app.post('/api/auth/social/request-otp', async (req, res) => {
     }
 
     const bodyEmail = typeof rawBodyEmail === 'string' ? normalizeEmail(rawBodyEmail) : '';
+    if (hasVerifiedIdToken && tokenEmail && bodyEmail && bodyEmail !== tokenEmail) {
+      return res.status(403).json({
+        success: false,
+        code: 'social_email_mismatch',
+        error:
+          'Google, Facebook বা GitHub অ্যাকাউন্টের নিজস্ব ইমেইল ছাড়া অন্য ইমেইলে ওটিপি পাঠানো যাবে না।',
+      });
+    }
     const targetEmail = tokenEmail || bodyEmail;
+    const resolvedEmailSource: 'provider' | 'user_input' = tokenEmail ? 'provider' : 'user_input';
 
     if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
       return res.status(400).json({
@@ -13860,6 +13872,7 @@ app.post('/api/auth/social/request-otp', async (req, res) => {
       name: resolvedName,
       photoURL: resolvedPhoto,
       conflictFallback: !hasVerifiedIdToken,
+      emailSource: resolvedEmailSource,
     });
 
     const emailDeliveryPayload = dispatchResult.emailDelivery || {
@@ -13881,6 +13894,7 @@ app.post('/api/auth/social/request-otp', async (req, res) => {
     return res.status(200).json({
       success: true,
       email: targetEmail,
+      emailSource: resolvedEmailSource,
       provider: toClientSocialProviderName(verifiedProvider),
       expiresInSeconds: 300,
       challengeToken,
@@ -13971,6 +13985,40 @@ app.post('/api/auth/social/verify-otp', async (req, res) => {
           } else {
             throw verifyErr;
           }
+        }
+        const tokenEmail =
+          typeof decoded?.email === 'string' && decoded.email.trim()
+            ? normalizeEmail(decoded.email)
+            : Array.isArray(decoded?.firebase?.identities?.email) && decoded.firebase.identities.email[0]
+            ? normalizeEmail(String(decoded.firebase.identities.email[0]))
+            : '';
+        if (tokenEmail && cleanEmail !== tokenEmail) {
+          return res.status(403).json({
+            success: false,
+            code: 'social_email_mismatch',
+            error:
+              'ওটিপি যাচাইকৃত ইমেইলটি এই Google, Facebook বা GitHub অ্যাকাউন্টের মূল ইমেইলের সাথে মিলছে না।',
+          });
+        }
+        if (!tokenEmail && parsedChallenge?.emailSource === 'provider') {
+          return res.status(403).json({
+            success: false,
+            code: 'social_email_mismatch',
+            error:
+              'সোশ্যাল অ্যাকাউন্টের মূল ইমেইল যাচাই করা যায়নি। অনুগ্রহ করে পুনরায় শুরু করুন।',
+          });
+        }
+        if (
+          parsedChallenge?.firebaseUid &&
+          decoded?.uid &&
+          parsedChallenge.firebaseUid !== String(decoded.uid)
+        ) {
+          return res.status(403).json({
+            success: false,
+            code: 'social_uid_mismatch',
+            error:
+              'সোশ্যাল অ্যাকাউন্ট সেশনের সাথে অমিল পাওয়া গেছে। অনুগ্রহ করে আবার শুরু করুন।',
+          });
         }
         if (decoded?.uid) trustedUid = String(decoded.uid);
         const tokenProvider = normalizeVerifiedSocialProvider(decoded?.firebase?.sign_in_provider);

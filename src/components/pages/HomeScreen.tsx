@@ -259,8 +259,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       subColor: shortcutPalette[0].subColor,
       hoverBorder: '',
       action: () => {
-        if (elem.actionScreen) onNavigate(elem.actionScreen as any);
-        else if (elem.actionUrl) window.location.href = elem.actionUrl;
+        const target = String(elem.actionScreen || '').trim();
+        const url = String(elem.actionUrl || '').trim();
+        if (target) onNavigate(target as any);
+        else if (/^https?:\/\//i.test(url)) window.location.href = url;
       },
     }),
   });

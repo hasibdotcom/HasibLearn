@@ -59,7 +59,10 @@ function normalizeMathDelimiters(raw: string): string {
   });
 
   // Ensure standalone $$ are on their own lines for remark-math to properly identify block math
-  text = text.replace(/([^\n])\$\$([^\n]+?)\$\$([^\n])/g, '$1\n\n$$$$2$$\n\n$3');
+  text = text.replace(
+    /([^\n])\$\$([^\n]+?)\$\$([^\n])/g,
+    (_m, before, math, after) => `${before}\n\n$$\n${String(math).trim()}\n$$\n\n${after}`
+  );
 
   return text;
 }

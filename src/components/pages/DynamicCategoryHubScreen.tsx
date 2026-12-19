@@ -68,7 +68,12 @@ interface DynamicCategoryHubScreenProps {
 }
 
 export const DynamicCategoryHubScreen: React.FC<DynamicCategoryHubScreenProps> = (props) => {
-  const hubConfig = resolvePrepHubConfig(props.context.sectionType, props.context.categoryId);
+  const safeContext: CategoryHubContext = props.context || {
+    sectionType: 'job_solution',
+    categoryId: 'job_bcs_preli',
+    categoryTitle: 'বিসিএস প্রিলিমিনারি',
+  };
+  const hubConfig = resolvePrepHubConfig(safeContext.sectionType, safeContext.categoryId);
 
   if (hubConfig) {
     return (
@@ -80,7 +85,7 @@ export const DynamicCategoryHubScreen: React.FC<DynamicCategoryHubScreenProps> =
     );
   }
 
-  return <DynamicCategoryHubInner {...props} />;
+  return <DynamicCategoryHubInner {...props} context={safeContext} />;
 };
 
 const DynamicCategoryHubInner: React.FC<DynamicCategoryHubScreenProps> = ({

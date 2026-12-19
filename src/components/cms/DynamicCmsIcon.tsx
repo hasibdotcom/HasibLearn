@@ -78,9 +78,18 @@ export const DynamicCmsIcon: React.FC<DynamicCmsIconProps> = ({
   const customStyle: React.CSSProperties =
     color && color.startsWith('#') ? { color } : {};
 
-  if (iconName && iconName !== 'none') {
+  if (
+    iconName &&
+    iconName !== 'none' &&
+    Object.prototype.hasOwnProperty.call(LucideIcons, iconName)
+  ) {
     const IconComponent = (LucideIcons as Record<string, any>)[iconName];
-    if (IconComponent) {
+    const isValidReactComponent =
+      typeof IconComponent === 'function' ||
+      (typeof IconComponent === 'object' &&
+        IconComponent !== null &&
+        '$$typeof' in IconComponent);
+    if (isValidReactComponent) {
       return <IconComponent className={finalClass} style={customStyle} />;
     }
   }

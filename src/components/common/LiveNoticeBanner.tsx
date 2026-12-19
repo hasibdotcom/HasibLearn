@@ -33,17 +33,17 @@ export const LiveNoticeBanner: React.FC<LiveNoticeBannerProps> = ({ onNavigate }
 
   const handleActionClick = (notice: LiveAppNotice, e?: React.MouseEvent) => {
     e?.stopPropagation();
-    if (notice.actionUrl) {
-      if (notice.actionUrl.startsWith('http')) {
-        window.open(notice.actionUrl, '_blank', 'noopener,noreferrer');
-      } else if (notice.actionUrl.startsWith('screen:')) {
-        const targetScreen = notice.actionUrl.replace('screen:', '');
-        setExpandedNotice(null);
-        if (onNavigate) onNavigate(targetScreen);
-      } else if (onNavigate) {
-        setExpandedNotice(null);
-        onNavigate(notice.actionUrl);
-      }
+    const rawUrl = String(notice.actionUrl || '').trim();
+    if (!rawUrl) return;
+    if (/^https?:\/\//i.test(rawUrl)) {
+      window.open(rawUrl, '_blank', 'noopener,noreferrer');
+    } else if (rawUrl.startsWith('screen:')) {
+      const targetScreen = rawUrl.replace(/^screen:/i, '').trim();
+      setExpandedNotice(null);
+      if (targetScreen && onNavigate) onNavigate(targetScreen);
+    } else if (onNavigate) {
+      setExpandedNotice(null);
+      onNavigate(rawUrl);
     }
   };
 
