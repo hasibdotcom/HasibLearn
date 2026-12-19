@@ -267,7 +267,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div className={`flex-1 bg-[#F1F4F8] dark:bg-[#0B1220] text-[#1F2937] dark:text-slate-100 ${isAdmin ? 'pb-36 sm:pb-24' : 'pb-28 sm:pb-16'}`}>
-      <div className="px-3.5 sm:px-4 pt-2.5 sm:pt-3.5 space-y-4 sm:space-y-4.5 max-w-4xl mx-auto">
+      <div className="px-3 sm:px-4 pt-2 sm:pt-3 space-y-2.5 sm:space-y-3 max-w-4xl mx-auto">
         {/* Role Switch Callout Banner if Teacher or Admin */}
         {isAdmin && (
           <div
@@ -314,8 +314,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           user={user}
         />
 
-        {/* 3, 4, 5, 6. TOP FEATURE SECTION: প্রশ্ন ব্যাংক, অনলাইন ক্লাস, কাস্টম পরীক্ষা, হ্যান্ড নোট (Airy 2x2 Grid) */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-3.5 pt-0.5">
+        {/* 3, 4, 5, 6. TOP FEATURE SECTION: প্রশ্ন ব্যাংক, অনলাইন ক্লাস, কাস্টম পরীক্ষা, হ্যান্ড নোট (Compact 4-in-a-Row) */}
+        <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
           {quickShortcuts.map((sc, idx) => {
             const Icon = sc.icon;
             const fallback = shortcutPalette[idx % shortcutPalette.length];
@@ -339,19 +339,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <div
                   onClick={sc.action}
                   style={{ '--hl-stagger': Math.min(idx + 1, 6) } as React.CSSProperties}
-                  className={`hl-premier-stagger hl-premier-card p-3.5 sm:p-4 min-h-[112px] rounded-2xl border ${cardBg} shadow-[0_3px_12px_rgba(30,41,59,0.06)] cursor-pointer flex flex-col justify-between gap-2.5 h-full group`}
+                  className={`hl-premier-stagger hl-premier-card p-2 sm:p-2.5 min-h-[76px] rounded-xl border ${cardBg} shadow-[0_2px_8px_rgba(30,41,59,0.05)] cursor-pointer flex flex-col items-center justify-center text-center gap-1.5 h-full group`}
                 >
-                  <div className="flex items-center justify-between gap-2 w-full">
-                    <div className={`w-10 h-10 rounded-xl ${iconBox} flex items-center justify-center shrink-0`}>
-                      <DynamicCmsIcon iconName={(sc as any).iconName} defaultIcon={Icon} className="w-[18px] h-[18px]" />
-                    </div>
-                    <ChevronRight className={`w-4 h-4 shrink-0 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all ${subColor}`} />
+                  <div className={`w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-xl ${iconBox} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}>
+                    <DynamicCmsIcon iconName={(sc as any).iconName} defaultIcon={Icon} className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 w-full">
-                    <h4 className="text-[13px] font-extrabold text-slate-900 dark:text-slate-100 leading-[1.3]">
+                    <h4 className="text-[9.5px] sm:text-[11px] font-extrabold text-slate-900 dark:text-slate-100 leading-[1.2] line-clamp-2 break-words">
                       {sc.title}
                     </h4>
-                    <p className={`text-[11px] font-medium leading-[1.4] mt-1 line-clamp-2 ${subColor}`}>
+                    <p className={`hidden sm:block text-[9.5px] font-medium mt-0.5 truncate ${subColor}`}>
                       {sc.subtitle}
                     </p>
                   </div>

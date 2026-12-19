@@ -75,7 +75,7 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
       titleBn="হোম সিলেবাস ও অগ্রগতি সেকশন"
       type="section"
     >
-      <section className="space-y-3.5 my-1">
+      <section className="space-y-2.5 my-0.5">
         {/* 1. Header Bar with Clean Typography */}
         <div className="flex items-center justify-between px-0.5">
         <div className="flex items-center gap-2">
@@ -291,8 +291,8 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
         </div>
       </div>
 
-      {/* 4. Quick Access Row (3 Spacious Interactive Summary Cards — Distinct Premier Color Accents) */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3 pt-0.5">
+      {/* 4. Quick Access Row (3 Compact Cards Side-by-Side in One Line) */}
+      <div className="grid grid-cols-3 gap-2">
         {/* Card 1: আমার সিলেবাস (Sapphire Blue Accent) */}
         <div
           onClick={() => {
@@ -300,15 +300,15 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
             onOpenSyllabus('academic');
           }}
           style={{ '--hl-stagger': 1 } as React.CSSProperties}
-          className={`relative hl-premier-stagger hl-premier-card p-3 sm:p-3.5 min-h-[104px] rounded-2xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-blue-50/90 via-white to-sky-50/90 dark:from-blue-950/60 dark:via-[#111D33] dark:to-sky-950/50 shadow-[0_3px_10px_rgba(37,99,235,0.08)] ${
+          className={`relative hl-premier-stagger hl-premier-card p-2 sm:p-2.5 min-h-[68px] rounded-xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-blue-50/90 via-white to-sky-50/90 dark:from-blue-950/60 dark:via-[#111D33] dark:to-sky-950/50 shadow-[0_2px_8px_rgba(37,99,235,0.07)] ${
             activeTab === 'my'
               ? 'border-blue-500 ring-1 ring-blue-500/25'
               : 'border-blue-200/85 dark:border-blue-800/50 hover:border-blue-400'
           }`}
         >
-          <div className="flex items-start justify-between gap-1 mb-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-sky-500 text-white flex items-center justify-center shrink-0 shadow-xs shadow-blue-500/25">
-              <BookOpen className="w-4 h-4" />
+          <div className="flex items-center justify-between gap-1 mb-1.5">
+            <div className="w-6.5 h-6.5 rounded-lg bg-gradient-to-br from-blue-600 to-sky-500 text-white flex items-center justify-center shrink-0 shadow-xs shadow-blue-500/25">
+              <BookOpen className="w-3.5 h-3.5" />
             </div>
             {isAdmin && (
               <button
@@ -324,16 +324,16 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
                     subtitleBn: 'নির্বাচিত বিষয়',
                   });
                 }}
-                className="w-6 h-6 rounded-lg bg-white/95 dark:bg-slate-800/90 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-700/60 flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-5.5 h-5.5 rounded-md bg-white/95 dark:bg-slate-800/90 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-700/60 flex items-center justify-center shrink-0 cursor-pointer"
                 title="এডিট করুন"
               >
-                <Edit2 className="w-3 h-3" />
+                <Edit2 className="w-2.5 h-2.5" />
               </button>
             )}
           </div>
           <div className="min-w-0">
-            <h4 className="text-[11.5px] sm:text-xs font-extrabold text-slate-900 dark:text-slate-100 leading-[1.35]">আমার সিলেবাস</h4>
-            <p className="text-[10px] sm:text-[10.5px] text-blue-700/85 dark:text-blue-300/90 font-semibold mt-1 line-clamp-2 leading-[1.3]">নির্বাচিত বিষয়</p>
+            <h4 className="text-[10.5px] sm:text-[11px] font-extrabold text-slate-900 dark:text-slate-100 leading-tight truncate">আমার সিলেবাস</h4>
+            <p className="text-[9.5px] sm:text-[10px] text-blue-700/85 dark:text-blue-300/90 font-semibold mt-0.5 truncate">নির্বাচিত বিষয়</p>
           </div>
         </div>
 
@@ -345,15 +345,15 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
             else onOpenSyllabus();
           }}
           style={{ '--hl-stagger': 2 } as React.CSSProperties}
-          className={`relative hl-premier-stagger hl-premier-card p-3 sm:p-3.5 min-h-[104px] rounded-2xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-amber-50/90 via-white to-orange-50/90 dark:from-amber-950/55 dark:via-[#211914] dark:to-orange-950/45 shadow-[0_3px_10px_rgba(217,119,6,0.08)] ${
+          className={`relative hl-premier-stagger hl-premier-card p-2 sm:p-2.5 min-h-[68px] rounded-xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-amber-50/90 via-white to-orange-50/90 dark:from-amber-950/55 dark:via-[#211914] dark:to-orange-950/45 shadow-[0_2px_8px_rgba(217,119,6,0.07)] ${
             activeTab === 'ongoing'
               ? 'border-amber-500 ring-1 ring-amber-500/25'
               : 'border-amber-200/85 dark:border-amber-800/50 hover:border-amber-400'
           }`}
         >
-          <div className="flex items-start justify-between gap-1 mb-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shrink-0 shadow-xs shadow-amber-500/25">
-              <Target className="w-4 h-4" />
+          <div className="flex items-center justify-between gap-1 mb-1.5">
+            <div className="w-6.5 h-6.5 rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shrink-0 shadow-xs shadow-amber-500/25">
+              <Target className="w-3.5 h-3.5" />
             </div>
             {isAdmin && (
               <button
@@ -369,16 +369,16 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
                     subtitleBn: ongoingTitle,
                   });
                 }}
-                className="w-6 h-6 rounded-lg bg-white/95 dark:bg-slate-800/90 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-700/60 flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-5.5 h-5.5 rounded-md bg-white/95 dark:bg-slate-800/90 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-700/60 flex items-center justify-center shrink-0 cursor-pointer"
                 title="এডিট করুন"
               >
-                <Edit2 className="w-3 h-3" />
+                <Edit2 className="w-2.5 h-2.5" />
               </button>
             )}
           </div>
           <div className="min-w-0">
-            <h4 className="text-[11.5px] sm:text-xs font-extrabold text-slate-900 dark:text-slate-100 leading-[1.35]">চলমান অধ্যায়</h4>
-            <p className="text-[10px] sm:text-[10.5px] text-amber-800/85 dark:text-amber-300/90 font-semibold mt-1 line-clamp-2 leading-[1.3]">{ongoingTitle}</p>
+            <h4 className="text-[10.5px] sm:text-[11px] font-extrabold text-slate-900 dark:text-slate-100 leading-tight truncate">চলমান অধ্যায়</h4>
+            <p className="text-[9.5px] sm:text-[10px] text-amber-800/85 dark:text-amber-300/90 font-semibold mt-0.5 truncate">{ongoingTitle}</p>
           </div>
         </div>
 
@@ -389,15 +389,15 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
             onNavigate ? onNavigate('progress') : onOpenSyllabus();
           }}
           style={{ '--hl-stagger': 3 } as React.CSSProperties}
-          className={`relative hl-premier-stagger hl-premier-card p-3 sm:p-3.5 min-h-[104px] rounded-2xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/90 dark:from-emerald-950/55 dark:via-[#102124] dark:to-teal-950/45 shadow-[0_3px_10px_rgba(16,185,129,0.08)] ${
+          className={`relative hl-premier-stagger hl-premier-card p-2 sm:p-2.5 min-h-[68px] rounded-xl border cursor-pointer flex flex-col justify-between bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/90 dark:from-emerald-950/55 dark:via-[#102124] dark:to-teal-950/45 shadow-[0_2px_8px_rgba(16,185,129,0.07)] ${
             activeTab === 'progress'
               ? 'border-emerald-500 ring-1 ring-emerald-500/25'
               : 'border-emerald-200/85 dark:border-emerald-800/50 hover:border-emerald-400'
           }`}
         >
-          <div className="flex items-start justify-between gap-1 mb-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-xs shadow-emerald-500/25">
-              <TrendingUp className="w-4 h-4" />
+          <div className="flex items-center justify-between gap-1 mb-1.5">
+            <div className="w-6.5 h-6.5 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-xs shadow-emerald-500/25">
+              <TrendingUp className="w-3.5 h-3.5" />
             </div>
             {isAdmin && (
               <button
@@ -413,16 +413,16 @@ export const SyllabusHomeSection: React.FC<SyllabusHomeSectionProps> = ({
                     subtitleBn: `${completionPct}% সম্পন্ন`,
                   });
                 }}
-                className="w-6 h-6 rounded-lg bg-white/95 dark:bg-slate-800/90 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-700/60 flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-5.5 h-5.5 rounded-md bg-white/95 dark:bg-slate-800/90 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-700/60 flex items-center justify-center shrink-0 cursor-pointer"
                 title="এডিট করুন"
               >
-                <Edit2 className="w-3 h-3" />
+                <Edit2 className="w-2.5 h-2.5" />
               </button>
             )}
           </div>
           <div className="min-w-0">
-            <h4 className="text-[11.5px] sm:text-xs font-extrabold text-slate-900 dark:text-slate-100 leading-[1.35]">আমার অগ্রগতি</h4>
-            <p className="text-[10px] sm:text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 mt-1 line-clamp-2 leading-[1.3] tabular-nums">{completionPct}% সম্পন্ন</p>
+            <h4 className="text-[10.5px] sm:text-[11px] font-extrabold text-slate-900 dark:text-slate-100 leading-tight truncate">আমার অগ্রগতি</h4>
+            <p className="text-[9.5px] sm:text-[10px] font-bold text-emerald-700 dark:text-emerald-300 mt-0.5 truncate tabular-nums">{completionPct}% সম্পন্ন</p>
           </div>
         </div>
       </div>
