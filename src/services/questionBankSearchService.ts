@@ -58,9 +58,16 @@ export interface QBankAdvancedFilters {
   questionType: string;
   difficulty: string;
   referenceBook: string;
+  searchScope: 'all' | 'question' | 'options' | 'explanation' | 'reference' | 'tags';
+  accessLevel: 'all' | 'free' | 'premium';
+  sourceKind: 'all' | 'qbank' | 'universal_format' | 'exam' | 'note';
+  dateRange: 'all' | '7d' | '30d' | '90d' | '365d';
+  optionCount: 'all' | '4' | '5plus' | 'none';
   hasImage: 'all' | 'yes' | 'no';
   hasExplanation: 'all' | 'yes' | 'no';
   hasAnswer: 'all' | 'yes' | 'no';
+  hasNote: 'all' | 'yes' | 'no';
+  hasShortcut: 'all' | 'yes' | 'no';
   statusFilter:
     | 'all'
     | 'bookmarked'
@@ -87,9 +94,16 @@ export const DEFAULT_QBANK_FILTERS: QBankAdvancedFilters = {
   questionType: 'all',
   difficulty: 'all',
   referenceBook: 'all',
+  searchScope: 'all',
+  accessLevel: 'all',
+  sourceKind: 'all',
+  dateRange: 'all',
+  optionCount: 'all',
   hasImage: 'all',
   hasExplanation: 'all',
   hasAnswer: 'all',
+  hasNote: 'all',
+  hasShortcut: 'all',
   statusFilter: 'all',
   tag: 'all',
 };
@@ -704,13 +718,58 @@ class QuestionBankSearchService {
     const favSet = new Set(userState.favorites);
     const normQuery = normalizeSearchText(query);
     const tokens = normQuery ? normQuery.split(' ').filter(Boolean) : [];
-    const recentThresholdMs = Date.now() - 30 * 86400000;
+    const nowMs = Date.now();
+    const recentThresholdMs = nowMs - 30 * 86400000;
+    const dateRangeMsMap: Record<string, number> = {
+      '7d': 7 * 86400000,
+      '30d': 30 * 86400000,
+      '90d': 90 * 86400000,
+      '365d': 365 * 86400000,
+    };
 
     let filtered = records.filter((r) => {
-      // Query token matching (including personal note!)
+      // Scoped query token matching (including personal note!)
       if (tokens.length > 0) {
         const personalNote = normalizeSearchText(userState.notes[r.id]);
-        const haystack = personalNote ? `${r.searchBlob} ${personalNote}` : r.searchBlob;
+        let haystack = '';
+        switch (filters.searchScope) {
+          case 'question':
+            haystack = normalizeSearchText([r.questionBn, r.questionEn].filter(Boolean).join(' '));
+            break;
+          case 'options':
+            haystack = normalizeSearchText((r.optionsBn || []).join(' '));
+            break;
+          case 'explanation':
+            haystack = normalizeSearchText(
+              [
+                r.correctAnswerTextBn,
+                r.explanationBn,
+                r.shortcutFormulaBn,
+                r.stepByStepSolutionBn,
+                personalNote,
+              ]
+                .filter(Boolean)
+                .join(' ')
+            );
+            break;
+          case 'reference':
+            haystack = normalizeSearchText(
+              [r.referenceBn, r.bookNameBn, r.authorBn, r.publisherBn, r.formatTitleBn, r.pdfTitleBn, r.yearBn, r.boardNameBn]
+                .filter(Boolean)
+                .join(' ')
+            );
+            break;
+          case 'tags':
+            haystack = normalizeSearchText(
+              [...(r.tags || []), r.subjectNameBn, r.chapterNameBn, r.topicNameBn, r.examNameBn, r.examTypeBn]
+                .filter(Boolean)
+                .join(' ')
+            );
+            break;
+          default:
+            haystack = personalNote ? `${r.searchBlob} ${personalNote}` : r.searchBlob;
+            break;
+        }
         for (const tok of tokens) {
           if (!haystack.includes(tok)) return false;
         }
@@ -780,6 +839,27 @@ class QuestionBankSearchService {
       }
       if (filters.tag !== 'all' && !r.tags.includes(filters.tag)) return false;
 
+      if (filters.accessLevel !== 'all') {
+        const isFree = !r.accessLevel || r.accessLevel === 'free';
+        if (filters.accessLevel === 'free' && !isFree) return false;
+        if (filters.accessLevel === 'premium' && r.accessLevel !== 'premium') return false;
+      }
+
+      if (filters.sourceKind !== 'all' && r.sourceKind !== filters.sourceKind) return false;
+
+      if (filters.dateRange !== 'all') {
+        const windowMs = dateRangeMsMap[filters.dateRange];
+        const ts = r.updatedAt || r.createdAt ? new Date(r.updatedAt || r.createdAt || '').getTime() : 0;
+        if (!ts || nowMs - ts > windowMs) return false;
+      }
+
+      if (filters.optionCount !== 'all') {
+        const len = (r.optionsBn || []).length;
+        if (filters.optionCount === '4' && len !== 4) return false;
+        if (filters.optionCount === '5plus' && len < 5) return false;
+        if (filters.optionCount === 'none' && len > 0) return false;
+      }
+
       if (filters.hasImage === 'yes' && !r.imageUrl) return false;
       if (filters.hasImage === 'no' && Boolean(r.imageUrl)) return false;
 
@@ -790,6 +870,14 @@ class QuestionBankSearchService {
       const hasAns = Boolean(r.correctAnswerTextBn);
       if (filters.hasAnswer === 'yes' && !hasAns) return false;
       if (filters.hasAnswer === 'no' && hasAns) return false;
+
+      const hasPersonalNote = Boolean(userState.notes[r.id]?.trim());
+      if (filters.hasNote === 'yes' && !hasPersonalNote) return false;
+      if (filters.hasNote === 'no' && hasPersonalNote) return false;
+
+      const hasShortcutFormula = Boolean(r.shortcutFormulaBn?.trim());
+      if (filters.hasShortcut === 'yes' && !hasShortcutFormula) return false;
+      if (filters.hasShortcut === 'no' && hasShortcutFormula) return false;
 
       if (filters.statusFilter === 'bookmarked' && !bmSet.has(r.id) && !bmSet.has(r.sourceId)) return false;
       if (filters.statusFilter === 'favorite' && !favSet.has(r.id)) return false;

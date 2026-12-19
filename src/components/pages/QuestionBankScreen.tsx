@@ -101,6 +101,50 @@ const QUICK_STATUS_TABS: { id: QBankAdvancedFilters['statusFilter']; label: stri
   { id: 'recent', label: 'সাম্প্রতিক' },
 ];
 
+const SEARCH_SCOPE_OPTIONS: { id: QBankAdvancedFilters['searchScope']; label: string }[] = [
+  { id: 'all', label: 'সবখানে' },
+  { id: 'question', label: 'শুধু প্রশ্ন' },
+  { id: 'options', label: 'অপশন' },
+  { id: 'explanation', label: 'উত্তর ও ব্যাখ্যা' },
+  { id: 'reference', label: 'বই/রেফারেন্স' },
+  { id: 'tags', label: 'ট্যাগ ও বিষয়' },
+];
+
+const SOURCE_KIND_LABELS: Record<QBankAdvancedFilters['sourceKind'], string> = {
+  all: 'সব সোর্স',
+  qbank: 'প্রশ্নব্যাংক',
+  universal_format: 'বই ও প্রশ্ন সেট',
+  exam: 'পরীক্ষার প্রশ্ন',
+  note: 'হ্যান্ডনোট/PDF',
+};
+
+const ACCESS_LEVEL_LABELS: Record<QBankAdvancedFilters['accessLevel'], string> = {
+  all: 'সব অ্যাক্সেস',
+  free: 'ফ্রি',
+  premium: 'প্রিমিয়াম',
+};
+
+const DATE_RANGE_LABELS: Record<QBankAdvancedFilters['dateRange'], string> = {
+  all: 'সব সময়',
+  '7d': 'গত ৭ দিন',
+  '30d': 'গত ৩০ দিন',
+  '90d': 'গত ৯০ দিন',
+  '365d': 'গত ১ বছর',
+};
+
+const OPTION_COUNT_LABELS: Record<QBankAdvancedFilters['optionCount'], string> = {
+  all: 'সব',
+  '4': '৪টি অপশন',
+  '5plus': '৫+ অপশন',
+  none: 'লিখিত/অপশন ছাড়া',
+};
+
+const DIFFICULTY_LABELS: Record<string, string> = {
+  Easy: 'সহজ',
+  Medium: 'মাঝারি',
+  Hard: 'কঠিন',
+};
+
 const FILTER_LABELS: Partial<Record<keyof QBankAdvancedFilters, string>> = {
   className: 'শ্রেণি',
   courseName: 'কোর্স',
@@ -115,10 +159,17 @@ const FILTER_LABELS: Partial<Record<keyof QBankAdvancedFilters, string>> = {
   questionType: 'ধরন',
   difficulty: 'কঠিন্য',
   referenceBook: 'রেফারেন্স',
+  searchScope: 'সার্চ ক্ষেত্র',
+  accessLevel: 'অ্যাক্সেস',
+  sourceKind: 'সোর্স',
+  dateRange: 'সময়কাল',
+  optionCount: 'অপশন সংখ্যা',
   tag: 'ট্যাগ',
   hasImage: 'ছবি',
   hasExplanation: 'ব্যাখ্যা',
   hasAnswer: 'উত্তর',
+  hasNote: 'নোট',
+  hasShortcut: 'শর্টকাট',
   statusFilter: 'অবস্থা',
 };
 
@@ -145,6 +196,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
   const [sortBy, setSortBy] = useState<QBankSortOption>('relevance');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const [filterSheetSearch, setFilterSheetSearch] = useState('');
   const [visibleCount, setVisibleCount] = useState(20);
 
   // Card states
@@ -298,6 +350,14 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
         if (k === 'hasImage') displayVal = filters[k] === 'yes' ? 'ছবি আছে' : 'ছবি নেই';
         else if (k === 'hasExplanation') displayVal = filters[k] === 'yes' ? 'ব্যাখ্যা আছে' : 'ব্যাখ্যা নেই';
         else if (k === 'hasAnswer') displayVal = filters[k] === 'yes' ? 'উত্তর আছে' : 'উত্তর নেই';
+        else if (k === 'hasNote') displayVal = filters[k] === 'yes' ? 'নোট আছে' : 'নোট নেই';
+        else if (k === 'hasShortcut') displayVal = filters[k] === 'yes' ? 'শর্টকাট আছে' : 'শর্টকাট নেই';
+        else if (k === 'searchScope') displayVal = SEARCH_SCOPE_OPTIONS.find((s) => s.id === filters[k])?.label || displayVal;
+        else if (k === 'accessLevel') displayVal = ACCESS_LEVEL_LABELS[filters[k]] || displayVal;
+        else if (k === 'sourceKind') displayVal = SOURCE_KIND_LABELS[filters[k]] || displayVal;
+        else if (k === 'dateRange') displayVal = DATE_RANGE_LABELS[filters[k]] || displayVal;
+        else if (k === 'optionCount') displayVal = OPTION_COUNT_LABELS[filters[k]] || displayVal;
+        else if (k === 'difficulty') displayVal = DIFFICULTY_LABELS[filters[k]] || displayVal;
         else if (k === 'statusFilter') {
           displayVal = QUICK_STATUS_TABS.find((t) => t.id === filters[k])?.label || displayVal;
         }
@@ -819,6 +879,146 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Search Scope Selector Strip right under Search Bar */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            <span className="text-[11px] font-bold text-[#4B6B63] dark:text-[#8FB8AE] whitespace-nowrap shrink-0 mr-0.5">
+              খুঁজুন:
+            </span>
+            {SEARCH_SCOPE_OPTIONS.map((sc) => {
+              const active = filters.searchScope === sc.id;
+              return (
+                <button
+                  key={sc.id}
+                  type="button"
+                  onClick={() => setFilters((f) => ({ ...f, searchScope: sc.id }))}
+                  className={`min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                    active
+                      ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-2xs'
+                      : 'bg-[#F2FAF7] dark:bg-[#091816] border-[#CBE6DD] dark:border-[#244741] text-[#4B6B63] dark:text-[#99F6E4]/85 hover:border-[#0284C7]/60'
+                  }`}
+                >
+                  {sc.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Inline 1-Tap Quick Filters Row (Year / Difficulty / Source / Access / Smart Toggles) */}
+          <div className="flex flex-wrap items-center gap-2">
+            {facets.years.length > 0 && (
+              <div className="w-[122px] sm:w-[136px]">
+                <AutoPositionSelect
+                  value={filters.year}
+                  onChange={(v) => setFilters((f) => ({ ...f, year: v }))}
+                  options={[{ value: 'all', label: 'সাল: সকল' }, ...facets.years.map((y) => ({ value: y, label: y }))]}
+                  className={`w-full min-h-[36px] px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-colors ${
+                    filters.year !== 'all'
+                      ? 'border-[#0D9488] bg-[#0D9488]/12 text-[#0F766E] dark:text-[#5EEAD4]'
+                      : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] text-[#0F2A24] dark:text-[#D1FAE5]'
+                  }`}
+                  ariaLabel="সাল ফিল্টার"
+                />
+              </div>
+            )}
+
+            <div className="w-[122px] sm:w-[136px]">
+              <AutoPositionSelect
+                value={filters.difficulty}
+                onChange={(v) => setFilters((f) => ({ ...f, difficulty: v }))}
+                options={[
+                  { value: 'all', label: 'কঠিন্য: সকল' },
+                  { value: 'Easy', label: 'সহজ' },
+                  { value: 'Medium', label: 'মাঝারি' },
+                  { value: 'Hard', label: 'কঠিন' },
+                ]}
+                className={`w-full min-h-[36px] px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-colors ${
+                  filters.difficulty !== 'all'
+                    ? 'border-[#0D9488] bg-[#0D9488]/12 text-[#0F766E] dark:text-[#5EEAD4]'
+                    : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] text-[#0F2A24] dark:text-[#D1FAE5]'
+                }`}
+                ariaLabel="কঠিন্য ফিল্টার"
+              />
+            </div>
+
+            <div className="w-[136px] sm:w-[152px]">
+              <AutoPositionSelect
+                value={filters.sourceKind}
+                onChange={(v) => setFilters((f) => ({ ...f, sourceKind: v as QBankAdvancedFilters['sourceKind'] }))}
+                options={Object.entries(SOURCE_KIND_LABELS).map(([value, label]) => ({ value, label }))}
+                className={`w-full min-h-[36px] px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-colors ${
+                  filters.sourceKind !== 'all'
+                    ? 'border-[#0D9488] bg-[#0D9488]/12 text-[#0F766E] dark:text-[#5EEAD4]'
+                    : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] text-[#0F2A24] dark:text-[#D1FAE5]'
+                }`}
+                ariaLabel="সোর্স ফিল্টার"
+              />
+            </div>
+
+            <div className="w-[122px] sm:w-[132px]">
+              <AutoPositionSelect
+                value={filters.accessLevel}
+                onChange={(v) => setFilters((f) => ({ ...f, accessLevel: v as QBankAdvancedFilters['accessLevel'] }))}
+                options={Object.entries(ACCESS_LEVEL_LABELS).map(([value, label]) => ({ value, label }))}
+                className={`w-full min-h-[36px] px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-colors ${
+                  filters.accessLevel !== 'all'
+                    ? 'border-[#0D9488] bg-[#0D9488]/12 text-[#0F766E] dark:text-[#5EEAD4]'
+                    : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] text-[#0F2A24] dark:text-[#D1FAE5]'
+                }`}
+                ariaLabel="অ্যাক্সেস ফিল্টার"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                setFilters((f) => ({ ...f, hasExplanation: f.hasExplanation === 'yes' ? 'all' : 'yes' }))
+              }
+              className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                filters.hasExplanation === 'yes'
+                  ? 'bg-[#059669] border-[#059669] text-white shadow-2xs'
+                  : 'bg-[#F2FAF7] dark:bg-[#091816] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#059669]'
+              }`}
+            >
+              ব্যাখ্যাসহ
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilters((f) => ({ ...f, hasImage: f.hasImage === 'yes' ? 'all' : 'yes' }))}
+              className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                filters.hasImage === 'yes'
+                  ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-2xs'
+                  : 'bg-[#F2FAF7] dark:bg-[#091816] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0284C7]'
+              }`}
+            >
+              ছবিসহ
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilters((f) => ({ ...f, hasShortcut: f.hasShortcut === 'yes' ? 'all' : 'yes' }))}
+              className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                filters.hasShortcut === 'yes'
+                  ? 'bg-violet-600 border-violet-600 text-white shadow-2xs'
+                  : 'bg-[#F2FAF7] dark:bg-[#091816] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-violet-500'
+              }`}
+            >
+              শর্টকাটসহ
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilters((f) => ({ ...f, hasNote: f.hasNote === 'yes' ? 'all' : 'yes' }))}
+              className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                filters.hasNote === 'yes'
+                  ? 'bg-amber-500 border-amber-500 text-white shadow-2xs'
+                  : 'bg-[#F2FAF7] dark:bg-[#091816] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-amber-500'
+              }`}
+            >
+              নোটসহ
+            </button>
           </div>
 
           {/* 1-Tap Subject Quick-Filter Strip */}
@@ -1545,12 +1745,154 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
 
           {/* Filter Groups Body */}
           <div className="p-4 sm:p-5 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
+            {/* Search inside filter sheet */}
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] focus-within:border-[#0D9488]">
+              <Search className="w-4 h-4 text-[#0D9488] shrink-0" />
+              <input
+                type="text"
+                value={filterSheetSearch}
+                onChange={(e) => setFilterSheetSearch(e.target.value)}
+                placeholder="ফিল্টার অপশন খুঁজুন (যেমন: BCS, বাংলা, ২০২৪)..."
+                className="flex-1 min-w-0 bg-transparent text-xs text-[#0F2A24] dark:text-[#ECFDF5] placeholder:text-[#4B6B63] outline-none"
+              />
+              {filterSheetSearch && (
+                <button
+                  type="button"
+                  onClick={() => setFilterSheetSearch('')}
+                  className="text-[#4B6B63] hover:text-[#0F2A24] cursor-pointer"
+                  aria-label="মুছুন"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Search Scope */}
+            <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#F2FAF7]/80 dark:bg-[#091816] p-3 space-y-2">
+              <span className="text-xs font-semibold text-[#0F2A24] dark:text-[#ECFDF5] flex items-center gap-1.5">
+                <Search className="w-3.5 h-3.5 text-[#0D9488] dark:text-[#2DD4BF]" />
+                <span>সার্চ ক্ষেত্র (কোথায় খুঁজবেন)</span>
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {SEARCH_SCOPE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setFilters((f) => ({ ...f, searchScope: opt.id }))}
+                    className={`min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium cursor-pointer transition-all ${
+                      filters.searchScope === opt.id
+                        ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-xs'
+                        : 'bg-[#FFFFFF] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Source Kind, Access Level, Date Range, Option Count */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#F2FAF7]/80 dark:bg-[#091816] p-3 space-y-2">
+                <span className="text-xs font-semibold text-[#0F2A24] dark:text-[#ECFDF5] flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-[#0D9488] dark:text-[#2DD4BF]" />
+                  <span>সোর্স / উৎস</span>
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(Object.keys(SOURCE_KIND_LABELS) as QBankAdvancedFilters['sourceKind'][]).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setFilters((f) => ({ ...f, sourceKind: k }))}
+                      className={`min-h-[32px] px-2.5 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer ${
+                        filters.sourceKind === k
+                          ? 'bg-[#0D9488] border-[#0D9488] text-white'
+                          : 'bg-[#FFFFFF] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5]'
+                      }`}
+                    >
+                      {SOURCE_KIND_LABELS[k]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#F2FAF7]/80 dark:bg-[#091816] p-3 space-y-2">
+                <span className="text-xs font-semibold text-[#0F2A24] dark:text-[#ECFDF5] flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#0D9488] dark:text-[#2DD4BF]" />
+                  <span>অ্যাক্সেস ধরন</span>
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(Object.keys(ACCESS_LEVEL_LABELS) as QBankAdvancedFilters['accessLevel'][]).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setFilters((f) => ({ ...f, accessLevel: k }))}
+                      className={`min-h-[34px] px-2 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer ${
+                        filters.accessLevel === k
+                          ? 'bg-[#0D9488] border-[#0D9488] text-white'
+                          : 'bg-[#FFFFFF] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5]'
+                      }`}
+                    >
+                      {ACCESS_LEVEL_LABELS[k]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#F2FAF7]/80 dark:bg-[#091816] p-3 space-y-2">
+                <span className="text-xs font-semibold text-[#0F2A24] dark:text-[#ECFDF5] flex items-center gap-1.5">
+                  <History className="w-3.5 h-3.5 text-[#0D9488] dark:text-[#2DD4BF]" />
+                  <span>সময়কাল (কখন যুক্ত হয়েছে)</span>
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(Object.keys(DATE_RANGE_LABELS) as QBankAdvancedFilters['dateRange'][]).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setFilters((f) => ({ ...f, dateRange: k }))}
+                      className={`min-h-[32px] px-2.5 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer ${
+                        filters.dateRange === k
+                          ? 'bg-[#0D9488] border-[#0D9488] text-white'
+                          : 'bg-[#FFFFFF] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5]'
+                      }`}
+                    >
+                      {DATE_RANGE_LABELS[k]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#F2FAF7]/80 dark:bg-[#091816] p-3 space-y-2">
+                <span className="text-xs font-semibold text-[#0F2A24] dark:text-[#ECFDF5] flex items-center gap-1.5">
+                  <HelpCircle className="w-3.5 h-3.5 text-[#0D9488] dark:text-[#2DD4BF]" />
+                  <span>অপশন সংখ্যা</span>
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(Object.keys(OPTION_COUNT_LABELS) as QBankAdvancedFilters['optionCount'][]).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setFilters((f) => ({ ...f, optionCount: k }))}
+                      className={`min-h-[32px] px-2.5 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer ${
+                        filters.optionCount === k
+                          ? 'bg-[#0D9488] border-[#0D9488] text-white'
+                          : 'bg-[#FFFFFF] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5]'
+                      }`}
+                    >
+                      {OPTION_COUNT_LABELS[k]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
             {facets.classes.length > 0 && (
               <PremiumFilterGroup
                 icon={<GraduationCap className="w-3.5 h-3.5" />}
                 label="শ্রেণি (Class)"
                 value={filters.className}
                 options={facets.classes}
+                filterQuery={filterSheetSearch}
                 onChange={(v) => setFilters((f) => ({ ...f, className: v }))}
               />
             )}
@@ -1560,6 +1902,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 label="কোর্স (Course)"
                 value={filters.courseName}
                 options={facets.courses}
+                filterQuery={filterSheetSearch}
                 onChange={(v) => setFilters((f) => ({ ...f, courseName: v }))}
               />
             )}
@@ -1569,6 +1912,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 label="বিষয় (Subject)"
                 value={filters.subjectName}
                 options={facets.subjects}
+                filterQuery={filterSheetSearch}
                 onChange={(v) => setFilters((f) => ({ ...f, subjectName: v }))}
               />
             )}
@@ -1578,6 +1922,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 label="অধ্যায় (Chapter)"
                 value={filters.chapterName}
                 options={facets.chapters}
+                filterQuery={filterSheetSearch}
                 onChange={(v) => setFilters((f) => ({ ...f, chapterName: v }))}
               />
             )}
@@ -1587,6 +1932,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 label="টপিক (Topic)"
                 value={filters.topicName}
                 options={facets.topics}
+                filterQuery={filterSheetSearch}
                 onChange={(v) => setFilters((f) => ({ ...f, topicName: v }))}
               />
             )}
@@ -1596,6 +1942,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 label="সাবটপিক (Subtopic)"
                 value={filters.subtopicName}
                 options={facets.subtopics}
+                filterQuery={filterSheetSearch}
                 onChange={(v) => setFilters((f) => ({ ...f, subtopicName: v }))}
               />
             )}
@@ -1605,6 +1952,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 label="পরীক্ষা (Exam)"
                 value={filters.examName}
                 options={facets.exams}
+                filterQuery={filterSheetSearch}
                 onChange={(v) => setFilters((f) => ({ ...f, examName: v }))}
               />
             )}
@@ -1614,6 +1962,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 label="পরীক্ষার ধরন (Exam Type)"
                 value={filters.examType}
                 options={facets.examTypes}
+                filterQuery={filterSheetSearch}
                 onChange={(v) => setFilters((f) => ({ ...f, examType: v }))}
               />
             )}
@@ -1623,6 +1972,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 label="বোর্ড (Board)"
                 value={filters.boardName}
                 options={facets.boards}
+                filterQuery={filterSheetSearch}
                 onChange={(v) => setFilters((f) => ({ ...f, boardName: v }))}
               />
             )}
@@ -1632,6 +1982,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 label="সাল (Year)"
                 value={filters.year}
                 options={facets.years}
+                filterQuery={filterSheetSearch}
                 onChange={(v) => setFilters((f) => ({ ...f, year: v }))}
               />
             )}
@@ -1641,6 +1992,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 label="প্রশ্নের ধরন"
                 value={filters.questionType}
                 options={facets.questionTypes}
+                filterQuery={filterSheetSearch}
                 onChange={(v) => setFilters((f) => ({ ...f, questionType: v }))}
               />
             )}
@@ -1650,6 +2002,8 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 label="কঠিন্য (Difficulty)"
                 value={filters.difficulty}
                 options={facets.difficulties}
+                optionLabels={DIFFICULTY_LABELS}
+                filterQuery={filterSheetSearch}
                 onChange={(v) => setFilters((f) => ({ ...f, difficulty: v }))}
               />
             )}
@@ -1659,6 +2013,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 label="রেফারেন্স / বই / লেখক"
                 value={filters.referenceBook}
                 options={facets.referenceBooks}
+                filterQuery={filterSheetSearch}
                 onChange={(v) => setFilters((f) => ({ ...f, referenceBook: v }))}
               />
             )}
@@ -1668,11 +2023,12 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 label="ট্যাগ (Tags)"
                 value={filters.tag}
                 options={facets.tags}
+                filterQuery={filterSheetSearch}
                 onChange={(v) => setFilters((f) => ({ ...f, tag: v }))}
               />
             )}
 
-            {/* Toggle Chip Groups: Image / Explanation / Answer */}
+            {/* Toggle Chip Groups: Image / Explanation / Answer / Personal Note / Shortcut Formula */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               <TriStateChipGroup
                 icon={<ImageIcon className="w-3.5 h-3.5" />}
@@ -1697,6 +2053,22 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 yesLabel="আছে"
                 noLabel="নেই"
                 onChange={(v) => setFilters((f) => ({ ...f, hasAnswer: v }))}
+              />
+              <TriStateChipGroup
+                icon={<Bookmark className="w-3.5 h-3.5" />}
+                label="ব্যক্তিগত নোট"
+                value={filters.hasNote}
+                yesLabel="আছে"
+                noLabel="নেই"
+                onChange={(v) => setFilters((f) => ({ ...f, hasNote: v }))}
+              />
+              <TriStateChipGroup
+                icon={<Zap className="w-3.5 h-3.5" />}
+                label="শর্টকাট সূত্র"
+                value={filters.hasShortcut}
+                yesLabel="আছে"
+                noLabel="নেই"
+                onChange={(v) => setFilters((f) => ({ ...f, hasShortcut: v }))}
               />
             </div>
           </div>
@@ -1935,9 +2307,21 @@ const PremiumFilterGroup: React.FC<{
   label: string;
   value: string;
   options: string[];
+  optionLabels?: Record<string, string>;
+  filterQuery?: string;
   onChange: (val: string) => void;
-}> = ({ icon, label, value, options, onChange }) => {
-  const showChipsDirectly = options.length <= 14;
+}> = ({ icon, label, value, options, optionLabels, filterQuery, onChange }) => {
+  const q = (filterQuery || '').trim().toLowerCase();
+  const visibleOptions = q
+    ? options.filter((opt) => {
+        const display = (optionLabels?.[opt] || opt).toLowerCase();
+        return opt.toLowerCase().includes(q) || display.includes(q) || label.toLowerCase().includes(q);
+      })
+    : options;
+
+  if (q && visibleOptions.length === 0) return null;
+
+  const showChipsDirectly = visibleOptions.length <= 14;
 
   return (
     <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#F2FAF7]/80 dark:bg-[#091816] p-3 space-y-2">
@@ -1970,8 +2354,9 @@ const PremiumFilterGroup: React.FC<{
           >
             সকল
           </button>
-          {options.map((opt) => {
+          {visibleOptions.map((opt) => {
             const selected = value === opt;
+            const displayLabel = optionLabels?.[opt] || opt;
             return (
               <button
                 key={opt}
@@ -1983,7 +2368,7 @@ const PremiumFilterGroup: React.FC<{
                     : 'bg-[#FFFFFF] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0D9488]'
                 }`}
               >
-                {opt}
+                {displayLabel}
               </button>
             );
           })}
@@ -1992,7 +2377,10 @@ const PremiumFilterGroup: React.FC<{
         <AutoPositionSelect
           value={value}
           onChange={onChange}
-          options={[{ value: 'all', label: 'সকল' }, ...options.map((o) => ({ value: o, label: o }))]}
+          options={[
+            { value: 'all', label: 'সকল' },
+            ...visibleOptions.map((o) => ({ value: o, label: optionLabels?.[o] || o })),
+          ]}
           className={`w-full min-h-[42px] px-3 py-2 rounded-xl border text-xs font-semibold transition-colors ${
             value !== 'all'
               ? 'border-[#0D9488] bg-[#0D9488]/10 text-[#0F766E] dark:text-[#5EEAD4]'

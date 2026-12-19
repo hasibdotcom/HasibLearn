@@ -18,11 +18,31 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function getSafeInboxUrl(rawUrl) {
+  const fallback = 'https://mail.google.com/mail/';
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return fallback;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol === 'https:') return parsed.toString();
+  } catch (_) {}
+  return fallback;
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const inboxUrl = (event.notification.data && event.notification.data.inboxUrl) || 'https://mail.google.com/mail/u/0/#inbox';
+  const inboxUrl = getSafeInboxUrl(
+    event.notification.data && event.notification.data.inboxUrl
+  );
   event.waitUntil(
     (async () => {
+      // Open external inbox directly inside notificationclick so the OS treats it as a trusted tap gesture
+      try {
+        if (self.clients.openWindow) {
+          const opened = await self.clients.openWindow(inboxUrl);
+          if (opened) return;
+        }
+      } catch (_) {}
+
       try {
         const allClients = await self.clients.matchAll({
           type: 'window',
@@ -34,10 +54,6 @@ self.addEventListener('notificationclick', (event) => {
             await client.focus();
           }
           client.postMessage({ type: 'hasib_open_email_app', inboxUrl });
-          return;
-        }
-        if (self.clients.openWindow) {
-          await self.clients.openWindow(inboxUrl);
         }
       } catch (_) {}
     })()
