@@ -57,7 +57,7 @@ export const AdminCopyLocationButton: React.FC<AdminCopyLocationButtonProps> = (
   showLabel = false,
   className = '',
 }) => {
-  const { isRealAdmin } = useAdminEdit();
+  const { isAdmin } = useAdminEdit();
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -67,7 +67,7 @@ export const AdminCopyLocationButton: React.FC<AdminCopyLocationButtonProps> = (
     };
   }, []);
 
-  if (!isRealAdmin) {
+  if (!isAdmin) {
     return null;
   }
 

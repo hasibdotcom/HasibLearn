@@ -1035,7 +1035,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     }`}
                   >
                     {/* Card Top Row: Number Badge + Metadata + Actions (separate from question stem so text gets full width) */}
-                    <div className="flex items-center justify-between gap-2 pb-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
                       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0 flex-1 text-[12px] text-[#4B6B63] dark:text-[#8FB8AE]">
                         {isSelectMode && q.rawMcq && (
                           <input
@@ -1060,13 +1060,13 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                           </span>
                         )}
                         {metaParts.length > 0 && (
-                          <span className="truncate font-normal min-w-0">
+                          <span className="break-words font-normal min-w-0">
                             · {metaParts.join(' · ')}
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0 ml-auto">
                         {isAdmin && (
                           <>
                             <button

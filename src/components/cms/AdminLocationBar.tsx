@@ -27,7 +27,7 @@ export const AdminLocationBar: React.FC<AdminLocationBarProps> = ({
   location,
   className = '',
 }) => {
-  const { isRealAdmin, isEditModeActive, currentPageContext } = useAdminEdit();
+  const { isAdmin, isEditModeActive, currentPageContext } = useAdminEdit();
   const copyTimerRef = useRef<number | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [activeModal, setActiveModal] = useState<ActiveModalLocation | null>(() =>
@@ -36,12 +36,12 @@ export const AdminLocationBar: React.FC<AdminLocationBarProps> = ({
 
   // Listen for open/closed modals so the copied link always targets the exact visible view.
   useEffect(() => {
-    if (!isRealAdmin) return;
+    if (!isAdmin) return;
     setActiveModal(getActiveModalLocation());
     return subscribeActiveModalLocation(() => {
       setActiveModal(getActiveModalLocation());
     });
-  }, [isRealAdmin]);
+  }, [isAdmin]);
 
   const basePageLocation = useMemo<AdminLocationState>(() => {
     const resolvedPageKey =
@@ -81,9 +81,9 @@ export const AdminLocationBar: React.FC<AdminLocationBarProps> = ({
 
   // Share the latest page location so inline modal copy buttons merge seamlessly with it.
   useEffect(() => {
-    if (!isRealAdmin) return;
+    if (!isAdmin) return;
     setCurrentAdminPageLocation(basePageLocation);
-  }, [isRealAdmin, basePageLocation]);
+  }, [isAdmin, basePageLocation]);
 
   const mergedLocation = useMemo<AdminLocationState>(() => {
     if (!activeModal) return basePageLocation;
@@ -105,11 +105,11 @@ export const AdminLocationBar: React.FC<AdminLocationBarProps> = ({
   useLayoutEffect(() => {
     if (typeof document === 'undefined') return;
     document.documentElement.style.setProperty('--hl-admin-loc-bar-h', '0px');
-  }, [isRealAdmin]);
+  }, [isAdmin]);
 
-  // Keep the browser address bar silently synchronized with the active permanent URL.
+  // Keep the browser address bar silently synchronized with the active permanent URL (Admin only).
   useEffect(() => {
-    if (!isRealAdmin || typeof window === 'undefined') return;
+    if (!isAdmin || typeof window === 'undefined') return;
     try {
       const currentHref = `${window.location.origin}${window.location.pathname}${window.location.search}`;
       if (currentHref !== permanentUrl) {
@@ -118,7 +118,7 @@ export const AdminLocationBar: React.FC<AdminLocationBarProps> = ({
     } catch {
       // Sandboxed iframe safe
     }
-  }, [isRealAdmin, permanentUrl]);
+  }, [isAdmin, permanentUrl]);
 
   useEffect(() => {
     return () => {
@@ -126,8 +126,8 @@ export const AdminLocationBar: React.FC<AdminLocationBarProps> = ({
     };
   }, []);
 
-  // Strictly Admin-only: never render or expose anything to non-admin users.
-  if (!isRealAdmin || typeof document === 'undefined') {
+  // Strictly Admin-only: never render or expose anything to non-admin users or in preview mode.
+  if (!isAdmin || typeof document === 'undefined') {
     return null;
   }
 

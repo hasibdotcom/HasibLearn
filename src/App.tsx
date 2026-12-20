@@ -339,6 +339,25 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     });
   }, []);
 
+  // Keep hl_* admin location URL params strictly hidden from non-admin users.
+  useEffect(() => {
+    if (authLoading || isAdmin || typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      const hlKeys = Array.from(url.searchParams.keys()).filter((k) => k.startsWith('hl_'));
+      if (hlKeys.length > 0) {
+        hlKeys.forEach((k) => url.searchParams.delete(k));
+        window.history.replaceState(
+          window.history.state,
+          '',
+          `${url.pathname}${url.search}${url.hash}`
+        );
+      }
+    } catch {
+      // Sandboxed iframe safe
+    }
+  }, [authLoading, isAdmin]);
+
   // Restore deep-linked permanent admin location URL once auth state finishes loading.
   useEffect(() => {
     if (authLoading || deepLinkAppliedRef.current) return;

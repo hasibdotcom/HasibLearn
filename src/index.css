@@ -413,9 +413,22 @@ html.hl-reduce-motion .animate-in {
   vertical-align: baseline;
 }
 
+.math-markdown-content {
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
 .math-markdown-inline,
 .math-markdown-inline > p {
   display: inline !important;
+}
+
+.math-markdown-inline .katex {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
 }
 
 /* Ensure KaTeX fractions, roots, and stacked symbols have breathing room */

@@ -489,39 +489,40 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-5xl max-h-full flex flex-col min-h-0 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         
         {/* Top Header Bar */}
-        <div className="px-4 sm:px-6 py-3.5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between gap-3 border-b border-indigo-900/40">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center font-bold shrink-0 border border-indigo-400/30">
-              <DynamicCmsIcon iconName={format.iconName || 'Layers'} className="w-5 h-5" />
+        <div className="px-3.5 sm:px-6 py-3 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 border-b border-indigo-900/40 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center font-bold shrink-0 border border-indigo-400/30">
+              <DynamicCmsIcon iconName={format.iconName || 'Layers'} className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 shrink-0">
                   Universal Format Editor
                 </span>
-                <span className="text-[10px] text-slate-400 font-mono truncate">{format.key}</span>
+                <span className="text-[10px] text-slate-400 font-mono truncate max-w-[140px] sm:max-w-none">{format.key}</span>
               </div>
-              <h2 className="text-base sm:text-lg font-bold text-white truncate leading-tight mt-0.5">
+              <h2 className="text-sm sm:text-lg font-bold text-white line-clamp-2 sm:truncate leading-snug mt-0.5 break-words">
                 {format.titleBn}
               </h2>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
             <AdminCopyLocationButton modalLocation={modalLocationMeta} variant="dark" />
             <button
               type="button"
               onClick={handleSaveWholeFormat}
               disabled={isSaving}
-              className="px-3.5 py-1.5 sm:px-4 sm:py-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-xl text-xs sm:text-sm font-bold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all"
+              className="px-3 py-1.5 sm:px-4 sm:py-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white rounded-xl text-xs sm:text-sm font-bold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all whitespace-nowrap"
             >
-              <Save className="w-4 h-4" />
+              <Save className="w-4 h-4 shrink-0" />
               <span>{isSaving ? 'সংরক্ষণ হচ্ছে...' : 'Save All'}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+              aria-label="বন্ধ করুন"
+              className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-white/10 transition-colors cursor-pointer shrink-0"
             >
               <X className="w-5 h-5" />
             </button>

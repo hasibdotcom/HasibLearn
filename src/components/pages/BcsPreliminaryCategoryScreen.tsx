@@ -1151,7 +1151,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
           >
             <div className="space-y-3 animate-in fade-in duration-150">
               {/* 1. TOP SUMMARY STRIP: মোট প্রশ্ন | সম্ভাব্য টেস্ট */}
-              <div className="bg-white dark:bg-[#131C31] rounded-xl p-2.5 px-3 border border-[#E1E7EE] dark:border-[#27354F] shadow-2xs flex items-center justify-between text-xs font-bold">
+              <div className="bg-white dark:bg-[#131C31] rounded-xl p-2.5 px-3 border border-[#E1E7EE] dark:border-[#27354F] shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
                 <div className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200 tabular-nums">
                   <CheckSquare className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                   <span>
@@ -1159,7 +1159,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                   </span>
                 </div>
 
-                <span className="text-slate-300 dark:text-slate-600">|</span>
+                <span className="hidden sm:inline text-slate-300 dark:text-slate-600">|</span>
 
                 <div className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200 tabular-nums">
                   <Calendar className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
@@ -1170,26 +1170,26 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
               </div>
 
               {/* 2. INFORMATION STRIP: পূর্ণমান | সময় (min) | তারিখ */}
-              <div className="bg-white dark:bg-[#131C31] rounded-xl p-2.5 px-3 border border-[#E1E7EE] dark:border-[#27354F] shadow-2xs flex items-center justify-between gap-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
-                <div className="flex items-center gap-1">
+              <div className="bg-white dark:bg-[#131C31] rounded-xl p-2.5 px-3 border border-[#E1E7EE] dark:border-[#27354F] shadow-2xs flex flex-wrap items-center justify-center sm:justify-between gap-x-2.5 gap-y-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
+                <div className="flex items-center gap-1 whitespace-nowrap">
                   <Award className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
                   <span>
                     পূর্ণমান: <strong className="text-blue-700 dark:text-blue-300">{toBengaliDigits(parsedNoOfQ)}</strong>
                   </span>
                 </div>
 
-                <span className="text-slate-300 dark:text-slate-600">|</span>
+                <span className="hidden sm:inline text-slate-300 dark:text-slate-600">|</span>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 whitespace-nowrap">
                   <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                   <span>
                     সময় <strong className="text-blue-700 dark:text-blue-300">{toBengaliDigits(customDurationMinutes)}</strong> min
                   </span>
                 </div>
 
-                <span className="text-slate-300 dark:text-slate-600">|</span>
+                <span className="hidden sm:inline text-slate-300 dark:text-slate-600">|</span>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 whitespace-nowrap">
                   <Calendar className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
                   <span className="font-english font-bold">{todayDateStr}</span>
                 </div>

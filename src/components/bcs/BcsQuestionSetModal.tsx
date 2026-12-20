@@ -383,14 +383,14 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
             <div className="w-9 h-9 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-black text-sm flex items-center justify-center shrink-0">
               {serialBn}
             </div>
-            <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[15px] font-semibold text-slate-900 dark:text-white leading-snug line-clamp-2 break-words">
                 {format.titleBn}
               </h2>
-              <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                <span className="truncate">{format.subtitleBn || contextLabel || (mode === 'subject' ? 'বিষয়ভিত্তিক প্রশ্নব্যাংক' : 'বিসিএস প্রিলিমিনারি')}</span>
-                <span>•</span>
-                <span className="text-emerald-600 dark:text-emerald-400 font-bold tabular-nums">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                <span className="break-words">{format.subtitleBn || contextLabel || (mode === 'subject' ? 'বিষয়ভিত্তিক প্রশ্নব্যাংক' : 'বিসিএস প্রিলিমিনারি')}</span>
+                <span aria-hidden="true">•</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-semibold tabular-nums shrink-0">
                   মোট {toBengaliDigits(activeQuestions.length)} টি প্রশ্ন
                 </span>
               </div>
@@ -412,17 +412,17 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
 
         {/* Reading Progress & Controls Strip */}
         <div className="bg-white dark:bg-[#131C31] px-4 py-2.5 border-b border-slate-200/80 dark:border-[#27354F] space-y-2.5 shrink-0">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-700 dark:text-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                 পড়া হয়েছে: <span className="text-emerald-600 dark:text-emerald-400 tabular-nums">{toBengaliDigits(readCount)} / {toBengaliDigits(activeQuestions.length)}</span>
               </span>
-              <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-black text-[10px] tabular-nums">
+              <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-[10px] tabular-nums shrink-0">
                 {toBengaliDigits(readPercent)}%
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
                 onClick={() => {
@@ -775,19 +775,19 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                   key={q.id}
                   className="bg-white dark:bg-[#131C31] rounded-2xl p-3.5 sm:p-4 border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-3"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2 py-0.5 rounded-lg bg-blue-600 text-white text-[11px] font-black tabular-nums">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 flex-wrap min-w-0">
+                      <span className="px-2 py-0.5 rounded-lg bg-blue-600 text-white text-[11px] font-semibold tabular-nums shrink-0">
                         প্রশ্ন {toBengaliDigits(idx + 1)}
                       </span>
                       {Array.isArray(q.tags) && q.tags[0] && (
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-medium break-words">
                           {q.tags[0]}
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 flex-wrap">
                       <button
                         type="button"
                         onClick={() => onToggleQuestionRead(format.id, q.id, !isRead)}
