@@ -9922,6 +9922,16 @@ function stripSeedFakeContent(fmt: any) {
 const REAL_QUESTION_SEED_IDS = new Set<string>([
   'bcs_prev_50_mental',
   'bcs_prev_50_general',
+  'bcs_subj_bangla',
+  'bcs_subj_english',
+  'bcs_subj_bangladesh',
+  'bcs_subj_international',
+  'bcs_subj_geography',
+  'bcs_subj_science',
+  'bcs_subj_ict',
+  'bcs_subj_math',
+  'bcs_subj_mental',
+  'bcs_subj_ethics',
 ]);
 
 function isPlaceholderBcs50Questions(questions: any): boolean {
@@ -9937,9 +9947,27 @@ function isPlaceholderBcs50Questions(questions: any): boolean {
   return false;
 }
 
-function needsBcs50FormatUpgrade(questions: any): boolean {
-  if (isPlaceholderBcs50Questions(questions)) return true;
+function needsBcs50FormatUpgrade(formatId: string, questions: any): boolean {
   if (!Array.isArray(questions) || questions.length === 0) return true;
+
+  if (formatId.startsWith('bcs_subj_')) {
+    return questions.every(
+      (q: any) => q && typeof q.id === 'string' && q.id.startsWith('q_bcs_subj_')
+    );
+  }
+
+  if (isPlaceholderBcs50Questions(questions)) return true;
+
+  if (formatId === 'bcs_prev_50_mental') {
+    const hasWrongFullExamQuestions = questions.some(
+      (q: any) =>
+        q &&
+        typeof q.id === 'string' &&
+        q.id.startsWith('q_50th_bcs_prev_50_mental_')
+    );
+    if (hasWrongFullExamQuestions) return true;
+  }
+
   const allAre50thSeed = questions.every(
     (q: any) => q && typeof q.id === 'string' && q.id.startsWith('q_50th_')
   );
@@ -9950,13 +9978,15 @@ function needsBcs50FormatUpgrade(questions: any): boolean {
       (typeof q.shortcutFormulaBn === 'string' && q.shortcutFormulaBn.trim().length > 0)
   );
   if (hasAnyExplanation) return true;
-  const q18 = questions.find((q: any) => Number(q.questionNumber) === 18);
-  const q6 = questions.find((q: any) => Number(q.questionNumber) === 6);
-  if (q18 && typeof q18.questionBn === 'string' && !q18.questionBn.includes('\\frac')) {
-    return true;
-  }
-  if (q6 && typeof q6.questionBn === 'string' && q6.questionBn.includes('$A = \\{x : x$')) {
-    return true;
+  if (formatId === 'bcs_prev_50_general') {
+    const q18 = questions.find((q: any) => Number(q.questionNumber) === 18);
+    const q6 = questions.find((q: any) => Number(q.questionNumber) === 6);
+    if (q18 && typeof q18.questionBn === 'string' && !q18.questionBn.includes('\\frac')) {
+      return true;
+    }
+    if (q6 && typeof q6.questionBn === 'string' && q6.questionBn.includes('$A = \\{x : x$')) {
+      return true;
+    }
   }
   return false;
 }
@@ -9980,9 +10010,9 @@ function backfillMissingBcsSeeds(): string[] {
           return;
         }
         if (
-          needsBcs50FormatUpgrade(existing.questions) &&
+          needsBcs50FormatUpgrade(fmt.id, existing.questions) &&
           Array.isArray(fmt.questions) &&
-          fmt.questions.length >= 200
+          fmt.questions.length > 0
         ) {
           universalFormatsStore.set(fmt.id, {
             ...existing,

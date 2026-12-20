@@ -1,5 +1,8 @@
 import { UniversalFormatRecord, FormatQuestionItem } from '../types/universalFormat';
-import { buildBcs50thFormatQuestions } from './bcs50thQuestions';
+import {
+  buildBcs50thFormatQuestions,
+  buildBcs50thTopicQuestions,
+} from './bcs50thQuestions';
 
 function makeBcsQuestion(
   id: string,
@@ -54,7 +57,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
     order: 11,
     iconName: 'Brain',
     themeColor: 'from-purple-500 to-indigo-700',
-    questions: buildBcs50thFormatQuestions('bcs_prev_50_mental', '2026-04-22T00:00:00.000Z'),
+    questions: buildBcs50thTopicQuestions('mental', 'bcs_prev_50_mental', '2026-04-22T00:00:00.000Z'),
   },
   {
     id: 'bcs_prev_50_general',
@@ -451,28 +454,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 101,
     accessLevel: 'free',
     status: 'published',
-    questions: [
-      makeBcsQuestion(
-        'q_bcs_subj_eng_1',
-        'bcs_subj_english',
-        1,
-        'What is the synonym of the word "Benevolent"?',
-        ['Kind', 'Cruel', 'Selfish', 'Hostile'],
-        0,
-        '"Benevolent" means well-meaning and kindly (দয়ালু/পরােপকারী)। এর সমার্থক শব্দ হলো Kind।',
-        ['English Language and Literature', 'Vocabulary']
-      ),
-      makeBcsQuestion(
-        'q_bcs_subj_eng_2',
-        'bcs_subj_english',
-        2,
-        'He is good ___ mathematics.',
-        ['in', 'at', 'on', 'for'],
-        1,
-        'দক্ষতা বোঝাতে "good" এর পর appropriate preposition হিসেবে "at" বসে।',
-        ['English Language and Literature', 'Preposition']
-      ),
-    ],
+    questions: buildBcs50thTopicQuestions('english', 'bcs_subj_english'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -495,18 +477,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 102,
     accessLevel: 'free',
     status: 'published',
-    questions: [
-      makeBcsQuestion(
-        'q_bcs_subj_men_1',
-        'bcs_subj_mental',
-        1,
-        'দক্ষিণ দিকে মুখ করে দাঁড়িয়ে আপনি বাম দিকে ৯০° ঘুরলে কোন দিকে মুখ করে থাকবেন?',
-        ['উত্তর', 'পূর্ব', 'পশ্চিম', 'দক্ষিণ-পশ্চিম'],
-        1,
-        'দক্ষিণ দিক থেকে বাম দিকে (ঘড়ির কাঁটার বিপরীতে) ৯০° ঘুরলে পূর্ব দিক পাওয়া যায়।',
-        ['মানসিক দক্ষতা', 'দিক নির্ণয়']
-      ),
-    ],
+    questions: buildBcs50thTopicQuestions('mental', 'bcs_subj_mental'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -529,19 +500,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 103,
     accessLevel: 'free',
     status: 'published',
-    questions: [
-      makeBcsQuestion(
-        'q_bcs_subj_math_1',
-        'bcs_subj_math',
-        1,
-        'একটি বৃত্তের ব্যাসার্ধ দ্বিগুণ করলে এর ক্ষেত্রফল কতগুণ বৃদ্ধি পাবে?',
-        ['২ গুণ', '৩ গুণ', '৪ গুণ', '৮ গুণ'],
-        2,
-        'বৃত্তের ক্ষেত্রফল A = πr²। ব্যাসার্ধ ২r হলে ক্ষেত্রফল হবে π(2r)² = 4πr², অর্থাৎ ৪ গুণ।',
-        ['গাণিতিক যুক্তি', 'জ্যামিতি'],
-        'ক্ষেত্রফল ∝ ব্যাসার্ধ²'
-      ),
-    ],
+    questions: buildBcs50thTopicQuestions('math', 'bcs_subj_math'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -598,18 +557,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 105,
     accessLevel: 'free',
     status: 'published',
-    questions: [
-      makeBcsQuestion(
-        'q_bcs_subj_ban_1',
-        'bcs_subj_bangla',
-        1,
-        'বাংলা সাহিত্যের প্রথম সার্থক উপন্যাস কোনটি?',
-        ['আলালের ঘরের দুলাল', 'দুর্গেশনন্দিনী', 'বিষাদ-সিন্ধু', 'কপালকুণ্ডলা'],
-        1,
-        '১৮৬৫ সালে প্রকাশিত বঙ্কিমচন্দ্র চট্টোপাধ্যায়ের ‘দুর্গেশনন্দিনী’ বাংলা সাহিত্যের প্রথম সার্থক উপন্যাস।',
-        ['বাংলা ভাষা ও সাহিত্য', 'উপন্যাস']
-      ),
-    ],
+    questions: buildBcs50thTopicQuestions('bangla', 'bcs_subj_bangla'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -632,18 +580,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 106,
     accessLevel: 'free',
     status: 'published',
-    questions: [
-      makeBcsQuestion(
-        'q_bcs_subj_ict_1',
-        'bcs_subj_ict',
-        1,
-        '১ মেগাবাইট (MB) সমান কত কিলোবাইট (KB)?',
-        ['১০০০ কিলোবাইট', '১০২৪ কিলোবাইট', '৫১২ কিলোবাইট', '২০৪৮ কিলোবাইট'],
-        1,
-        'বাইনারি হিসাব অনুযায়ী ১ মেগাবাইট = ২¹⁰ কিলোবাইট = ১০২৪ কিলোবাইট।',
-        ['কম্পিউটার ও তথ্য প্রযুক্তি', 'মেমোরি']
-      ),
-    ],
+    questions: buildBcs50thTopicQuestions('ict', 'bcs_subj_ict'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -666,18 +603,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 107,
     accessLevel: 'free',
     status: 'published',
-    questions: [
-      makeBcsQuestion(
-        'q_bcs_subj_eth_1',
-        'bcs_subj_ethics',
-        1,
-        'সুশাসনের (Good Governance) ধারণাটি কোন সংস্থা সর্বপ্রথম প্রদান করে?',
-        ['জাতিসংঘ', 'বিশ্বব্যাংক', 'আইএমএফ', 'এডিবি'],
-        1,
-        '১৯৮৯ সালে বিশ্বব্যাংক (World Bank) সর্বপ্রথম সুশাসনের ধারণাটি প্রকাশ করে।',
-        ['নৈতিকতা-মূল্যবোধ', 'সুশাসন']
-      ),
-    ],
+    questions: buildBcs50thTopicQuestions('ethics', 'bcs_subj_ethics'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -700,18 +626,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 108,
     accessLevel: 'free',
     status: 'published',
-    questions: [
-      makeBcsQuestion(
-        'q_bcs_subj_sci_1',
-        'bcs_subj_science',
-        1,
-        'সূর্যের আলো পৃথিবীতে পৌঁছাতে প্রায় কত সময় লাগে?',
-        ['৮ মিনিট ২০ সেকেন্ড', '৬ মিনিট', '১০ মিনিট', '৫ মিনিট ৩০ সেকেন্ড'],
-        0,
-        'সূর্য থেকে পৃথিবীতে আলো পৌঁছাতে গড়ে প্রায় ৮ মিনিট ২০ সেকেন্ড (প্রায় ৫০০ সেকেন্ড) সময় লাগে।',
-        ['সাধারণ বিজ্ঞান', 'সৌরজগৎ']
-      ),
-    ],
+    questions: buildBcs50thTopicQuestions('science', 'bcs_subj_science'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -734,18 +649,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 109,
     accessLevel: 'free',
     status: 'published',
-    questions: [
-      makeBcsQuestion(
-        'q_bcs_subj_int_1',
-        'bcs_subj_international',
-        1,
-        '‘ম্যাগনা কার্টা’ স্বাক্ষরিত হয় কত সালে?',
-        ['১২১৫ সালে', '১২২৫ সালে', '১৪৯২ সালে', '১৬৮৮ সালে'],
-        0,
-        '১২১৫ সালের ১৫ জুন ইংল্যান্ডের রাজা জন রানিমেড নামক স্থানে ম্যাগনা কার্টা সনদে স্বাক্ষর করেন।',
-        ['আন্তর্জাতিক বিষয়াবলি', 'ইতিহাস']
-      ),
-    ],
+    questions: buildBcs50thTopicQuestions('international', 'bcs_subj_international'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -768,18 +672,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 110,
     accessLevel: 'free',
     status: 'published',
-    questions: [
-      makeBcsQuestion(
-        'q_bcs_subj_bd_1',
-        'bcs_subj_bangladesh',
-        1,
-        'বাংলাদেশের সংবিধান কবে কার্যকর হয়?',
-        ['৪ নভেম্বর ১৯৭২', '১৬ ডিসেম্বর ১৯৭২', '২৬ মার্চ ১৯৭৩', '১০ এপ্রিল ১৯৭১'],
-        1,
-        '১৯৭২ সালের ৪ নভেম্বর গণপরিষদে বাংলাদেশের সংবিধান গৃহীত হয় এবং ১৬ ডিসেম্বর ১৯৭২ থেকে কার্যকর হয়।',
-        ['বাংলাদেশ বিষয়াবলি', 'সংবিধান']
-      ),
-    ],
+    questions: buildBcs50thTopicQuestions('bangladesh', 'bcs_subj_bangladesh'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -802,18 +695,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 111,
     accessLevel: 'free',
     status: 'published',
-    questions: [
-      makeBcsQuestion(
-        'q_bcs_subj_geo_1',
-        'bcs_subj_geography',
-        1,
-        'বাংলাদেশের সীমান্তবর্তী ভারতের রাজ্য কয়টি?',
-        ['৪টি', '৫টি', '৬টি', '৭টি'],
-        1,
-        'বাংলাদেশের সীমান্তের সাথে ভারতের মোট ৫টি রাজ্য রয়েছে: পশ্চিমবঙ্গ, আসাম, মেঘালয়, ত্রিপুরা ও মিজোরাম।',
-        ['ভূগোল ও পরিবেশ', 'বাংলাদেশ সীমান্ত']
-      ),
-    ],
+    questions: buildBcs50thTopicQuestions('geography', 'bcs_subj_geography'),
     exams: [],
     videos: [],
     pdfs: [],

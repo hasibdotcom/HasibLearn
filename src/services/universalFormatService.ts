@@ -93,6 +93,17 @@ class UniversalFormatService {
           if (existing.isSystemDefault !== false) {
             const isBcs50Seed =
               seedFmt.id === 'bcs_prev_50_mental' || seedFmt.id === 'bcs_prev_50_general';
+            const isBcs50SubjectSeed =
+              seedFmt.id === 'bcs_subj_bangla' ||
+              seedFmt.id === 'bcs_subj_english' ||
+              seedFmt.id === 'bcs_subj_bangladesh' ||
+              seedFmt.id === 'bcs_subj_international' ||
+              seedFmt.id === 'bcs_subj_geography' ||
+              seedFmt.id === 'bcs_subj_science' ||
+              seedFmt.id === 'bcs_subj_ict' ||
+              seedFmt.id === 'bcs_subj_math' ||
+              seedFmt.id === 'bcs_subj_mental' ||
+              seedFmt.id === 'bcs_subj_ethics';
             const isLegacyBcs50Placeholder =
               isBcs50Seed &&
               Array.isArray(existing.questions) &&
@@ -103,25 +114,43 @@ class UniversalFormatService {
                   typeof q.id === 'string' &&
                   (q.id.startsWith('q_50_mental_') || q.id.startsWith('q_50_gen_'))
               );
+            const hasWrongFullExamMental =
+              seedFmt.id === 'bcs_prev_50_mental' &&
+              Array.isArray(existing.questions) &&
+              existing.questions.some(
+                (q) =>
+                  q &&
+                  typeof q.id === 'string' &&
+                  q.id.startsWith('q_50th_bcs_prev_50_mental_')
+              );
+            const isLegacyBcsSubjPlaceholder =
+              isBcs50SubjectSeed &&
+              Array.isArray(existing.questions) &&
+              existing.questions.every(
+                (q) => q && typeof q.id === 'string' && q.id.startsWith('q_bcs_subj_')
+              );
             const needsBcs50Upgrade =
               isBcs50Seed &&
               Array.isArray(existing.questions) &&
               existing.questions.length > 0 &&
               existing.questions.every((q) => q && typeof q.id === 'string' && q.id.startsWith('q_50th_')) &&
-              (existing.questions.some(
-                (q) =>
-                  (typeof q.explanationBn === 'string' && q.explanationBn.trim().length > 0) ||
-                  (typeof q.shortcutFormulaBn === 'string' && q.shortcutFormulaBn.trim().length > 0)
-              ) ||
-                Boolean(
-                  existing.questions.find((q) => Number(q.questionNumber) === 18)?.questionBn &&
-                    !existing.questions
-                      .find((q) => Number(q.questionNumber) === 18)!
-                      .questionBn.includes('\\frac')
-                ));
+              (hasWrongFullExamMental ||
+                existing.questions.some(
+                  (q) =>
+                    (typeof q.explanationBn === 'string' && q.explanationBn.trim().length > 0) ||
+                    (typeof q.shortcutFormulaBn === 'string' && q.shortcutFormulaBn.trim().length > 0)
+                ) ||
+                (seedFmt.id === 'bcs_prev_50_general' &&
+                  Boolean(
+                    existing.questions.find((q) => Number(q.questionNumber) === 18)?.questionBn &&
+                      !existing.questions
+                        .find((q) => Number(q.questionNumber) === 18)!
+                        .questionBn.includes('\\frac')
+                  )));
             const needsQuestions =
               ((!Array.isArray(existing.questions) || existing.questions.length === 0) ||
                 isLegacyBcs50Placeholder ||
+                isLegacyBcsSubjPlaceholder ||
                 needsBcs50Upgrade) &&
               Array.isArray(seedFmt.questions) &&
               seedFmt.questions.length > 0;

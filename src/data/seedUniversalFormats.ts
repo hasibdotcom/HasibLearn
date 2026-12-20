@@ -1144,6 +1144,16 @@ const RAW_SEED_UNIVERSAL_FORMATS: UniversalFormatRecord[] = [
 const REAL_QUESTION_SEED_IDS = new Set<string>([
   'bcs_prev_50_mental',
   'bcs_prev_50_general',
+  'bcs_subj_bangla',
+  'bcs_subj_english',
+  'bcs_subj_bangladesh',
+  'bcs_subj_international',
+  'bcs_subj_geography',
+  'bcs_subj_science',
+  'bcs_subj_ict',
+  'bcs_subj_math',
+  'bcs_subj_mental',
+  'bcs_subj_ethics',
 ]);
 
 export const SEED_UNIVERSAL_FORMATS: UniversalFormatRecord[] = RAW_SEED_UNIVERSAL_FORMATS.map((fmt) => {
