@@ -1091,6 +1091,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         <ReorderModal />
         <GlobalThemeEditorModal />
         <GlobalHeaderNavEditorModal />
+        <OtpScreenFloatingBanner />
         <AppUpdateModal />
       </div>
     );
@@ -1114,6 +1115,16 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
             onBack={handleBack}
           />
         </AppErrorBoundary>
+        <GlobalAdminToolbar />
+        <UniversalAdminEditorModal />
+        <UniversalAddModal />
+        <DeleteConfirmModal />
+        <VersionHistoryModal />
+        <DynamicFormatModal />
+        <ReorderModal />
+        <GlobalThemeEditorModal />
+        <GlobalHeaderNavEditorModal />
+        <OtpScreenFloatingBanner />
         <AppUpdateModal />
       </div>
     );
@@ -1198,6 +1209,16 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
           </AppErrorBoundary>
         </main>
 
+        <GlobalAdminToolbar />
+        <UniversalAdminEditorModal />
+        <UniversalAddModal />
+        <DeleteConfirmModal />
+        <VersionHistoryModal />
+        <DynamicFormatModal />
+        <ReorderModal />
+        <GlobalThemeEditorModal />
+        <GlobalHeaderNavEditorModal />
+        <OtpScreenFloatingBanner />
         <AppUpdateModal />
       </div>
     );

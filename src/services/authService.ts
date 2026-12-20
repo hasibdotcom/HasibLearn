@@ -1947,7 +1947,12 @@ class AuthService implements IAuthService {
 
     if (res.ok && res.data?.success) {
       if (method === 'email' || identifier.includes('@')) {
-        void notifyDeviceEmailOtpDispatched({ emailOrMasked: identifier, purpose: 'signup' });
+        void notifyDeviceEmailOtpDispatched({
+          emailOrMasked: identifier,
+          purpose: 'signup',
+          referenceId: res.data.emailDelivery?.referenceId,
+          sentTimeDhaka: res.data.emailDelivery?.sentTimeDhaka,
+        });
       }
       return {
         success: true,
@@ -2121,7 +2126,12 @@ class AuthService implements IAuthService {
     if (res.ok && res.data?.success) {
       const dispatchedTarget = String(res.data.targetIdentifier || cleanId || '');
       if (dispatchedTarget.includes('@')) {
-        void notifyDeviceEmailOtpDispatched({ emailOrMasked: dispatchedTarget, purpose: 'login' });
+        void notifyDeviceEmailOtpDispatched({
+          emailOrMasked: dispatchedTarget,
+          purpose: 'login',
+          referenceId: res.data.emailDelivery?.referenceId,
+          sentTimeDhaka: res.data.emailDelivery?.sentTimeDhaka,
+        });
       }
       return {
         success: true,
@@ -2700,7 +2710,12 @@ class AuthService implements IAuthService {
         emailSource: resolvedEmailSource,
       });
 
-      void notifyDeviceEmailOtpDispatched({ emailOrMasked: sentEmail, purpose: 'social_verify' });
+      void notifyDeviceEmailOtpDispatched({
+        emailOrMasked: sentEmail,
+        purpose: 'social_verify',
+        referenceId: res.data.emailDelivery?.referenceId,
+        sentTimeDhaka: res.data.emailDelivery?.sentTimeDhaka,
+      });
 
       return {
         success: true,
@@ -2813,7 +2828,12 @@ class AuthService implements IAuthService {
     });
 
     if (res.ok && res.data?.success) {
-      void notifyDeviceEmailOtpDispatched({ emailOrMasked: cleanEmail, purpose: 'social_verify' });
+      void notifyDeviceEmailOtpDispatched({
+        emailOrMasked: cleanEmail,
+        purpose: 'social_verify',
+        referenceId: res.data.emailDelivery?.referenceId,
+        sentTimeDhaka: res.data.emailDelivery?.sentTimeDhaka,
+      });
       return {
         success: true,
         message: res.data.message || `${cleanEmail} ঠিকানায় ৬ সংখ্যার ওটিপি পাঠানো হয়েছে।`,
@@ -2895,7 +2915,12 @@ class AuthService implements IAuthService {
       if (res.ok && res.data?.success) {
         const target = String(res.data.targetIdentifier || cleanId || '');
         if (target.includes('@')) {
-          void notifyDeviceEmailOtpDispatched({ emailOrMasked: target, purpose: 'recovery' });
+          void notifyDeviceEmailOtpDispatched({
+            emailOrMasked: target,
+            purpose: 'recovery',
+            referenceId: res.data.emailDelivery?.referenceId,
+            sentTimeDhaka: res.data.emailDelivery?.sentTimeDhaka,
+          });
         }
         return res.data;
       }
@@ -2967,7 +2992,12 @@ class AuthService implements IAuthService {
     if (res.ok && res.data?.success) {
       const resolvedTarget = res.data.targetIdentifier || cleanId;
       if (String(resolvedTarget).includes('@')) {
-        void notifyDeviceEmailOtpDispatched({ emailOrMasked: String(resolvedTarget), purpose: 'forgot_password' });
+        void notifyDeviceEmailOtpDispatched({
+          emailOrMasked: String(resolvedTarget),
+          purpose: 'forgot_password',
+          referenceId: res.data.emailDelivery?.referenceId,
+          sentTimeDhaka: res.data.emailDelivery?.sentTimeDhaka,
+        });
       }
       return {
         success: true,

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Edit3,
   Plus,
@@ -25,41 +26,65 @@ export const GlobalAdminToolbar: React.FC = () => {
     openHeaderNavModal,
     openHistoryModal,
     openFormatModal,
+    activeEditingElement,
+    isAddModalOpen,
+    activeDeletingElement,
+    isReorderModalOpen,
+    isHistoryModalOpen,
+    isFormatModalOpen,
+    isUniversalFormatEditorOpen,
+    isThemeModalOpen,
+    isHeaderNavModalOpen,
   } = useAdminEdit();
 
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // Strictly return null if the user is not an authenticated Admin
-  if (!isAdmin) {
+  // Strictly return null if the user is not an authenticated Admin or DOM is unavailable
+  if (!isAdmin || typeof document === 'undefined') {
     return null;
   }
 
-  // If Edit Mode is OFF, show the sleek admin toggle button
+  const isAnyAdminModalOpen = Boolean(
+    activeEditingElement ||
+      isAddModalOpen ||
+      activeDeletingElement ||
+      isReorderModalOpen ||
+      isHistoryModalOpen ||
+      isFormatModalOpen ||
+      isUniversalFormatEditorOpen ||
+      isThemeModalOpen ||
+      isHeaderNavModalOpen
+  );
+
+  // If Edit Mode is OFF, keep the sleek Edit Mode toggle permanently above every page & modal
   if (!isEditModeActive) {
-    return (
+    return createPortal(
       <aside
         aria-label="Admin Controls"
-        className="fixed bottom-[76px] right-3 sm:bottom-6 sm:right-6 z-40"
+        className="fixed bottom-[76px] right-3 sm:bottom-5 sm:right-5 z-[99985]"
         style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         <button
           type="button"
           onClick={toggleEditMode}
-          className="flex items-center gap-1.5 px-3 py-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white rounded-full font-bold text-xs shadow-lg shadow-blue-600/25 border border-blue-400/40 hover:scale-105 active:scale-95 transition-all cursor-pointer group"
+          className="flex items-center gap-1.5 h-9 px-3 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white rounded-full font-bold text-[11px] shadow-lg shadow-blue-600/30 border border-blue-400/45 hover:scale-105 active:scale-95 transition-all cursor-pointer group"
           title="অ্যাডমিন এডিট মোড চালু করুন"
         >
           <Edit3 className="w-3.5 h-3.5 group-hover:rotate-12 transition-transform" />
           <span className="font-bangla font-semibold">এডিট মোড</span>
         </button>
-      </aside>
+      </aside>,
+      document.body
     );
   }
 
-  // Edit Mode is ACTIVE: Show sticky floating Admin Toolbar
-  return (
+  // Edit Mode is ACTIVE: Show sticky floating Admin Toolbar above content modals (steps back behind open editor modals)
+  return createPortal(
     <aside
       aria-label="Admin Edit Toolbar"
-      className="fixed bottom-16 sm:bottom-4 left-2 right-2 sm:left-1/2 sm:-translate-x-1/2 sm:w-auto sm:max-w-4xl max-w-[calc(100vw-1rem)] z-50 animate-in fade-in slide-in-from-bottom-4 duration-200 font-hind select-none"
+      className={`fixed bottom-16 sm:bottom-4 left-2 right-2 sm:left-1/2 sm:-translate-x-1/2 sm:w-auto sm:max-w-4xl max-w-[calc(100vw-1rem)] animate-in fade-in slide-in-from-bottom-4 duration-200 font-hind select-none ${
+        isAnyAdminModalOpen ? 'z-40' : 'z-[99985]'
+      }`}
       style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
       <div className="bg-[#0F172A]/95 text-white backdrop-blur-md rounded-2xl border border-blue-500/50 p-2 sm:p-2.5 shadow-2xl shadow-slate-950/60 ring-1 ring-blue-500/20">
@@ -214,6 +239,7 @@ export const GlobalAdminToolbar: React.FC = () => {
           </div>
         )}
       </div>
-    </aside>
+    </aside>,
+    document.body
   );
 };

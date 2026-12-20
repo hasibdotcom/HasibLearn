@@ -9,12 +9,26 @@ export type OtpEmailDispatchPurpose =
 export interface OtpEmailDispatchDetail {
   maskedEmail: string;
   inboxUrl: string;
+  nativeAppUrl: string;
   inboxLabel: string;
   purpose: OtpEmailDispatchPurpose;
+  referenceId?: string;
+  sentTimeDhaka?: string;
   dispatchedAt: number;
 }
 
 export const OTP_EMAIL_DISPATCH_EVENT = 'hasib:otp-email-dispatched';
+
+const ALLOWED_EMAIL_HOSTS = new Set([
+  'mail.google.com',
+  'outlook.live.com',
+  'outlook.office.com',
+  'mail.yahoo.com',
+  'www.icloud.com',
+  'mail.proton.me',
+]);
+
+const ALLOWED_NATIVE_SCHEMES = ['googlegmail:', 'ms-outlook:', 'ymail:', 'message:', 'intent:'];
 
 export function maskEmailForAlert(raw: string): string {
   const clean = String(raw || '').trim();
@@ -28,30 +42,130 @@ export function isSafeHttpsUrl(rawUrl?: string): boolean {
   if (!rawUrl || typeof rawUrl !== 'string') return false;
   try {
     const parsed = new URL(rawUrl.trim());
-    return parsed.protocol === 'https:';
+    return parsed.protocol === 'https:' && ALLOWED_EMAIL_HOSTS.has(parsed.hostname.toLowerCase());
   } catch {
     return false;
   }
 }
 
-export function resolveEmailInboxTarget(rawEmail?: string): { url: string; label: string } {
+export function isSafeNativeEmailUrl(rawUrl?: string): boolean {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  const trimmed = rawUrl.trim();
+  const lower = trimmed.toLowerCase();
+  if (ALLOWED_NATIVE_SCHEMES.some((scheme) => lower.startsWith(scheme))) {
+    if (lower.startsWith('intent:')) {
+      // Allow only our trusted email app intents
+      return (
+        lower.includes('package=com.google.android.gm') ||
+        lower.includes('package=com.microsoft.office.outlook') ||
+        lower.includes('package=com.yahoo.mobile.client.android.mail') ||
+        lower.includes('category=android.intent.category.app_email')
+      );
+    }
+    return true;
+  }
+  return false;
+}
+
+export function isMobilePlatform(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+}
+
+export function isAndroidPlatform(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android/i.test(navigator.userAgent || '');
+}
+
+export function isIosPlatform(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+}
+
+export function resolveEmailInboxTarget(rawEmail?: string): {
+  url: string;
+  nativeAppUrl: string;
+  label: string;
+} {
   const clean = String(rawEmail || '').trim().toLowerCase();
   const domain = clean.includes('@') ? clean.split('@')[1] : '';
+  const android = isAndroidPlatform();
+  const ios = isIosPlatform();
 
-  if (domain.includes('outlook') || domain.includes('hotmail') || domain.includes('live.com') || domain.includes('msn.com')) {
-    return { url: 'https://outlook.live.com/mail/0/inbox', label: 'Outlook ইনবক্স' };
+  if (
+    domain.includes('outlook') ||
+    domain.includes('hotmail') ||
+    domain.includes('live.com') ||
+    domain.includes('msn.com')
+  ) {
+    const webUrl = 'https://outlook.live.com/mail/0/inbox';
+    const nativeAppUrl = android
+      ? `intent://outlook.live.com/mail/0/inbox#Intent;scheme=https;package=com.microsoft.office.outlook;S.browser_fallback_url=${encodeURIComponent(webUrl)};end`
+      : ios
+      ? 'ms-outlook://'
+      : webUrl;
+    return { url: webUrl, nativeAppUrl, label: 'Outlook অ্যাপ' };
   }
+
   if (domain.includes('yahoo') || domain.includes('ymail')) {
-    return { url: 'https://mail.yahoo.com/', label: 'Yahoo ইনবক্স' };
+    const webUrl = 'https://mail.yahoo.com/';
+    const nativeAppUrl = android
+      ? `intent://mail.yahoo.com/#Intent;scheme=https;package=com.yahoo.mobile.client.android.mail;S.browser_fallback_url=${encodeURIComponent(webUrl)};end`
+      : ios
+      ? 'ymail://'
+      : webUrl;
+    return { url: webUrl, nativeAppUrl, label: 'Yahoo মেইল অ্যাপ' };
   }
+
   if (domain.includes('icloud') || domain.includes('me.com') || domain.includes('mac.com')) {
-    return { url: 'https://www.icloud.com/mail/', label: 'iCloud মেইল' };
+    const webUrl = 'https://www.icloud.com/mail/';
+    const nativeAppUrl = android
+      ? `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.APP_EMAIL;S.browser_fallback_url=${encodeURIComponent(webUrl)};end`
+      : ios
+      ? 'message://'
+      : webUrl;
+    return { url: webUrl, nativeAppUrl, label: 'ফোনের মেইল অ্যাপ' };
   }
+
   if (domain.includes('proton')) {
-    return { url: 'https://mail.proton.me/u/0/inbox', label: 'Proton ইনবক্স' };
+    const webUrl = 'https://mail.proton.me/u/0/inbox';
+    const nativeAppUrl = android
+      ? `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.APP_EMAIL;S.browser_fallback_url=${encodeURIComponent(webUrl)};end`
+      : webUrl;
+    return { url: webUrl, nativeAppUrl, label: 'ইমেইল অ্যাপ' };
   }
-  // Universal Gmail inbox URL works smoothly on Android App Links, mobile Chrome, WebView, and desktop
-  return { url: 'https://mail.google.com/mail/', label: 'Gmail ইনবক্স' };
+
+  if (!domain || domain.includes('gmail') || domain.includes('googlemail')) {
+    const webUrl = 'https://mail.google.com/mail/';
+    const nativeAppUrl = android
+      ? `intent://mail.google.com/#Intent;scheme=https;package=com.google.android.gm;S.browser_fallback_url=${encodeURIComponent(webUrl)};end`
+      : ios
+      ? 'googlegmail://'
+      : webUrl;
+    return { url: webUrl, nativeAppUrl, label: 'Gmail অ্যাপ' };
+  }
+
+  // Custom domains: open the phone's default Email app inbox directly
+  const webUrl = 'https://mail.google.com/mail/';
+  const nativeAppUrl = android
+    ? `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.APP_EMAIL;S.browser_fallback_url=${encodeURIComponent(webUrl)};end`
+    : ios
+    ? 'message://'
+    : webUrl;
+  return { url: webUrl, nativeAppUrl, label: 'ফোনের ইমেইল অ্যাপ' };
+}
+
+export function getPreferredEmailLaunchHref(target: {
+  url: string;
+  nativeAppUrl: string;
+}): string {
+  if (isMobilePlatform() && isSafeNativeEmailUrl(target.nativeAppUrl)) {
+    return target.nativeAppUrl;
+  }
+  if (isSafeHttpsUrl(target.url)) {
+    return target.url;
+  }
+  return 'https://mail.google.com/mail/';
 }
 
 export function tryOpenNativeEmailApp(inboxUrl?: string): boolean {
@@ -70,17 +184,29 @@ export function tryOpenNativeEmailApp(inboxUrl?: string): boolean {
   return false;
 }
 
-export function openDeviceEmailApp(rawEmail?: string): void {
+export function openDeviceEmailApp(rawEmail?: string, directNativeUrl?: string): void {
   if (typeof window === 'undefined') return;
 
-  const { url } = resolveEmailInboxTarget(rawEmail);
-  if (tryOpenNativeEmailApp(url)) return;
+  const target = resolveEmailInboxTarget(rawEmail);
+  if (tryOpenNativeEmailApp(target.url)) return;
 
-  if (!isSafeHttpsUrl(url)) return;
+  const candidate =
+    directNativeUrl && isSafeNativeEmailUrl(directNativeUrl)
+      ? directNativeUrl
+      : getPreferredEmailLaunchHref(target);
+
+  if (isSafeNativeEmailUrl(candidate)) {
+    try {
+      window.location.href = candidate;
+      return;
+    } catch {}
+  }
+
+  if (!isSafeHttpsUrl(target.url)) return;
 
   try {
     const a = document.createElement('a');
-    a.href = url;
+    a.href = target.url;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     a.style.display = 'none';
@@ -93,7 +219,7 @@ export function openDeviceEmailApp(rawEmail?: string): void {
     }, 100);
   } catch {
     try {
-      window.location.href = url;
+      window.location.href = target.url;
     } catch {}
   }
 }
@@ -101,21 +227,27 @@ export function openDeviceEmailApp(rawEmail?: string): void {
 /**
  * Triggers a floating heads-up alert and OS notification when an OTP email is dispatched.
  * For account security, the 6-digit OTP code itself is NEVER returned from unauthenticated APIs;
- * instead, the email Subject begins directly with the 6-digit code so the phone's own
- * email notification displays the OTP on screen where that email is logged in.
+ * instead, the email Subject & Preheader begin directly with the 6-digit code so the phone's own
+ * email app notification displays the OTP right on the lock screen/notification shade on EVERY device
+ * (including when signing in from a laptop or computer).
+ * Tapping this alert on mobile launches the native phone Email/Gmail app directly.
  */
 export async function notifyDeviceEmailOtpDispatched(params: {
   emailOrMasked: string;
   purpose: OtpEmailDispatchPurpose;
+  referenceId?: string;
+  sentTimeDhaka?: string;
 }): Promise<void> {
   if (typeof window === 'undefined') return;
 
   const maskedEmail = maskEmailForAlert(params.emailOrMasked);
-  const { url: inboxUrl, label: inboxLabel } = resolveEmailInboxTarget(params.emailOrMasked);
-  const title = 'Hasib Learn • ওটিপি ইমেইলে পাঠানো হয়েছে';
+  const target = resolveEmailInboxTarget(params.emailOrMasked);
+  const { url: inboxUrl, nativeAppUrl, label: inboxLabel } = target;
+  const refSuffix = params.referenceId ? ` (#${params.referenceId})` : '';
+  const title = `Hasib Learn • ইমেইলে ওটিপি পাঠানো হয়েছে${refSuffix}`;
   const body = maskedEmail
     ? `${maskedEmail}-এর ইমেইল নোটিফিকেশনে ৬ সংখ্যার কোডটি সরাসরি দেখা যাবে। ${inboxLabel} খুলতে ট্যাপ করুন।`
-    : `আপনার ইমেইল নোটিফিকেশনে ৬ সংখ্যার কোডটি সরাসরি দেখা যাবে। ${inboxLabel} খুলতে ট্যাপ করুন।`;
+    : `আপনার ফোনের ইমেইল নোটিফিকেশনে ৬ সংখ্যার কোডটি সরাসরি দেখা যাবে। ${inboxLabel} খুলতে ট্যাপ করুন।`;
 
   // 1. Floating top heads-up screen banner inside active app window
   try {
@@ -124,15 +256,18 @@ export async function notifyDeviceEmailOtpDispatched(params: {
         detail: {
           maskedEmail,
           inboxUrl,
+          nativeAppUrl,
           inboxLabel,
           purpose: params.purpose,
+          referenceId: params.referenceId,
+          sentTimeDhaka: params.sentTimeDhaka,
           dispatchedAt: Date.now(),
         },
       })
     );
   } catch {}
 
-  // 2. Native Android IMPORTANCE_HIGH heads-up notification (tap launches Email app)
+  // 2. Native Android IMPORTANCE_HIGH heads-up notification (tap launches native Email app inbox)
   try {
     const bridge = (window as any).HasibSystemBar;
     if (bridge && typeof bridge.showEmailOtpAlertNotification === 'function') {
@@ -141,7 +276,7 @@ export async function notifyDeviceEmailOtpDispatched(params: {
     }
   } catch {}
 
-  // 3. Web / PWA OS Screen Notification (tap opens real Email Inbox)
+  // 3. Web / PWA OS Screen Notification (tap launches native Email app on mobile, web inbox on desktop)
   try {
     if (typeof Notification === 'undefined') return;
     let permission = Notification.permission;
@@ -157,10 +292,15 @@ export async function notifyDeviceEmailOtpDispatched(params: {
           body,
           icon: '/assets/branding/hasiblearn-logo-icon-192.png',
           badge: '/assets/branding/hasiblearn-logo-icon-64.png',
-          tag: 'hasiblearn-otp-email-alert',
+          tag: `hasiblearn-otp-email-${params.referenceId || 'latest'}`,
           renotify: true,
           requireInteraction: true,
-          data: { action: 'open_email', inboxUrl },
+          data: {
+            action: 'open_email',
+            inboxUrl,
+            nativeAppUrl,
+            isMobile: isMobilePlatform(),
+          },
         } as NotificationOptions);
         return;
       }
@@ -169,7 +309,7 @@ export async function notifyDeviceEmailOtpDispatched(params: {
     const notif = new Notification(title, {
       body,
       icon: '/assets/branding/hasiblearn-logo-icon-192.png',
-      tag: 'hasiblearn-otp-email-alert',
+      tag: `hasiblearn-otp-email-${params.referenceId || 'latest'}`,
       requireInteraction: true,
     });
     notif.onclick = () => {
@@ -177,7 +317,7 @@ export async function notifyDeviceEmailOtpDispatched(params: {
         window.focus();
       } catch {}
       notif.close();
-      openDeviceEmailApp(params.emailOrMasked);
+      openDeviceEmailApp(params.emailOrMasked, nativeAppUrl);
     };
   } catch {}
 }

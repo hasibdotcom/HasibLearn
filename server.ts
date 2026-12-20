@@ -3166,6 +3166,7 @@ async function sendOtpEmail(
     Importance: 'high',
     'X-MSMail-Priority': 'High',
     'X-Auto-Response-Suppress': 'OOF, AutoReply',
+    'Auto-Submitted': 'auto-generated',
   };
 
   const baseSubject =

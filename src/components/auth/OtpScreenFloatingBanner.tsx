@@ -4,7 +4,9 @@ import { Mail, X, ExternalLink } from 'lucide-react';
 import {
   OTP_EMAIL_DISPATCH_EVENT,
   OtpEmailDispatchDetail,
+  isMobilePlatform,
   isSafeHttpsUrl,
+  isSafeNativeEmailUrl,
   openDeviceEmailApp,
   tryOpenNativeEmailApp,
 } from '../../utils/otpDeviceNotifier';
@@ -24,14 +26,27 @@ export const OtpScreenFloatingBanner: React.FC = () => {
       if (dismissTimer) window.clearTimeout(dismissTimer);
       dismissTimer = window.setTimeout(() => {
         setActiveAlert(null);
-      }, 14000);
+      }, 15000);
     };
 
     const handleSwMessage = (ev: MessageEvent) => {
       if (ev.data?.type === 'hasib_open_email_app') {
+        const nativeUrl = typeof ev.data?.nativeAppUrl === 'string' ? ev.data.nativeAppUrl : '';
         const url = typeof ev.data?.inboxUrl === 'string' ? ev.data.inboxUrl : '';
+
+        // 1. Inside Android APK WebView, open native Email app directly
+        if (tryOpenNativeEmailApp(url)) return;
+
+        // 2. On mobile browser/PWA, open validated native email app intent
+        if (nativeUrl && isSafeNativeEmailUrl(nativeUrl)) {
+          try {
+            window.location.href = nativeUrl;
+            return;
+          } catch {}
+        }
+
+        // 3. Desktop/fallback: open validated HTTPS email inbox
         if (url && isSafeHttpsUrl(url)) {
-          if (tryOpenNativeEmailApp(url)) return;
           const a = document.createElement('a');
           a.href = url;
           a.target = '_blank';
@@ -64,16 +79,32 @@ export const OtpScreenFloatingBanner: React.FC = () => {
     };
   }, []);
 
-  const handleBannerTap = (e: React.MouseEvent<HTMLAnchorElement>, inboxUrl: string) => {
-    if (tryOpenNativeEmailApp(inboxUrl)) {
+  const handleBannerTap = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    alert: OtpEmailDispatchDetail
+  ) => {
+    if (tryOpenNativeEmailApp(alert.inboxUrl)) {
       e.preventDefault();
+    } else if (isMobilePlatform() && isSafeNativeEmailUrl(alert.nativeAppUrl)) {
+      e.preventDefault();
+      try {
+        window.location.href = alert.nativeAppUrl;
+      } catch {}
     }
-    // Delay unmounting so mobile browsers finish opening the external inbox link cleanly
+
     if (closeDelayRef.current) window.clearTimeout(closeDelayRef.current);
     closeDelayRef.current = window.setTimeout(() => {
       setActiveAlert(null);
     }, 350);
   };
+
+  const resolvedHref = activeAlert
+    ? isMobilePlatform() && isSafeNativeEmailUrl(activeAlert.nativeAppUrl)
+      ? activeAlert.nativeAppUrl
+      : isSafeHttpsUrl(activeAlert.inboxUrl)
+      ? activeAlert.inboxUrl
+      : 'https://mail.google.com/mail/'
+    : 'https://mail.google.com/mail/';
 
   return (
     <AnimatePresence>
@@ -84,16 +115,16 @@ export const OtpScreenFloatingBanner: React.FC = () => {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -28, scale: 0.96 }}
           transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed top-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.65rem)] left-1/2 -translate-x-1/2 z-[120] w-[calc(100%-1.5rem)] max-w-md pointer-events-auto"
+          className="fixed top-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.65rem)] left-1/2 -translate-x-1/2 z-[99995] w-[calc(100%-1.5rem)] max-w-md pointer-events-auto"
           role="status"
           aria-live="polite"
         >
           <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/95 dark:bg-[#0D1A2D]/95 backdrop-blur-xl border border-emerald-200 dark:border-emerald-500/40 shadow-[0_18px_40px_-10px_rgba(5,150,105,0.28)]">
             <a
-              href={isSafeHttpsUrl(activeAlert.inboxUrl) ? activeAlert.inboxUrl : 'https://mail.google.com/mail/'}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => handleBannerTap(e, activeAlert.inboxUrl)}
+              href={resolvedHref}
+              target={isMobilePlatform() ? undefined : '_blank'}
+              rel={isMobilePlatform() ? undefined : 'noopener noreferrer'}
+              onClick={(e) => handleBannerTap(e, activeAlert)}
               className="flex items-center gap-3 min-w-0 flex-1 rounded-xl p-1 -m-1 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/30 transition-colors cursor-pointer"
             >
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0A5363] to-[#059669] text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -103,7 +134,8 @@ export const OtpScreenFloatingBanner: React.FC = () => {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
-                    ওটিপি ইমেইলে পাঠানো হয়েছে
+                    ইমেইলে ওটিপি পাঠানো হয়েছে
+                    {activeAlert.referenceId ? ` #${activeAlert.referenceId}` : ''}
                   </span>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold shrink-0">
                     <span>{activeAlert.inboxLabel}</span>
@@ -112,7 +144,8 @@ export const OtpScreenFloatingBanner: React.FC = () => {
                 </div>
                 <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug mt-0.5">
                   {activeAlert.maskedEmail ? `${activeAlert.maskedEmail} · ` : ''}
-                  ইমেইল নোটিফিকেশনের শুরুতেই ৬ সংখ্যার কোডটি দেখা যাবে।
+                  {activeAlert.sentTimeDhaka ? `${activeAlert.sentTimeDhaka} · ` : ''}
+                  ইমেইল অ্যাপের নোটিফিকেশনের শুরুতেই ৬ সংখ্যার কোডটি দেখা যাবে।
                 </p>
               </div>
             </a>
