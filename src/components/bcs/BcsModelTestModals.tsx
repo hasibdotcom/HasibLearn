@@ -101,7 +101,7 @@ export const BcsAnswerSheetModal: React.FC<BcsAnswerSheetModalProps> = ({
                 এখনো এই মডেল টেস্টে কোনো উত্তর জমা হয়নি
               </h4>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto leading-relaxed">
-                মডেল টেস্ট সম্পন্ন করার পর আপনার নির্বাচিত উত্তর, সঠিক উত্তর ও বিস্তারিত ব্যাখ্যাসহ পূর্ণাঙ্গ উত্তরপত্র এখানে দেখতে পাবেন।
+                মডেল টেস্ট সম্পন্ন করার পর আপনার নির্বাচিত উত্তর ও সঠিক উত্তরসহ পূর্ণাঙ্গ উত্তরপত্র এখানে দেখতে পাবেন।
               </p>
               <button
                 type="button"

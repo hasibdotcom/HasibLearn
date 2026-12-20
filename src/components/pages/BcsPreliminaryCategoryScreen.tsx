@@ -16,6 +16,7 @@ import {
   Lock,
   Save,
   Trash2,
+  Edit3,
 } from 'lucide-react';
 import {
   parseExamSubtitleParts,
@@ -1037,7 +1038,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                 <div className="bg-white dark:bg-[#131C31] rounded-2xl p-6 border border-emerald-100 dark:border-[#27354F] text-center space-y-1.5">
                   <Sparkles className="w-7 h-7 text-emerald-500 mx-auto" />
                   <p className="text-sm font-bold text-slate-800 dark:text-slate-100">শিগগিরই বিসিএস প্রশ্নপত্র যুক্ত হচ্ছে!</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">আমাদের একাডেমিক টিম বিগত বিসিএস পরীক্ষার প্রশ্ন ও ব্যাখ্যা প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই এখানে পেয়ে যাবেন!</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">আমাদের একাডেমিক টিম বিগত বিসিএস পরীক্ষার প্রশ্নপত্র প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই এখানে পেয়ে যাবেন!</p>
                 </div>
               )}
             </div>
@@ -1131,7 +1132,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                 <div className="bg-white dark:bg-[#131C31] rounded-2xl p-6 border border-emerald-100 dark:border-[#27354F] text-center space-y-1.5">
                   <Sparkles className="w-7 h-7 text-emerald-500 mx-auto" />
                   <p className="text-sm font-bold text-slate-800 dark:text-slate-100">শিগগিরই বিষয়ভিত্তিক প্রশ্ন যুক্ত হচ্ছে!</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">অভিজ্ঞ শিক্ষকমণ্ডলী নিয়মিত বিষয়ভিত্তিক প্রশ্ন ও সমাধান প্রস্তুত করছেন। খুব শিগগিরই এখানে যুক্ত করা হবে!</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">অভিজ্ঞ শিক্ষকমণ্ডলী নিয়মিত বিষয়ভিত্তিক প্রশ্ন প্রস্তুত করছেন। খুব শিগগিরই এখানে যুক্ত করা হবে!</p>
                 </div>
               )}
             </div>
@@ -1334,6 +1335,24 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                     adminActionsSlot={
                       isAdmin ? (
                         <div className="flex items-center gap-1.5 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!card.isCustom && card.formatRecord) {
+                                setEditorModalFormatId(card.formatRecord.id);
+                                setEditorModalTab('questions');
+                                setIsEditorModalOpen(true);
+                              } else {
+                                setCustomConfigModalOpen(true);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 border border-blue-200/90 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-[11px] font-bold cursor-pointer transition-colors"
+                            title={card.isCustom ? 'কাস্টম মডেল টেস্ট কনফিগারেশন এডিট করুন' : 'মডেল টেস্টের প্রশ্নগুলো এডিট করুন'}
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>প্রশ্ন এডিট</span>
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => {

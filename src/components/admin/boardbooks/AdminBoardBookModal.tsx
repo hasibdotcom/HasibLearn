@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { BookOpen, Layers, FileText, Save } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { BookOpen, Layers, FileText, Save, Upload, AlertCircle, Check } from 'lucide-react';
 import { UniversalModal } from '../../common/UniversalModal';
 import { AutoPositionSelect } from '../../common/AutoPositionSelect';
 import {
@@ -8,6 +8,7 @@ import {
   ManagedBoardChapter,
   ManagedBoardClass,
 } from '../../../services/boardBooksService';
+import { universalFormatService } from '../../../services/universalFormatService';
 
 export type BoardBookEditorTarget =
   | { mode: 'class'; editing?: ManagedBoardClass | null }
@@ -35,6 +36,11 @@ export const AdminBoardBookModal: React.FC<AdminBoardBookModalProps> = ({
   onSaved,
 }) => {
   const [saving, setSaving] = useState(false);
+  const [uploadingPdf, setUploadingPdf] = useState<'book' | 'chapter' | null>(null);
+  const [uploadError, setUploadError] = useState('');
+  const [uploadSuccess, setUploadSuccess] = useState('');
+  const bookPdfInputRef = useRef<HTMLInputElement | null>(null);
+  const chapterPdfInputRef = useRef<HTMLInputElement | null>(null);
 
   // Class fields
   const [classNumber, setClassNumber] = useState(1);
@@ -99,7 +105,47 @@ export const AdminBoardBookModal: React.FC<AdminBoardBookModalProps> = ({
       setChapterPracticeFormatId(ed?.practiceFormatId || '');
       setChapterHidden(Boolean(ed?.isHidden));
     }
+    setUploadError('');
+    setUploadSuccess('');
+    setUploadingPdf(null);
   }, [target]);
+
+  const handleBoardPdfUpload = async (
+    kind: 'book' | 'chapter',
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadError('');
+    setUploadSuccess('');
+
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      setUploadError('শুধুমাত্র PDF ফরম্যাটের ফাইল আপলোড করা যাবে।');
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      setUploadError('ফাইলের আকার সর্বোচ্চ ৫০ মেগাবাইটের বেশি হতে পারবে না।');
+      return;
+    }
+
+    setUploadingPdf(kind);
+    try {
+      const res = await universalFormatService.uploadMedia(file, 'pdf');
+      if (kind === 'book') {
+        setBookPdfUrl(res.url);
+        setBookTitleBn((prev) => prev || file.name.replace(/\.pdf$/i, ''));
+      } else {
+        setChapterPdfUrl(res.url);
+        setChapterTitleBn((prev) => prev || file.name.replace(/\.pdf$/i, ''));
+      }
+      setUploadSuccess(`PDF আপলোড সম্পন্ন: ${file.name} (${res.sizeStr})`);
+    } catch (err: any) {
+      setUploadError('PDF আপলোড ব্যর্থ: ' + (err?.message || 'নেটওয়ার্ক সমস্যা'));
+    } finally {
+      setUploadingPdf(null);
+    }
+  };
 
   if (!target) return null;
 
@@ -198,7 +244,7 @@ export const AdminBoardBookModal: React.FC<AdminBoardBookModalProps> = ({
           <button
             type="submit"
             form="board-book-admin-form"
-            disabled={saving}
+            disabled={saving || Boolean(uploadingPdf)}
             className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <Save className="w-3.5 h-3.5" />
@@ -374,16 +420,61 @@ export const AdminBoardBookModal: React.FC<AdminBoardBookModalProps> = ({
               />
             </div>
 
-            <div>
-              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                বই PDF লিংক (ঐচ্ছিক)
-              </label>
+            <div className="space-y-2 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[11px] font-bold text-emerald-900 dark:text-emerald-200 inline-flex items-center gap-1.5">
+                  <Upload className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>বই PDF আপলোড বা লিংক (ঐচ্ছিক)</span>
+                </label>
+                <span className="text-[10px] font-semibold text-emerald-700/80 dark:text-emerald-300/80">
+                  সর্বোচ্চ ৫০ MB
+                </span>
+              </div>
+
               <input
-                type="url"
+                ref={bookPdfInputRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                disabled={Boolean(uploadingPdf)}
+                onChange={(e) => handleBoardPdfUpload('book', e)}
+                className="hidden"
+              />
+
+              <button
+                type="button"
+                disabled={Boolean(uploadingPdf)}
+                onClick={() => bookPdfInputRef.current?.click()}
+                className="w-full py-2.5 px-3 rounded-xl border border-dashed border-emerald-300 dark:border-emerald-700 bg-white dark:bg-[#0D1426] hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-xs font-bold text-emerald-700 dark:text-emerald-300 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>
+                  {uploadingPdf === 'book'
+                    ? 'সার্ভারে PDF আপলোড হচ্ছে...'
+                    : bookPdfUrl
+                    ? 'অন্য PDF আপলোড / প্রতিস্থাপন করুন'
+                    : 'ডিভাইস থেকে PDF ফাইল সিলেক্ট করুন'}
+                </span>
+              </button>
+
+              {uploadError && (
+                <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{uploadError}</span>
+                </p>
+              )}
+              {uploadSuccess && (
+                <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span>{uploadSuccess}</span>
+                </p>
+              )}
+
+              <input
+                type="text"
                 value={bookPdfUrl}
                 onChange={(e) => setBookPdfUrl(e.target.value)}
-                placeholder="https://... বা /uploads/..."
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500 font-english"
+                placeholder="অথবা সরাসরি লিংক দিন: https://... বা /uploads/..."
+                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500 font-english"
               />
             </div>
 
@@ -443,17 +534,49 @@ export const AdminBoardBookModal: React.FC<AdminBoardBookModalProps> = ({
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/90 dark:bg-[#0D1426] border border-slate-200/90 dark:border-[#27354F] text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 outline-none focus:bg-white dark:focus:bg-[#131C31] focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all"
                 />
               </div>
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                  অধ্যায় PDF লিংক (ঐচ্ছিক)
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block">
+                  অধ্যায় PDF আপলোড বা লিংক (ঐচ্ছিক)
                 </label>
                 <input
-                  type="text"
-                  value={chapterPdfUrl}
-                  onChange={(e) => setChapterPdfUrl(e.target.value)}
-                  placeholder="https://... বা /uploads/..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500 font-english"
+                  ref={chapterPdfInputRef}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  disabled={Boolean(uploadingPdf)}
+                  onChange={(e) => handleBoardPdfUpload('chapter', e)}
+                  className="hidden"
                 />
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={chapterPdfUrl}
+                    onChange={(e) => setChapterPdfUrl(e.target.value)}
+                    placeholder="https://... বা /uploads/..."
+                    className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500 font-english"
+                  />
+                  <button
+                    type="button"
+                    disabled={Boolean(uploadingPdf)}
+                    onClick={() => chapterPdfInputRef.current?.click()}
+                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                    title="ডিভাইস থেকে PDF আপলোড করুন"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{uploadingPdf === 'chapter' ? '...' : 'আপলোড'}</span>
+                  </button>
+                </div>
+                {uploadError && (
+                  <p className="text-[10px] font-bold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3 shrink-0" />
+                    <span>{uploadError}</span>
+                  </p>
+                )}
+                {uploadSuccess && (
+                  <p className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1">
+                    <Check className="w-3 h-3 shrink-0" />
+                    <span>{uploadSuccess}</span>
+                  </p>
+                )}
               </div>
             </div>
 

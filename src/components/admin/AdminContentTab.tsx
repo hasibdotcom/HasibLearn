@@ -859,10 +859,11 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
                 </div>
                 <input
                   type="file"
-                  accept="application/pdf"
+                  accept="application/pdf,.pdf"
                   disabled={isUploadingPdf}
                   onChange={(e) => {
                     const file = e.target.files?.[0];
+                    e.target.value = '';
                     if (!file) return;
                     if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
                       setActionError('শুধুমাত্র PDF ফরম্যাটের ফাইল আপলোড করা যাবে।');
@@ -883,6 +884,7 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
                         const res = await safeApiFetch('/api/admin/universal-formats/upload', {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json' },
+                          timeoutMs: 120000,
                           body: JSON.stringify({
                             fileName: file.name,
                             fileData: base64Data,
@@ -924,7 +926,7 @@ export const AdminContentTab: React.FC<AdminContentTabProps> = ({
                     অথবা সরাসরি অনলাইন PDF ডাউনলোড লিংক:
                   </span>
                   <input
-                    type="url"
+                    type="text"
                     value={noteForm.pdfDownloadUrl.startsWith('data:') ? '' : noteForm.pdfDownloadUrl}
                     onChange={(e) => setNoteForm({ ...noteForm, pdfDownloadUrl: e.target.value })}
                     placeholder="https://example.com/note.pdf"

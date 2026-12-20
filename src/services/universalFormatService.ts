@@ -91,8 +91,10 @@ class UniversalFormatService {
             return;
           }
           if (existing.isSystemDefault !== false) {
+            const isBcs50Seed =
+              seedFmt.id === 'bcs_prev_50_mental' || seedFmt.id === 'bcs_prev_50_general';
             const isLegacyBcs50Placeholder =
-              (seedFmt.id === 'bcs_prev_50_mental' || seedFmt.id === 'bcs_prev_50_general') &&
+              isBcs50Seed &&
               Array.isArray(existing.questions) &&
               existing.questions.length <= 3 &&
               existing.questions.every(
@@ -101,9 +103,26 @@ class UniversalFormatService {
                   typeof q.id === 'string' &&
                   (q.id.startsWith('q_50_mental_') || q.id.startsWith('q_50_gen_'))
               );
+            const needsBcs50Upgrade =
+              isBcs50Seed &&
+              Array.isArray(existing.questions) &&
+              existing.questions.length > 0 &&
+              existing.questions.every((q) => q && typeof q.id === 'string' && q.id.startsWith('q_50th_')) &&
+              (existing.questions.some(
+                (q) =>
+                  (typeof q.explanationBn === 'string' && q.explanationBn.trim().length > 0) ||
+                  (typeof q.shortcutFormulaBn === 'string' && q.shortcutFormulaBn.trim().length > 0)
+              ) ||
+                Boolean(
+                  existing.questions.find((q) => Number(q.questionNumber) === 18)?.questionBn &&
+                    !existing.questions
+                      .find((q) => Number(q.questionNumber) === 18)!
+                      .questionBn.includes('\\frac')
+                ));
             const needsQuestions =
               ((!Array.isArray(existing.questions) || existing.questions.length === 0) ||
-                isLegacyBcs50Placeholder) &&
+                isLegacyBcs50Placeholder ||
+                needsBcs50Upgrade) &&
               Array.isArray(seedFmt.questions) &&
               seedFmt.questions.length > 0;
             const existingNotes = existing.metadata?.studyNotesBn;
@@ -1014,6 +1033,9 @@ class UniversalFormatService {
     file: File,
     type: 'pdf' | 'video' | 'file' | 'image'
   ): Promise<{ url: string; fileName: string; sizeStr: string }> {
+    if (file.size > 50 * 1024 * 1024) {
+      throw new Error('ফাইলের আকার সর্বোচ্চ ৫০ মেগাবাইটের বেশি হতে পারবে না।');
+    }
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('ফাইল পড়তে ব্যর্থ হয়েছে।'));
@@ -1022,6 +1044,8 @@ class UniversalFormatService {
           const fileData = reader.result as string;
           const res = await safeApiFetch('/api/admin/universal-formats/upload', {
             method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            timeoutMs: 120000,
             body: JSON.stringify({
               fileName: file.name,
               fileData,

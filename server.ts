@@ -3800,8 +3800,8 @@ function apiRateLimiter(maxRequests = 300, windowMs = 60 * 1000) {
 }
 
 app.use('/api/', apiRateLimiter(300, 60 * 1000));
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use(express.json({ limit: '75mb' }));
+app.use(express.urlencoded({ limit: '75mb', extended: true }));
 
 // ============================================================================
 // 🔍 3-Role System Persistence Stores (Teacher Apps, Exams, Logs, Monitoring)
@@ -9937,6 +9937,30 @@ function isPlaceholderBcs50Questions(questions: any): boolean {
   return false;
 }
 
+function needsBcs50FormatUpgrade(questions: any): boolean {
+  if (isPlaceholderBcs50Questions(questions)) return true;
+  if (!Array.isArray(questions) || questions.length === 0) return true;
+  const allAre50thSeed = questions.every(
+    (q: any) => q && typeof q.id === 'string' && q.id.startsWith('q_50th_')
+  );
+  if (!allAre50thSeed) return false;
+  const hasAnyExplanation = questions.some(
+    (q: any) =>
+      (typeof q.explanationBn === 'string' && q.explanationBn.trim().length > 0) ||
+      (typeof q.shortcutFormulaBn === 'string' && q.shortcutFormulaBn.trim().length > 0)
+  );
+  if (hasAnyExplanation) return true;
+  const q18 = questions.find((q: any) => Number(q.questionNumber) === 18);
+  const q6 = questions.find((q: any) => Number(q.questionNumber) === 6);
+  if (q18 && typeof q18.questionBn === 'string' && !q18.questionBn.includes('\\frac')) {
+    return true;
+  }
+  if (q6 && typeof q6.questionBn === 'string' && q6.questionBn.includes('$A = \\{x : x$')) {
+    return true;
+  }
+  return false;
+}
+
 function backfillMissingBcsSeeds(): string[] {
   const updatedIds: string[] = [];
   if (Array.isArray(SEED_UNIVERSAL_FORMATS)) {
@@ -9956,7 +9980,7 @@ function backfillMissingBcsSeeds(): string[] {
           return;
         }
         if (
-          isPlaceholderBcs50Questions(existing.questions) &&
+          needsBcs50FormatUpgrade(existing.questions) &&
           Array.isArray(fmt.questions) &&
           fmt.questions.length >= 200
         ) {
@@ -10444,7 +10468,12 @@ app.post(['/api/admin/universal-formats/upload', '/api/admin/cms/upload'], requi
     // Strict PDF magic-byte (%PDF-) validation
     const isPdfUpload = requestedKind === 'pdf' || ext === '.pdf' || mimeType === 'application/pdf';
     if (isPdfUpload) {
-      if (mimeType && mimeType !== 'application/pdf' && mimeType !== 'application/octet-stream') {
+      if (
+        mimeType &&
+        mimeType !== 'application/pdf' &&
+        mimeType !== 'application/x-pdf' &&
+        mimeType !== 'application/octet-stream'
+      ) {
         return res.status(400).json({ error: 'অবৈধ PDF MIME টাইপ।' });
       }
       const headerSlice = buffer.subarray(0, 5).toString('ascii');

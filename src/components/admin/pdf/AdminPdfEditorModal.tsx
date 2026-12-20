@@ -100,6 +100,7 @@ export const AdminPdfEditorModal: React.FC<AdminPdfEditorModalProps> = ({
   // Handle local file upload
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setErrorMessage(null);
 
@@ -118,6 +119,11 @@ export const AdminPdfEditorModal: React.FC<AdminPdfEditorModalProps> = ({
 
     try {
       const reader = new FileReader();
+      reader.onerror = () => {
+        setIsUploading(false);
+        setUploadProgress(null);
+        setErrorMessage('ফাইল পড়তে সমস্যা হয়েছে।');
+      };
       reader.onload = async () => {
         setUploadProgress(60);
         const base64Data = reader.result as string;
@@ -126,6 +132,7 @@ export const AdminPdfEditorModal: React.FC<AdminPdfEditorModalProps> = ({
           const res = await safeApiFetch('/api/admin/universal-formats/upload', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            timeoutMs: 120000,
             body: JSON.stringify({
               fileName: file.name,
               fileData: base64Data,
@@ -280,7 +287,7 @@ export const AdminPdfEditorModal: React.FC<AdminPdfEditorModalProps> = ({
           <input
             ref={fileInputRef}
             type="file"
-            accept="application/pdf"
+            accept="application/pdf,.pdf"
             onChange={handleFileChange}
             className="hidden"
           />

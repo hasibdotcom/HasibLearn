@@ -1595,11 +1595,21 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                   </div>
                   <input
                     type="file"
-                    accept="application/pdf"
+                    accept="application/pdf,.pdf"
                     disabled={isUploading}
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
+                      e.target.value = '';
                       if (!file) return;
+                      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                        setErrorMsg('শুধুমাত্র PDF ফরম্যাটের ফাইল আপলোড করা যাবে।');
+                        return;
+                      }
+                      if (file.size > 50 * 1024 * 1024) {
+                        setErrorMsg('ফাইলের আকার সর্বোচ্চ ৫০ মেগাবাইটের বেশি হতে পারবে না।');
+                        return;
+                      }
+                      setErrorMsg(null);
                       setIsUploading(true);
                       setUploadProgressMsg('PDF আপলোড হচ্ছে...');
                       try {
@@ -1631,10 +1641,10 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                 <div>
                   <label className="block font-bold mb-1">অথবা সরাসরি PDF ডাউনলোড লিঙ্ক</label>
                   <input
-                    type="url"
+                    type="text"
                     value={editingPdf.pdfUrl || ''}
                     onChange={(e) => setEditingPdf({ ...editingPdf, pdfUrl: e.target.value })}
-                    placeholder="https://example.com/sheet.pdf"
+                    placeholder="https://example.com/sheet.pdf বা /uploads/..."
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border rounded-xl"
                   />
                 </div>
@@ -1698,7 +1708,13 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                     disabled={isUploading}
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
+                      e.target.value = '';
                       if (!file) return;
+                      if (file.size > 50 * 1024 * 1024) {
+                        setErrorMsg('ফাইলের আকার সর্বোচ্চ ৫০ মেগাবাইটের বেশি হতে পারবে না।');
+                        return;
+                      }
+                      setErrorMsg(null);
                       setIsUploading(true);
                       setUploadProgressMsg('ফাইল আপলোড হচ্ছে...');
                       try {
@@ -1731,7 +1747,7 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
                 <div>
                   <label className="block font-bold mb-1">অথবা সরাসরি ফাইল ইউআরএল (URL)</label>
                   <input
-                    type="url"
+                    type="text"
                     value={editingFile.fileUrl || ''}
                     onChange={(e) => setEditingFile({ ...editingFile, fileUrl: e.target.value })}
                     placeholder="https://example.com/file.docx"

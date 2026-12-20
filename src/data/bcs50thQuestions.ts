@@ -25,7 +25,7 @@ export function buildBcs50thFormatQuestions(
     marks: 1,
     negativeMarks: 0.5,
     difficulty: 'medium',
-    explanationBn: item.e || '',
+    explanationBn: '',
     shortcutFormulaBn: '',
     tags: ['50th BCS', '৫০তম বিসিএস', 'বিসিএস প্রিলিমিনারি', 'ধরলা'],
     status: 'published',

@@ -468,7 +468,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="প্রশ্ন বা ব্যাখ্যা খুঁজুন..."
+                  placeholder="প্রশ্ন বা অপশন খুঁজুন..."
                   className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500"
                 />
               </div>
@@ -746,7 +746,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
                 {activeQuestions.length === 0
-                  ? 'আমাদের অভিজ্ঞ শিক্ষকমণ্ডলী ও একাডেমিক টিম এই সেটের জন্য মানসম্মত ও আপডেটেড প্রশ্ন প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই এখানে নিয়মিত প্রশ্ন ও বিস্তারিত ব্যাখ্যা যুক্ত করা হবে!'
+                  ? 'আমাদের অভিজ্ঞ শিক্ষকমণ্ডলী ও একাডেমিক টিম এই সেটের জন্য মানসম্মত ও আপডেটেড প্রশ্ন প্রস্তুত করছেন। হতাশ হবেন না, খুব শিগগিরই এখানে নিয়মিত প্রশ্ন ও উত্তর যুক্ত করা হবে!'
                   : 'অন্য কোনো শব্দ দিয়ে খুঁজে দেখুন অথবা সার্চ বক্স খালি করে সব প্রশ্ন দেখুন।'}
               </p>
               {isAdmin && activeQuestions.length === 0 && (
@@ -845,10 +845,11 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                           <button
                             type="button"
                             onClick={() => openEditQuestion(q)}
-                            className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 hover:bg-blue-100 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 hover:bg-blue-100 text-[11px] font-bold cursor-pointer transition-colors"
                             title="প্রশ্ন এডিট"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
+                            <span>এডিট</span>
                           </button>
                           <button
                             type="button"
