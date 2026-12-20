@@ -62,6 +62,7 @@ import { MathSymbolToolbar, MathTargetField } from '../../common/MathSymbolToolb
 import { ExamAppearancesEditor } from '../../question/ExamAppearancesEditor';
 import { AdminBulkImportModal } from '../AdminBulkImportModal';
 import { CleanQuestionModal } from '../../question/CleanQuestionModal';
+import { AdminCopyLocationButton, useRegisterModalLocation } from '../../cms/AdminCopyLocationButton';
 
 interface UniversalFormatEditorModalProps {
   isOpen: boolean;
@@ -83,6 +84,16 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const modalLocationMeta = format
+    ? {
+        modalKey: 'universal_format_editor',
+        modalTitleBn: format.titleBn,
+        formatId: format.id,
+        componentPath: 'src/components/admin/universal/UniversalFormatEditorModal.tsx',
+        tab: activeTab,
+      }
+    : undefined;
+  useRegisterModalLocation(isOpen && Boolean(format), modalLocationMeta);
 
   // Sub-modals & editing states
   const [editingQuestion, setEditingQuestion] = useState<Partial<FormatQuestionItem> | null>(null);
@@ -497,6 +508,7 @@ export const UniversalFormatEditorModal: React.FC<UniversalFormatEditorModalProp
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <AdminCopyLocationButton modalLocation={modalLocationMeta} variant="dark" />
             <button
               type="button"
               onClick={handleSaveWholeFormat}

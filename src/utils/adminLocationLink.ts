@@ -81,6 +81,18 @@ export interface AdminLocationState {
   visualCmsPageKey?: string;
   adminModule?: string;
   adminSubTab?: string;
+  modalKey?: string;
+  modalTitleBn?: string;
+  formatId?: string;
+  modalComponentPath?: string;
+}
+
+export interface ActiveModalLocation {
+  modalKey: string;
+  modalTitleBn?: string;
+  formatId?: string;
+  componentPath?: string;
+  tab?: string;
 }
 
 export interface ParsedAdminLocation {
@@ -99,6 +111,9 @@ export interface ParsedAdminLocation {
   visualCmsPageKey?: string;
   adminModule?: string;
   adminSubTab?: string;
+  modalKey?: string;
+  modalTitleBn?: string;
+  formatId?: string;
 }
 
 function cleanParam(val: string | null | undefined, maxLen = 120): string {
@@ -163,10 +178,32 @@ export function buildAdminLocationUrl(state: AdminLocationState): string {
     params.set('hl_page', cleanPageKey);
   }
 
+  if (state.modalKey) {
+    params.set('hl_modal', cleanParam(state.modalKey, 64));
+  }
+  if (state.formatId) {
+    params.set('hl_format', cleanParam(state.formatId, 80));
+  }
+  if (state.modalTitleBn) {
+    params.set('hl_modal_title', cleanParam(state.modalTitleBn, 90));
+  }
+
   return `${origin}/?${params.toString()}`;
 }
 
+export const MODAL_COMPONENT_PATHS: Record<string, string> = {
+  bcs_question_set: 'src/components/bcs/BcsQuestionSetModal.tsx',
+  universal_format_editor: 'src/components/admin/universal/UniversalFormatEditorModal.tsx',
+  clean_question_modal: 'src/components/question/CleanQuestionModal.tsx',
+  universal_modal: 'src/components/common/UniversalModal.tsx',
+  bulk_import: 'src/components/admin/AdminBulkImportModal.tsx',
+};
+
 export function buildAdminLocationLabelBn(state: AdminLocationState): string {
+  if (state.modalTitleBn) {
+    return state.modalTitleBn;
+  }
+
   const baseMeta = SCREEN_LOCATION_META[state.screen] || {
     labelBn: state.screen,
     componentPath: 'src/App.tsx',
@@ -188,6 +225,12 @@ export function buildAdminLocationLabelBn(state: AdminLocationState): string {
 }
 
 export function buildAdminLocationComponentPath(state: AdminLocationState): string {
+  if (state.modalComponentPath) {
+    return state.modalComponentPath;
+  }
+  if (state.modalKey && MODAL_COMPONENT_PATHS[state.modalKey]) {
+    return MODAL_COMPONENT_PATHS[state.modalKey];
+  }
   if (state.screen === 'category_hub' && state.categoryHubContext) {
     const sec: string = state.categoryHubContext.sectionType;
     if (
@@ -209,6 +252,8 @@ export function buildAiStudioLocationSnippet(state: AdminLocationState, url: str
   if (state.pageKey) parts.push(`পেজ কী: ${state.pageKey}`);
   if (state.adminModule) parts.push(`অ্যাডমিন মডিউল: ${state.adminModule}`);
   if (state.adminSubTab) parts.push(`সাব-ট্যাব: ${state.adminSubTab}`);
+  if (state.modalKey) parts.push(`মডাল: ${state.modalKey}`);
+  if (state.formatId) parts.push(`ফরম্যাট আইডি: ${state.formatId}`);
   if (state.categoryHubContext?.sectionType) {
     parts.push(`সেকশন: ${state.categoryHubContext.sectionType}`);
   }
@@ -253,10 +298,84 @@ export function parseAdminLocationFromUrl(search?: string): ParsedAdminLocation 
       visualCmsPageKey: cleanParam(params.get('hl_cms'), 80) || undefined,
       adminModule: cleanParam(params.get('hl_admin_mod'), 64) || undefined,
       adminSubTab: cleanParam(params.get('hl_admin_sub'), 64) || undefined,
+      modalKey: cleanParam(params.get('hl_modal'), 64) || undefined,
+      modalTitleBn: cleanParam(params.get('hl_modal_title'), 90) || undefined,
+      formatId: cleanParam(params.get('hl_format'), 80) || undefined,
     };
   } catch {
     return null;
   }
+}
+
+/**
+ * Lightweight stack tracking the currently open modal/dialog so the admin copy-location
+ * button always captures the exact active modal and content item (even inside nested modals).
+ */
+interface RegisteredModalLocation extends ActiveModalLocation {
+  id: string;
+}
+
+const activeModalLocationStack: RegisteredModalLocation[] = [];
+const modalLocationListeners = new Set<() => void>();
+let currentPageLocationSnapshot: AdminLocationState = { screen: 'home' };
+
+function notifyModalLocationListeners() {
+  modalLocationListeners.forEach((cb) => {
+    try {
+      cb();
+    } catch {
+      // ignore listener errors
+    }
+  });
+}
+
+export function setCurrentAdminPageLocation(state: AdminLocationState): void {
+  currentPageLocationSnapshot = state;
+  notifyModalLocationListeners();
+}
+
+export function getCurrentAdminPageLocation(): AdminLocationState {
+  return currentPageLocationSnapshot;
+}
+
+export function registerActiveModalLocation(
+  id: string,
+  meta: ActiveModalLocation
+): () => void {
+  const existingIdx = activeModalLocationStack.findIndex((item) => item.id === id);
+  if (existingIdx !== -1) {
+    activeModalLocationStack[existingIdx] = { id, ...meta };
+  } else {
+    activeModalLocationStack.push({ id, ...meta });
+  }
+  notifyModalLocationListeners();
+
+  return () => {
+    const idx = activeModalLocationStack.findIndex((item) => item.id === id);
+    if (idx !== -1) {
+      activeModalLocationStack.splice(idx, 1);
+      notifyModalLocationListeners();
+    }
+  };
+}
+
+export function getActiveModalLocation(): ActiveModalLocation | null {
+  if (activeModalLocationStack.length === 0) return null;
+  const top = activeModalLocationStack[activeModalLocationStack.length - 1];
+  return {
+    modalKey: top.modalKey,
+    modalTitleBn: top.modalTitleBn,
+    formatId: top.formatId,
+    componentPath: top.componentPath,
+    tab: top.tab,
+  };
+}
+
+export function subscribeActiveModalLocation(listener: () => void): () => void {
+  modalLocationListeners.add(listener);
+  return () => {
+    modalLocationListeners.delete(listener);
+  };
 }
 
 /**

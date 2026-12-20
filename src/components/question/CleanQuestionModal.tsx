@@ -10,6 +10,7 @@ import { questionBankService } from '../../services/questionBankService';
 import { questionRoutingService } from '../../services/questionRoutingService';
 import { universalFormatService } from '../../services/universalFormatService';
 import { hierarchyService } from '../../services/hierarchyService';
+import { AdminCopyLocationButton, useRegisterModalLocation } from '../cms/AdminCopyLocationButton';
 
 export interface CleanQuestionModalProps {
   isOpen: boolean;
@@ -365,6 +366,13 @@ export const CleanQuestionModal: React.FC<CleanQuestionModalProps> = ({
 
   const isEdit = Boolean(editMcqQuestion || editFormatQuestion?.id);
   const resolvedTitle = title || (isEdit ? 'প্রশ্ন সম্পাদনা করুন' : 'নতুন প্রশ্ন যোগ করুন');
+  const modalLocationMeta = {
+    modalKey: 'clean_question_modal',
+    modalTitleBn: currentFormatTitle ? `${resolvedTitle} (${currentFormatTitle})` : resolvedTitle,
+    formatId: currentFormatId,
+    componentPath: 'src/components/question/CleanQuestionModal.tsx',
+  };
+  useRegisterModalLocation(isOpen, modalLocationMeta);
 
   return (
     <AdaptiveModalPortal
@@ -402,14 +410,17 @@ export const CleanQuestionModal: React.FC<CleanQuestionModalProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="বন্ধ করুন"
-            className="relative w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="relative flex items-center gap-1.5 shrink-0">
+            <AdminCopyLocationButton modalLocation={modalLocationMeta} variant="gradient" />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="বন্ধ করুন"
+              className="relative w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Direct Single-Layer Body (Zero Double Border / Zero Clipping) */}

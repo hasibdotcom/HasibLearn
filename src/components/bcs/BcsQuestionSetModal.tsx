@@ -40,6 +40,7 @@ import { ExamAppearancesEditor } from '../question/ExamAppearancesEditor';
 import { AdminBulkImportModal } from '../admin/AdminBulkImportModal';
 import { QuestionExamAppearance } from '../../types';
 import { CleanQuestionModal } from '../question/CleanQuestionModal';
+import { AdminCopyLocationButton, useRegisterModalLocation } from '../cms/AdminCopyLocationButton';
 
 interface BcsQuestionSetModalProps {
   isOpen: boolean;
@@ -164,6 +165,21 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
       .filter((f) => f.id !== format.id && (!section || f.metadata?.section === section))
       .map((f) => ({ id: f.id, titleBn: f.titleBn }));
   }, [format, availableMoveTargets]);
+
+  const modalLocationMeta = useMemo(
+    () =>
+      format
+        ? {
+            modalKey: 'bcs_question_set',
+            modalTitleBn: format.titleBn,
+            formatId: format.id,
+            componentPath: 'src/components/bcs/BcsQuestionSetModal.tsx',
+          }
+        : undefined,
+    [format?.id, format?.titleBn]
+  );
+
+  useRegisterModalLocation(isOpen && Boolean(format), modalLocationMeta);
 
   if (!isOpen || !format) return null;
 
@@ -381,14 +397,17 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
-            aria-label="বন্ধ করুন"
-          >
-            <X className="w-4.5 h-4.5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <AdminCopyLocationButton modalLocation={modalLocationMeta} variant="light" />
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
+              aria-label="বন্ধ করুন"
+            >
+              <X className="w-4.5 h-4.5" />
+            </button>
+          </div>
         </div>
 
         {/* Reading Progress & Controls Strip */}

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { modalService } from '../../services/modalService';
 import { useVisualViewport } from '../../hooks/useVisualViewport';
+import { AdminCopyLocationButton, useRegisterModalLocation } from '../cms/AdminCopyLocationButton';
 
 export type ModalThemeColor = 'emerald' | 'blue' | 'indigo' | 'amber' | 'slate' | 'rose' | 'teal';
 export type ModalMaxWidth = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
@@ -151,6 +152,14 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
     }
   }, [isOpen]);
 
+  const modalTitleText = typeof title === 'string' ? title : undefined;
+  const modalLocationMeta = {
+    modalKey: 'universal_modal',
+    modalTitleBn: modalTitleText,
+    componentPath: 'src/components/common/UniversalModal.tsx',
+  };
+  useRegisterModalLocation(isOpen, modalLocationMeta);
+
   if (!isOpen) return null;
 
   const resolvedZIndex = modalService.getDynamicZIndex(modalId, zIndex);
@@ -228,17 +237,20 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
               </div>
             </div>
 
-            {!hideCloseButton && (
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-9 h-9 rounded-full bg-white/85 dark:bg-slate-800/85 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer shrink-0 border border-slate-200/70 dark:border-slate-700/70 shadow-2xs"
-                aria-label="বন্ধ করুন"
-                title="বন্ধ করুন"
-              >
-                <X className="w-4 h-4 stroke-[2.2]" />
-              </button>
-            )}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <AdminCopyLocationButton modalLocation={modalLocationMeta} variant="light" />
+              {!hideCloseButton && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-9 h-9 rounded-full bg-white/85 dark:bg-slate-800/85 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer shrink-0 border border-slate-200/70 dark:border-slate-700/70 shadow-2xs"
+                  aria-label="বন্ধ করুন"
+                  title="বন্ধ করুন"
+                >
+                  <X className="w-4 h-4 stroke-[2.2]" />
+                </button>
+              )}
+            </div>
           </div>
         )}
 
