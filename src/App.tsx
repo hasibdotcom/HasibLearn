@@ -818,6 +818,8 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     const unsub = settingsService.subscribe((s) => {
       setIsDarkMode(s.darkMode);
     });
+    settingsService.fetchSocialLinks().catch(() => {});
+    settingsService.fetchPublicAdminProfile().catch(() => {});
     return () => unsub();
   }, []);
 

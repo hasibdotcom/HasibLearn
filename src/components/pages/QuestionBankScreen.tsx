@@ -815,273 +815,10 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   </div>
                 )}
               </div>
-
-              {/* Sort + Shuffle + Grid/List Controls */}
-              <div className="flex items-center gap-2">
-                <div className="flex-1 sm:w-48">
-                  <AutoPositionSelect
-                    value={sortBy}
-                    onChange={(v) => setSortBy(v as QBankSortOption)}
-                    options={SORT_OPTIONS}
-                    className="w-full min-h-[50px] px-3.5 py-2 rounded-2xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] text-xs font-semibold text-[#0F2A24] dark:text-[#ECFDF5]"
-                    ariaLabel="সর্ট নির্বাচন"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShuffleOrderNonce((n) => n + 1);
-                    showToast('প্রশ্নগুলো র‍্যান্ডমভাবে সাজানো হয়েছে');
-                  }}
-                  className={`min-h-[50px] px-3 rounded-2xl border flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap transition-all active:scale-95 ${
-                    shuffleOrderNonce > 0
-                      ? 'bg-[#0D9488] border-[#0D9488] text-white shadow-xs'
-                      : 'bg-[#F2FAF7] dark:bg-[#091816] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0D9488]'
-                  }`}
-                  title="প্রশ্ন শাফল করুন"
-                >
-                  <Shuffle className="w-4 h-4" />
-                  <span className="hidden md:inline">শাফল</span>
-                </button>
-
-                <div
-                  className="hidden sm:flex items-center p-1 rounded-2xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816]"
-                  role="group"
-                  aria-label="ভিউ পরিবর্তন"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('list')}
-                    className={`min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center cursor-pointer transition-all duration-150 ${
-                      viewMode === 'list'
-                        ? 'bg-[#FFFFFF] dark:bg-[#132B28] text-[#0D9488] dark:text-[#2DD4BF] shadow-xs'
-                        : 'text-[#4B6B63] hover:text-[#0F2A24] dark:hover:text-white'
-                    }`}
-                    title="লিস্ট ভিউ"
-                    aria-label="লিস্ট ভিউ"
-                  >
-                    <List className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('grid')}
-                    className={`min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center cursor-pointer transition-all duration-150 ${
-                      viewMode === 'grid'
-                        ? 'bg-[#FFFFFF] dark:bg-[#132B28] text-[#0D9488] dark:text-[#2DD4BF] shadow-xs'
-                        : 'text-[#4B6B63] hover:text-[#0F2A24] dark:hover:text-white'
-                    }`}
-                    title="গ্রিড ভিউ"
-                    aria-label="গ্রিড ভিউ"
-                  >
-                    <LayoutGrid className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
             </div>
           </div>
 
-          {/* Search Scope Selector Strip right under Search Bar */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-            <span className="text-[11px] font-bold text-[#4B6B63] dark:text-[#8FB8AE] whitespace-nowrap shrink-0 mr-0.5">
-              খুঁজুন:
-            </span>
-            {SEARCH_SCOPE_OPTIONS.map((sc) => {
-              const active = filters.searchScope === sc.id;
-              return (
-                <button
-                  key={sc.id}
-                  type="button"
-                  onClick={() => setFilters((f) => ({ ...f, searchScope: sc.id }))}
-                  className={`min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
-                    active
-                      ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-2xs'
-                      : 'bg-[#F2FAF7] dark:bg-[#091816] border-[#CBE6DD] dark:border-[#244741] text-[#4B6B63] dark:text-[#99F6E4]/85 hover:border-[#0284C7]/60'
-                  }`}
-                >
-                  {sc.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Inline 1-Tap Quick Filters Row (Year / Difficulty / Source / Access / Smart Toggles) */}
-          <div className="flex flex-wrap items-center gap-2">
-            {facets.years.length > 0 && (
-              <div className="w-[122px] sm:w-[136px]">
-                <AutoPositionSelect
-                  value={filters.year}
-                  onChange={(v) => setFilters((f) => ({ ...f, year: v }))}
-                  options={[{ value: 'all', label: 'সাল: সকল' }, ...facets.years.map((y) => ({ value: y, label: y }))]}
-                  className={`w-full min-h-[36px] px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-colors ${
-                    filters.year !== 'all'
-                      ? 'border-[#0D9488] bg-[#0D9488]/12 text-[#0F766E] dark:text-[#5EEAD4]'
-                      : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] text-[#0F2A24] dark:text-[#D1FAE5]'
-                  }`}
-                  ariaLabel="সাল ফিল্টার"
-                />
-              </div>
-            )}
-
-            <div className="w-[122px] sm:w-[136px]">
-              <AutoPositionSelect
-                value={filters.difficulty}
-                onChange={(v) => setFilters((f) => ({ ...f, difficulty: v }))}
-                options={[
-                  { value: 'all', label: 'কঠিন্য: সকল' },
-                  { value: 'Easy', label: 'সহজ' },
-                  { value: 'Medium', label: 'মাঝারি' },
-                  { value: 'Hard', label: 'কঠিন' },
-                ]}
-                className={`w-full min-h-[36px] px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-colors ${
-                  filters.difficulty !== 'all'
-                    ? 'border-[#0D9488] bg-[#0D9488]/12 text-[#0F766E] dark:text-[#5EEAD4]'
-                    : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] text-[#0F2A24] dark:text-[#D1FAE5]'
-                }`}
-                ariaLabel="কঠিন্য ফিল্টার"
-              />
-            </div>
-
-            <div className="w-[136px] sm:w-[152px]">
-              <AutoPositionSelect
-                value={filters.sourceKind}
-                onChange={(v) => setFilters((f) => ({ ...f, sourceKind: v as QBankAdvancedFilters['sourceKind'] }))}
-                options={Object.entries(SOURCE_KIND_LABELS).map(([value, label]) => ({ value, label }))}
-                className={`w-full min-h-[36px] px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-colors ${
-                  filters.sourceKind !== 'all'
-                    ? 'border-[#0D9488] bg-[#0D9488]/12 text-[#0F766E] dark:text-[#5EEAD4]'
-                    : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] text-[#0F2A24] dark:text-[#D1FAE5]'
-                }`}
-                ariaLabel="সোর্স ফিল্টার"
-              />
-            </div>
-
-            <div className="w-[122px] sm:w-[132px]">
-              <AutoPositionSelect
-                value={filters.accessLevel}
-                onChange={(v) => setFilters((f) => ({ ...f, accessLevel: v as QBankAdvancedFilters['accessLevel'] }))}
-                options={Object.entries(ACCESS_LEVEL_LABELS).map(([value, label]) => ({ value, label }))}
-                className={`w-full min-h-[36px] px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-colors ${
-                  filters.accessLevel !== 'all'
-                    ? 'border-[#0D9488] bg-[#0D9488]/12 text-[#0F766E] dark:text-[#5EEAD4]'
-                    : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] text-[#0F2A24] dark:text-[#D1FAE5]'
-                }`}
-                ariaLabel="অ্যাক্সেস ফিল্টার"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={() =>
-                setFilters((f) => ({ ...f, hasExplanation: f.hasExplanation === 'yes' ? 'all' : 'yes' }))
-              }
-              className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
-                filters.hasExplanation === 'yes'
-                  ? 'bg-[#059669] border-[#059669] text-white shadow-2xs'
-                  : 'bg-[#F2FAF7] dark:bg-[#091816] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#059669]'
-              }`}
-            >
-              ব্যাখ্যাসহ
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setFilters((f) => ({ ...f, hasImage: f.hasImage === 'yes' ? 'all' : 'yes' }))}
-              className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
-                filters.hasImage === 'yes'
-                  ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-2xs'
-                  : 'bg-[#F2FAF7] dark:bg-[#091816] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0284C7]'
-              }`}
-            >
-              ছবিসহ
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setFilters((f) => ({ ...f, hasShortcut: f.hasShortcut === 'yes' ? 'all' : 'yes' }))}
-              className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
-                filters.hasShortcut === 'yes'
-                  ? 'bg-violet-600 border-violet-600 text-white shadow-2xs'
-                  : 'bg-[#F2FAF7] dark:bg-[#091816] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-violet-500'
-              }`}
-            >
-              শর্টকাটসহ
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setFilters((f) => ({ ...f, hasNote: f.hasNote === 'yes' ? 'all' : 'yes' }))}
-              className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
-                filters.hasNote === 'yes'
-                  ? 'bg-amber-500 border-amber-500 text-white shadow-2xs'
-                  : 'bg-[#F2FAF7] dark:bg-[#091816] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-amber-500'
-              }`}
-            >
-              নোটসহ
-            </button>
-          </div>
-
-          {/* 1-Tap Subject Quick-Filter Strip */}
-          {facets.subjects.length > 0 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-              <button
-                type="button"
-                onClick={() => setFilters((f) => ({ ...f, subjectName: 'all' }))}
-                className={`min-h-[34px] px-3 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
-                  filters.subjectName === 'all'
-                    ? 'bg-[#064E3B] border-[#064E3B] text-white shadow-2xs'
-                    : 'bg-[#E8F6F1]/70 dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0D9488]'
-                }`}
-              >
-                সব বিষয়
-              </button>
-              {facets.subjects.slice(0, 14).map((subj) => {
-                const active = filters.subjectName === subj;
-                return (
-                  <button
-                    key={subj}
-                    type="button"
-                    onClick={() =>
-                      setFilters((f) => ({
-                        ...f,
-                        subjectName: active ? 'all' : subj,
-                      }))
-                    }
-                    className={`min-h-[34px] px-3 py-1 rounded-xl border text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-all ${
-                      active
-                        ? 'bg-[#064E3B] border-[#064E3B] text-white shadow-2xs'
-                        : 'bg-[#E8F6F1]/70 dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0D9488]'
-                    }`}
-                  >
-                    {subj}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Interactive Status Filter Segmented Strip */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-            {QUICK_STATUS_TABS.map((tab) => {
-              const active = filters.statusFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFilters((f) => ({ ...f, statusFilter: tab.id }))}
-                  className={`min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer whitespace-nowrap transition-all duration-150 active:scale-[0.98] ${
-                    active
-                      ? 'bg-[#0D9488] border-[#0D9488] text-white shadow-xs shadow-[#0D9488]/25'
-                      : 'bg-[#F2FAF7] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#4B6B63] dark:text-[#99F6E4]/80 hover:border-[#0D9488]/60 hover:text-[#0F2A24] dark:hover:text-white'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Active Filter Chips Row */}
+          {/* Active Filter Chips Row (only shown when user has applied filters) */}
           {activeFilterEntries.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
               {activeFilterEntries.map((entry) => (
@@ -1175,111 +912,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           </div>
         )}
 
-        {/* Recent, Saved & Popular Discovery Strip */}
-        {(userState.recentSearches.length > 0 ||
-          popularSearches.length > 0 ||
-          userState.savedSearches.length > 0) && (
-          <section className="rounded-[20px] border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#FFFFFF] dark:bg-[#0D1F1D] p-3.5 sm:p-4 space-y-3 text-xs shadow-[0_4px_18px_-8px_rgba(6,78,59,0.06)]">
-            {userState.recentSearches.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#4B6B63] dark:text-[#8FB8AE] flex items-center gap-1.5">
-                    <History className="w-3.5 h-3.5 text-[#0D9488] dark:text-[#2DD4BF]" />
-                    <span>সাম্প্রতিক সার্চ</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => questionBankSearchService.clearRecentSearches(user)}
-                    className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
-                  >
-                    সব মুছুন
-                  </button>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {userState.recentSearches.slice(0, 8).map((rs) => (
-                    <div
-                      key={rs}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28]"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => commitSearch(rs)}
-                        className="font-medium text-[#0F2A24] dark:text-[#D1FAE5] hover:text-[#0D9488] cursor-pointer"
-                      >
-                        {rs}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => questionBankSearchService.removeRecentSearch(rs, user)}
-                        className="text-[#4B6B63] hover:text-rose-500 cursor-pointer p-0.5"
-                        aria-label="মুছুন"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {userState.savedSearches.length > 0 && (
-              <div className="space-y-2 pt-2 border-t border-[#CBE6DD] dark:border-[#1E3D38]">
-                <span className="font-semibold text-[#4B6B63] dark:text-[#8FB8AE] flex items-center gap-1.5">
-                  <Bookmark className="w-3.5 h-3.5 text-[#0284C7]" />
-                  <span>সংরক্ষিত সার্চ</span>
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {userState.savedSearches.map((ss) => (
-                    <div
-                      key={ss.id}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#0D9488]/30 bg-[#0D9488]/8 dark:bg-[#0D9488]/15"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSearch(ss.query || '');
-                          setFilters({ ...DEFAULT_QBANK_FILTERS, ...(ss.filters || {}) });
-                        }}
-                        className="font-semibold text-[#0F766E] dark:text-[#5EEAD4] cursor-pointer"
-                      >
-                        {ss.name}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => questionBankSearchService.deleteSavedSearch(ss.id, user)}
-                        className="text-[#4B6B63] hover:text-rose-500 cursor-pointer"
-                        aria-label="সংরক্ষিত সার্চ মুছুন"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {popularSearches.length > 0 && (
-              <div className="space-y-2 pt-2 border-t border-[#CBE6DD] dark:border-[#1E3D38]">
-                <span className="font-semibold text-[#4B6B63] dark:text-[#8FB8AE] flex items-center gap-1.5">
-                  <TrendingUp className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
-                  <span>জনপ্রিয় বিষয় ও সার্চ</span>
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {popularSearches.map((pq) => (
-                    <button
-                      key={pq}
-                      type="button"
-                      onClick={() => commitSearch(pq)}
-                      className="px-3 py-1.5 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] hover:border-[#0D9488] hover:text-[#0D9488] font-medium text-[#0F2A24] dark:text-[#D1FAE5] cursor-pointer transition-colors"
-                    >
-                      {pq}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </section>
-        )}
+        {/* Recent, Saved & Popular Discovery Strip moved inside Filter Sheet */}
 
         {/* Skeleton Loading State */}
         {isInitialLoading && allRecords.length === 0 ? (
@@ -1766,6 +1399,202 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 </button>
               )}
             </div>
+
+            {/* Sort, Shuffle & View Mode inside Filter Sheet */}
+            <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#F2FAF7]/80 dark:bg-[#091816] p-3 space-y-2.5">
+              <span className="text-xs font-semibold text-[#0F2A24] dark:text-[#ECFDF5] flex items-center gap-1.5">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#0D9488] dark:text-[#2DD4BF]" />
+                <span>সর্ট, শাফল ও ভিউ</span>
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex-1 min-w-[150px]">
+                  <AutoPositionSelect
+                    value={sortBy}
+                    onChange={(v) => setSortBy(v as QBankSortOption)}
+                    options={SORT_OPTIONS}
+                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#FFFFFF] dark:bg-[#132B28] text-xs font-semibold text-[#0F2A24] dark:text-[#ECFDF5]"
+                    ariaLabel="সর্ট নির্বাচন"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShuffleOrderNonce((n) => n + 1);
+                    showToast('প্রশ্নগুলো র‍্যান্ডমভাবে সাজানো হয়েছে');
+                  }}
+                  className={`min-h-[40px] px-3 rounded-xl border flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                    shuffleOrderNonce > 0
+                      ? 'bg-[#0D9488] border-[#0D9488] text-white'
+                      : 'bg-[#FFFFFF] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5]'
+                  }`}
+                >
+                  <Shuffle className="w-3.5 h-3.5" />
+                  <span>শাফল</span>
+                </button>
+                <div className="flex items-center p-1 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#FFFFFF] dark:bg-[#132B28]">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('list')}
+                    className={`min-h-[32px] min-w-[34px] rounded-lg flex items-center justify-center cursor-pointer ${
+                      viewMode === 'list' ? 'bg-[#0D9488]/15 text-[#0D9488] dark:text-[#2DD4BF]' : 'text-[#4B6B63]'
+                    }`}
+                    aria-label="লিস্ট ভিউ"
+                  >
+                    <List className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('grid')}
+                    className={`min-h-[32px] min-w-[34px] rounded-lg flex items-center justify-center cursor-pointer ${
+                      viewMode === 'grid' ? 'bg-[#0D9488]/15 text-[#0D9488] dark:text-[#2DD4BF]' : 'text-[#4B6B63]'
+                    }`}
+                    aria-label="গ্রিড ভিউ"
+                  >
+                    <LayoutGrid className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Status Filter inside Filter Sheet */}
+            <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#F2FAF7]/80 dark:bg-[#091816] p-3 space-y-2">
+              <span className="text-xs font-semibold text-[#0F2A24] dark:text-[#ECFDF5] flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#0D9488] dark:text-[#2DD4BF]" />
+                <span>অবস্থা অনুযায়ী ফিল্টার</span>
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_STATUS_TABS.map((tab) => {
+                  const active = filters.statusFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setFilters((f) => ({ ...f, statusFilter: tab.id }))}
+                      className={`min-h-[34px] px-3 py-1 rounded-xl border text-xs font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                        active
+                          ? 'bg-[#0D9488] border-[#0D9488] text-white shadow-xs'
+                          : 'bg-[#FFFFFF] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#D1FAE5]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Recent, Saved & Popular Searches inside Filter Sheet */}
+            {(userState.recentSearches.length > 0 ||
+              popularSearches.length > 0 ||
+              userState.savedSearches.length > 0) && (
+              <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#F2FAF7]/80 dark:bg-[#091816] p-3 space-y-3 text-xs">
+                {userState.recentSearches.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-[#0F2A24] dark:text-[#ECFDF5] flex items-center gap-1.5">
+                        <History className="w-3.5 h-3.5 text-[#0D9488]" />
+                        <span>সাম্প্রতিক সার্চ</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => questionBankSearchService.clearRecentSearches(user)}
+                        className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                      >
+                        সব মুছুন
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {userState.recentSearches.slice(0, 8).map((rs) => (
+                        <div
+                          key={rs}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#FFFFFF] dark:bg-[#132B28]"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              commitSearch(rs);
+                              setIsFilterSheetOpen(false);
+                            }}
+                            className="font-medium text-[#0F2A24] dark:text-[#D1FAE5] hover:text-[#0D9488] cursor-pointer"
+                          >
+                            {rs}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => questionBankSearchService.removeRecentSearch(rs, user)}
+                            className="text-[#4B6B63] hover:text-rose-500 cursor-pointer p-0.5"
+                            aria-label="মুছুন"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {userState.savedSearches.length > 0 && (
+                  <div className="space-y-1.5 pt-2 border-t border-[#CBE6DD] dark:border-[#1E3D38]">
+                    <span className="font-semibold text-[#0F2A24] dark:text-[#ECFDF5] flex items-center gap-1.5">
+                      <Bookmark className="w-3.5 h-3.5 text-[#0284C7]" />
+                      <span>সংরক্ষিত সার্চ</span>
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {userState.savedSearches.map((ss) => (
+                        <div
+                          key={ss.id}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-[#0D9488]/30 bg-[#0D9488]/10"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearch(ss.query || '');
+                              setFilters({ ...DEFAULT_QBANK_FILTERS, ...(ss.filters || {}) });
+                              setIsFilterSheetOpen(false);
+                            }}
+                            className="font-semibold text-[#0F766E] dark:text-[#5EEAD4] cursor-pointer"
+                          >
+                            {ss.name}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => questionBankSearchService.deleteSavedSearch(ss.id, user)}
+                            className="text-[#4B6B63] hover:text-rose-500 cursor-pointer"
+                            aria-label="সংরক্ষিত সার্চ মুছুন"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {popularSearches.length > 0 && (
+                  <div className="space-y-1.5 pt-2 border-t border-[#CBE6DD] dark:border-[#1E3D38]">
+                    <span className="font-semibold text-[#0F2A24] dark:text-[#ECFDF5] flex items-center gap-1.5">
+                      <TrendingUp className="w-3.5 h-3.5 text-[#0284C7]" />
+                      <span>জনপ্রিয় বিষয় ও সার্চ</span>
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {popularSearches.map((pq) => (
+                        <button
+                          key={pq}
+                          type="button"
+                          onClick={() => {
+                            commitSearch(pq);
+                            setIsFilterSheetOpen(false);
+                          }}
+                          className="px-2.5 py-1 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#FFFFFF] dark:bg-[#132B28] hover:border-[#0D9488] font-medium text-[#0F2A24] dark:text-[#D1FAE5] cursor-pointer"
+                        >
+                          {pq}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Search Scope */}
             <div className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#F2FAF7]/80 dark:bg-[#091816] p-3 space-y-2">

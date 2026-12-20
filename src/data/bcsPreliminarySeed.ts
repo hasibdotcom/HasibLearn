@@ -1,4 +1,5 @@
 import { UniversalFormatRecord, FormatQuestionItem } from '../types/universalFormat';
+import { buildBcs50thFormatQuestions } from './bcs50thQuestions';
 
 function makeBcsQuestion(
   id: string,
@@ -53,41 +54,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
     order: 11,
     iconName: 'Brain',
     themeColor: 'from-purple-500 to-indigo-700',
-    questions: [
-      makeBcsQuestion(
-        'q_50_mental_1',
-        'bcs_prev_50_mental',
-        1,
-        'যদি ২ × ৩ = ১২, ৩ × ৪ = ২০ হয়, তবে ৪ × ৫ = ?',
-        ['২৮', '৩০', '৩২', '৩৬'],
-        1,
-        'প্যাটার্ন: (a + 1) × (b + 1)। অর্থাৎ (২+১)×(৩+১) = ১২; (৩+১)×(৪+১) = ২০; সুতরাং (৪+১)×(৫+১) = ৫ × ৬ = ৩০।',
-        ['মানসিক দক্ষতা', 'সংখ্যা ধারা', 'BCS 50'],
-        '(a + 1) × (b + 1)'
-      ),
-      makeBcsQuestion(
-        'q_50_mental_2',
-        'bcs_prev_50_mental',
-        2,
-        'কোন শব্দটি অন্যদের চেয়ে ভিন্ন?',
-        ['চাঁদ', 'সূর্য', 'মঙ্গল', 'বৃহস্পতি'],
-        0,
-        'চাঁদ হলো পৃথিবীর একমাত্র প্রাকৃতিক উপগ্রহ। বাকি তিনটি হলো সৌরজগতের নক্ষত্র ও গ্রহ।',
-        ['মানসিক দক্ষতা', 'বৈসাদৃশ্য নির্ণয়', 'BCS 50'],
-        'উপগ্রহ বনাম গ্রহ/নক্ষত্র'
-      ),
-      makeBcsQuestion(
-        'q_50_mental_3',
-        'bcs_prev_50_mental',
-        3,
-        'ঘড়িতে যখন ৩টা বাজে, তখন ঘণ্টার কাঁটা ও মিনিটের কাঁটার মধ্যবর্তী কোণ কত ডিগ্রি?',
-        ['৬০°', '৭৫°', '৯০°', '১২০°'],
-        2,
-        'সূত্র: |(30H - 5.5M)| = |30×3 - 5.5×0| = ৯০°।',
-        ['মানসিক দক্ষতা', 'ঘড়ি সংক্রান্ত', 'BCS 50'],
-        'কোণ = |30H - 5.5M|'
-      ),
-    ],
+    questions: buildBcs50thFormatQuestions('bcs_prev_50_mental', '2026-04-22T00:00:00.000Z'),
   },
   {
     id: 'bcs_prev_50_general',
@@ -96,39 +63,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
     order: 12,
     iconName: 'Award',
     themeColor: 'from-blue-600 to-indigo-800',
-    questions: [
-      makeBcsQuestion(
-        'q_50_gen_1',
-        'bcs_prev_50_general',
-        1,
-        'বাংলা ভাষায় ব্যবহৃত মৌলিক স্বরধ্বনি কয়টি?',
-        ['৭টি', '১১টি', '৯টি', '৮টি'],
-        0,
-        'বাংলা ভাষায় মৌলিক স্বরধ্বনি মোট ৭টি: অ, আ, ই, উ, এ, ও, অ্যা।',
-        ['বাংলা ভাষা ও সাহিত্য', 'ব্যাকরণ', 'BCS 50'],
-        'মৌলিক স্বরধ্বনি = ৭টি'
-      ),
-      makeBcsQuestion(
-        'q_50_gen_2',
-        'bcs_prev_50_general',
-        2,
-        'বাংলাদেশের সংবিধানের কোন অনুচ্ছেদে ‘চিন্তা ও বিবেকের স্বাধীনতা’র উল্লেখ রয়েছে?',
-        ['৩৭ নং অনুচ্ছেদ', '৩৮ নং অনুচ্ছেদ', '৩৯ নং অনুচ্ছেদ', '৪০ নং অনুচ্ছেদ'],
-        2,
-        'বাংলাদেশের সংবিধানের ৩৯(১) অনুচ্ছেদে চিন্তা ও বিবেকের স্বাধীনতার নিশ্চয়তা দান করা হয়েছে।',
-        ['বাংলাদেশ বিষয়াবলি', 'সংবিধান', 'BCS 50']
-      ),
-      makeBcsQuestion(
-        'q_50_gen_3',
-        'bcs_prev_50_general',
-        3,
-        'Who wrote the play "The Tempest"?',
-        ['Christopher Marlowe', 'William Shakespeare', 'Ben Jonson', 'John Milton'],
-        1,
-        '"The Tempest" is one of the famous late plays (tragicomedy/romance) written by William Shakespeare.',
-        ['English Language and Literature', 'Drama', 'BCS 50']
-      ),
-    ],
+    questions: buildBcs50thFormatQuestions('bcs_prev_50_general', '2026-01-30T00:00:00.000Z'),
   },
   {
     id: 'bcs_prev_49_special',

@@ -1141,10 +1141,16 @@ const RAW_SEED_UNIVERSAL_FORMATS: UniversalFormatRecord[] = [
   },
 ];
 
+const REAL_QUESTION_SEED_IDS = new Set<string>([
+  'bcs_prev_50_mental',
+  'bcs_prev_50_general',
+]);
+
 export const SEED_UNIVERSAL_FORMATS: UniversalFormatRecord[] = RAW_SEED_UNIVERSAL_FORMATS.map((fmt) => {
+  const keepQuestions = REAL_QUESTION_SEED_IDS.has(fmt.id);
   const cleanFmt: UniversalFormatRecord = {
     ...fmt,
-    questions: [],
+    questions: keepQuestions && Array.isArray(fmt.questions) ? [...fmt.questions] : [],
     exams: [],
     videos: [],
     pdfs: [],

@@ -918,10 +918,15 @@ class SettingsService {
 
   public async fetchSocialLinks(): Promise<SocialMediaLink[]> {
     try {
-      const res = await safeApiFetch('/api/settings/social-links', { timeoutMs: 4000 });
+      const res = await safeApiFetch(`/api/settings/social-links?_t=${Date.now()}`, { timeoutMs: 4500 });
       if (res && res.ok && Array.isArray(res.data?.links)) {
         this.socialLinks = res.data.links;
+        this.publicAdminProfile = {
+          ...this.publicAdminProfile,
+          socialLinks: this.getSocialLinksSync().filter((l) => l.enabled !== false && l.url),
+        };
         this.notifySocialListeners();
+        this.notifyPublicAdminProfileListeners();
       }
     } catch {
       // keep cached links on transient failure
@@ -938,7 +943,12 @@ class SettingsService {
       });
       if (res && res.ok && Array.isArray(res.data?.links)) {
         this.socialLinks = res.data.links;
+        this.publicAdminProfile = {
+          ...this.publicAdminProfile,
+          socialLinks: this.getSocialLinksSync().filter((l) => l.enabled !== false && l.url),
+        };
         this.notifySocialListeners();
+        this.notifyPublicAdminProfileListeners();
         this.fetchPublicAdminProfile().catch(() => {});
         return { success: true, links: this.getSocialLinksSync() };
       }
@@ -984,10 +994,11 @@ class SettingsService {
   }
 
   public getPublicAdminProfileSync(): PublicAdminProfile {
+    const enabledFromSocial = this.getSocialLinksSync().filter((l) => l.enabled !== false && l.url);
     const activeLinks =
-      this.publicAdminProfile.socialLinks.length > 0
-        ? this.publicAdminProfile.socialLinks
-        : this.getSocialLinksSync().filter((l) => l.enabled && l.url);
+      this.socialLinks.length > 0
+        ? enabledFromSocial
+        : this.publicAdminProfile.socialLinks;
     return {
       ...this.publicAdminProfile,
       socialLinks: [...activeLinks].sort((a, b) => (a.order || 0) - (b.order || 0)),
@@ -1004,14 +1015,19 @@ class SettingsService {
 
   public async fetchPublicAdminProfile(): Promise<PublicAdminProfile> {
     try {
-      const res = await safeApiFetch('/api/public/admin-profile', { timeoutMs: 4500 });
+      const res = await safeApiFetch(`/api/public/admin-profile?_t=${Date.now()}`, { timeoutMs: 4500 });
       if (res && res.ok && res.data?.profile) {
         const p = res.data.profile;
+        const incomingLinks = Array.isArray(p.socialLinks) ? p.socialLinks : [];
         this.publicAdminProfile = {
           ...DEFAULT_PUBLIC_ADMIN_PROFILE,
           ...p,
-          socialLinks: Array.isArray(p.socialLinks) ? p.socialLinks : [],
+          socialLinks: incomingLinks,
         };
+        if (this.socialLinks.length === 0 && incomingLinks.length > 0) {
+          this.socialLinks = incomingLinks;
+          this.notifySocialListeners();
+        }
         this.notifyPublicAdminProfileListeners();
       }
     } catch {

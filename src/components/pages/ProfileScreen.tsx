@@ -72,6 +72,12 @@ import {
 import { navigationService } from '../../services/navigationService';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 import { readDraft, removeDraft, writeDraft } from '../../utils/draftStorage';
+import { settingsService, SocialMediaLink } from '../../services/settingsService';
+import {
+  getSocialPlatformMeta,
+  renderSocialPlatformIcon,
+  sanitizeExternalSocialHref,
+} from '../common/PublicAdminProfileModal';
 
 interface ProfileScreenProps {
   user: UserProfile | null;
@@ -158,6 +164,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   const [activeEntitlement, setActiveEntitlement] = useState<Entitlement | null>(null);
   const [purchases, setPurchases] = useState<PaymentTransaction[]>([]);
+  const [socialLinks, setSocialLinks] = useState<SocialMediaLink[]>(() =>
+    settingsService.getSocialLinksSync()
+  );
+
+  useEffect(() => {
+    const unsub = settingsService.subscribeSocialLinks((links) => {
+      setSocialLinks(links);
+    });
+    settingsService.fetchSocialLinks().catch(() => {});
+    return () => unsub();
+  }, []);
 
   // Teacher Application State
   const [myApplication, setMyApplication] = useState<TeacherApplication | null>(null);
@@ -2467,6 +2484,47 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </div>
           </div>
         )}
+
+        {/* Official Live Social Media Links */}
+        {(() => {
+          const activeLinks = socialLinks.filter((l) => l.enabled !== false && l.url);
+          if (activeLinks.length === 0) return null;
+          return (
+            <div className="bg-white dark:bg-[#131D33] rounded-2xl border border-[#E2E8F0] dark:border-[#24324E] p-4 space-y-2.5 shadow-2xs">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+                  অফিসিয়াল সোশ্যাল মিডিয়া
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('settings')}
+                  className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                >
+                  সব দেখুন
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {activeLinks.map((link) => {
+                  const meta = getSocialPlatformMeta(link.platform);
+                  return (
+                    <a
+                      key={link.id}
+                      href={sanitizeExternalSocialHref(link.url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#1A2540] border border-slate-200 dark:border-[#2B3A5A] hover:border-emerald-400 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-colors"
+                    >
+                      <span className={`w-5 h-5 rounded-lg flex items-center justify-center ${meta.colorClass}`}>
+                        {renderSocialPlatformIcon(link.platform, 'w-3 h-3')}
+                      </span>
+                      <span>{link.labelBn || meta.label}</span>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Teacher Application Modal */}

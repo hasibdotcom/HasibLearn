@@ -91,8 +91,19 @@ class UniversalFormatService {
             return;
           }
           if (existing.isSystemDefault !== false) {
+            const isLegacyBcs50Placeholder =
+              (seedFmt.id === 'bcs_prev_50_mental' || seedFmt.id === 'bcs_prev_50_general') &&
+              Array.isArray(existing.questions) &&
+              existing.questions.length <= 3 &&
+              existing.questions.every(
+                (q) =>
+                  q &&
+                  typeof q.id === 'string' &&
+                  (q.id.startsWith('q_50_mental_') || q.id.startsWith('q_50_gen_'))
+              );
             const needsQuestions =
-              (!Array.isArray(existing.questions) || existing.questions.length === 0) &&
+              ((!Array.isArray(existing.questions) || existing.questions.length === 0) ||
+                isLegacyBcs50Placeholder) &&
               Array.isArray(seedFmt.questions) &&
               seedFmt.questions.length > 0;
             const existingNotes = existing.metadata?.studyNotesBn;

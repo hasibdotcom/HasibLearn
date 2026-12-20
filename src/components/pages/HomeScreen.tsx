@@ -21,7 +21,6 @@ import {
   BarChart3,
   Lightbulb,
   ShieldCheck,
-  Share2,
 } from 'lucide-react';
 import {
   ScreenType,
@@ -660,7 +659,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
               {activeLinks.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-emerald-100/80 dark:border-emerald-900/50">
-                  {activeLinks.slice(0, 4).map((link) => {
+                  {activeLinks.map((link) => {
                     const meta = getSocialPlatformMeta(link.platform);
                     return (
                       <a
@@ -673,20 +672,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         <span className={`w-5 h-5 rounded-lg flex items-center justify-center ${meta.colorClass}`}>
                           {renderSocialPlatformIcon(link.platform, 'w-3 h-3')}
                         </span>
-                        <span className="truncate max-w-[110px]">{link.labelBn || meta.label}</span>
+                        <span className="truncate max-w-[130px]">{link.labelBn || meta.label}</span>
                       </a>
                     );
                   })}
-                  {activeLinks.length > 4 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAdminProfileModal(true)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 cursor-pointer"
-                    >
-                      <Share2 className="w-3 h-3" />
-                      <span>+{activeLinks.length - 4}টি</span>
-                    </button>
-                  )}
                 </div>
               )}
             </div>

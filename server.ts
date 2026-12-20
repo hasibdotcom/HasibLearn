@@ -9919,13 +9919,58 @@ function stripSeedFakeContent(fmt: any) {
   };
 }
 
-function backfillMissingBcsSeeds(): boolean {
-  let added = false;
+const REAL_QUESTION_SEED_IDS = new Set<string>([
+  'bcs_prev_50_mental',
+  'bcs_prev_50_general',
+]);
+
+function isPlaceholderBcs50Questions(questions: any): boolean {
+  if (!Array.isArray(questions) || questions.length === 0) return true;
+  if (questions.length <= 3) {
+    return questions.every(
+      (q: any) =>
+        q &&
+        typeof q.id === 'string' &&
+        (q.id.startsWith('q_50_mental_') || q.id.startsWith('q_50_gen_'))
+    );
+  }
+  return false;
+}
+
+function backfillMissingBcsSeeds(): string[] {
+  const updatedIds: string[] = [];
   if (Array.isArray(SEED_UNIVERSAL_FORMATS)) {
     SEED_UNIVERSAL_FORMATS.forEach((fmt) => {
+      if (!fmt || !fmt.id) return;
+      const isRealSeed = REAL_QUESTION_SEED_IDS.has(fmt.id);
+
+      if (isRealSeed) {
+        if (bcsSeedTombstonesStore.has(fmt.id)) return;
+        const existing = universalFormatsStore.get(fmt.id);
+        if (!existing) {
+          universalFormatsStore.set(fmt.id, {
+            ...fmt,
+            questions: Array.isArray(fmt.questions) ? [...fmt.questions] : [],
+          });
+          updatedIds.push(fmt.id);
+          return;
+        }
+        if (
+          isPlaceholderBcs50Questions(existing.questions) &&
+          Array.isArray(fmt.questions) &&
+          fmt.questions.length >= 200
+        ) {
+          universalFormatsStore.set(fmt.id, {
+            ...existing,
+            questions: [...fmt.questions],
+            updatedAt: new Date().toISOString(),
+          });
+          updatedIds.push(fmt.id);
+        }
+        return;
+      }
+
       if (
-        fmt &&
-        fmt.id &&
         (
           fmt.id.startsWith('bcs_') ||
           fmt.id.startsWith('tr_') ||
@@ -9942,7 +9987,7 @@ function backfillMissingBcsSeeds(): boolean {
         !bcsSeedTombstonesStore.has(fmt.id)
       ) {
         universalFormatsStore.set(fmt.id, stripSeedFakeContent(fmt));
-        added = true;
+        updatedIds.push(fmt.id);
       }
     });
   }
@@ -9950,15 +9995,23 @@ function backfillMissingBcsSeeds(): boolean {
   universalFormatsStore.forEach((existing, id) => {
     if (existing && typeof id === 'string' && id.startsWith('sp_') && existing.rightTabTitleBn === 'সাল / অধ্যায় ভিত্তিক') {
       universalFormatsStore.set(id, { ...existing, rightTabTitleBn: 'অধ্যায় ভিত্তিক' });
-      added = true;
+      updatedIds.push(id);
     }
   });
-  return added;
+  return updatedIds;
 }
 
 if (universalFormatsStore.size === 0 && Array.isArray(SEED_UNIVERSAL_FORMATS) && SEED_UNIVERSAL_FORMATS.length > 0) {
   SEED_UNIVERSAL_FORMATS.forEach((fmt) => {
-    if (fmt && fmt.id) universalFormatsStore.set(fmt.id, stripSeedFakeContent(fmt));
+    if (!fmt || !fmt.id) return;
+    if (REAL_QUESTION_SEED_IDS.has(fmt.id)) {
+      universalFormatsStore.set(fmt.id, {
+        ...fmt,
+        questions: Array.isArray(fmt.questions) ? [...fmt.questions] : [],
+      });
+    } else {
+      universalFormatsStore.set(fmt.id, stripSeedFakeContent(fmt));
+    }
   });
   hasLoadedUniversalFormats = true;
   try {
@@ -9967,7 +10020,7 @@ if (universalFormatsStore.size === 0 && Array.isArray(SEED_UNIVERSAL_FORMATS) &&
   } catch (err: any) {
     console.warn('[HasibLearn Universal Formats] Seed disk save warning:', err?.message);
   }
-} else if (backfillMissingBcsSeeds()) {
+} else if (backfillMissingBcsSeeds().length > 0) {
   hasLoadedUniversalFormats = true;
   try {
     const arr = Array.from(universalFormatsStore.values());
@@ -15744,8 +15797,17 @@ async function ensureFirebaseHydrated(): Promise<void> {
     } catch {}
   }
 
-  if (backfillMissingBcsSeeds()) {
+  const backfilledIds = backfillMissingBcsSeeds();
+  if (backfilledIds.length > 0) {
     persistUniversalFormatsToDisk();
+    for (const bid of backfilledIds) {
+      if (REAL_QUESTION_SEED_IDS.has(bid)) {
+        const rec = universalFormatsStore.get(bid);
+        if (rec) {
+          firebasePersistence.writeDoc('universal_formats', bid, rec, true).catch(() => {});
+        }
+      }
+    }
   }
 }
 

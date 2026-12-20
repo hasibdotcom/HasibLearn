@@ -301,7 +301,7 @@ export const TeachersScreen: React.FC<TeachersScreenProps> = ({ onNavigate }) =>
 
               {activeLinks.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-slate-100 dark:border-[#212D46]">
-                  {activeLinks.slice(0, 5).map((link) => {
+                  {activeLinks.map((link) => {
                     const meta = getSocialPlatformMeta(link.platform);
                     return (
                       <a

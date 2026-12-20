@@ -15,6 +15,7 @@ import {
   SlidersHorizontal,
   Lock,
   Save,
+  Trash2,
 } from 'lucide-react';
 import {
   parseExamSubtitleParts,
@@ -163,6 +164,14 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
     } catch {}
     return '';
   });
+  const [customCardHidden, setCustomCardHidden] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('hl_bcs_custom_mt_cfg_v1');
+      if (saved) return Boolean(JSON.parse(saved).isHidden);
+    } catch {}
+    return false;
+  });
+  const [confirmDeleteModelTestId, setConfirmDeleteModelTestId] = useState<string | null>(null);
   const [customIsLocked, setCustomIsLocked] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('hl_bcs_custom_mt_cfg_v1');
@@ -449,8 +458,9 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
       };
     });
 
-    return [customCard, ...dynamicCards];
+    return customCardHidden ? dynamicCards : [customCard, ...dynamicCards];
   }, [
+    customCardHidden,
     customTitleBn,
     customIsLocked,
     parsedNoOfQ,
@@ -766,11 +776,26 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
           noOfQuestion,
           negMarking,
           isLocked: customIsLocked,
+          isHidden: customCardHidden,
         })
       );
     } catch {}
     setCustomConfigModalOpen(false);
     showToast('কাস্টম মডেল টেস্ট কনফিগারেশন সংরক্ষিত হয়েছে');
+  };
+
+  const handleToggleCustomCardHidden = (hidden: boolean) => {
+    setCustomCardHidden(hidden);
+    setConfirmDeleteModelTestId(null);
+    try {
+      const raw = localStorage.getItem('hl_bcs_custom_mt_cfg_v1');
+      const existing = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(
+        'hl_bcs_custom_mt_cfg_v1',
+        JSON.stringify({ ...existing, isHidden: hidden })
+      );
+    } catch {}
+    showToast(hidden ? 'কাস্টম মডেল টেস্টটি সরানো হয়েছে' : 'কাস্টম মডেল টেস্ট পুনরায় যুক্ত করা হয়েছে');
   };
 
   const handleCreateSubject = async (e: React.FormEvent) => {
@@ -1203,21 +1228,33 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
 
               {/* Admin Create New Special Model Test Bar */}
               {isAdmin && (
-                <div className="flex items-center justify-between p-2.5 bg-blue-50/80 dark:bg-blue-950/30 rounded-xl border border-blue-200/80 dark:border-blue-900/50">
+                <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-blue-50/80 dark:bg-blue-950/30 rounded-xl border border-blue-200/80 dark:border-blue-900/50">
                   <div className="flex items-center gap-2 min-w-0">
                     <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
                       স্পেশাল মডেল টেস্ট ম্যানেজমেন্ট
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setAdminModelTestModal({ open: true, editing: null })}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer shrink-0"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>নতুন মডেল টেস্ট</span>
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {customCardHidden && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleCustomCardHidden(false)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold cursor-pointer"
+                      >
+                        <RotateCw className="w-3 h-3" />
+                        <span>কাস্টম ফেরান</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setAdminModelTestModal({ open: true, editing: null })}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>নতুন মডেল টেস্ট</span>
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -1294,6 +1331,68 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                     publishStatus={!card.isCustom ? card.status : 'draft'}
                     canTogglePublish={isAdmin}
                     onTogglePublish={() => handleAdminPublishCard(card)}
+                    adminActionsSlot={
+                      isAdmin ? (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!card.isCustom && card.formatRecord) {
+                                setSelectedQuestionSet({
+                                  formatId: card.formatRecord.id,
+                                  serialBn: card.serialBn,
+                                  mode: 'previous_exam',
+                                });
+                              } else {
+                                setAdminModelTestModal({ open: true, editing: null });
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 border border-emerald-200/90 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold cursor-pointer transition-colors"
+                            title={card.isCustom ? 'প্রশ্নসহ নতুন মডেল টেস্ট তৈরি করুন' : 'প্রশ্ন যোগ বা পরিচালনা করুন'}
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>প্রশ্ন যোগ</span>
+                          </button>
+
+                          {confirmDeleteModelTestId === card.id ? (
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (card.isCustom) {
+                                    handleToggleCustomCardHidden(true);
+                                  } else if (card.formatRecord) {
+                                    setConfirmDeleteModelTestId(null);
+                                    await handleDeleteFormatItem(card.formatRecord);
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer transition-colors"
+                              >
+                                <Check className="w-3 h-3" />
+                                <span>নিশ্চিত মুছুন</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteModelTestId(null)}
+                                className="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-bold cursor-pointer"
+                              >
+                                বাতিল
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteModelTestId(card.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 border border-rose-200/90 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-[11px] font-bold cursor-pointer transition-colors"
+                              title="ডিলিট করুন"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>ডিলিট</span>
+                            </button>
+                          )}
+                        </div>
+                      ) : undefined
+                    }
                   />
                 );
               })}
