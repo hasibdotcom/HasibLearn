@@ -76,8 +76,13 @@ export const MathMarkdownRenderer: React.FC<MathMarkdownRendererProps> = React.m
 
   const normalized = normalizeMathDelimiters(content);
 
+  const WrapperTag = inline ? 'span' : 'div';
+  const wrapperClass = inline
+    ? `math-markdown-content math-markdown-inline inline max-w-full align-baseline ${className}`
+    : `math-markdown-content max-w-full overflow-x-auto overflow-y-visible ${className}`;
+
   return (
-    <div className={`math-markdown-content max-w-full overflow-x-auto overflow-y-visible ${className}`}>
+    <WrapperTag className={wrapperClass}>
       <Markdown
         remarkPlugins={[remarkMath]}
         rehypePlugins={[
@@ -94,9 +99,9 @@ export const MathMarkdownRenderer: React.FC<MathMarkdownRendererProps> = React.m
         components={{
           p: ({ children }) =>
             inline ? (
-              <span className="inline leading-relaxed font-hind">{children}</span>
+              <span className="inline leading-[inherit] font-hind">{children}</span>
             ) : (
-              <p className="my-1.5 leading-relaxed font-hind break-normal">{children}</p>
+              <p className="my-1.5 leading-[1.65] font-hind break-normal">{children}</p>
             ),
           h1: ({ children }) => (
             <h1 className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-4 mb-2 pb-1 border-b border-slate-200 dark:border-slate-700">
@@ -177,6 +182,6 @@ export const MathMarkdownRenderer: React.FC<MathMarkdownRendererProps> = React.m
       >
         {normalized}
       </Markdown>
-    </div>
+    </WrapperTag>
   );
 });

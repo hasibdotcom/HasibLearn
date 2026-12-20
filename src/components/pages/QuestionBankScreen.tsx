@@ -47,6 +47,7 @@ import {
   UnifiedQuestionRecord,
   UserProfile,
 } from '../../types';
+import { FormatQuestionItem } from '../../types/universalFormat';
 import {
   DEFAULT_QBANK_FILTERS,
   QBankAdvancedFilters,
@@ -181,6 +182,11 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
   const { isAdmin, openEditor } = useAdminEdit();
   const [isAddQuestionOpen, setIsAddQuestionOpen] = useState(false);
   const [editingMcq, setEditingMcq] = useState<MCQQuestion | null>(null);
+  const [editingFormatCtx, setEditingFormatCtx] = useState<{
+    formatId: string;
+    formatTitle?: string;
+    question: FormatQuestionItem;
+  } | null>(null);
   const [deletingQuestion, setDeletingQuestion] = useState<UnifiedQuestionRecord | null>(null);
   useEditablePage({
     pageKey: 'question_bank',
@@ -554,6 +560,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                       type="button"
                       onClick={() => {
                         setEditingMcq(null);
+                        setEditingFormatCtx(null);
                         setIsAddQuestionOpen(true);
                       }}
                       className="min-h-[42px] px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm active:scale-[0.98] transition-all"
@@ -584,6 +591,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                       variant="inline"
                       onManageClick={() => {
                         setEditingMcq(null);
+                        setEditingFormatCtx(null);
                         setIsAddQuestionOpen(true);
                       }}
                     />
@@ -1026,51 +1034,62 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                         : 'border-[#CBE6DD] dark:border-[#1E3D38] hover:border-[#0D9488]/60 dark:hover:border-[#2DD4BF]/50'
                     }`}
                   >
-                    {/* Card Top Row: Number Badge + Question Type + Quiet Metadata + Actions */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#4B6B63] dark:text-[#8FB8AE]">
-                          {isSelectMode && q.rawMcq && (
-                            <input
-                              type="checkbox"
-                              checked={isCheckedForExam}
-                              onChange={() => {
-                                const next = new Set(selectedIds);
-                                if (next.has(q.id)) next.delete(q.id);
-                                else next.add(q.id);
-                                setSelectedIds(next);
-                              }}
-                              className="w-4 h-4 accent-[#0D9488] cursor-pointer"
-                              aria-label="প্রশ্ন নির্বাচন করুন"
-                            />
-                          )}
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#064E3B] dark:bg-[#0D9488] text-white font-bold tabular-nums text-[11px]">
-                            #{toBengaliDigits(index + 1)}
+                    {/* Card Top Row: Number Badge + Metadata + Actions (separate from question stem so text gets full width) */}
+                    <div className="flex items-center justify-between gap-2 pb-1">
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0 flex-1 text-[12px] text-[#4B6B63] dark:text-[#8FB8AE]">
+                        {isSelectMode && q.rawMcq && (
+                          <input
+                            type="checkbox"
+                            checked={isCheckedForExam}
+                            onChange={() => {
+                              const next = new Set(selectedIds);
+                              if (next.has(q.id)) next.delete(q.id);
+                              else next.add(q.id);
+                              setSelectedIds(next);
+                            }}
+                            className="w-4 h-4 accent-[#0D9488] cursor-pointer"
+                            aria-label="প্রশ্ন নির্বাচন করুন"
+                          />
+                        )}
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#064E3B] dark:bg-[#0D9488] text-white font-semibold tabular-nums text-[12px] shrink-0">
+                          #{toBengaliDigits(index + 1)}
+                        </span>
+                        {q.questionTypeLabel && (
+                          <span className="font-semibold text-[#0F766E] dark:text-[#2DD4BF] shrink-0">
+                            {q.questionTypeLabel}
                           </span>
-                          {q.questionTypeLabel && (
-                            <span className="font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
-                              {q.questionTypeLabel}
-                            </span>
-                          )}
-                          {metaParts.length > 0 && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="truncate font-medium">{metaParts.join(' · ')}</span>
-                            </>
-                          )}
-                        </div>
-
-                        <h2 className="text-[15px] sm:text-base font-semibold text-[#0F2A24] dark:text-[#ECFDF5] leading-relaxed">
-                          <MathMarkdownRenderer content={q.questionBn} inline />
-                        </h2>
+                        )}
+                        {metaParts.length > 0 && (
+                          <span className="truncate font-normal min-w-0">
+                            · {metaParts.join(' · ')}
+                          </span>
+                        )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0">
                         {isAdmin && (
                           <>
                             <button
                               type="button"
                               onClick={() => {
+                                if (q.sourceKind === 'universal_format' && q.formatId) {
+                                  const fmt = universalFormatService.getFormatById(q.formatId);
+                                  const fmtQ = fmt?.questions.find((item) => item.id === (q.sourceId || q.id));
+                                  if (fmt && fmtQ) {
+                                    setEditingMcq(null);
+                                    setEditingFormatCtx({
+                                      formatId: fmt.id,
+                                      formatTitle: fmt.titleBn,
+                                      question: fmtQ,
+                                    });
+                                    setIsAddQuestionOpen(true);
+                                    return;
+                                  }
+                                }
+                                if (q.sourceKind === 'exam') {
+                                  showToast('পরীক্ষার প্রশ্ন এডিট করতে সংশ্লিষ্ট পরীক্ষার সেট থেকে এডিট করুন');
+                                  return;
+                                }
                                 const targetMcq: MCQQuestion = q.rawMcq || {
                                   id: q.sourceId || q.id,
                                   subjectId: q.subjectId || 'gk',
@@ -1088,10 +1107,11 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                                   difficulty: 'মাঝারি',
                                   status: 'published',
                                 };
+                                setEditingFormatCtx(null);
                                 setEditingMcq(targetMcq);
                                 setIsAddQuestionOpen(true);
                               }}
-                              className="min-h-[36px] min-w-[36px] p-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                              className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
                               title="প্রশ্ন এডিট করুন"
                               aria-label="প্রশ্ন এডিট করুন"
                             >
@@ -1100,15 +1120,15 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                             <button
                               type="button"
                               onClick={() => setDeletingQuestion(q)}
-                              className="min-h-[36px] min-w-[36px] p-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-300 hover:bg-rose-600 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                              className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-300 hover:bg-rose-600 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
                               title="প্রশ্ন মুছুন"
                               aria-label="প্রশ্ন মুছুন"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                             <FormatAdminManageButton
-                              formatKeyOrId={q.sourceId || q.id}
-                              formatTitle={q.subjectNameBn || 'প্রশ্ন'}
+                              formatKeyOrId={q.formatId || q.sourceId || q.id}
+                              formatTitle={q.formatTitleBn || q.subjectNameBn || 'প্রশ্ন'}
                               variant="icon"
                             />
                           </>
@@ -1116,7 +1136,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                         <button
                           type="button"
                           onClick={() => handleToggleBookmark(q)}
-                          className={`min-h-[40px] min-w-[40px] p-2 rounded-xl border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
+                          className={`w-8 h-8 rounded-lg border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
                             isBm
                               ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-600 dark:text-amber-400'
                               : 'bg-[#F2FAF7] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#4B6B63] hover:text-[#0F2A24] dark:hover:text-white'
@@ -1124,12 +1144,12 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                           title="বুকমার্ক"
                           aria-label="বুকমার্ক"
                         >
-                          <Bookmark className={`w-4 h-4 ${isBm ? 'fill-current' : ''}`} />
+                          <Bookmark className={`w-3.5 h-3.5 ${isBm ? 'fill-current' : ''}`} />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleToggleFavorite(q)}
-                          className={`min-h-[40px] min-w-[40px] p-2 rounded-xl border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
+                          className={`w-8 h-8 rounded-lg border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
                             isFav
                               ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-400'
                               : 'bg-[#F2FAF7] dark:bg-[#132B28] border-[#CBE6DD] dark:border-[#244741] text-[#4B6B63] hover:text-[#0F2A24] dark:hover:text-white'
@@ -1137,10 +1157,15 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                           title="পছন্দ"
                           aria-label="পছন্দ"
                         >
-                          <Heart className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
+                          <Heart className={`w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}`} />
                         </button>
                       </div>
                     </div>
+
+                    {/* Full-Width Question Stem */}
+                    <h2 className="w-full text-[15px] font-semibold text-[#0F2A24] dark:text-[#ECFDF5] leading-[1.65] font-hind break-words whitespace-normal">
+                      <MathMarkdownRenderer content={q.questionBn} inline />
+                    </h2>
 
                   {/* Image Preview */}
                   {q.imageUrl && (
@@ -1174,10 +1199,10 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                         if (picked !== undefined || isRevealed) {
                           if (isCorrect) {
                             optClass =
-                              'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100 font-semibold';
+                              'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100 font-medium';
                           } else if (isPicked) {
                             optClass =
-                              'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-100 font-semibold';
+                              'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-100 font-medium';
                           }
                         }
                         return (
@@ -1185,19 +1210,21 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                             key={oi}
                             type="button"
                             onClick={() => handleSelectOption(q, oi)}
-                            className={`min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-xs sm:text-[13px] flex items-center justify-between gap-2 cursor-pointer transition-all duration-150 ${optClass}`}
+                            className={`min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-[14px] leading-[1.55] font-hind flex items-start justify-between gap-2.5 cursor-pointer transition-all duration-150 ${optClass}`}
                           >
-                            <span className="leading-snug">
-                              <strong className="mr-1.5 text-[#0F766E] dark:text-[#2DD4BF]">
+                            <span className="flex items-start gap-2 min-w-0 flex-1">
+                              <strong className="shrink-0 font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
                                 {['ক', 'খ', 'গ', 'ঘ'][oi] || oi + 1}.
                               </strong>
-                              <MathMarkdownRenderer content={opt} inline />
+                              <span className="min-w-0 flex-1 break-words whitespace-normal">
+                                <MathMarkdownRenderer content={opt} inline />
+                              </span>
                             </span>
                             {(picked !== undefined || isRevealed) && isCorrect && (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                             )}
                             {picked !== undefined && isPicked && !isCorrect && (
-                              <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                              <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                             )}
                           </button>
                         );
@@ -1223,23 +1250,27 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -4 }}
                         transition={{ duration: 0.18 }}
-                        className="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-emerald-950/30 p-3.5 text-xs space-y-2"
+                        className="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-emerald-950/30 p-3.5 text-[14px] leading-[1.65] font-hind space-y-2"
                       >
                         {q.correctAnswerTextBn && (
-                          <div className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                            <CheckCircle2 className="w-4 h-4 shrink-0" />
-                            <span>সঠিক উত্তর: {q.correctAnswerTextBn}</span>
+                          <div className="font-semibold text-emerald-800 dark:text-emerald-300 flex items-start gap-1.5">
+                            <CheckCircle2 className="w-4 h-4 shrink-0 mt-1" />
+                            <span className="min-w-0 flex-1 break-words">
+                              সঠিক উত্তর: <MathMarkdownRenderer content={q.correctAnswerTextBn} inline />
+                            </span>
                           </div>
                         )}
                         {q.explanationBn && (
-                          <div className="text-[#0F2A24] dark:text-[#D1FAE5] leading-relaxed">
+                          <div className="text-[#0F2A24] dark:text-[#D1FAE5] leading-[1.65]">
                             <MathMarkdownRenderer content={q.explanationBn} />
                           </div>
                         )}
                         {q.shortcutFormulaBn && (
-                          <div className="text-[#0F766E] dark:text-[#2DD4BF] font-semibold flex items-center gap-1.5 pt-1 border-t border-emerald-200/60 dark:border-emerald-800/40">
-                            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                            <span>শর্টকাট: {q.shortcutFormulaBn}</span>
+                          <div className="text-[#0F766E] dark:text-[#2DD4BF] font-medium flex items-start gap-1.5 pt-1.5 border-t border-emerald-200/60 dark:border-emerald-800/40">
+                            <Sparkles className="w-4 h-4 shrink-0 mt-0.5" />
+                            <span className="min-w-0 flex-1 break-words">
+                              শর্টকাট: <MathMarkdownRenderer content={q.shortcutFormulaBn} inline />
+                            </span>
                           </div>
                         )}
                       </motion.div>
@@ -2056,9 +2087,13 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           onClose={() => {
             setIsAddQuestionOpen(false);
             setEditingMcq(null);
+            setEditingFormatCtx(null);
           }}
           user={user}
           editMcqQuestion={editingMcq}
+          currentFormatId={editingFormatCtx?.formatId}
+          currentFormatTitle={editingFormatCtx?.formatTitle}
+          editFormatQuestion={editingFormatCtx?.question}
           onSaved={({ message }) => {
             showToast(message);
             setVersion((v) => v + 1);
@@ -2074,10 +2109,10 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
       >
         <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-2xl">
           <div className="space-y-1">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
               প্রশ্নটি মুছে ফেলবেন?
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3">
+            <p className="text-[14px] leading-[1.55] text-slate-600 dark:text-slate-400 line-clamp-3">
               {deletingQuestion?.questionBn}
             </p>
           </div>
@@ -2094,20 +2129,33 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               onClick={async () => {
                 if (!deletingQuestion) return;
                 try {
-                  if (deletingQuestion.rawMcq) {
-                    await questionBankService.deleteQuestionAsync(deletingQuestion.rawMcq.id);
-                  } else if (deletingQuestion.formatId) {
-                    await universalFormatService.deleteQuestion(
+                  let deleted = false;
+                  if (deletingQuestion.sourceKind === 'universal_format' && deletingQuestion.formatId) {
+                    deleted = await universalFormatService.deleteQuestion(
                       deletingQuestion.formatId,
                       deletingQuestion.sourceId || deletingQuestion.id
                     );
+                  } else if (deletingQuestion.sourceKind === 'exam') {
+                    showToast('পরীক্ষার প্রশ্ন মুছতে সংশ্লিষ্ট পরীক্ষার সেট থেকে মুছুন');
+                    setDeletingQuestion(null);
+                    return;
+                  } else if (deletingQuestion.sourceKind === 'qbank' || deletingQuestion.rawMcq) {
+                    deleted = await questionBankService.deleteQuestionAsync(
+                      deletingQuestion.rawMcq?.id || deletingQuestion.sourceId || deletingQuestion.id
+                    );
                   } else {
-                    await questionBankService.deleteQuestionAsync(deletingQuestion.sourceId || deletingQuestion.id);
+                    deleted = await questionBankService.deleteQuestionAsync(
+                      deletingQuestion.sourceId || deletingQuestion.id
+                    );
+                  }
+                  if (!deleted) {
+                    showToast('প্রশ্নটি মুছতে ব্যর্থ হয়েছে। আবার চেষ্টা করুন।');
+                    return;
                   }
                   showToast('প্রশ্নটি মুছে ফেলা হয়েছে');
                   setVersion((v) => v + 1);
-                } catch {
-                  showToast('প্রশ্ন মুছতে সমস্যা হয়েছে');
+                } catch (err: any) {
+                  showToast(err?.message || 'প্রশ্ন মুছতে সমস্যা হয়েছে');
                 } finally {
                   setDeletingQuestion(null);
                 }

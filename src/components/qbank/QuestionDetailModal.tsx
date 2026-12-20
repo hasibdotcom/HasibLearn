@@ -255,9 +255,9 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
 
         {/* Question Stem */}
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 p-4 space-y-3">
-          <div className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-relaxed">
+          <div className="text-[15px] font-semibold text-slate-900 dark:text-white leading-[1.65] font-hind break-words whitespace-normal">
             {question.questionNumber ? (
-              <span className="text-blue-600 dark:text-blue-400 mr-1.5 tabular-nums">
+              <span className="text-blue-600 dark:text-blue-400 mr-1.5 tabular-nums font-semibold">
                 #{question.questionNumber}
               </span>
             ) : null}
@@ -300,10 +300,10 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
               if (selectedIdx !== undefined) {
                 if (isCorrect) {
                   cls =
-                    'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100 font-bold';
+                    'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100 font-medium';
                 } else if (isPicked) {
                   cls =
-                    'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-100 font-bold';
+                    'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-100 font-medium';
                 }
               }
               return (
@@ -314,17 +314,19 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
                     setSelectedIdx(idx);
                     onSelectOption(question, idx);
                   }}
-                  className={`min-h-[44px] p-3 rounded-xl border text-left text-xs sm:text-sm flex items-center justify-between gap-2 cursor-pointer transition-colors ${cls}`}
+                  className={`min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-[14px] leading-[1.55] font-hind flex items-start justify-between gap-2.5 cursor-pointer transition-colors ${cls}`}
                 >
-                  <span>
-                    <strong className="mr-1.5">{['ক', 'খ', 'গ', 'ঘ'][idx] || idx + 1}.</strong>
-                    <MathMarkdownRenderer content={opt} inline />
+                  <span className="flex items-start gap-2 min-w-0 flex-1">
+                    <strong className="shrink-0 font-semibold">{['ক', 'খ', 'গ', 'ঘ'][idx] || idx + 1}.</strong>
+                    <span className="min-w-0 flex-1 break-words whitespace-normal">
+                      <MathMarkdownRenderer content={opt} inline />
+                    </span>
                   </span>
                   {selectedIdx !== undefined && isCorrect && (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   )}
                   {selectedIdx !== undefined && isPicked && !isCorrect && (
-                    <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                    <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                   )}
                 </button>
               );
@@ -337,31 +339,35 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
           question.explanationBn ||
           question.shortcutFormulaBn ||
           question.stepByStepSolutionBn) && (
-          <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 space-y-2.5 text-xs sm:text-sm">
+          <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 space-y-2.5 text-[14px] leading-[1.65] font-hind">
             {question.correctAnswerTextBn && (
-              <div className="font-extrabold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>সঠিক উত্তর: {question.correctAnswerTextBn}</span>
+              <div className="font-semibold text-emerald-800 dark:text-emerald-300 flex items-start gap-1.5">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-1" />
+                <span className="min-w-0 flex-1 break-words">
+                  সঠিক উত্তর: <MathMarkdownRenderer content={question.correctAnswerTextBn} inline />
+                </span>
               </div>
             )}
             {question.explanationBn && (
-              <div className="text-slate-700 dark:text-slate-200 leading-relaxed">
-                <div className="font-bold text-slate-900 dark:text-white mb-0.5 flex items-center gap-1">
-                  <HelpCircle className="w-3.5 h-3.5 text-blue-600" />
+              <div className="text-slate-700 dark:text-slate-200 leading-[1.65]">
+                <div className="font-semibold text-slate-900 dark:text-white mb-0.5 flex items-center gap-1.5">
+                  <HelpCircle className="w-4 h-4 text-blue-600 shrink-0" />
                   <span>বিস্তারিত ব্যাখ্যা:</span>
                 </div>
                 <MathMarkdownRenderer content={question.explanationBn} />
               </div>
             )}
             {question.shortcutFormulaBn && (
-              <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200 text-xs font-semibold flex items-start gap-1.5">
+              <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200 text-[14px] font-medium flex items-start gap-1.5">
                 <Sparkles className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>শর্টকাট সূত্র: {question.shortcutFormulaBn}</span>
+                <span className="min-w-0 flex-1 break-words">
+                  শর্টকাট সূত্র: <MathMarkdownRenderer content={question.shortcutFormulaBn} inline />
+                </span>
               </div>
             )}
             {question.stepByStepSolutionBn && (
-              <div className="text-xs text-slate-700 dark:text-slate-300">
-                <strong>ধাপভিত্তিক সমাধান:</strong>
+              <div className="text-[14px] leading-[1.65] text-slate-700 dark:text-slate-300">
+                <strong className="font-semibold">ধাপভিত্তিক সমাধান:</strong>
                 <MathMarkdownRenderer content={question.stepByStepSolutionBn} />
               </div>
             )}

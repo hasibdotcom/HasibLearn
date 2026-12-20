@@ -200,7 +200,7 @@ export const BcsAnswerSheetModal: React.FC<BcsAnswerSheetModalProps> = ({
                       </span>
                     </div>
 
-                    <div className="font-math text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                    <div className="font-hind text-[15px] font-semibold text-slate-900 dark:text-white leading-[1.65] break-words whitespace-normal">
                       <MathMarkdownRenderer content={q.questionText || q.questionBn} inline />
                     </div>
 
@@ -211,33 +211,33 @@ export const BcsAnswerSheetModal: React.FC<BcsAnswerSheetModalProps> = ({
                         return (
                           <div
                             key={oIdx}
-                            className={`px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+                            className={`px-3.5 py-2.5 rounded-xl border text-[14px] leading-[1.55] font-hind flex items-start justify-between gap-2.5 ${
                               isOptCorrect
-                                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-600 text-emerald-900 dark:text-emerald-200 font-bold'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-600 text-emerald-900 dark:text-emerald-200 font-medium'
                                 : isOptChosen
-                                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-600 text-rose-900 dark:text-rose-200 font-bold'
+                                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-600 text-rose-900 dark:text-rose-200 font-medium'
                                 : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                             }`}
                           >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="font-black shrink-0">{OPTION_LABELS_BN[oIdx] || oIdx + 1}.</span>
-                              <span className="font-math break-words">
+                            <div className="flex items-start gap-2 min-w-0 flex-1">
+                              <span className="font-semibold shrink-0">{OPTION_LABELS_BN[oIdx] || oIdx + 1}.</span>
+                              <span className="min-w-0 flex-1 break-words whitespace-normal">
                                 <MathMarkdownRenderer content={opt} inline />
                               </span>
                             </div>
-                            {isOptCorrect && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
-                            {isOptChosen && !isOptCorrect && <XCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
+                            {isOptCorrect && <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />}
+                            {isOptChosen && !isOptCorrect && <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />}
                           </div>
                         );
                       })}
                     </div>
 
                     {(q.explanation || q.explanationBn) && (
-                      <div className="p-2.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/50 text-xs text-blue-950 dark:text-blue-200">
-                        <span className="font-bold flex items-center gap-1 mb-0.5 text-blue-800 dark:text-blue-300">
-                          <HelpCircle className="w-3 h-3" /> ব্যাখ্যা:
+                      <div className="p-3 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/50 text-[14px] leading-[1.65] font-hind text-blue-950 dark:text-blue-200">
+                        <span className="font-semibold flex items-center gap-1.5 mb-1 text-blue-800 dark:text-blue-300">
+                          <HelpCircle className="w-4 h-4 shrink-0" /> ব্যাখ্যা:
                         </span>
-                        <div className="font-math leading-relaxed">
+                        <div className="leading-[1.65]">
                           <MathMarkdownRenderer content={q.explanation || q.explanationBn} />
                         </div>
                       </div>

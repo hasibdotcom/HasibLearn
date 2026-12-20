@@ -894,7 +894,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                     </div>
                   )}
 
-                  <div className="font-math text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-relaxed">
+                  <div className="font-hind text-[15px] font-semibold text-slate-900 dark:text-white leading-[1.65] break-words whitespace-normal">
                     <MathMarkdownRenderer content={q.questionBn} inline />
                   </div>
 
@@ -930,10 +930,10 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                       if (revealAnswer) {
                         if (isCorrectOpt) {
                           optClass =
-                            'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-600 text-emerald-900 dark:text-emerald-200 font-bold';
+                            'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-600 text-emerald-900 dark:text-emerald-200 font-medium';
                         } else if (isChosen && !isCorrectOpt) {
                           optClass =
-                            'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-600 text-rose-900 dark:text-rose-200';
+                            'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-600 text-rose-900 dark:text-rose-200 font-medium';
                         }
                       }
 
@@ -949,11 +949,11 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                               onToggleQuestionRead(format.id, q.id, true);
                             }
                           }}
-                          className={`text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 transition-all cursor-pointer ${optClass}`}
+                          className={`text-left px-3.5 py-2.5 rounded-xl border text-[14px] leading-[1.55] font-hind flex items-start justify-between gap-2.5 transition-all cursor-pointer ${optClass}`}
                         >
-                          <div className="flex items-center gap-2 min-w-0">
+                          <div className="flex items-start gap-2 min-w-0 flex-1">
                             <span
-                              className={`w-6 h-6 rounded-lg flex items-center justify-center font-black text-[11px] shrink-0 ${
+                              className={`w-6 h-6 rounded-lg flex items-center justify-center font-semibold text-[12px] shrink-0 mt-0.5 ${
                                 revealAnswer && isCorrectOpt
                                   ? 'bg-emerald-600 text-white'
                                   : revealAnswer && isChosen && !isCorrectOpt
@@ -963,12 +963,12 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                             >
                               {OPTION_LABELS_BN[optIdx] || optIdx + 1}
                             </span>
-                            <span className="font-math break-words leading-snug">
+                            <span className="min-w-0 flex-1 break-words whitespace-normal leading-[1.55]">
                               <MathMarkdownRenderer content={opt} inline />
                             </span>
                           </div>
                           {revealAnswer && isCorrectOpt && (
-                            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-1" />
                           )}
                         </button>
                       );
@@ -976,18 +976,18 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                   </div>
 
                   {revealAnswer && (q.explanationBn || q.shortcutFormulaBn) && (
-                    <div className="p-2.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/50 text-xs text-blue-950 dark:text-blue-200 space-y-1">
-                      <div className="font-bold text-blue-800 dark:text-blue-300 flex items-center gap-1">
-                        <HelpCircle className="w-3.5 h-3.5" />
+                    <div className="p-3 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/50 text-[14px] leading-[1.65] font-hind text-blue-950 dark:text-blue-200 space-y-1.5">
+                      <div className="font-semibold text-blue-800 dark:text-blue-300 flex items-center gap-1.5">
+                        <HelpCircle className="w-4 h-4 shrink-0" />
                         <span>ব্যাখ্যা ও সমাধান</span>
                       </div>
                       {q.explanationBn && (
-                        <div className="font-math leading-relaxed">
+                        <div className="leading-[1.65]">
                           <MathMarkdownRenderer content={q.explanationBn} />
                         </div>
                       )}
                       {q.shortcutFormulaBn && (
-                        <div className="font-math font-bold text-indigo-700 dark:text-indigo-300">
+                        <div className="font-medium text-indigo-700 dark:text-indigo-300">
                           শর্টকাট: <MathMarkdownRenderer content={q.shortcutFormulaBn} inline />
                         </div>
                       )}

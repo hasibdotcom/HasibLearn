@@ -485,7 +485,7 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
                           )}
                         </div>
 
-                        <div className="text-sm font-bold text-slate-900 leading-snug font-bangla">
+                        <div className="text-[15px] font-semibold text-slate-900 dark:text-white leading-[1.65] font-hind break-words whitespace-normal">
                           <MathMarkdownRenderer content={q.questionText || q.questionBn} />
                         </div>
 
@@ -527,11 +527,11 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
                         return (
                           <div
                             key={optIdx}
-                            className={`p-3 rounded-2xl border-2 text-sm sm:text-base flex items-center justify-between gap-3 transition-all ${optClasses}`}
+                            className={`px-3.5 py-2.5 rounded-2xl border-2 text-[14px] leading-[1.55] font-hind flex items-start justify-between gap-2.5 transition-all ${optClasses}`}
                           >
-                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div className="flex items-start gap-2.5 min-w-0 flex-1">
                               <span
-                                className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs shrink-0 ${
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center font-semibold text-[13px] shrink-0 ${
                                   isOptionCorrect
                                     ? 'bg-emerald-600 text-white shadow-xs'
                                     : isUserChoice && !isCorrect
@@ -541,20 +541,20 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
                               >
                                 {label}
                               </span>
-                              <div className="font-semibold text-slate-900 leading-relaxed break-words whitespace-normal flex-1">
+                              <div className={`leading-[1.55] break-words whitespace-normal flex-1 min-w-0 pt-0.5 ${isOptionCorrect || isUserChoice ? 'font-medium' : 'font-normal'}`}>
                                 <MathMarkdownRenderer content={optText} inline />
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-1.5 shrink-0 text-xs font-bold">
+                            <div className="flex items-center gap-1.5 shrink-0 text-[12px] font-semibold pt-0.5">
                               {isOptionCorrect && (
-                                <span className="text-emerald-800 dark:text-emerald-200 bg-emerald-100/80 dark:bg-emerald-950/70 px-2.5 py-1 rounded-lg flex items-center gap-1">
-                                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> সঠিক উত্তর
+                                <span className="text-emerald-800 dark:text-emerald-200 bg-emerald-100/80 dark:bg-emerald-950/70 px-2 py-0.5 rounded-lg flex items-center gap-1">
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> সঠিক
                                 </span>
                               )}
                               {isUserChoice && !isCorrect && (
-                                <span className="text-rose-800 dark:text-rose-200 bg-rose-100/80 dark:bg-rose-950/70 px-2.5 py-1 rounded-lg flex items-center gap-1">
-                                  <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" /> আপনার উত্তর
+                                <span className="text-rose-800 dark:text-rose-200 bg-rose-100/80 dark:bg-rose-950/70 px-2 py-0.5 rounded-lg flex items-center gap-1">
+                                  <XCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" /> আপনার
                                 </span>
                               )}
                             </div>
@@ -566,12 +566,12 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
                     {/* Detailed Bengali Explanation (Visible if expanded or always highlighted) */}
                     {(q.explanation || q.explanationBn) && (
                       <div className="px-4 pb-4 pt-1">
-                        <div className="p-3 bg-blue-50/80 dark:bg-blue-950/40 rounded-xl border border-blue-200/80 dark:border-blue-800/60 text-xs space-y-1">
-                          <span className="font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1">
-                            <HelpCircle className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                            ব্যাখ্যা (Solution Explanation):
+                        <div className="p-3 bg-blue-50/80 dark:bg-blue-950/40 rounded-xl border border-blue-200/80 dark:border-blue-800/60 text-[14px] leading-[1.65] font-hind space-y-1">
+                          <span className="font-semibold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
+                            <HelpCircle className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                            ব্যাখ্যা:
                           </span>
-                          <div className="text-blue-950/90 dark:text-slate-200 leading-relaxed font-bangla">
+                          <div className="text-blue-950/90 dark:text-slate-200 leading-[1.65]">
                             <MathMarkdownRenderer content={q.explanation || q.explanationBn} />
                           </div>
                         </div>

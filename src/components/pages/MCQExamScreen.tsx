@@ -126,7 +126,7 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = React.memo(
 
         {/* Question Text */}
         <div className="space-y-3 min-w-0">
-          <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed font-bangla break-words whitespace-normal">
+          <div className="text-[15px] font-semibold text-slate-900 dark:text-white leading-[1.65] font-hind break-words whitespace-normal">
             <MathMarkdownRenderer content={question.questionText || question.questionBn} />
           </div>
 
@@ -153,14 +153,14 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = React.memo(
                 key={optIdx}
                 type="button"
                 onClick={() => onSelectOption(question.id, optIdx)}
-                className={`w-full text-left p-3 sm:p-3.5 rounded-2xl border-2 transition-all flex items-center gap-3 group cursor-pointer ${
+                className={`w-full text-left px-3.5 py-3 rounded-2xl border-2 transition-all flex items-start gap-3 group cursor-pointer ${
                   isSelected
                     ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-600 dark:border-blue-500 ring-2 ring-blue-500/20 text-blue-950 dark:text-white shadow-xs'
                     : 'bg-white dark:bg-[#0F172A] hover:bg-slate-50 dark:hover:bg-slate-800/80 border-slate-200 dark:border-[#27354F] text-slate-900 dark:text-slate-100 hover:border-blue-300 dark:hover:border-blue-600'
                 }`}
               >
                 <span
-                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center font-black text-xs sm:text-sm shrink-0 transition-colors ${
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center font-semibold text-[13px] shrink-0 transition-colors ${
                     isSelected
                       ? 'bg-blue-600 text-white shadow-xs'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/50 group-hover:text-blue-800 dark:group-hover:text-blue-300'
@@ -169,12 +169,12 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = React.memo(
                   {optionLetter}
                 </span>
 
-                <div className="flex-1 min-w-0 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 leading-relaxed break-words whitespace-normal">
+                <div className={`flex-1 min-w-0 text-[14px] leading-[1.55] font-hind text-slate-900 dark:text-slate-100 break-words whitespace-normal pt-0.5 ${isSelected ? 'font-medium' : 'font-normal'}`}>
                   <MathMarkdownRenderer content={optText} inline />
                 </div>
 
                 <div
-                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-1 transition-all ${
                     isSelected
                       ? 'border-blue-600 bg-blue-600 text-white'
                       : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800'

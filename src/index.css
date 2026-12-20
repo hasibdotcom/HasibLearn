@@ -401,7 +401,7 @@ html.hl-reduce-motion .animate-in {
 
 /* Preserve KaTeX's native mathematical font family and prevent clipping */
 .katex {
-  font-size: 1.08em;
+  font-size: 1.02em;
   font-family: KaTeX_Main, "Noto Sans Math", "Cambria Math", "STIX Two Text", "Times New Roman", serif;
   line-height: 1.3 !important;
   text-rendering: auto;
@@ -413,15 +413,20 @@ html.hl-reduce-motion .animate-in {
   vertical-align: baseline;
 }
 
+.math-markdown-inline,
+.math-markdown-inline > p {
+  display: inline !important;
+}
+
 /* Ensure KaTeX fractions, roots, and stacked symbols have breathing room */
 .katex .katex-html {
   display: inline-block;
-  padding: 0.06em 0;
+  padding: 0.04em 0;
 }
 
 /* Inline math baseline integration */
 p .katex, span .katex, li .katex, button .katex {
-  padding: 0.04em 0.14em;
+  padding: 0.02em 0.1em;
   vertical-align: -0.04em;
 }
 
