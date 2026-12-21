@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   X,
   BookOpen,
+  Check,
   CheckCircle2,
   XCircle,
   Award,
@@ -10,6 +11,7 @@ import {
   Play,
   HelpCircle,
   Save,
+  Shuffle,
   Trash2,
   Sparkles,
 } from 'lucide-react';
@@ -25,6 +27,7 @@ import {
   UniversalFormatRecord,
 } from '../../types/universalFormat';
 import { universalFormatService } from '../../services/universalFormatService';
+import { getQuestionDedupKey } from '../../utils/questionDedup';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
@@ -437,6 +440,7 @@ interface BcsAdminModelTestModalProps {
   onClose: () => void;
   editingFormat: UniversalFormatRecord | null;
   availablePoolQuestions: FormatQuestionItem[];
+  sourceExamFormats?: UniversalFormatRecord[];
   onSaved: () => void;
   onOpenQuestionEditor: (formatId: string) => void;
   onShowToast: (msg: string) => void;
@@ -447,6 +451,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
   onClose,
   editingFormat,
   availablePoolQuestions,
+  sourceExamFormats = [],
   onSaved,
   onOpenQuestionEditor,
   onShowToast,
@@ -458,7 +463,37 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
   const [negativeMarking, setNegativeMarking] = useState('0.5');
   const [status, setStatus] = useState<UniversalContentStatus>('published');
   const [accessLevel, setAccessLevel] = useState<UniversalAccessLevel>('free');
+  const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
+  const [shuffleQuestions, setShuffleQuestions] = useState(false);
+  const [replaceExistingQuestions, setReplaceExistingQuestions] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const nonEmptySources = useMemo(() => {
+    return sourceExamFormats
+      .map((fmt) => {
+        const activeQs = (fmt.questions || []).filter((q) => q && !q.isDeleted);
+        return { fmt, count: activeQs.length };
+      })
+      .filter((x) => x.count > 0);
+  }, [sourceExamFormats]);
+
+  const effectiveSourcePool = useMemo(() => {
+    const seenKeys = new Set<string>();
+    const out: FormatQuestionItem[] = [];
+    const list =
+      selectedSourceIds.length > 0
+        ? nonEmptySources.filter((s) => selectedSourceIds.includes(s.fmt.id)).flatMap((s) => s.fmt.questions || [])
+        : availablePoolQuestions;
+    list.forEach((q) => {
+      if (!q || q.isDeleted) return;
+      const key = getQuestionDedupKey(q);
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        out.push(q);
+      }
+    });
+    return out;
+  }, [selectedSourceIds, nonEmptySources, availablePoolQuestions]);
 
   useEffect(() => {
     if (isOpen) {
@@ -471,19 +506,52 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
         setNegativeMarking(String(cfg?.negativeMarkRatio ?? 0.5));
         setStatus(editingFormat.status || 'published');
         setAccessLevel(editingFormat.accessLevel || 'free');
+        const savedSources = Array.isArray(editingFormat.metadata?.sourceFormatIds)
+          ? (editingFormat.metadata.sourceFormatIds as string[])
+          : [];
+        setSelectedSourceIds(savedSources);
+        setReplaceExistingQuestions(false);
+        setShuffleQuestions(false);
       } else {
         setTitleBn('');
         setDateStr(formatTodayDashDate());
-        setQuestionCount('20');
+        setQuestionCount('25');
         setDurationMinutes('20');
         setNegativeMarking('0.5');
         setStatus('published');
         setAccessLevel('free');
+        setSelectedSourceIds([]);
+        setReplaceExistingQuestions(false);
+        setShuffleQuestions(true);
       }
     }
   }, [isOpen, editingFormat]);
 
   if (!isOpen) return null;
+
+  const toggleSourceId = (id: string) => {
+    setSelectedSourceIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const buildPickedQuestions = (formatId: string, targetCount: number): FormatQuestionItem[] => {
+    const base = [...effectiveSourcePool];
+    if (shuffleQuestions) {
+      for (let i = base.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [base[i], base[j]] = [base[j], base[i]];
+      }
+    }
+    const ts = Date.now();
+    return base.slice(0, Math.min(targetCount, base.length)).map((q, idx) => ({
+      ...q,
+      id: `${q.id}_mt_${ts}_${idx}`,
+      formatId,
+      order: idx + 1,
+      questionNumber: idx + 1,
+    }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -500,8 +568,10 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
 
       if (editingFormat) {
         const existingCfg = editingFormat.exams?.[0];
-        const existingQuestions = editingFormat.questions.filter((q) => !q.isDeleted);
-        const totalMarks = existingQuestions.length > 0 ? existingQuestions.length : targetCount;
+        const nextQuestions = replaceExistingQuestions
+          ? buildPickedQuestions(editingFormat.id, targetCount)
+          : editingFormat.questions.filter((q) => !q.isDeleted);
+        const totalMarks = nextQuestions.length > 0 ? nextQuestions.length : targetCount;
         await universalFormatService.updateFormat(editingFormat.id, {
           titleBn: titleBn.trim(),
           titleEn: titleBn.trim(),
@@ -509,6 +579,11 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
           subtitleEn: dateStr,
           status,
           accessLevel,
+          metadata: {
+            ...(editingFormat.metadata || {}),
+            sourceFormatIds: selectedSourceIds,
+          },
+          ...(replaceExistingQuestions ? { questions: nextQuestions } : {}),
           exams: [
             {
               id: existingCfg?.id || `exam_${editingFormat.id}`,
@@ -520,7 +595,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
               totalMarks,
               passMarks: Math.ceil(totalMarks * 0.5),
               negativeMarkRatio: neg,
-              questionIds: existingQuestions.map((q) => q.id),
+              questionIds: nextQuestions.map((q) => q.id),
               instructionsBn: `প্রতিটি সঠিক উত্তরের জন্য ১ নম্বর, ভুল উত্তরের জন্য ${neg} নম্বর কর্তন।`,
               accessLevel,
               status,
@@ -531,15 +606,14 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
             },
           ],
         });
-        onShowToast('মডেল টেস্ট আপডেট হয়েছে');
+        onShowToast(
+          replaceExistingQuestions
+            ? `মডেল টেস্ট আপডেট হয়েছে (${toBengaliDigits(nextQuestions.length)}টি প্রশ্ন)`
+            : 'মডেল টেস্ট আপডেট হয়েছে'
+        );
       } else {
         const newId = `bcs_model_${Date.now()}`;
-        const picked = availablePoolQuestions.slice(0, targetCount).map((q, idx) => ({
-          ...q,
-          id: `${q.id}_mt_${Date.now()}_${idx}`,
-          formatId: newId,
-          order: idx + 1,
-        }));
+        const picked = buildPickedQuestions(newId, targetCount);
         const totalMarks = picked.length > 0 ? picked.length : targetCount;
 
         const created = await universalFormatService.createFormat({
@@ -556,6 +630,9 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
           order: 210,
           accessLevel,
           status,
+          metadata: {
+            sourceFormatIds: selectedSourceIds,
+          },
         });
 
         await universalFormatService.updateFormat(created.id, {
@@ -674,14 +751,14 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
 
               <div>
                 <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
-                  প্রশ্ন সংখ্যা (উপলব্ধ: {availablePoolQuestions.length})
+                  প্রশ্ন সংখ্যা (উপলব্ধ: {toBengaliDigits(effectiveSourcePool.length)})
                 </label>
                 <input
                   type="number"
                   min={1}
                   value={questionCount}
                   onChange={(e) => setQuestionCount(e.target.value)}
-                  disabled={Boolean(editingFormat)}
+                  disabled={Boolean(editingFormat && !replaceExistingQuestions)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/90 dark:border-[#27354F] text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500 disabled:opacity-60 tabular-nums"
                 />
               </div>
@@ -734,6 +811,87 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Source Exam Selector (which exam(s) to pull questions from) */}
+          {nonEmptySources.length > 0 && (
+            <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-[#0E1629] border border-slate-200/70 dark:border-[#212D46] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                  কোন পরীক্ষার প্রশ্ন থেকে যুক্ত করবেন?
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setSelectedSourceIds([])}
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer border ${
+                    selectedSourceIds.length === 0
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-white dark:bg-[#131C31] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#27354F]'
+                  }`}
+                >
+                  সব পরীক্ষা ({toBengaliDigits(availablePoolQuestions.length)})
+                </button>
+              </div>
+
+              <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                {nonEmptySources.map(({ fmt, count }) => {
+                  const checked = selectedSourceIds.includes(fmt.id);
+                  return (
+                    <button
+                      key={fmt.id}
+                      type="button"
+                      onClick={() => toggleSourceId(fmt.id)}
+                      className={`w-full px-2.5 py-2 rounded-xl border text-left text-[11px] font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                        checked
+                          ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-900 dark:text-emerald-200'
+                          : 'bg-white dark:bg-[#131C31] border-slate-200/90 dark:border-[#27354F] text-slate-700 dark:text-slate-200 hover:border-emerald-400'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ${
+                            checked
+                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                              : 'border-slate-300 dark:border-slate-600'
+                          }`}
+                        >
+                          {checked && <Check className="w-3 h-3 stroke-[3]" />}
+                        </span>
+                        <span className="truncate">{fmt.titleBn}</span>
+                      </span>
+                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums">
+                        {toBengaliDigits(count)} টি
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+                <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={shuffleQuestions}
+                    onChange={(e) => setShuffleQuestions(e.target.checked)}
+                    className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <Shuffle className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>এলোমেলোভাবে প্রশ্ন নিন</span>
+                </label>
+
+                {editingFormat && (
+                  <label className="inline-flex items-center gap-1.5 font-semibold text-indigo-700 dark:text-indigo-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={replaceExistingQuestions}
+                      onChange={(e) => setReplaceExistingQuestions(e.target.checked)}
+                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span>নির্বাচিত পরীক্ষা থেকে প্রশ্ন নতুন করে বসান</span>
+                  </label>
+                )}
+              </div>
+            </div>
+          )}
 
           {editingFormat && (
             <button

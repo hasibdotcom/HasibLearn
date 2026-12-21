@@ -165,24 +165,57 @@ class UniversalFormatService {
                         .find((q) => Number(q.questionNumber) === 18)!
                         .questionBn.includes('\\frac')
                   )));
+            const isLegacyBcs49Placeholder =
+              seedFmt.id === 'bcs_prev_49_special' &&
+              Array.isArray(existing.questions) &&
+              existing.questions.length <= 3 &&
+              existing.questions.every(
+                (q) => q && typeof q.id === 'string' && q.id.startsWith('q_49_sp_')
+              );
             const needsQuestions =
               ((!Array.isArray(existing.questions) || existing.questions.length === 0) ||
                 isLegacyBcs50Placeholder ||
+                isLegacyBcs49Placeholder ||
                 isLegacyBcsSubjPlaceholder ||
                 needsBcs50Upgrade) &&
               Array.isArray(seedFmt.questions) &&
               seedFmt.questions.length > 0;
+            let nextQuestions = needsQuestions ? [...seedFmt.questions] : existing.questions;
+            let mergedBcs49Subject = false;
+            if (!needsQuestions && isBcs50SubjectSeed && Array.isArray(existing.questions) && Array.isArray(seedFmt.questions)) {
+              const existingIds = new Set(existing.questions.map((q) => q?.id).filter(Boolean));
+              const missing49th = seedFmt.questions.filter(
+                (q) =>
+                  q &&
+                  typeof q.id === 'string' &&
+                  q.id.startsWith('q_49th_') &&
+                  !existingIds.has(q.id)
+              );
+              if (missing49th.length > 0) {
+                const maxOrder = existing.questions.reduce(
+                  (acc, q) => Math.max(acc, Number(q?.order || q?.questionNumber || 0)),
+                  0
+                );
+                const renumbered = missing49th.map((q, idx) => ({
+                  ...q,
+                  questionNumber: maxOrder + idx + 1,
+                  order: maxOrder + idx + 1,
+                }));
+                nextQuestions = [...existing.questions, ...renumbered];
+                mergedBcs49Subject = true;
+              }
+            }
             const existingNotes = existing.metadata?.studyNotesBn;
             const seedNotes = seedFmt.metadata?.studyNotesBn;
             const needsNotes =
               (!Array.isArray(existingNotes) || existingNotes.length === 0) &&
               Array.isArray(seedNotes) &&
               seedNotes.length > 0;
-            if (needsQuestions || needsNotes) {
+            if (needsQuestions || mergedBcs49Subject || needsNotes) {
               this.formats.set(seedFmt.id, {
                 ...existing,
                 subtitleBn: existing.subtitleBn || seedFmt.subtitleBn,
-                questions: needsQuestions ? [...seedFmt.questions] : existing.questions,
+                questions: nextQuestions,
                 metadata: {
                   ...(seedFmt.metadata || {}),
                   ...(existing.metadata || {}),
@@ -288,13 +321,54 @@ class UniversalFormatService {
 
         // Backfill newly introduced system seeds if not trashed or permanently deleted
         SEED_UNIVERSAL_FORMATS.forEach((seedFmt) => {
-          if (
-            seedFmt?.id &&
-            !nextFormats.has(seedFmt.id) &&
-            !nextTrash.has(seedFmt.id) &&
-            !mergedDeleted.has(seedFmt.id)
-          ) {
+          if (!seedFmt?.id || nextTrash.has(seedFmt.id) || mergedDeleted.has(seedFmt.id)) return;
+          const existing = nextFormats.get(seedFmt.id);
+          if (!existing) {
             nextFormats.set(seedFmt.id, { ...seedFmt });
+            return;
+          }
+          if (seedFmt.id === 'bcs_prev_49_special' && Array.isArray(seedFmt.questions)) {
+            const curQs = Array.isArray(existing.questions) ? existing.questions : [];
+            const isLegacyPlaceholder =
+              curQs.length === 0 ||
+              (curQs.length <= 3 &&
+                curQs.every((q) => q && typeof q.id === 'string' && q.id.startsWith('q_49_sp_')));
+            if (isLegacyPlaceholder) {
+              nextFormats.set(seedFmt.id, {
+                ...existing,
+                questions: [...seedFmt.questions],
+              });
+            }
+            return;
+          }
+          if (
+            seedFmt.id.startsWith('bcs_subj_') &&
+            Array.isArray(existing.questions) &&
+            Array.isArray(seedFmt.questions)
+          ) {
+            const existingIds = new Set(existing.questions.map((q) => q?.id).filter(Boolean));
+            const missing49th = seedFmt.questions.filter(
+              (q) =>
+                q &&
+                typeof q.id === 'string' &&
+                q.id.startsWith('q_49th_') &&
+                !existingIds.has(q.id)
+            );
+            if (missing49th.length > 0) {
+              const maxOrder = existing.questions.reduce(
+                (acc, q) => Math.max(acc, Number(q?.order || q?.questionNumber || 0)),
+                0
+              );
+              const renumbered = missing49th.map((q, idx) => ({
+                ...q,
+                questionNumber: maxOrder + idx + 1,
+                order: maxOrder + idx + 1,
+              }));
+              nextFormats.set(seedFmt.id, {
+                ...existing,
+                questions: [...existing.questions, ...renumbered],
+              });
+            }
           }
         });
 

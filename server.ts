@@ -9922,6 +9922,7 @@ function stripSeedFakeContent(fmt: any) {
 const REAL_QUESTION_SEED_IDS = new Set<string>([
   'bcs_prev_50_mental',
   'bcs_prev_50_general',
+  'bcs_prev_49_special',
   'bcs_subj_bangla',
   'bcs_subj_english',
   'bcs_subj_bangladesh',
@@ -9947,8 +9948,27 @@ function isPlaceholderBcs50Questions(questions: any): boolean {
   return false;
 }
 
+function isPlaceholderBcs49Questions(questions: any): boolean {
+  if (!Array.isArray(questions) || questions.length === 0) return true;
+  if (questions.length <= 3) {
+    return questions.every(
+      (q: any) => q && typeof q.id === 'string' && q.id.startsWith('q_49_sp_')
+    );
+  }
+  return false;
+}
+
 function needsBcs50FormatUpgrade(formatId: string, questions: any): boolean {
   if (!Array.isArray(questions) || questions.length === 0) return true;
+
+  if (formatId === 'bcs_prev_49_special') {
+    if (isPlaceholderBcs49Questions(questions)) return true;
+    const all49Seed = questions.every(
+      (q: any) => q && typeof q.id === 'string' && q.id.startsWith('q_49th_')
+    );
+    if (all49Seed && questions.length < 100) return true;
+    return false;
+  }
 
   if (formatId.startsWith('bcs_subj_')) {
     return questions.every(
@@ -10001,10 +10021,28 @@ function backfillMissingBcsSeeds(): string[] {
       if (isRealSeed) {
         if (bcsSeedTombstonesStore.has(fmt.id)) return;
         const existing = universalFormatsStore.get(fmt.id);
-        if (!existing) {
+        const isCorruptedShell =
+          !existing || !existing.id || !existing.titleBn || !existing.status || !existing.key;
+        if (!existing || isCorruptedShell) {
+          const validExistingQuestions =
+            existing &&
+            Array.isArray(existing.questions) &&
+            existing.questions.length > 0 &&
+            !needsBcs50FormatUpgrade(fmt.id, existing.questions)
+              ? existing.questions
+              : Array.isArray(fmt.questions)
+              ? [...fmt.questions]
+              : [];
           universalFormatsStore.set(fmt.id, {
             ...fmt,
-            questions: Array.isArray(fmt.questions) ? [...fmt.questions] : [],
+            ...(existing && typeof existing.order === 'number' ? { order: existing.order } : {}),
+            id: fmt.id,
+            key: existing?.key || fmt.key,
+            titleBn: existing?.titleBn || fmt.titleBn,
+            status: existing?.status || fmt.status || 'published',
+            isDeleted: existing?.isDeleted ?? false,
+            questions: validExistingQuestions,
+            updatedAt: new Date().toISOString(),
           });
           updatedIds.push(fmt.id);
           return;
@@ -10020,6 +10058,38 @@ function backfillMissingBcsSeeds(): string[] {
             updatedAt: new Date().toISOString(),
           });
           updatedIds.push(fmt.id);
+          return;
+        }
+        if (
+          fmt.id.startsWith('bcs_subj_') &&
+          Array.isArray(existing.questions) &&
+          Array.isArray(fmt.questions)
+        ) {
+          const existingIds = new Set(existing.questions.map((q: any) => q?.id).filter(Boolean));
+          const missing49 = fmt.questions.filter(
+            (q: any) =>
+              q &&
+              typeof q.id === 'string' &&
+              q.id.startsWith('q_49th_') &&
+              !existingIds.has(q.id)
+          );
+          if (missing49.length > 0) {
+            const maxOrder = existing.questions.reduce(
+              (acc: number, q: any) => Math.max(acc, Number(q?.order || q?.questionNumber || 0)),
+              0
+            );
+            const renumbered = missing49.map((q: any, idx: number) => ({
+              ...q,
+              questionNumber: maxOrder + idx + 1,
+              order: maxOrder + idx + 1,
+            }));
+            universalFormatsStore.set(fmt.id, {
+              ...existing,
+              questions: [...existing.questions, ...renumbered],
+              updatedAt: new Date().toISOString(),
+            });
+            updatedIds.push(fmt.id);
+          }
         }
         return;
       }

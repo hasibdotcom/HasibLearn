@@ -629,7 +629,24 @@ export function createFirebasePersistenceAdapter(deps: FirebasePersistenceDeps) 
 
         if (uniFormats && uniFormats.length > 0) {
           uniFormats.forEach(({ id, data }) => {
-            if (data) targets.universalFormatsStore.set(data.id || id, data);
+            if (!data) return;
+            const targetId = data.id || id;
+            if (!targetId) return;
+            const isFullDoc = Boolean(data.titleBn || data.titleEn || data.key);
+            const existing = targets.universalFormatsStore.get(targetId);
+            if (!isFullDoc) {
+              // Partial stub (e.g. reorder-only { order, updatedAt }): merge into existing if present, never overwrite full record or insert broken stub
+              if (existing) {
+                targets.universalFormatsStore.set(targetId, {
+                  ...existing,
+                  ...(typeof data.order === 'number' ? { order: data.order } : {}),
+                  ...(data.updatedAt ? { updatedAt: data.updatedAt } : {}),
+                  ...(typeof data.isDeleted === 'boolean' ? { isDeleted: data.isDeleted } : {}),
+                });
+              }
+              return;
+            }
+            targets.universalFormatsStore.set(targetId, { ...data, id: targetId });
           });
           targets.setHasLoadedUniversalFormats(true);
           targets.saveUniversalFormatsCache();

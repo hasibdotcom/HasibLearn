@@ -3,6 +3,19 @@ import {
   buildBcs50thFormatQuestions,
   buildBcs50thTopicQuestions,
 } from './bcs50thQuestions';
+import {
+  buildBcs49thFormatQuestions,
+  buildBcs49thTopicQuestions,
+} from './bcs49thQuestions';
+
+function withBcs49thTopic(
+  topic: Parameters<typeof buildBcs49thTopicQuestions>[0],
+  formatId: string
+): FormatQuestionItem[] {
+  const list50 = buildBcs50thTopicQuestions(topic, formatId);
+  const list49 = buildBcs49thTopicQuestions(topic, formatId, list50.length + 1);
+  return [...list50, ...list49];
+}
 
 function makeBcsQuestion(
   id: string,
@@ -75,28 +88,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
     order: 13,
     iconName: 'GraduationCap',
     themeColor: 'from-emerald-600 to-teal-800',
-    questions: [
-      makeBcsQuestion(
-        'q_49_sp_1',
-        'bcs_prev_49_special',
-        1,
-        'বাংলাদেশে প্রথম শিক্ষা কমিশন (কুদরাত-এ-খুদা কমিশন) কবে গঠিত হয়?',
-        ['১৯৭২ সালে', '১৯৭৪ সালে', '১৯৭৫ সালে', '১৯৭৬ সালে'],
-        0,
-        'ড. কুদরাত-এ-খুদা শিক্ষা কমিশন ১৯৭২ সালের ২৬ জুলাই গঠিত হয় এবং ১৯৭৪ সালের মে মাসে চূড়ান্ত প্রতিবেদন পেশ করে।',
-        ['বাংলাদেশ বিষয়াবলি', 'শিক্ষা ব্যবস্থা', 'BCS 49']
-      ),
-      makeBcsQuestion(
-        'q_49_sp_2',
-        'bcs_prev_49_special',
-        2,
-        'কোনটি শুদ্ধ বানান?',
-        ['শিরোচ্ছেদ', 'শিরশ্ছেদ', 'শিরচ্ছেদ', 'শিরোঃচ্ছেদ'],
-        1,
-        'বিসর্গ সন্ধি অনুযায়ী শিরঃ + ছেদ = শিরশ্ছেদ।',
-        ['বাংলা ভাষা ও সাহিত্য', 'বানান শুদ্ধি', 'BCS 49']
-      ),
-    ],
+    questions: buildBcs49thFormatQuestions('bcs_prev_49_special', '2025-10-10T00:00:00.000Z'),
   },
   {
     id: 'bcs_prev_48_special',
@@ -454,7 +446,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 101,
     accessLevel: 'free',
     status: 'published',
-    questions: buildBcs50thTopicQuestions('english', 'bcs_subj_english'),
+    questions: withBcs49thTopic('english', 'bcs_subj_english'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -477,7 +469,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 102,
     accessLevel: 'free',
     status: 'published',
-    questions: buildBcs50thTopicQuestions('mental', 'bcs_subj_mental'),
+    questions: withBcs49thTopic('mental', 'bcs_subj_mental'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -500,7 +492,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 103,
     accessLevel: 'free',
     status: 'published',
-    questions: buildBcs50thTopicQuestions('math', 'bcs_subj_math'),
+    questions: withBcs49thTopic('math', 'bcs_subj_math'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -557,7 +549,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 105,
     accessLevel: 'free',
     status: 'published',
-    questions: buildBcs50thTopicQuestions('bangla', 'bcs_subj_bangla'),
+    questions: withBcs49thTopic('bangla', 'bcs_subj_bangla'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -580,7 +572,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 106,
     accessLevel: 'free',
     status: 'published',
-    questions: buildBcs50thTopicQuestions('ict', 'bcs_subj_ict'),
+    questions: withBcs49thTopic('ict', 'bcs_subj_ict'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -603,7 +595,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 107,
     accessLevel: 'free',
     status: 'published',
-    questions: buildBcs50thTopicQuestions('ethics', 'bcs_subj_ethics'),
+    questions: withBcs49thTopic('ethics', 'bcs_subj_ethics'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -626,7 +618,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 108,
     accessLevel: 'free',
     status: 'published',
-    questions: buildBcs50thTopicQuestions('science', 'bcs_subj_science'),
+    questions: withBcs49thTopic('science', 'bcs_subj_science'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -649,7 +641,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 109,
     accessLevel: 'free',
     status: 'published',
-    questions: buildBcs50thTopicQuestions('international', 'bcs_subj_international'),
+    questions: withBcs49thTopic('international', 'bcs_subj_international'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -672,7 +664,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 110,
     accessLevel: 'free',
     status: 'published',
-    questions: buildBcs50thTopicQuestions('bangladesh', 'bcs_subj_bangladesh'),
+    questions: withBcs49thTopic('bangladesh', 'bcs_subj_bangladesh'),
     exams: [],
     videos: [],
     pdfs: [],
@@ -695,7 +687,7 @@ export const BCS_SUBJECT_SEEDS: UniversalFormatRecord[] = [
     order: 111,
     accessLevel: 'free',
     status: 'published',
-    questions: buildBcs50thTopicQuestions('geography', 'bcs_subj_geography'),
+    questions: withBcs49thTopic('geography', 'bcs_subj_geography'),
     exams: [],
     videos: [],
     pdfs: [],

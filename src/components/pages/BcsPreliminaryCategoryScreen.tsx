@@ -1856,6 +1856,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
           onClose={() => setAdminModelTestModal({ open: false, editing: null })}
           editingFormat={adminModelTestModal.editing}
           availablePoolQuestions={bcsQuestionPool}
+          sourceExamFormats={[...previousExamFormats, ...subjectFormats]}
           onSaved={() => setServiceTick((v) => v + 1)}
           onOpenQuestionEditor={(fmtId) => {
             setSelectedQuestionSet({

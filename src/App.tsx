@@ -28,6 +28,7 @@ import { Header } from './components/common/Header';
 import { BottomNav } from './components/common/BottomNav';
 import { LogoIntroAnimation } from './components/common/LogoIntroAnimation';
 import { HasibLearnLogo } from './components/common/HasibLearnLogo';
+import { GlobalWatermarkLogo } from './components/common/GlobalWatermarkLogo';
 import { LiveNoticeBanner } from './components/common/LiveNoticeBanner';
 import { AppUpdateModal } from './components/common/AppUpdateModal';
 import { AppErrorBoundary } from './components/common/AppErrorBoundary';
@@ -236,20 +237,24 @@ export default function App() {
 
   if (publicLegalKind) {
     return (
-      <PublicLegalPage
-        kind={publicLegalKind}
-        onNavigateApp={() => {
-          try {
-            window.history.pushState(null, '', '/');
-          } catch {}
-          setPublicLegalKind(null);
-        }}
-      />
+      <>
+        <GlobalWatermarkLogo />
+        <PublicLegalPage
+          kind={publicLegalKind}
+          onNavigateApp={() => {
+            try {
+              window.history.pushState(null, '', '/');
+            } catch {}
+            setPublicLegalKind(null);
+          }}
+        />
+      </>
     );
   }
 
   return (
     <MotionConfig reducedMotion={reduceMotionEnabled ? 'always' : 'never'}>
+      <GlobalWatermarkLogo />
       <AdminEditProvider currentUser={currentUser}>
         <AppContent
           currentUser={currentUser}
