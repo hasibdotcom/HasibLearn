@@ -21,10 +21,12 @@ import { authService, isSuperAdmin } from './authService';
 
 const STORAGE_KEY = 'hasiblearn_universal_formats_v1';
 const TRASH_STORAGE_KEY = 'hasiblearn_universal_formats_trash_v1';
+const DELETED_IDS_KEY = 'hasiblearn_deleted_universal_format_ids';
 
 class UniversalFormatService {
   private formats: Map<string, UniversalFormatRecord> = new Map();
   private trashFormats: Map<string, UniversalFormatRecord> = new Map();
+  private deletedIds: Set<string> = new Set();
   private listeners: Set<() => void> = new Set();
   private isLoadedFromBackend: boolean = false;
   private syncInProgress: boolean = false;
@@ -51,16 +53,28 @@ class UniversalFormatService {
         this.formats.set(fmt.id, { ...fmt });
       });
 
-      // 2. Load cached overrides from localStorage
+      // 2. Load cached overrides & permanent tombstones from localStorage
       if (typeof localStorage !== 'undefined') {
+        const storedDeleted = localStorage.getItem(DELETED_IDS_KEY);
+        if (storedDeleted) {
+          const parsedDeleted: string[] = JSON.parse(storedDeleted);
+          if (Array.isArray(parsedDeleted)) {
+            parsedDeleted.forEach((id) => {
+              if (typeof id === 'string' && id) this.deletedIds.add(id);
+            });
+          }
+        }
+
         const trashedIds = new Set<string>();
         const storedTrash = localStorage.getItem(TRASH_STORAGE_KEY);
         if (storedTrash) {
           const parsedTrash: UniversalFormatRecord[] = JSON.parse(storedTrash);
           if (Array.isArray(parsedTrash)) {
             parsedTrash.forEach((t) => {
-              this.trashFormats.set(t.id, t);
-              trashedIds.add(t.id);
+              if (t?.id && !this.deletedIds.has(t.id)) {
+                this.trashFormats.set(t.id, t);
+                trashedIds.add(t.id);
+              }
             });
           }
         }
@@ -70,7 +84,7 @@ class UniversalFormatService {
           const parsed: UniversalFormatRecord[] = JSON.parse(stored);
           if (Array.isArray(parsed) && parsed.length > 0) {
             parsed.forEach((fmt) => {
-              if (fmt && fmt.id) {
+              if (fmt && fmt.id && !this.deletedIds.has(fmt.id)) {
                 this.formats.set(fmt.id, fmt);
               }
             });
@@ -80,11 +94,15 @@ class UniversalFormatService {
         trashedIds.forEach((id) => {
           this.formats.delete(id);
         });
+        this.deletedIds.forEach((id) => {
+          this.formats.delete(id);
+          this.trashFormats.delete(id);
+        });
 
-        // Ensure newly introduced system seeds (e.g., tr_*, bank_*, bcs_*, sp_*, sf_*, fmt_confusion_*) exist locally when not trashed
+        // Ensure newly introduced system seeds exist locally when not trashed or permanently deleted
         // and backfill studyNotesBn / initial questions if an older cache left them empty
         SEED_UNIVERSAL_FORMATS.forEach((seedFmt) => {
-          if (!seedFmt?.id || trashedIds.has(seedFmt.id)) return;
+          if (!seedFmt?.id || trashedIds.has(seedFmt.id) || this.deletedIds.has(seedFmt.id)) return;
           const existing = this.formats.get(seedFmt.id);
           if (!existing) {
             this.formats.set(seedFmt.id, { ...seedFmt });
@@ -211,6 +229,8 @@ class UniversalFormatService {
 
         const trashArr = Array.from(this.trashFormats.values());
         localStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(trashArr));
+
+        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(this.deletedIds)));
       }
     } catch (e) {
       console.warn('[UniversalFormatService] Local storage save error:', e);
@@ -243,16 +263,21 @@ class UniversalFormatService {
       }
 
       if (res && res.ok && Array.isArray(res.data?.formats)) {
+        const serverDeletedIds: string[] = Array.isArray(res.data?.deletedIds)
+          ? res.data.deletedIds.filter((id: any) => typeof id === 'string' && id)
+          : [];
+        const mergedDeleted = new Set<string>([...this.deletedIds, ...serverDeletedIds]);
+
         const nextTrash = new Map<string, UniversalFormatRecord>();
         if (Array.isArray(res.data?.trash)) {
           res.data.trash.forEach((t: UniversalFormatRecord) => {
-            if (t && t.id) nextTrash.set(t.id, t);
+            if (t && t.id && !mergedDeleted.has(t.id)) nextTrash.set(t.id, t);
           });
         }
 
         const nextFormats = new Map<string, UniversalFormatRecord>();
         res.data.formats.forEach((serverFmt: UniversalFormatRecord) => {
-          if (serverFmt && serverFmt.id) {
+          if (serverFmt && serverFmt.id && !mergedDeleted.has(serverFmt.id)) {
             const normalized =
               serverFmt.rightTabTitleBn === 'সাল / অধ্যায় ভিত্তিক'
                 ? { ...serverFmt, rightTabTitleBn: 'অধ্যায় ভিত্তিক' }
@@ -261,13 +286,19 @@ class UniversalFormatService {
           }
         });
 
-        // Backfill newly introduced system seeds (e.g., sp_science_*, sp_ict_*, etc.) if not trashed
+        // Backfill newly introduced system seeds if not trashed or permanently deleted
         SEED_UNIVERSAL_FORMATS.forEach((seedFmt) => {
-          if (seedFmt?.id && !nextFormats.has(seedFmt.id) && !nextTrash.has(seedFmt.id)) {
+          if (
+            seedFmt?.id &&
+            !nextFormats.has(seedFmt.id) &&
+            !nextTrash.has(seedFmt.id) &&
+            !mergedDeleted.has(seedFmt.id)
+          ) {
             nextFormats.set(seedFmt.id, { ...seedFmt });
           }
         });
 
+        this.deletedIds = mergedDeleted;
         this.trashFormats = nextTrash;
         this.formats = nextFormats;
         this.isLoadedFromBackend = true;
@@ -478,20 +509,21 @@ class UniversalFormatService {
   }
 
   public async deleteFormat(id: string, permanent = false): Promise<boolean> {
-    const existing = this.formats.get(id);
-    if (!existing) return false;
+    const existing = this.formats.get(id) || this.trashFormats.get(id);
+    if (!existing && !permanent) return false;
 
     const res = await safeApiFetch(`/api/admin/universal-formats/${encodeURIComponent(id)}?permanent=${permanent}`, {
       method: 'DELETE',
     });
-    if (!res?.ok) {
+    if (!res?.ok && !(permanent && res?.status === 404)) {
       return false;
     }
 
     if (permanent) {
+      this.deletedIds.add(id);
       this.formats.delete(id);
       this.trashFormats.delete(id);
-    } else {
+    } else if (existing) {
       existing.isDeleted = true;
       existing.updatedAt = new Date().toISOString();
       this.formats.delete(id);

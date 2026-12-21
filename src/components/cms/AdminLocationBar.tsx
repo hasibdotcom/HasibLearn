@@ -27,7 +27,7 @@ export const AdminLocationBar: React.FC<AdminLocationBarProps> = ({
   location,
   className = '',
 }) => {
-  const { isAdmin, isEditModeActive, currentPageContext } = useAdminEdit();
+  const { isAdmin, isEditModeActive, isEditToolbarExpanded, currentPageContext } = useAdminEdit();
   const copyTimerRef = useRef<number | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [activeModal, setActiveModal] = useState<ActiveModalLocation | null>(() =>
@@ -140,9 +140,11 @@ export const AdminLocationBar: React.FC<AdminLocationBarProps> = ({
     }
   };
 
-  // Shift up cleanly when the full-width Admin Edit Toolbar is expanded at the bottom.
+  // Shift up cleanly when the full-width Admin Edit Toolbar is active/expanded at the bottom.
   const positionClass = isEditModeActive
-    ? 'bottom-[132px] left-3 sm:bottom-[86px] sm:left-4'
+    ? isEditToolbarExpanded
+      ? 'bottom-[178px] left-2.5 sm:bottom-[86px] sm:left-4'
+      : 'bottom-[124px] left-2.5 sm:bottom-[86px] sm:left-4'
     : 'bottom-[76px] left-3 sm:bottom-5 sm:left-5';
 
   const floatingButton = (

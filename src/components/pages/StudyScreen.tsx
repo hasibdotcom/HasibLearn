@@ -562,7 +562,7 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
           whileHover={{ y: -2 }}
-          className={`rounded-[20px] border bg-[#FFFFFF] dark:bg-[#1F1219] p-4 sm:p-5 transition-all duration-200 shadow-[0_6px_24px_-8px_rgba(76,13,38,0.08)] hover:shadow-[0_12px_30px_-10px_rgba(190,18,60,0.18)] ${
+          className={`rounded-[20px] border bg-[#FFFFFF] dark:bg-[#1F1219] p-3 sm:p-4 transition-all duration-200 shadow-[0_6px_24px_-8px_rgba(76,13,38,0.08)] hover:shadow-[0_12px_30px_-10px_rgba(190,18,60,0.18)] ${
             isSelected
               ? 'border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/20'
               : 'border-[#EEDBD4] dark:border-[#3D2230] hover:border-[#BE123C]/50 dark:hover:border-[#FB7185]/50'
@@ -1126,7 +1126,7 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
           className="grid grid-cols-1 lg:grid-cols-3 gap-3.5"
         >
           {/* 7-Day Real Sessions Bar Chart */}
-          <div className="lg:col-span-2 rounded-[22px] border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-4 sm:p-5 shadow-[0_8px_28px_-12px_rgba(76,13,38,0.08)] flex flex-col justify-between gap-4">
+          <div className="lg:col-span-2 rounded-[22px] border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-3 sm:p-4 shadow-[0_8px_28px_-12px_rgba(76,13,38,0.08)] flex flex-col justify-between gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#BE123C]/15 to-[#F59E0B]/15 text-[#BE123C] dark:text-[#FB7185] flex items-center justify-center shrink-0">
@@ -1195,7 +1195,7 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
           </div>
 
           {/* Daily Goal Focus & Streak Ring Card */}
-          <div className="rounded-[22px] border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-4 sm:p-5 shadow-[0_8px_28px_-12px_rgba(76,13,38,0.08)] flex flex-col justify-between gap-3">
+          <div className="rounded-[22px] border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-3 sm:p-4 shadow-[0_8px_28px_-12px_rgba(76,13,38,0.08)] flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-xs font-bold text-[#2D1420] dark:text-[#FDF2F6] flex items-center gap-1.5">

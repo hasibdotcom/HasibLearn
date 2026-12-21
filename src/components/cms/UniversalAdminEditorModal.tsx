@@ -328,6 +328,55 @@ export const UniversalAdminEditorModal: React.FC = () => {
               className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
             />
           </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+              ফন্ট সাইজ (Font Size)
+            </label>
+            <AutoPositionSelect
+              value={formData.metadata?.customFontSize || 'default'}
+              onChange={(val) =>
+                setFormData({
+                  ...formData,
+                  metadata: {
+                    ...formData.metadata,
+                    customFontSize: val === 'default' ? undefined : val,
+                  },
+                })
+              }
+              options={[
+                { value: 'default', label: 'ডিফল্ট' },
+                { value: 'xs', label: 'ছোট (12px)' },
+                { value: 'sm', label: 'মাঝারি-ছোট (13.5px)' },
+                { value: 'md', label: 'সাধারণ (15px)' },
+                { value: 'lg', label: 'বড় (17px)' },
+              ]}
+              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+              ariaLabel="ফন্ট সাইজ"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+              ফরমেট সাইজ (Format Size)
+            </label>
+            <AutoPositionSelect
+              value={formData.metadata?.formatSize || 'normal'}
+              onChange={(val) =>
+                setFormData({
+                  ...formData,
+                  metadata: { ...formData.metadata, formatSize: val },
+                })
+              }
+              options={[
+                { value: 'compact', label: 'ছোট (Compact)' },
+                { value: 'normal', label: 'সাধারণ (Normal)' },
+                { value: 'large', label: 'বড় (Large)' },
+              ]}
+              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+              ariaLabel="ফরমেট সাইজ"
+            />
+          </div>
         </div>
 
         {/* Badge & Order */}

@@ -333,7 +333,7 @@ export const GlobalExamCard: React.FC<GlobalExamCardProps> = ({
 
   return (
     <div
-      className={`bg-white dark:bg-[#131C31] border border-[#E1E7EE] dark:border-[#27354F] rounded-2xl shadow-[0_2px_10px_rgba(30,41,59,0.05)] p-3.5 sm:p-5 space-y-3.5 hover:border-blue-300 dark:hover:border-blue-600/70 transition-all ${className}`}
+      className={`bg-white dark:bg-[#131C31] border border-[#E1E7EE] dark:border-[#27354F] rounded-2xl shadow-[0_2px_8px_rgba(30,41,59,0.04)] p-3 sm:p-4 space-y-2.5 hover:border-blue-300 dark:hover:border-blue-600/70 transition-all ${className}`}
     >
       {/* 1. HEADER ROW: Serial Badge + Centered Category/Title + Authorized Edit Icon */}
       <div
@@ -467,8 +467,8 @@ export const GlobalExamCard: React.FC<GlobalExamCardProps> = ({
 
           {hasProgressRing && (
             <div className="flex flex-col items-center justify-center">
-              <div className="relative w-17 h-17 flex items-center justify-center">
-                <svg className="w-17 h-17 -rotate-90" viewBox="0 0 36 36">
+              <div className="relative w-14 h-14 flex items-center justify-center">
+                <svg className="w-14 h-14 -rotate-90" viewBox="0 0 36 36">
                   <path
                     className="text-slate-200 dark:text-slate-700"
                     strokeWidth="3.6"
@@ -536,7 +536,7 @@ export const GlobalExamCard: React.FC<GlobalExamCardProps> = ({
                     ref={answerAnchorRef}
                     type="button"
                     onClick={handleAnswerBtnClick}
-                    className="inline-flex items-center justify-center gap-0.5 sm:gap-1 px-2.5 sm:px-3 py-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-[11px] sm:text-xs font-bold text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-0.5 sm:gap-1 px-2.5 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-[11px] sm:text-xs font-bold text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     <span>{answerSheetLabel}</span>
                     <ChevronDown className="w-3.5 h-3.5 shrink-0" />
@@ -584,9 +584,9 @@ export const GlobalExamCard: React.FC<GlobalExamCardProps> = ({
                     e.stopPropagation();
                     onStartExam();
                   }}
-                  className="flex-1 min-w-[116px] min-h-[44px] px-3 sm:px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-600/20 flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer"
+                  className="flex-1 min-w-[112px] min-h-[38px] px-3 py-2 rounded-xl bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98] text-white font-bold text-xs shadow-md shadow-blue-600/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                 >
-                  <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current shrink-0" />
+                  <Play className="w-3.5 h-3.5 fill-current shrink-0" />
                   <span className="truncate">{primaryActionLabel}</span>
                 </button>
               )}

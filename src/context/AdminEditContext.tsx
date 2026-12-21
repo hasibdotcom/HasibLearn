@@ -20,6 +20,10 @@ interface AdminEditContextType {
   isEditModeActive: boolean;
   toggleEditMode: () => void;
   setEditMode: (active: boolean) => void;
+  selectedElementKey: string | null;
+  setSelectedElementKey: (key: string | null) => void;
+  isEditToolbarExpanded: boolean;
+  setIsEditToolbarExpanded: (expanded: boolean) => void;
   currentPageContext: PageContext;
   setCurrentPageContext: (ctx: PageContext) => void;
   
@@ -128,6 +132,9 @@ export const AdminEditProvider: React.FC<{
     }
   });
 
+  const [selectedElementKey, setSelectedElementKey] = useState<string | null>(null);
+  const [isEditToolbarExpanded, setIsEditToolbarExpanded] = useState(false);
+
   const [currentPageContext, setCurrentPageContext] = useState<PageContext>(defaultContextValue);
   const [activeEditingElement, setActiveEditingElement] = useState<Partial<CmsElementConfig> | null>(null);
   const [editorCallback, setEditorCallback] = useState<((saved: CmsElementConfig) => void) | null>(null);
@@ -171,6 +178,8 @@ export const AdminEditProvider: React.FC<{
     }
     if (!isAdmin && isEditModeActive) {
       setIsEditModeActive(false);
+      setSelectedElementKey(null);
+      setIsEditToolbarExpanded(false);
       try {
         sessionStorage.removeItem('hasiblearn_admin_edit_active');
       } catch {}
@@ -181,6 +190,10 @@ export const AdminEditProvider: React.FC<{
     if (!isAdmin) return;
     setIsEditModeActive((prev) => {
       const next = !prev;
+      if (!next) {
+        setSelectedElementKey(null);
+        setIsEditToolbarExpanded(false);
+      }
       try {
         sessionStorage.setItem('hasiblearn_admin_edit_active', String(next));
       } catch {}
@@ -192,6 +205,10 @@ export const AdminEditProvider: React.FC<{
     (active: boolean) => {
       if (!isAdmin) return;
       setIsEditModeActive(active);
+      if (!active) {
+        setSelectedElementKey(null);
+        setIsEditToolbarExpanded(false);
+      }
       try {
         sessionStorage.setItem('hasiblearn_admin_edit_active', String(active));
       } catch {}
@@ -343,6 +360,10 @@ export const AdminEditProvider: React.FC<{
         isEditModeActive: isAdmin && isEditModeActive,
         toggleEditMode,
         setEditMode,
+        selectedElementKey,
+        setSelectedElementKey,
+        isEditToolbarExpanded,
+        setIsEditToolbarExpanded,
         currentPageContext,
         setCurrentPageContext,
         activeEditingElement,
@@ -407,6 +428,10 @@ export const useAdminEdit = () => {
       isEditModeActive: false,
       toggleEditMode: () => {},
       setEditMode: () => {},
+      selectedElementKey: null,
+      setSelectedElementKey: () => {},
+      isEditToolbarExpanded: false,
+      setIsEditToolbarExpanded: () => {},
       currentPageContext: defaultContextValue,
       setCurrentPageContext: () => {},
       activeEditingElement: null,

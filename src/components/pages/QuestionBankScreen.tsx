@@ -208,6 +208,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
   // Card states
   const [selectedOptions, setSelectedOptions] = useState<Record<string, number>>({});
   const [revealedAnswers, setRevealedAnswers] = useState<Record<string, boolean>>({});
+  const [openReferenceIds, setOpenReferenceIds] = useState<Record<string, boolean>>({});
   const [detailQuestion, setDetailQuestion] = useState<UnifiedQuestionRecord | null>(null);
   const [zoomImgUrl, setZoomImgUrl] = useState<string | null>(null);
 
@@ -509,7 +510,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
         )}
       </AnimatePresence>
 
-      <div className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-3.5 sm:pt-5 space-y-4 sm:space-y-5">
+      <div className="max-w-6xl mx-auto px-3 sm:px-5 pt-2.5 sm:pt-4 space-y-2.5 sm:space-y-3.5">
         {/* Deep Forest Emerald & Ocean Teal Gradient Hero */}
         <EditableElement
           elementKey="qbank_hero_header"
@@ -521,7 +522,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#064E3B] via-[#0F766E] to-[#0284C7] text-white p-4 sm:p-6 shadow-[0_14px_34px_-12px_rgba(6,78,59,0.45)] border border-white/15"
+            className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#064E3B] via-[#0F766E] to-[#0284C7] text-white p-3 sm:p-4 shadow-[0_10px_24px_-12px_rgba(6,78,59,0.4)] border border-white/15"
           >
             <div
               aria-hidden="true"
@@ -990,8 +991,8 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           <div
             className={
               viewMode === 'grid'
-                ? 'grid grid-cols-1 md:grid-cols-2 gap-4'
-                : 'space-y-4'
+                ? 'grid grid-cols-1 md:grid-cols-2 gap-2.5'
+                : 'space-y-2.5'
             }
           >
             {filteredQuestions.slice(0, visibleCount).map((q, index) => {
@@ -1000,15 +1001,28 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               const isFlagged = flaggedSet.has(q.id);
               const picked = selectedOptions[q.id];
               const isRevealed = showAllAnswers || Boolean(revealedAnswers[q.id]);
+              const isRefOpen = Boolean(openReferenceIds[q.id]);
               const isCheckedForExam = selectedIds.has(q.id);
-              const metaParts = [
-                q.difficultyBn,
-                q.classNameBn,
-                q.subjectNameBn,
-                q.chapterNameBn,
-                q.examNameBn,
-                q.yearBn,
-              ].filter(Boolean);
+              const refParts = Array.from(
+                new Set(
+                  [
+                    q.difficultyBn,
+                    q.classNameBn,
+                    q.courseNameBn,
+                    q.subjectNameBn,
+                    q.chapterNameBn,
+                    q.topicNameBn,
+                    q.examNameBn,
+                    q.boardNameBn,
+                    q.yearBn,
+                    q.referenceBn,
+                    q.bookNameBn,
+                    ...(q.tags || []).slice(0, 4),
+                  ]
+                    .map((item) => (typeof item === 'string' ? item.trim() : ''))
+                    .filter(Boolean)
+                )
+              );
 
               return (
                 <EditableElement
@@ -1027,16 +1041,16 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   <motion.article
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.22, delay: Math.min(index, 6) * 0.03 }}
-                    className={`rounded-[20px] border bg-[#FFFFFF] dark:bg-[#0D1F1D] p-4 sm:p-5 space-y-3.5 transition-all duration-200 shadow-[0_4px_20px_-6px_rgba(6,78,59,0.08)] hover:shadow-[0_10px_28px_-8px_rgba(13,148,136,0.18)] ${
+                    transition={{ duration: 0.2, delay: Math.min(index, 6) * 0.02 }}
+                    className={`rounded-2xl border bg-[#FFFFFF] dark:bg-[#0D1F1D] p-3 sm:p-3.5 space-y-2.5 transition-all duration-200 shadow-[0_3px_14px_-6px_rgba(6,78,59,0.08)] hover:shadow-[0_8px_22px_-8px_rgba(13,148,136,0.16)] ${
                       isCheckedForExam
                         ? 'border-[#0D9488] ring-2 ring-[#0D9488]/20'
                         : 'border-[#CBE6DD] dark:border-[#1E3D38] hover:border-[#0D9488]/60 dark:hover:border-[#2DD4BF]/50'
                     }`}
                   >
-                    {/* Card Top Row: Number Badge + Metadata + Actions (separate from question stem so text gets full width) */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0 flex-1 text-[12px] text-[#4B6B63] dark:text-[#8FB8AE]">
+                    {/* Card Top Row: ONLY Number Badge + Question Type + Action Icons */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0 text-[11.5px] text-[#4B6B63] dark:text-[#8FB8AE]">
                         {isSelectMode && q.rawMcq && (
                           <input
                             type="checkbox"
@@ -1051,17 +1065,12 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                             aria-label="প্রশ্ন নির্বাচন করুন"
                           />
                         )}
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#064E3B] dark:bg-[#0D9488] text-white font-semibold tabular-nums text-[12px] shrink-0">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#064E3B] dark:bg-[#0D9488] text-white font-semibold tabular-nums text-[11.5px] shrink-0">
                           #{toBengaliDigits(index + 1)}
                         </span>
                         {q.questionTypeLabel && (
                           <span className="font-semibold text-[#0F766E] dark:text-[#2DD4BF] shrink-0">
                             {q.questionTypeLabel}
-                          </span>
-                        )}
-                        {metaParts.length > 0 && (
-                          <span className="break-words font-normal min-w-0">
-                            · {metaParts.join(' · ')}
                           </span>
                         )}
                       </div>
@@ -1210,7 +1219,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                             key={oi}
                             type="button"
                             onClick={() => handleSelectOption(q, oi)}
-                            className={`min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-[14px] leading-[1.55] font-hind flex items-start justify-between gap-2.5 cursor-pointer transition-all duration-150 ${optClass}`}
+                            className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-left text-[14px] leading-[1.5] font-hind flex items-start justify-between gap-2 cursor-pointer transition-all duration-150 ${optClass}`}
                           >
                             <span className="flex items-start gap-2 min-w-0 flex-1">
                               <strong className="shrink-0 font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
@@ -1232,15 +1241,24 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     </div>
                   )}
 
-                  {/* Dedicated Reference Section */}
-                  {(q.referenceBn || q.bookNameBn || q.tags.length > 0) && (
-                    <div className="rounded-xl bg-[#F2FAF7] dark:bg-[#091816] border border-[#CBE6DD] dark:border-[#1E3D38] px-3.5 py-2 flex items-center gap-2 text-[11px] text-[#4B6B63] dark:text-[#8FB8AE]">
-                      <BookMarked className="w-3.5 h-3.5 text-[#0D9488] dark:text-[#2DD4BF] shrink-0" />
-                      <span className="truncate">
-                        রেফারেন্স: {[q.referenceBn, q.bookNameBn, ...q.tags.slice(0, 3)].filter(Boolean).join(' · ')}
-                      </span>
-                    </div>
-                  )}
+                  {/* Collapsible Reference Drawer (shown ONLY when Reference button is tapped) */}
+                  <AnimatePresence>
+                    {isRefOpen && refParts.length > 0 && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.16 }}
+                        className="rounded-xl bg-[#F2FAF7] dark:bg-[#091816] border border-[#CBE6DD] dark:border-[#1E3D38] px-3 py-2 flex items-start gap-2 text-[11.5px] text-[#0F2A24] dark:text-[#D1FAE5] leading-relaxed"
+                      >
+                        <BookMarked className="w-3.5 h-3.5 text-[#0D9488] dark:text-[#2DD4BF] shrink-0 mt-0.5" />
+                        <span className="min-w-0 flex-1 break-words">
+                          <strong className="font-semibold text-[#0F766E] dark:text-[#2DD4BF] mr-1">রেফারেন্স:</strong>
+                          {refParts.join(' · ')}
+                        </span>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
 
                   {/* Dedicated Answer & Explanation Section */}
                   <AnimatePresence>
@@ -1250,24 +1268,24 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -4 }}
                         transition={{ duration: 0.18 }}
-                        className="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-emerald-950/30 p-3.5 text-[14px] leading-[1.65] font-hind space-y-2"
+                        className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-emerald-950/30 p-3 text-[14px] leading-[1.6] font-hind space-y-1.5"
                       >
                         {q.correctAnswerTextBn && (
                           <div className="font-semibold text-emerald-800 dark:text-emerald-300 flex items-start gap-1.5">
-                            <CheckCircle2 className="w-4 h-4 shrink-0 mt-1" />
+                            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                             <span className="min-w-0 flex-1 break-words">
                               সঠিক উত্তর: <MathMarkdownRenderer content={q.correctAnswerTextBn} inline />
                             </span>
                           </div>
                         )}
                         {q.explanationBn && (
-                          <div className="text-[#0F2A24] dark:text-[#D1FAE5] leading-[1.65]">
+                          <div className="text-[#0F2A24] dark:text-[#D1FAE5] leading-[1.6]">
                             <MathMarkdownRenderer content={q.explanationBn} />
                           </div>
                         )}
                         {q.shortcutFormulaBn && (
-                          <div className="text-[#0F766E] dark:text-[#2DD4BF] font-medium flex items-start gap-1.5 pt-1.5 border-t border-emerald-200/60 dark:border-emerald-800/40">
-                            <Sparkles className="w-4 h-4 shrink-0 mt-0.5" />
+                          <div className="text-[#0F766E] dark:text-[#2DD4BF] font-medium flex items-start gap-1.5 pt-1 border-t border-emerald-200/60 dark:border-emerald-800/40">
+                            <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                             <span className="min-w-0 flex-1 break-words">
                               শর্টকাট: <MathMarkdownRenderer content={q.shortcutFormulaBn} inline />
                             </span>
@@ -1277,61 +1295,78 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     )}
                   </AnimatePresence>
 
-                  {/* Card Footer */}
-                  <div className="pt-3 border-t border-[#CBE6DD] dark:border-[#1E3D38] flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                  {/* Compact Single-Line Card Footer */}
+                  <div className="pt-2 border-t border-[#CBE6DD] dark:border-[#1E3D38] flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar">
+                    <button
+                      type="button"
+                      onClick={() => setRevealedAnswers((p) => ({ ...p, [q.id]: !p[q.id] }))}
+                      className={`min-h-[30px] px-2 py-1 rounded-lg border text-[10.5px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                        isRevealed
+                          ? 'border-[#0D9488]/40 bg-[#0D9488]/12 text-[#0F766E] dark:text-[#2DD4BF]'
+                          : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0D9488]'
+                      }`}
+                    >
+                      {isRevealed ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      <span>{isRevealed ? 'লুকান' : 'উত্তর'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopyQuestion(q)}
+                      className="min-h-[30px] px-2 py-1 rounded-lg border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-[10.5px] font-semibold text-[#4B6B63] dark:text-[#8FB8AE] hover:text-[#0F2A24] dark:hover:text-white flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+                    >
+                      <Copy className="w-3 h-3" />
+                      <span>কপি</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleShareQuestion(q)}
+                      className="min-h-[30px] px-2 py-1 rounded-lg border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-[10.5px] font-semibold text-[#4B6B63] dark:text-[#8FB8AE] hover:text-[#0F2A24] dark:hover:text-white flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+                    >
+                      <Share2 className="w-3 h-3" />
+                      <span>শেয়ার</span>
+                    </button>
+
+                    {refParts.length > 0 && (
                       <button
                         type="button"
-                        onClick={() => setRevealedAnswers((p) => ({ ...p, [q.id]: !p[q.id] }))}
-                        className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
-                          isRevealed
-                            ? 'border-[#0D9488]/40 bg-[#0D9488]/12 text-[#0F766E] dark:text-[#2DD4BF]'
-                            : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-[#0F2A24] dark:text-[#D1FAE5] hover:border-[#0D9488]'
+                        onClick={() => setOpenReferenceIds((p) => ({ ...p, [q.id]: !p[q.id] }))}
+                        className={`min-h-[30px] px-2 py-1 rounded-lg border text-[10.5px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                          isRefOpen
+                            ? 'border-[#0D9488]/50 bg-[#0D9488]/12 text-[#0F766E] dark:text-[#2DD4BF]'
+                            : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-[#4B6B63] dark:text-[#8FB8AE] hover:border-[#0D9488]'
                         }`}
+                        title="রেফারেন্স দেখুন"
                       >
-                        {isRevealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                        <span>{isRevealed ? 'উত্তর লুকান' : 'উত্তর ও ব্যাখ্যা'}</span>
+                        <BookMarked className="w-3 h-3" />
+                        <span>রেফারেন্স</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => handleCopyQuestion(q)}
-                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-[11px] font-semibold text-[#4B6B63] dark:text-[#8FB8AE] hover:text-[#0F2A24] dark:hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>কপি</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleShareQuestion(q)}
-                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-[11px] font-semibold text-[#4B6B63] dark:text-[#8FB8AE] hover:text-[#0F2A24] dark:hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
-                      >
-                        <Share2 className="w-3.5 h-3.5" />
-                        <span>শেয়ার</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCorrectionTarget(q);
-                          setCorrectionNote('');
-                        }}
-                        className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
-                          isFlagged
-                            ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'
-                            : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-[#4B6B63] dark:text-[#8FB8AE] hover:border-amber-400 hover:text-amber-700'
-                        }`}
-                        title="ভুল বা সংশোধনী জানান"
-                      >
-                        {isFlagged ? <Check className="w-3.5 h-3.5" /> : <Flag className="w-3.5 h-3.5" />}
-                        <span>{isFlagged ? 'রিপোর্টকৃত' : 'সংশোধন'}</span>
-                      </button>
-                    </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCorrectionTarget(q);
+                        setCorrectionNote('');
+                      }}
+                      className={`min-h-[30px] px-2 py-1 rounded-lg border text-[10.5px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                        isFlagged
+                          ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'
+                          : 'border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#132B28] text-[#4B6B63] dark:text-[#8FB8AE] hover:border-amber-400 hover:text-amber-700'
+                      }`}
+                      title="ভুল বা সংশোধনী জানান"
+                    >
+                      {isFlagged ? <Check className="w-3 h-3" /> : <Flag className="w-3 h-3" />}
+                      <span>{isFlagged ? 'রিপোর্ট' : 'সংশোধন'}</span>
+                    </button>
 
                     <button
                       type="button"
                       onClick={() => setDetailQuestion(q)}
-                      className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#059669] to-[#0284C7] hover:brightness-105 text-white text-xs font-semibold cursor-pointer whitespace-nowrap shadow-xs active:scale-[0.98] transition-all"
+                      className="min-h-[30px] px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#059669] to-[#0284C7] hover:brightness-105 text-white text-[10.5px] font-semibold cursor-pointer whitespace-nowrap shrink-0 ml-auto active:scale-[0.98] transition-all"
                     >
-                      বিস্তারিত দেখুন
+                      বিস্তারিত
                     </button>
                   </div>
                 </motion.article>

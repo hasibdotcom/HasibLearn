@@ -898,7 +898,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
       </EditableElement>
 
       {/* Main Content Container */}
-      <div className="max-w-2xl mx-auto px-3 sm:px-4 py-3.5 space-y-3">
+      <div className="max-w-2xl mx-auto px-2.5 sm:px-4 py-2.5 space-y-2.5">
         {/* ========================================================
             3-TAB BAR (বিগত পরীক্ষা | বিষয়গুলো | স্পেশাল মডেল টেস্ট)
            ======================================================== */}
@@ -908,11 +908,11 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
           type="structure"
           disableDirectClick
         >
-          <div className="bg-white dark:bg-[#131C31] p-1 rounded-2xl flex items-center gap-1 border border-emerald-100 dark:border-[#27354F] shadow-2xs">
+          <div className="bg-white dark:bg-[#131C31] p-1 rounded-xl flex items-center gap-1 border border-emerald-100 dark:border-[#27354F] shadow-2xs">
             <button
               type="button"
               onClick={() => setActiveTab('previous_exams')}
-              className={`flex-1 py-2.5 px-1.5 sm:px-2.5 rounded-xl text-[11px] sm:text-sm font-bold text-center transition-all cursor-pointer truncate ${
+              className={`flex-1 py-2 px-1.5 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-bold text-center transition-all cursor-pointer truncate ${
                 activeTab === 'previous_exams'
                   ? 'bg-gradient-to-r from-[#16A34A] to-[#059669] text-white shadow-sm'
                   : 'text-slate-700 dark:text-slate-300 hover:bg-emerald-50/60 dark:hover:bg-slate-800/60'
@@ -924,7 +924,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
             <button
               type="button"
               onClick={() => setActiveTab('subjects')}
-              className={`flex-1 py-2.5 px-1.5 sm:px-2.5 rounded-xl text-[11px] sm:text-sm font-bold text-center transition-all cursor-pointer truncate ${
+              className={`flex-1 py-2 px-1.5 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-bold text-center transition-all cursor-pointer truncate ${
                 activeTab === 'subjects'
                   ? 'bg-gradient-to-r from-[#16A34A] to-[#059669] text-white shadow-sm'
                   : 'text-slate-700 dark:text-slate-300 hover:bg-emerald-50/60 dark:hover:bg-slate-800/60'
@@ -936,7 +936,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
             <button
               type="button"
               onClick={() => setActiveTab('model_test')}
-              className={`flex-1 py-2.5 px-1 sm:px-2.5 rounded-xl text-[11px] sm:text-sm font-bold text-center transition-all cursor-pointer truncate ${
+              className={`flex-1 py-2 px-1 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-bold text-center transition-all cursor-pointer truncate ${
                 activeTab === 'model_test'
                   ? 'bg-gradient-to-r from-[#16A34A] to-[#059669] text-white shadow-sm'
                   : 'text-slate-700 dark:text-slate-300 hover:bg-emerald-50/60 dark:hover:bg-slate-800/60'

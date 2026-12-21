@@ -59,9 +59,9 @@ export const JobExamProgressCard: React.FC<JobExamProgressCardProps> = ({
   return (
     <div
       onClick={onClick}
-      className="bg-white dark:bg-[#131C31] rounded-2xl border border-emerald-100/95 dark:border-[#27354F] hover:border-emerald-400 dark:hover:border-emerald-600 px-3 py-3 shadow-[0_2px_8px_rgba(16,185,129,0.06)] transition-all cursor-pointer active:scale-[0.995]"
+      className="bg-white dark:bg-[#131C31] rounded-xl border border-emerald-100/95 dark:border-[#27354F] hover:border-emerald-400 dark:hover:border-emerald-600 px-2.5 py-2 shadow-[0_2px_6px_rgba(16,185,129,0.05)] transition-all cursor-pointer active:scale-[0.995]"
     >
-      <div className="flex items-center justify-between gap-2.5">
+      <div className="flex items-center justify-between gap-2">
         {/* Left: Serial circle + Lock pill badge */}
         <div className="relative shrink-0 pt-1">
           {isAdmin && onToggleLock ? (
@@ -97,7 +97,7 @@ export const JobExamProgressCard: React.FC<JobExamProgressCardProps> = ({
             </span>
           ) : null}
 
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#74C686] dark:bg-emerald-600 text-white font-black text-sm flex items-center justify-center shadow-2xs tabular-nums">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#74C686] dark:bg-emerald-600 text-white font-black text-xs sm:text-sm flex items-center justify-center shadow-2xs tabular-nums">
             {serialBn}
           </div>
         </div>
@@ -131,8 +131,8 @@ export const JobExamProgressCard: React.FC<JobExamProgressCardProps> = ({
         {/* Right: Circular Progress Ring + Chevron */}
         <div className="flex items-center gap-1.5 shrink-0">
           <div className="flex flex-col items-center">
-            <div className="relative w-11 h-11 flex items-center justify-center">
-              <svg className="w-11 h-11 -rotate-90" viewBox="0 0 44 44">
+            <div className="relative w-10 h-10 flex items-center justify-center">
+              <svg className="w-10 h-10 -rotate-90" viewBox="0 0 44 44">
                 <circle
                   cx="22"
                   cy="22"
@@ -155,11 +155,11 @@ export const JobExamProgressCard: React.FC<JobExamProgressCardProps> = ({
                   className="text-emerald-600 dark:text-emerald-400 transition-all duration-300"
                 />
               </svg>
-              <span className="absolute text-[10px] font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
+              <span className="absolute text-[9.5px] font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
                 {toBengaliDigits(progressPercent)}%
               </span>
             </div>
-            <span className="text-[10px] text-slate-600 dark:text-slate-400 font-semibold whitespace-nowrap leading-none mt-0.5 tabular-nums">
+            <span className="text-[9.5px] text-slate-600 dark:text-slate-400 font-semibold whitespace-nowrap leading-none mt-0.5 tabular-nums">
               পড়া হয়েছে {toBengaliDigits(safeRead)} টি
             </span>
           </div>
@@ -172,7 +172,7 @@ export const JobExamProgressCard: React.FC<JobExamProgressCardProps> = ({
       {isAdmin && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1.5 flex-wrap"
+          className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1.5 flex-wrap"
         >
           <div className="flex items-center gap-1">
             {onMoveUp && (
@@ -263,11 +263,11 @@ export const JobCategoryRowCard: React.FC<JobCategoryRowCardProps> = ({
   return (
     <div
       onClick={onClick}
-      className="bg-white dark:bg-[#131C31] rounded-2xl border border-emerald-100/95 dark:border-[#27354F] hover:border-emerald-400 dark:hover:border-emerald-600 px-3 py-3 shadow-[0_2px_8px_rgba(16,185,129,0.06)] transition-all cursor-pointer active:scale-[0.995]"
+      className="bg-white dark:bg-[#131C31] rounded-xl border border-emerald-100/95 dark:border-[#27354F] hover:border-emerald-400 dark:hover:border-emerald-600 px-2.5 py-2 shadow-[0_2px_6px_rgba(16,185,129,0.05)] transition-all cursor-pointer active:scale-[0.995]"
     >
-      <div className="flex items-center justify-between gap-2.5">
+      <div className="flex items-center justify-between gap-2">
         {/* Left: Serial badge */}
-        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#74C686] dark:bg-emerald-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-2xs tabular-nums">
+        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#74C686] dark:bg-emerald-600 text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-2xs tabular-nums">
           {serialBn}
         </div>
 
@@ -331,7 +331,7 @@ export const JobCategoryRowCard: React.FC<JobCategoryRowCardProps> = ({
       {isAdmin && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1.5 flex-wrap"
+          className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1.5 flex-wrap"
         >
           <div className="flex items-center gap-1">
             {onMoveUp && (

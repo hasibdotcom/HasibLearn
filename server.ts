@@ -10182,6 +10182,7 @@ app.get('/api/universal-formats', async (req, res) => {
     return res.json({
       success: true,
       formats: formats.sort((a, b) => (a.order || 0) - (b.order || 0)),
+      deletedIds: Array.from(bcsSeedTombstonesStore),
     });
   } catch (err: any) {
     return res.status(500).json({ error: 'ফরম্যাট তালিকা লোড করতে ব্যর্থ হয়েছে।' });
@@ -10198,6 +10199,7 @@ app.get('/api/admin/universal-formats', requireAdmin, async (req: AuthenticatedR
       success: true,
       formats: formats.sort((a, b) => (a.order || 0) - (b.order || 0)),
       trash,
+      deletedIds: Array.from(bcsSeedTombstonesStore),
     });
   } catch (err: any) {
     return res.status(500).json({ error: 'অ্যাডমিন ফরম্যাট তালিকা লোড করতে ব্যর্থ হয়েছে।' });
@@ -10344,7 +10346,39 @@ app.delete('/api/admin/universal-formats/:id', requireAdmin, async (req: Authent
     const existing = universalFormatsStore.get(id);
 
     if (!existing) {
-      return res.status(404).json({ error: 'ফরম্যাট পাওয়া যায়নি।' });
+      if (permanent) {
+        bcsSeedTombstonesStore.add(id);
+        persistBcsSeedTombstones();
+        firebasePersistence.writeDoc('appSettings', 'bcs_seed_meta', { deletedIds: Array.from(bcsSeedTombstonesStore) }, true).catch(() => {});
+        await firebasePersistence.deleteDoc('universal_formats', id).catch(() => {});
+        broadcastLiveAppUpdate({
+          type: 'content_updated',
+          payload: { entity: 'universal_format', action: 'delete', id, permanent: true },
+        });
+        return res.json({
+          success: true,
+          message: 'ফরম্যাট স্থায়ীভাবে মুছে ফেলা হয়েছে।',
+        });
+      }
+      // Create a soft-deleted stub so client-only seed formats move to trash and do not resurrect
+      const stub = {
+        id,
+        key: id,
+        titleBn: id,
+        isDeleted: true,
+        updatedAt: new Date().toISOString(),
+      };
+      universalFormatsStore.set(id, stub);
+      persistUniversalFormatsToDisk();
+      firebasePersistence.writeDoc('universal_formats', id, { isDeleted: true, updatedAt: stub.updatedAt }, true).catch(() => {});
+      broadcastLiveAppUpdate({
+        type: 'content_updated',
+        payload: { entity: 'universal_format', action: 'delete', id, permanent: false },
+      });
+      return res.json({
+        success: true,
+        message: 'ফরম্যাট ট্র্যাশে সরানো হয়েছে।',
+      });
     }
 
     const oldUploadUrls = [
@@ -10355,22 +10389,9 @@ app.delete('/api/admin/universal-formats/:id', requireAdmin, async (req: Authent
 
     if (permanent) {
       universalFormatsStore.delete(id);
-      if (
-        id.startsWith('bcs_') ||
-        id.startsWith('tr_') ||
-        id.startsWith('bank_') ||
-        id.startsWith('min_') ||
-        id.startsWith('edu_') ||
-        id.startsWith('jud_') ||
-        id.startsWith('adm_') ||
-        id.startsWith('sp_') ||
-        id.startsWith('cp_') ||
-        id.startsWith('sf_')
-      ) {
-        bcsSeedTombstonesStore.add(id);
-        persistBcsSeedTombstones();
-        firebasePersistence.writeDoc('appSettings', 'bcs_seed_meta', { deletedIds: Array.from(bcsSeedTombstonesStore) }, true).catch(() => {});
-      }
+      bcsSeedTombstonesStore.add(id);
+      persistBcsSeedTombstones();
+      firebasePersistence.writeDoc('appSettings', 'bcs_seed_meta', { deletedIds: Array.from(bcsSeedTombstonesStore) }, true).catch(() => {});
     } else {
       existing.isDeleted = true;
       existing.updatedAt = new Date().toISOString();

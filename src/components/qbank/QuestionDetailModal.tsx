@@ -73,6 +73,7 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
   const [reportOpen, setReportOpen] = useState(false);
+  const [showReference, setShowReference] = useState(false);
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [reportIssue, setReportIssue] = useState<ReportIssueType>('wrong_answer');
   const [reportComment, setReportComment, clearReportDraft] = usePersistentDraft<string>(
@@ -90,6 +91,7 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
     setZoomOpen(false);
     setZoomScale(1);
     setReportOpen(false);
+    setShowReference(false);
   }, [isOpen, question?.id, initialSelectedOption, personalNote, noteKey, setNoteDraft]);
 
   if (!isOpen || !question) return null;
@@ -158,18 +160,26 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
     }
   };
 
-  const metaItems = [
-    question.questionTypeLabel,
-    question.difficultyBn,
-    question.classNameBn,
-    question.courseNameBn,
-    question.subjectNameBn,
-    question.chapterNameBn,
-    question.topicNameBn,
-    question.examNameBn,
-    question.boardNameBn,
-    question.yearBn,
-  ].filter(Boolean);
+  const metaItems = Array.from(
+    new Set(
+      [
+        question.questionTypeLabel,
+        question.difficultyBn,
+        question.classNameBn,
+        question.courseNameBn,
+        question.subjectNameBn,
+        question.chapterNameBn,
+        question.topicNameBn,
+        question.examNameBn,
+        question.boardNameBn,
+        question.yearBn,
+        question.referenceBn,
+        question.bookNameBn,
+      ]
+        .map((item) => (typeof item === 'string' ? item.trim() : ''))
+        .filter(Boolean)
+    )
+  );
 
   return (
     <>
@@ -220,37 +230,57 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
           </div>
         }
       >
-        {/* Top Action & Metadata Bar */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            {metaItems.join(' · ')}
+        {/* Top Action Bar with Collapsible Reference */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            {metaItems.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setShowReference((v) => !v)}
+                className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  showReference
+                    ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-400'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>রেফারেন্স</span>
+              </button>
+            ) : <div />}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => onToggleBookmark(question)}
+                className={`min-h-[34px] min-w-[34px] p-1.5 rounded-lg border cursor-pointer flex items-center justify-center ${
+                  isBookmarked
+                    ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-700 text-amber-600'
+                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500'
+                }`}
+                title="বুকমার্ক"
+              >
+                <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleFavorite(question)}
+                className={`min-h-[34px] min-w-[34px] p-1.5 rounded-lg border cursor-pointer flex items-center justify-center ${
+                  isFavorite
+                    ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-300 dark:border-rose-700 text-rose-600'
+                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500'
+                }`}
+                title="পছন্দ"
+              >
+                <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => onToggleBookmark(question)}
-              className={`min-h-[38px] min-w-[38px] p-2 rounded-xl border cursor-pointer ${
-                isBookmarked
-                  ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-700 text-amber-600'
-                  : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500'
-              }`}
-              title="বুকমার্ক"
-            >
-              <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
-            </button>
-            <button
-              type="button"
-              onClick={() => onToggleFavorite(question)}
-              className={`min-h-[38px] min-w-[38px] p-2 rounded-xl border cursor-pointer ${
-                isFavorite
-                  ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-300 dark:border-rose-700 text-rose-600'
-                  : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500'
-              }`}
-              title="পছন্দ"
-            >
-              <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
-            </button>
-          </div>
+
+          {showReference && metaItems.length > 0 && (
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 px-3 py-2 text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed break-words">
+              <strong className="text-slate-800 dark:text-slate-100 mr-1">রেফারেন্স:</strong>
+              {metaItems.join(' · ')}
+            </div>
+          )}
         </div>
 
         {/* Question Stem */}

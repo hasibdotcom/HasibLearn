@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { createPortal } from 'react-dom';
 import {
   Edit3,
@@ -20,6 +20,8 @@ export const GlobalAdminToolbar: React.FC = () => {
     isAdmin,
     isEditModeActive,
     toggleEditMode,
+    isEditToolbarExpanded: isExpanded,
+    setIsEditToolbarExpanded: setIsExpanded,
     currentPageContext,
     openAddModal,
     openThemeModal,
@@ -36,8 +38,6 @@ export const GlobalAdminToolbar: React.FC = () => {
     isThemeModalOpen,
     isHeaderNavModalOpen,
   } = useAdminEdit();
-
-  const [isExpanded, setIsExpanded] = useState(false);
 
   // Strictly return null if the user is not an authenticated Admin or DOM is unavailable
   if (!isAdmin || typeof document === 'undefined') {
@@ -114,7 +114,7 @@ export const GlobalAdminToolbar: React.FC = () => {
               title="এই পেজে নতুন উপাদান বা সেকশন যুক্ত করুন"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-              <span>+ যোগ</span>
+              <span>যোগ</span>
             </button>
 
             {/* 2. Global Theme & Color Editor */}

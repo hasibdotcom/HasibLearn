@@ -773,7 +773,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
               return (
                 <div
                   key={q.id}
-                  className="bg-white dark:bg-[#131C31] rounded-2xl p-3.5 sm:p-4 border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-3"
+                  className="bg-white dark:bg-[#131C31] rounded-2xl p-3 border border-slate-200 dark:border-[#27354F] shadow-2xs space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap min-w-0">
@@ -949,7 +949,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                               onToggleQuestionRead(format.id, q.id, true);
                             }
                           }}
-                          className={`text-left px-3.5 py-2.5 rounded-xl border text-[14px] leading-[1.55] font-hind flex items-start justify-between gap-2.5 transition-all cursor-pointer ${optClass}`}
+                          className={`text-left px-3 py-2 rounded-xl border text-[14px] leading-[1.5] font-hind flex items-start justify-between gap-2 transition-all cursor-pointer ${optClass}`}
                         >
                           <div className="flex items-start gap-2 min-w-0 flex-1">
                             <span
