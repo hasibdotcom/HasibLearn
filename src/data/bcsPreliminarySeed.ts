@@ -7,6 +7,10 @@ import {
   buildBcs49thFormatQuestions,
   buildBcs49thTopicQuestions,
 } from './bcs49thQuestions';
+import {
+  buildBcs48thFormatQuestions,
+  buildBcs48thTopicQuestions,
+} from './bcs48thQuestions';
 
 function withBcs49thTopic(
   topic: Parameters<typeof buildBcs49thTopicQuestions>[0],
@@ -14,7 +18,12 @@ function withBcs49thTopic(
 ): FormatQuestionItem[] {
   const list50 = buildBcs50thTopicQuestions(topic, formatId);
   const list49 = buildBcs49thTopicQuestions(topic, formatId, list50.length + 1);
-  return [...list50, ...list49];
+  const list48 = buildBcs48thTopicQuestions(
+    topic,
+    formatId,
+    list50.length + list49.length + 1
+  );
+  return [...list50, ...list49, ...list48];
 }
 
 function makeBcsQuestion(
@@ -97,28 +106,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
     order: 14,
     iconName: 'ShieldCheck',
     themeColor: 'from-rose-600 to-red-800',
-    questions: [
-      makeBcsQuestion(
-        'q_48_sp_1',
-        'bcs_prev_48_special',
-        1,
-        'মানবদেহের কোন অঙ্গে ইনসুলিন হরমোন উৎপন্ন হয়?',
-        ['যকৃৎ', 'অগ্ন্যাশয়', 'বৃক্ক', 'প্লীহা'],
-        1,
-        'অগ্ন্যাশয়ের আইলেটস অব ল্যাঙ্গারহ্যান্সের বিটা কোষ থেকে ইনসুলিন নিঃসৃত হয়।',
-        ['সাধারণ বিজ্ঞান', 'জীববিজ্ঞান', 'BCS 48']
-      ),
-      makeBcsQuestion(
-        'q_48_sp_2',
-        'bcs_prev_48_special',
-        2,
-        'রক্তের গ্রুপ আবিষ্কার করেন কে?',
-        ['লুই পাস্তুর', 'কার্ল ল্যান্ডস্টেইনার', 'আলেকজান্ডার ফ্লেমিং', 'উইলিয়াম হার্ভে'],
-        1,
-        '১৯০১ সালে বিজ্ঞানী কার্ল ল্যান্ডস্টেইনার ABO রক্তের গ্রুপ আবিষ্কার করেন।',
-        ['সাধারণ বিজ্ঞান', 'মানবদেহ', 'BCS 48']
-      ),
-    ],
+    questions: buildBcs48thFormatQuestions('bcs_prev_48_special', '2025-07-18T00:00:00.000Z'),
   },
   {
     id: 'bcs_prev_47_general',

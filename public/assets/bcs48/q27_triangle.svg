@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 210" width="260" height="210" role="img" aria-label="ত্রিভুজ গণনার চিত্র">
+  <rect width="260" height="210" rx="12" fill="#ffffff"/>
+  <g fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Outer triangle -->
+    <polygon points="130,22 36,184 224,184"/>
+    <!-- Vertical median from apex to midpoint of base -->
+    <line x1="130" y1="22" x2="130" y2="184"/>
+    <!-- Segment from bottom-left vertex to midpoint of vertical line -->
+    <line x1="36" y1="184" x2="130" y2="108"/>
+  </g>
+</svg>

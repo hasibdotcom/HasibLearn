@@ -98,6 +98,7 @@ export function convertFormatQuestionsToMcq(
         topicNameBn: (Array.isArray(q.tags) && q.tags[0]) || subjectNameBn,
         chapterNameBn: subjectNameBn,
         difficulty: difficultyMap[q.difficulty || 'medium'] || 'মাঝারি',
+        ...(q.imageUrl ? { imageUrl: q.imageUrl, questionImage: q.imageUrl } : {}),
         order: q.order || idx + 1,
       };
     });

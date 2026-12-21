@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 185" width="480" height="185" role="img" aria-label="A, C, B বল ও লব্ধির চিত্র">
+  <defs>
+    <marker id="arrowDown" viewBox="0 0 12 12" refX="6" refY="10" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 1 1 L 6 11 L 11 1 Z" fill="#0f172a"/>
+    </marker>
+  </defs>
+  <rect width="480" height="185" rx="12" fill="#ffffff"/>
+  <!-- Top point labels -->
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="24" font-weight="600" fill="#0f172a" text-anchor="middle">
+    <text x="80" y="38">A</text>
+    <text x="240" y="38">C</text>
+    <text x="400" y="38">B</text>
+  </g>
+  <!-- Horizontal rod A - C - B -->
+  <line x1="80" y1="52" x2="400" y2="52" stroke="#0f172a" stroke-width="2.6" stroke-linecap="square"/>
+  <!-- Downward force arrows -->
+  <line x1="80" y1="52" x2="80" y2="112" stroke="#0f172a" stroke-width="2.4" marker-end="url(#arrowDown)"/>
+  <line x1="240" y1="52" x2="240" y2="112" stroke="#0f172a" stroke-width="2.4" marker-end="url(#arrowDown)"/>
+  <line x1="400" y1="52" x2="400" y2="112" stroke="#0f172a" stroke-width="2.4" marker-end="url(#arrowDown)"/>
+  <!-- Distance label between A and C -->
+  <text x="150" y="88" font-family="'Hind Siliguri', 'Noto Sans Bengali', sans-serif" font-size="20" font-weight="600" fill="#0f172a" text-anchor="middle">6 মিটার</text>
+  <!-- Bottom weight and resultant labels -->
+  <g font-family="'Hind Siliguri', 'Noto Sans Bengali', sans-serif" font-size="21" font-weight="600" fill="#0f172a" text-anchor="middle">
+    <text x="80" y="152">6 কেজি ওজন</text>
+    <text x="240" y="152">লব্ধি</text>
+    <text x="400" y="152">4 কেজি ওজন</text>
+  </g>
+</svg>

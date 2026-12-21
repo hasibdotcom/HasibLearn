@@ -172,10 +172,18 @@ class UniversalFormatService {
               existing.questions.every(
                 (q) => q && typeof q.id === 'string' && q.id.startsWith('q_49_sp_')
               );
+            const isLegacyBcs48Placeholder =
+              seedFmt.id === 'bcs_prev_48_special' &&
+              Array.isArray(existing.questions) &&
+              existing.questions.length <= 3 &&
+              existing.questions.every(
+                (q) => q && typeof q.id === 'string' && q.id.startsWith('q_48_sp_')
+              );
             const needsQuestions =
               ((!Array.isArray(existing.questions) || existing.questions.length === 0) ||
                 isLegacyBcs50Placeholder ||
                 isLegacyBcs49Placeholder ||
+                isLegacyBcs48Placeholder ||
                 isLegacyBcsSubjPlaceholder ||
                 needsBcs50Upgrade) &&
               Array.isArray(seedFmt.questions) &&
@@ -184,19 +192,19 @@ class UniversalFormatService {
             let mergedBcs49Subject = false;
             if (!needsQuestions && isBcs50SubjectSeed && Array.isArray(existing.questions) && Array.isArray(seedFmt.questions)) {
               const existingIds = new Set(existing.questions.map((q) => q?.id).filter(Boolean));
-              const missing49th = seedFmt.questions.filter(
+              const missingExamQs = seedFmt.questions.filter(
                 (q) =>
                   q &&
                   typeof q.id === 'string' &&
-                  q.id.startsWith('q_49th_') &&
+                  (q.id.startsWith('q_49th_') || q.id.startsWith('q_48th_')) &&
                   !existingIds.has(q.id)
               );
-              if (missing49th.length > 0) {
+              if (missingExamQs.length > 0) {
                 const maxOrder = existing.questions.reduce(
                   (acc, q) => Math.max(acc, Number(q?.order || q?.questionNumber || 0)),
                   0
                 );
-                const renumbered = missing49th.map((q, idx) => ({
+                const renumbered = missingExamQs.map((q, idx) => ({
                   ...q,
                   questionNumber: maxOrder + idx + 1,
                   order: maxOrder + idx + 1,
@@ -341,25 +349,39 @@ class UniversalFormatService {
             }
             return;
           }
+          if (seedFmt.id === 'bcs_prev_48_special' && Array.isArray(seedFmt.questions)) {
+            const curQs = Array.isArray(existing.questions) ? existing.questions : [];
+            const isLegacyPlaceholder =
+              curQs.length === 0 ||
+              (curQs.length <= 3 &&
+                curQs.every((q) => q && typeof q.id === 'string' && q.id.startsWith('q_48_sp_')));
+            if (isLegacyPlaceholder) {
+              nextFormats.set(seedFmt.id, {
+                ...existing,
+                questions: [...seedFmt.questions],
+              });
+            }
+            return;
+          }
           if (
             seedFmt.id.startsWith('bcs_subj_') &&
             Array.isArray(existing.questions) &&
             Array.isArray(seedFmt.questions)
           ) {
             const existingIds = new Set(existing.questions.map((q) => q?.id).filter(Boolean));
-            const missing49th = seedFmt.questions.filter(
+            const missingExamQs = seedFmt.questions.filter(
               (q) =>
                 q &&
                 typeof q.id === 'string' &&
-                q.id.startsWith('q_49th_') &&
+                (q.id.startsWith('q_49th_') || q.id.startsWith('q_48th_')) &&
                 !existingIds.has(q.id)
             );
-            if (missing49th.length > 0) {
+            if (missingExamQs.length > 0) {
               const maxOrder = existing.questions.reduce(
                 (acc, q) => Math.max(acc, Number(q?.order || q?.questionNumber || 0)),
                 0
               );
-              const renumbered = missing49th.map((q, idx) => ({
+              const renumbered = missingExamQs.map((q, idx) => ({
                 ...q,
                 questionNumber: maxOrder + idx + 1,
                 order: maxOrder + idx + 1,

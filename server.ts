@@ -9923,6 +9923,7 @@ const REAL_QUESTION_SEED_IDS = new Set<string>([
   'bcs_prev_50_mental',
   'bcs_prev_50_general',
   'bcs_prev_49_special',
+  'bcs_prev_48_special',
   'bcs_subj_bangla',
   'bcs_subj_english',
   'bcs_subj_bangladesh',
@@ -9958,6 +9959,16 @@ function isPlaceholderBcs49Questions(questions: any): boolean {
   return false;
 }
 
+function isPlaceholderBcs48Questions(questions: any): boolean {
+  if (!Array.isArray(questions) || questions.length === 0) return true;
+  if (questions.length <= 3) {
+    return questions.every(
+      (q: any) => q && typeof q.id === 'string' && q.id.startsWith('q_48_sp_')
+    );
+  }
+  return false;
+}
+
 function needsBcs50FormatUpgrade(formatId: string, questions: any): boolean {
   if (!Array.isArray(questions) || questions.length === 0) return true;
 
@@ -9967,6 +9978,15 @@ function needsBcs50FormatUpgrade(formatId: string, questions: any): boolean {
       (q: any) => q && typeof q.id === 'string' && q.id.startsWith('q_49th_')
     );
     if (all49Seed && questions.length < 100) return true;
+    return false;
+  }
+
+  if (formatId === 'bcs_prev_48_special') {
+    if (isPlaceholderBcs48Questions(questions)) return true;
+    const all48Seed = questions.every(
+      (q: any) => q && typeof q.id === 'string' && q.id.startsWith('q_48th_')
+    );
+    if (all48Seed && questions.length < 100) return true;
     return false;
   }
 
@@ -10066,19 +10086,19 @@ function backfillMissingBcsSeeds(): string[] {
           Array.isArray(fmt.questions)
         ) {
           const existingIds = new Set(existing.questions.map((q: any) => q?.id).filter(Boolean));
-          const missing49 = fmt.questions.filter(
+          const missingExamQs = fmt.questions.filter(
             (q: any) =>
               q &&
               typeof q.id === 'string' &&
-              q.id.startsWith('q_49th_') &&
+              (q.id.startsWith('q_49th_') || q.id.startsWith('q_48th_')) &&
               !existingIds.has(q.id)
           );
-          if (missing49.length > 0) {
+          if (missingExamQs.length > 0) {
             const maxOrder = existing.questions.reduce(
               (acc: number, q: any) => Math.max(acc, Number(q?.order || q?.questionNumber || 0)),
               0
             );
-            const renumbered = missing49.map((q: any, idx: number) => ({
+            const renumbered = missingExamQs.map((q: any, idx: number) => ({
               ...q,
               questionNumber: maxOrder + idx + 1,
               order: maxOrder + idx + 1,
@@ -10098,7 +10118,9 @@ function backfillMissingBcsSeeds(): string[] {
             if (
               q &&
               typeof q.id === 'string' &&
-              (q.id.startsWith('q_50th_') || q.id.startsWith('q_49th_')) &&
+              (q.id.startsWith('q_50th_') ||
+                q.id.startsWith('q_49th_') ||
+                q.id.startsWith('q_48th_')) &&
               Number(q.negativeMarks) === 0.5
             ) {
               negChanged = true;
