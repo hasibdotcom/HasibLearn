@@ -1059,11 +1059,11 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleJobSolutionClick(item)}
-                    className={`group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FCFDFE] to-blue-50/85 dark:from-[#152542] dark:via-[#121F38] dark:to-[#0E192E] border border-blue-200/80 dark:border-blue-700/45 shadow-[0_2px_8px_rgba(37,99,235,0.08)] hover:border-blue-400 hover:shadow-[0_6px_14px_rgba(37,99,235,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full ${
+                    className={`group relative px-1 pb-2 ${isAdmin ? 'pt-6' : 'pt-2'} sm:px-2 sm:py-2 rounded-xl bg-gradient-to-b from-white via-[#FCFDFE] to-blue-50/85 dark:from-[#152542] dark:via-[#121F38] dark:to-[#0E192E] border border-blue-200/80 dark:border-blue-700/45 shadow-[0_2px_6px_rgba(37,99,235,0.06)] hover:border-blue-400 hover:shadow-[0_4px_12px_rgba(37,99,235,0.16)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[72px] sm:min-h-[80px] h-full ${
                       isHiddenItem ? 'opacity-65 border-dashed border-amber-400' : ''
                     }`}
                   >
-                    <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5">
+                    <div className="absolute top-0.5 right-0.5 z-10 flex items-center gap-0.5">
                       {isAdmin && (
                         <button
                           type="button"
@@ -1083,7 +1083,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                               },
                             });
                           }}
-                          className="p-1 rounded-md bg-white/90 dark:bg-slate-800/90 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-700/60 hover:bg-blue-50 cursor-pointer"
+                          className="p-0.5 rounded bg-white/95 dark:bg-slate-800/95 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-700/60 hover:bg-blue-50 cursor-pointer"
                           title="এডিট করুন"
                         >
                           <Edit2 className="w-2.5 h-2.5" />
@@ -1092,17 +1092,17 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
                     {isAdmin && isHiddenItem && (
-                      <span className="absolute top-1 left-1 text-[9px] font-bold px-1 rounded bg-amber-500 text-white">
+                      <span className="absolute top-0.5 left-0.5 text-[8.5px] font-bold px-1 rounded bg-amber-500 text-white">
                         লুকানো
                       </span>
                     )}
-                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-blue-100 to-sky-100 dark:from-blue-900/70 dark:to-sky-900/70 text-blue-700 dark:text-blue-300 ring-1 ring-blue-300/70 dark:ring-blue-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
-                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-blue-700 dark:text-blue-300" />
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-blue-100 to-sky-100 dark:from-blue-900/70 dark:to-sky-900/70 text-blue-700 dark:text-blue-300 ring-1 ring-blue-300/70 dark:ring-blue-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
+                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-700 dark:text-blue-300" />
                     </div>
-                    <h4 className="text-[11px] sm:text-[12px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors leading-tight line-clamp-2 break-words">
+                    <h4 className="text-[10.5px] sm:text-[11.5px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors leading-tight line-clamp-2 break-words">
                       {item.titleBn}
                     </h4>
-                    <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-blue-700/85 dark:text-blue-300/85 leading-tight max-w-full tabular-nums">
+                    <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9px] sm:text-[10px] font-semibold text-blue-700/85 dark:text-blue-300/85 leading-tight max-w-full tabular-nums">
                       <CheckSquare className="w-2.5 h-2.5 text-blue-600 dark:text-blue-400 shrink-0" />
                       <span className="truncate">{item.questionCountBn}</span>
                     </p>
@@ -1240,11 +1240,11 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleFormat2Click(item)}
-                    className={`group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FFFDF9] to-amber-50/85 dark:from-[#291E14] dark:via-[#221911] dark:to-[#1A130D] border border-amber-200/85 dark:border-amber-700/45 shadow-[0_2px_8px_rgba(217,119,6,0.08)] hover:border-amber-400 hover:shadow-[0_6px_14px_rgba(217,119,6,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full ${
+                    className={`group relative px-1 pb-2 ${isAdmin ? 'pt-6' : 'pt-2'} sm:px-2 sm:py-2 rounded-xl bg-gradient-to-b from-white via-[#FFFDF9] to-amber-50/85 dark:from-[#291E14] dark:via-[#221911] dark:to-[#1A130D] border border-amber-200/85 dark:border-amber-700/45 shadow-[0_2px_6px_rgba(217,119,6,0.06)] hover:border-amber-400 hover:shadow-[0_4px_12px_rgba(217,119,6,0.16)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[72px] sm:min-h-[80px] h-full ${
                       isHiddenItem ? 'opacity-65 border-dashed border-amber-500' : ''
                     }`}
                   >
-                    <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5">
+                    <div className="absolute top-0.5 right-0.5 z-10 flex items-center gap-0.5">
                       {isAdmin && (
                         <button
                           type="button"
@@ -1264,7 +1264,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                               },
                             });
                           }}
-                          className="p-1 rounded-md bg-white/90 dark:bg-slate-800/90 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-700/60 hover:bg-amber-50 cursor-pointer"
+                          className="p-0.5 rounded bg-white/95 dark:bg-slate-800/95 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-700/60 hover:bg-amber-50 cursor-pointer"
                           title="এডিট করুন"
                         >
                           <Edit2 className="w-2.5 h-2.5" />
@@ -1273,17 +1273,17 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
                     {isAdmin && isHiddenItem && (
-                      <span className="absolute top-1 left-1 text-[9px] font-bold px-1 rounded bg-amber-500 text-white">
+                      <span className="absolute top-0.5 left-0.5 text-[8.5px] font-bold px-1 rounded bg-amber-500 text-white">
                         লুকানো
                       </span>
                     )}
-                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/70 dark:to-orange-900/70 text-amber-700 dark:text-amber-300 ring-1 ring-amber-300/75 dark:ring-amber-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
-                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-amber-700 dark:text-amber-300" />
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/70 dark:to-orange-900/70 text-amber-700 dark:text-amber-300 ring-1 ring-amber-300/75 dark:ring-amber-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
+                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-700 dark:text-amber-300" />
                     </div>
-                    <h4 className="text-[11px] sm:text-[12px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors leading-tight line-clamp-2 break-words">
+                    <h4 className="text-[10.5px] sm:text-[11.5px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors leading-tight line-clamp-2 break-words">
                       {item.titleBn}
                     </h4>
-                    <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-amber-800/80 dark:text-amber-300/85 leading-tight max-w-full tabular-nums">
+                    <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9px] sm:text-[10px] font-semibold text-amber-800/80 dark:text-amber-300/85 leading-tight max-w-full tabular-nums">
                       <CheckSquare className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 shrink-0" />
                       <span className="truncate">{item.questionCountBn}</span>
                     </p>
@@ -1421,11 +1421,11 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   <motion.div
                     layout
                     onClick={() => handleFormat4Click(item)}
-                    className={`group relative px-1.5 py-2 sm:px-2.5 sm:py-2.5 rounded-xl bg-gradient-to-b from-white via-[#FFFAFB] to-rose-50/85 dark:from-[#2B1623] dark:via-[#23121D] dark:to-[#1B0D16] border border-rose-200/80 dark:border-rose-700/45 shadow-[0_2px_8px_rgba(225,29,72,0.08)] hover:border-rose-400 hover:shadow-[0_6px_14px_rgba(225,29,72,0.18)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[80px] sm:min-h-[88px] h-full ${
+                    className={`group relative px-1 pb-2 ${isAdmin ? 'pt-6' : 'pt-2'} sm:px-2 sm:py-2 rounded-xl bg-gradient-to-b from-white via-[#FFFAFB] to-rose-50/85 dark:from-[#2B1623] dark:via-[#23121D] dark:to-[#1B0D16] border border-rose-200/80 dark:border-rose-700/45 shadow-[0_2px_6px_rgba(225,29,72,0.06)] hover:border-rose-400 hover:shadow-[0_4px_12px_rgba(225,29,72,0.16)] transition-all duration-150 cursor-pointer active:scale-[0.97] flex flex-col items-center justify-center text-center min-h-[72px] sm:min-h-[80px] h-full ${
                       isHiddenItem ? 'opacity-65 border-dashed border-amber-400' : ''
                     }`}
                   >
-                    <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5">
+                    <div className="absolute top-0.5 right-0.5 z-10 flex items-center gap-0.5">
                       {isAdmin && (
                         <button
                           type="button"
@@ -1445,7 +1445,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                               },
                             });
                           }}
-                          className="p-1 rounded-md bg-white/90 dark:bg-slate-800/90 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-700/60 hover:bg-rose-50 cursor-pointer"
+                          className="p-0.5 rounded bg-white/95 dark:bg-slate-800/95 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-700/60 hover:bg-rose-50 cursor-pointer"
                           title="এডিট করুন"
                         >
                           <Edit2 className="w-2.5 h-2.5" />
@@ -1454,17 +1454,17 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                       <FormatAdminManageButton formatKeyOrId={item.id} formatTitle={item.titleBn} />
                     </div>
                     {isAdmin && isHiddenItem && (
-                      <span className="absolute top-1 left-1 text-[9px] font-bold px-1 rounded bg-amber-500 text-white">
+                      <span className="absolute top-0.5 left-0.5 text-[8.5px] font-bold px-1 rounded bg-amber-500 text-white">
                         লুকানো
                       </span>
                     )}
-                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-rose-100 to-pink-100 dark:from-rose-900/70 dark:to-pink-900/70 text-rose-700 dark:text-rose-300 ring-1 ring-rose-300/70 dark:ring-rose-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
-                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-rose-700 dark:text-rose-300" />
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-rose-100 to-pink-100 dark:from-rose-900/70 dark:to-pink-900/70 text-rose-700 dark:text-rose-300 ring-1 ring-rose-300/70 dark:ring-rose-600/50 flex items-center justify-center mb-1 transition-transform duration-150 group-hover:scale-105 shrink-0">
+                      <DynamicCmsIcon iconName={(item as any).iconName} defaultIcon={Icon} className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-700 dark:text-rose-300" />
                     </div>
-                    <h4 className="text-[11px] sm:text-[12px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-rose-700 dark:group-hover:text-rose-300 transition-colors leading-tight line-clamp-2 break-words">
+                    <h4 className="text-[10.5px] sm:text-[11.5px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-rose-700 dark:group-hover:text-rose-300 transition-colors leading-tight line-clamp-2 break-words">
                       {item.titleBn}
                     </h4>
-                    <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-rose-800/80 dark:text-rose-300/85 leading-tight max-w-full tabular-nums">
+                    <p className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9px] sm:text-[10px] font-semibold text-rose-800/80 dark:text-rose-300/85 leading-tight max-w-full tabular-nums">
                       <CheckSquare className="w-2.5 h-2.5 text-rose-600 dark:text-rose-400 shrink-0" />
                       <span className="truncate">{item.questionCountBn}</span>
                     </p>

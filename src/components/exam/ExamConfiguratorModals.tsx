@@ -65,22 +65,22 @@ const ExamParamsControlRow: React.FC<{
   const uniquePresets = Array.from(new Set(presets)).sort((a, b) => a - b);
 
   return (
-    <div className="space-y-3.5 pt-1">
+    <div className="space-y-2.5 pt-0.5">
       {/* Question Count */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-xs">
+      <div className="space-y-1">
+        <div className="flex items-center justify-between text-[11.5px]">
           <span className="font-bold text-slate-700">প্রশ্ন সংখ্যা নির্বাচন করুন</span>
           <span className="font-black text-emerald-700 tabular-nums">
             {toBengaliDigits(Math.min(questionCount, Math.max(1, maxQuestions || questionCount)))}টি প্রশ্ন
           </span>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1">
           {uniquePresets.map((n) => (
             <button
               key={n}
               type="button"
               onClick={() => setQuestionCount(n)}
-              className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer tabular-nums ${
+              className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer tabular-nums ${
                 questionCount === n
                   ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                   : 'bg-emerald-50/60 text-emerald-900 border-emerald-200 hover:bg-emerald-100'
@@ -93,21 +93,21 @@ const ExamParamsControlRow: React.FC<{
       </div>
 
       {/* Duration & Negative Mark */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-[11.5px]">
             <span className="font-bold text-slate-700">সময়সীমা (মিনিট)</span>
             <span className="font-black text-emerald-700 tabular-nums">
               {toBengaliDigits(durationMinutes)} মিনিট
             </span>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1">
             {[5, 10, 15, 20, 30, 60].map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setDurationMinutes(m)}
-                className={`min-h-[36px] px-2.5 py-1 rounded-xl text-xs font-bold border transition-all cursor-pointer tabular-nums ${
+                className={`min-h-[30px] px-2 py-0.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer tabular-nums ${
                   durationMinutes === m
                     ? 'bg-emerald-600 text-white border-emerald-600'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50'
@@ -119,14 +119,14 @@ const ExamParamsControlRow: React.FC<{
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-[11.5px]">
             <span className="font-bold text-slate-700">নেগেটিভ মার্কিং</span>
             <span className="font-black text-rose-600 tabular-nums">
               {negativeMarking === 0 ? 'নেই' : `-${toBengaliDigits(negativeMarking)}`}
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-3 gap-1">
             {[
               { val: 0, label: '০ (নেই)' },
               { val: 0.25, label: '০.২৫' },
@@ -136,7 +136,7 @@ const ExamParamsControlRow: React.FC<{
                 key={item.val}
                 type="button"
                 onClick={() => setNegativeMarking(item.val)}
-                className={`min-h-[36px] px-2 py-1 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                className={`min-h-[30px] px-1.5 py-0.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer whitespace-nowrap ${
                   negativeMarking === item.val
                     ? 'bg-emerald-600 text-white border-emerald-600'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50'
@@ -150,16 +150,16 @@ const ExamParamsControlRow: React.FC<{
       </div>
 
       {/* Randomize toggle */}
-      <label className="flex items-center justify-between p-3 rounded-xl bg-emerald-50/70 border border-emerald-100 cursor-pointer">
-        <span className="flex items-center gap-2 text-xs font-bold text-emerald-950">
-          <Shuffle className="w-4 h-4 text-emerald-700" />
+      <label className="flex items-center justify-between px-2.5 py-2 rounded-xl bg-emerald-50/70 border border-emerald-100 cursor-pointer">
+        <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-950">
+          <Shuffle className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
           প্রশ্নের ক্রম এলোমেলো করুন (Randomize)
         </span>
         <input
           type="checkbox"
           checked={randomize}
           onChange={(e) => setRandomize(e.target.checked)}
-          className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+          className="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0"
         />
       </label>
     </div>
@@ -941,7 +941,7 @@ export const CategoryModelTestModal: React.FC<{
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer"
+              className="min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer whitespace-nowrap"
             >
               বন্ধ করুন
             </button>
@@ -949,7 +949,7 @@ export const CategoryModelTestModal: React.FC<{
               type="button"
               disabled={!hasQuestions}
               onClick={handleStart}
-              className="min-h-[40px] px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
+              className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>মডেল টেস্ট শুরু করুন</span>
@@ -958,17 +958,17 @@ export const CategoryModelTestModal: React.FC<{
         </div>
       }
     >
-      <div className="space-y-4">
-        <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-100 flex items-center justify-between">
-          <div>
-            <div className="text-xs font-bold text-emerald-950">ডাটাবেসে উপলব্ধ প্রশ্ন</div>
-            <div className="text-[11px] text-emerald-700">
+      <div className="space-y-2.5">
+        <div className="px-3 py-2 rounded-xl bg-emerald-50/70 border border-emerald-100 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-[11.5px] font-bold text-emerald-950">ডাটাবেসে উপলব্ধ প্রশ্ন</div>
+            <div className="text-[10.5px] text-emerald-700 truncate">
               {hasQuestions
-                ? 'প্রশ্নসংখ্যা ও সময় নির্বাচন করে এখনই পরীক্ষা শুরু করুন'
+                ? 'প্রশ্নসংখ্যা ও সময় নির্বাচন করে শুরু করুন'
                 : 'শিগগিরই এই ক্যাটাগরিতে নতুন প্রশ্ন যুক্ত হচ্ছে'}
             </div>
           </div>
-          <span className="px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-emerald-800 font-black text-sm tabular-nums">
+          <span className="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-800 font-black text-xs tabular-nums whitespace-nowrap shrink-0">
             {toBengaliDigits(category.questionCount)} টি
           </span>
         </div>

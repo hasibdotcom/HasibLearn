@@ -562,158 +562,159 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
           whileHover={{ y: -2 }}
-          className={`rounded-[20px] border bg-[#FFFFFF] dark:bg-[#1F1219] p-3 sm:p-4 transition-all duration-200 shadow-[0_6px_24px_-8px_rgba(76,13,38,0.08)] hover:shadow-[0_12px_30px_-10px_rgba(190,18,60,0.18)] ${
+          className={`rounded-2xl border bg-[#FFFFFF] dark:bg-[#1F1219] p-2.5 sm:p-3 transition-all duration-200 shadow-[0_4px_16px_-8px_rgba(76,13,38,0.08)] hover:shadow-[0_8px_22px_-10px_rgba(190,18,60,0.16)] ${
             isSelected
               ? 'border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/20'
               : 'border-[#EEDBD4] dark:border-[#3D2230] hover:border-[#BE123C]/50 dark:hover:border-[#FB7185]/50'
           }`}
         >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3.5 min-w-0 flex-1">
-            {batchMode && (
-              <button
-                type="button"
-                onClick={() => {
-                  const next = new Set(selectedIds);
-                  if (next.has(item.id)) next.delete(item.id);
-                  else next.add(item.id);
-                  setSelectedIds(next);
-                }}
-                className="mt-1 text-[#7A5C67] dark:text-[#C9AEB8] cursor-pointer shrink-0 min-w-[34px] min-h-[34px] flex items-center justify-center"
-                aria-label="আইটেম নির্বাচন করুন"
-              >
-                {isSelected ? (
-                  <CheckSquare className="w-5 h-5 text-rose-600" />
-                ) : (
-                  <Square className="w-5 h-5" />
-                )}
-              </button>
-            )}
+        {/* Compact Top Row: Checkbox + Thumbnail + Status/Actions */}
+        <div className="space-y-1.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              {batchMode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = new Set(selectedIds);
+                    if (next.has(item.id)) next.delete(item.id);
+                    else next.add(item.id);
+                    setSelectedIds(next);
+                  }}
+                  className="text-[#7A5C67] dark:text-[#C9AEB8] cursor-pointer shrink-0 w-7 h-7 flex items-center justify-center"
+                  aria-label="আইটেম নির্বাচন করুন"
+                >
+                  {isSelected ? (
+                    <CheckSquare className="w-4 h-4 text-rose-600" />
+                  ) : (
+                    <Square className="w-4 h-4" />
+                  )}
+                </button>
+              )}
 
-            <ContentCoverThumb item={item} />
+              <div className="scale-90 origin-left shrink-0">
+                <ContentCoverThumb item={item} />
+              </div>
 
-            <div className="min-w-0 flex-1 space-y-1.5">
-              {/* Dual-coded Status + Clean Unboxed Metadata */}
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#7A5C67] dark:text-[#C9AEB8]">
+              <div className="min-w-0 flex-1 space-y-0.5">
                 <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border font-semibold ${statusVisual.tone} ${statusVisual.dotBg}`}
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${statusVisual.tone} ${statusVisual.dotBg}`}
                 >
                   {statusVisual.icon}
                   <span>{statusVisual.label}</span>
                 </span>
                 {[item.classNameBn, item.courseNameBn, item.subjectNameBn]
                   .filter(Boolean)
-                  .slice(0, 2)
+                  .slice(0, 1)
                   .map((meta, idx) => (
-                    <React.Fragment key={idx}>
-                      <span aria-hidden="true">·</span>
-                      <span className="truncate max-w-[140px] font-medium">{meta}</span>
-                    </React.Fragment>
+                    <p key={idx} className="text-[10.5px] text-[#7A5C67] dark:text-[#C9AEB8] truncate font-medium">
+                      {meta}
+                    </p>
                   ))}
               </div>
+            </div>
 
-              <h3
-                onClick={() => handleOpenItem(item)}
-                className="text-sm sm:text-base font-bold text-[#2D1420] dark:text-[#FDF2F6] leading-snug cursor-pointer hover:text-[#BE123C] dark:hover:text-[#FBBF24] transition-colors line-clamp-2"
+            <div className="flex items-center gap-1 shrink-0">
+              {isAdmin && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openEditor({
+                        id: `study_card_${item.id}`,
+                        elementKey: `study_card_${item.id}`,
+                        titleBn: item.titleBn,
+                        type: 'card',
+                      })
+                    }
+                    aria-label={`${item.titleBn} এডিট করুন`}
+                    title="এডিট করুন"
+                    className="w-7 h-7 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                  >
+                    <Edit2 className="w-3 h-3" />
+                  </button>
+                  <FormatAdminManageButton
+                    formatKeyOrId={item.id}
+                    formatTitle={item.titleBn}
+                    variant="icon"
+                  />
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => handleToggleBookmark(item)}
+                className={`w-7 h-7 rounded-lg border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
+                  item.isBookmarked
+                    ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-700 text-amber-600 dark:text-amber-400'
+                    : 'bg-[#FBF1EE] dark:bg-[#2A1822] border-[#EEDBD4] dark:border-[#4A293B] text-[#7A5C67] dark:text-[#C9AEB8] hover:text-[#2D1420] dark:hover:text-white'
+                }`}
+                title="বুকমার্ক"
+                aria-label="বুকমার্ক"
               >
-                {item.titleBn}
-              </h3>
-
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#7A5C67] dark:text-[#C9AEB8] tabular-nums">
-                {item.chapterNameBn && (
-                  <>
-                    <span className="truncate max-w-[180px]">{item.chapterNameBn}</span>
-                    <span aria-hidden="true">·</span>
-                  </>
-                )}
-                <span>
-                  সর্বশেষ পড়া: {formatReadingDateBn(item.lastActivityAt)} ({formatRelativeTimeBn(item.lastActivityAt)})
-                </span>
-              </div>
+                <Bookmark className={`w-3.5 h-3.5 ${item.isBookmarked ? 'fill-current' : ''}`} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleToggleFavorite(item)}
+                className={`w-7 h-7 rounded-lg border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
+                  item.isFavorite
+                    ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-400'
+                    : 'bg-[#FBF1EE] dark:bg-[#2A1822] border-[#EEDBD4] dark:border-[#4A293B] text-[#7A5C67] dark:text-[#C9AEB8] hover:text-[#2D1420] dark:hover:text-white'
+                }`}
+                title="পছন্দ"
+                aria-label="পছন্দ"
+              >
+                <Heart className={`w-3.5 h-3.5 ${item.isFavorite ? 'fill-current' : ''}`} />
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            {isAdmin && (
+          <h3
+            onClick={() => handleOpenItem(item)}
+            className="w-full text-[13.5px] sm:text-sm font-bold text-[#2D1420] dark:text-[#FDF2F6] leading-snug cursor-pointer hover:text-[#BE123C] dark:hover:text-[#FBBF24] transition-colors line-clamp-2 break-words"
+          >
+            {item.titleBn}
+          </h3>
+
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10.5px] text-[#7A5C67] dark:text-[#C9AEB8] tabular-nums">
+            {item.chapterNameBn && (
               <>
-                <button
-                  type="button"
-                  onClick={() =>
-                    openEditor({
-                      id: `study_card_${item.id}`,
-                      elementKey: `study_card_${item.id}`,
-                      titleBn: item.titleBn,
-                      type: 'card',
-                    })
-                  }
-                  aria-label={`${item.titleBn} এডিট করুন`}
-                  title="এডিট করুন"
-                  className="min-h-[38px] min-w-[38px] p-1.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
-                >
-                  <Edit2 className="w-3.5 h-3.5" />
-                </button>
-                <FormatAdminManageButton
-                  formatKeyOrId={item.id}
-                  formatTitle={item.titleBn}
-                  variant="icon"
-                />
+                <span className="truncate max-w-[160px]">{item.chapterNameBn}</span>
+                <span aria-hidden="true">·</span>
               </>
             )}
-            <button
-              type="button"
-              onClick={() => handleToggleBookmark(item)}
-              className={`min-h-[40px] min-w-[40px] p-2 rounded-xl border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
-                item.isBookmarked
-                  ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-700 text-amber-600 dark:text-amber-400'
-                  : 'bg-[#FBF1EE] dark:bg-[#2A1822] border-[#EEDBD4] dark:border-[#4A293B] text-[#7A5C67] dark:text-[#C9AEB8] hover:text-[#2D1420] dark:hover:text-white'
-              }`}
-              title="বুকমার্ক"
-              aria-label="বুকমার্ক"
-            >
-              <Bookmark className={`w-4 h-4 ${item.isBookmarked ? 'fill-current' : ''}`} />
-            </button>
-            <button
-              type="button"
-              onClick={() => handleToggleFavorite(item)}
-              className={`min-h-[40px] min-w-[40px] p-2 rounded-xl border cursor-pointer transition-all duration-150 flex items-center justify-center active:scale-95 ${
-                item.isFavorite
-                  ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-400'
-                  : 'bg-[#FBF1EE] dark:bg-[#2A1822] border-[#EEDBD4] dark:border-[#4A293B] text-[#7A5C67] dark:text-[#C9AEB8] hover:text-[#2D1420] dark:hover:text-white'
-              }`}
-              title="পছন্দ"
-              aria-label="পছন্দ"
-            >
-              <Heart className={`w-4 h-4 ${item.isFavorite ? 'fill-current' : ''}`} />
-            </button>
+            <span>
+              সর্বশেষ: {formatReadingDateBn(item.lastActivityAt)} ({formatRelativeTimeBn(item.lastActivityAt)})
+            </span>
           </div>
         </div>
 
         {/* Unit Breakdown & Dynamic Progress Bar */}
-        <div className="mt-4 pt-3.5 border-t border-[#EEDBD4] dark:border-[#3D2230] space-y-2.5">
-          <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
-            <div className="rounded-xl bg-[#F9EFEA] dark:bg-[#170D13] px-2.5 py-2">
-              <div className="text-[11px] text-[#7A5C67] dark:text-[#C9AEB8]">মোট {item.unitLabelBn}</div>
-              <div className="font-bold text-[#2D1420] dark:text-[#FDF2F6] mt-0.5">{item.totalUnits}</div>
+        <div className="mt-2.5 pt-2 border-t border-[#EEDBD4] dark:border-[#3D2230] space-y-1.5">
+          <div className="grid grid-cols-3 gap-1.5 text-[11px] tabular-nums">
+            <div className="rounded-lg bg-[#F9EFEA] dark:bg-[#170D13] px-2 py-1">
+              <div className="text-[9.5px] text-[#7A5C67] dark:text-[#C9AEB8]">মোট {item.unitLabelBn}</div>
+              <div className="font-bold text-[#2D1420] dark:text-[#FDF2F6]">{item.totalUnits}</div>
             </div>
-            <div className="rounded-xl bg-[#F9EFEA] dark:bg-[#170D13] px-2.5 py-2">
-              <div className="text-[11px] text-[#7A5C67] dark:text-[#C9AEB8]">পড়া হয়েছে</div>
-              <div className={`font-bold mt-0.5 ${progressTone.textClass}`}>{item.completedUnits}</div>
+            <div className="rounded-lg bg-[#F9EFEA] dark:bg-[#170D13] px-2 py-1">
+              <div className="text-[9.5px] text-[#7A5C67] dark:text-[#C9AEB8]">পড়া হয়েছে</div>
+              <div className={`font-bold ${progressTone.textClass}`}>{item.completedUnits}</div>
             </div>
-            <div className="rounded-xl bg-[#F9EFEA] dark:bg-[#170D13] px-2.5 py-2">
-              <div className="text-[11px] text-[#7A5C67] dark:text-[#C9AEB8]">বাকি আছে</div>
-              <div className="font-bold text-[#2D1420] dark:text-[#E7D4DC] mt-0.5">{item.remainingUnits}</div>
+            <div className="rounded-lg bg-[#F9EFEA] dark:bg-[#170D13] px-2 py-1">
+              <div className="text-[9.5px] text-[#7A5C67] dark:text-[#C9AEB8]">বাকি আছে</div>
+              <div className="font-bold text-[#2D1420] dark:text-[#E7D4DC]">{item.remainingUnits}</div>
             </div>
           </div>
 
-          <div className="w-full h-2.5 bg-[#F2E4DF] dark:bg-[#2F1B25] rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-[#F2E4DF] dark:bg-[#2F1B25] rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-[width] duration-700 ease-out ${progressTone.barClass}`}
               style={{ width: `${item.percentage}%` }}
             />
           </div>
 
-          <div className="flex items-center justify-between text-xs font-semibold tabular-nums">
-            <span className={`inline-flex items-center px-2 py-0.5 rounded-lg border text-[11px] ${progressTone.badgeClass}`}>
+          <div className="flex items-center justify-between text-[10.5px] font-semibold tabular-nums">
+            <span className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] ${progressTone.badgeClass}`}>
               সম্পন্ন: {item.percentage}%
             </span>
             <span className="text-[#7A5C67] dark:text-[#C9AEB8]">
@@ -724,63 +725,63 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
         </div>
 
         {item.personalNote && (
-          <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300 truncate">
-            <StickyNote className="w-3.5 h-3.5 shrink-0" />
+          <div className="mt-1.5 flex items-center gap-1 text-[10.5px] font-medium text-amber-700 dark:text-amber-300 truncate">
+            <StickyNote className="w-3 h-3 shrink-0" />
             <span className="truncate">{item.personalNote}</span>
           </div>
         )}
 
-        {/* Card Footer Actions */}
-        <div className="mt-3.5 pt-3 border-t border-[#EEDBD4] dark:border-[#3D2230] flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+        {/* Compact Single-Line Footer Actions */}
+        <div className="mt-2 pt-2 border-t border-[#EEDBD4] dark:border-[#3D2230] flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1">
             {!isCompleted ? (
               <button
                 type="button"
                 onClick={() => handleSingleComplete(item)}
-                className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#EEDBD4] dark:border-[#4A293B] bg-[#FBF1EE] dark:bg-[#2A1822] text-[11px] font-semibold text-[#2D1420] dark:text-[#F5E1E8] hover:border-emerald-500 hover:text-[#059669] dark:hover:text-[#34D399] flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
+                className="min-h-[30px] px-2 py-1 rounded-lg border border-[#EEDBD4] dark:border-[#4A293B] bg-[#FBF1EE] dark:bg-[#2A1822] text-[10.5px] font-semibold text-[#2D1420] dark:text-[#F5E1E8] hover:border-emerald-500 hover:text-[#059669] dark:hover:text-[#34D399] flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
               >
-                <Check className="w-3.5 h-3.5" />
+                <Check className="w-3 h-3" />
                 <span>সম্পূর্ণ</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => handleSingleReRead(item)}
-                className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#D97706]/35 bg-[#D97706]/10 text-[11px] font-semibold text-[#B45309] dark:text-[#FBBF24] flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="min-h-[30px] px-2 py-1 rounded-lg border border-[#D97706]/35 bg-[#D97706]/10 text-[10.5px] font-semibold text-[#B45309] dark:text-[#FBBF24] flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>আবার পড়ুন</span>
+                <RotateCcw className="w-3 h-3" />
+                <span>আবার</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={() => setConfirmDialog({ kind: 'reset_single', item })}
-              className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#EEDBD4] dark:border-[#4A293B] bg-[#FBF1EE] dark:bg-[#2A1822] text-[11px] font-semibold text-[#7A5C67] dark:text-[#C9AEB8] hover:border-amber-400 hover:text-amber-700 dark:hover:text-amber-400 flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
+              className="min-h-[30px] px-2 py-1 rounded-lg border border-[#EEDBD4] dark:border-[#4A293B] bg-[#FBF1EE] dark:bg-[#2A1822] text-[10.5px] font-semibold text-[#7A5C67] dark:text-[#C9AEB8] hover:border-amber-400 hover:text-amber-700 dark:hover:text-amber-400 flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
               title="অগ্রগতি রিসেট করুন"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3 h-3" />
               <span>রিসেট</span>
             </button>
 
             <button
               type="button"
               onClick={() => setConfirmDialog({ kind: 'delete_single', item })}
-              className="min-h-[38px] min-w-[38px] p-1.5 rounded-xl border border-[#EEDBD4] dark:border-[#4A293B] bg-[#FBF1EE] dark:bg-[#2A1822] text-[#7A5C67] dark:text-[#C9AEB8] hover:border-rose-400 hover:text-rose-600 flex items-center justify-center cursor-pointer transition-colors"
+              className="min-h-[30px] w-[30px] p-1 rounded-lg border border-[#EEDBD4] dark:border-[#4A293B] bg-[#FBF1EE] dark:bg-[#2A1822] text-[#7A5C67] dark:text-[#C9AEB8] hover:border-rose-400 hover:text-rose-600 flex items-center justify-center cursor-pointer transition-colors"
               title="ইতিহাস মুছুন"
               aria-label="ইতিহাস মুছুন"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-3 h-3" />
             </button>
           </div>
 
           <button
             type="button"
             onClick={() => handleOpenItem(item)}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#881337] via-[#BE123C] to-[#D97706] hover:brightness-110 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs shadow-[#BE123C]/25 transition-all active:scale-[0.98]"
+            className="min-h-[30px] px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#881337] via-[#BE123C] to-[#D97706] hover:brightness-110 text-white text-[10.5px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-xs shadow-[#BE123C]/25 transition-all active:scale-[0.98]"
           >
-            <Play className="w-3.5 h-3.5 fill-current" />
-            <span>{isCompleted ? 'রিভিশন দেখুন' : 'Continue Reading'}</span>
+            <Play className="w-3 h-3 fill-current" />
+            <span>{isCompleted ? 'রিভিশন' : 'পড়া চালু করুন'}</span>
           </button>
         </div>
       </motion.article>
@@ -796,7 +797,7 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
         </div>
       )}
 
-      <div className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-3.5 sm:pt-5 space-y-5">
+      <div className="max-w-6xl mx-auto px-3 sm:px-5 pt-2.5 sm:pt-4 space-y-2.5 sm:space-y-3.5">
         {/* Premier Gradient Study Dashboard Header */}
         <EditableElement
           elementKey="study_dashboard_header"
@@ -808,55 +809,49 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#4C0D26] via-[#881337] to-[#D97706] text-white p-4 sm:p-6 shadow-[0_18px_42px_-14px_rgba(76,13,38,0.52)] border border-white/15"
+            className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#4C0D26] via-[#881337] to-[#D97706] text-white p-3 sm:p-4 shadow-[0_12px_28px_-12px_rgba(76,13,38,0.45)] border border-white/15"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-20 -right-12 w-64 h-64 rounded-full bg-[#F59E0B]/20 blur-3xl"
+              className="pointer-events-none absolute -top-20 -right-12 w-56 h-56 rounded-full bg-[#F59E0B]/20 blur-3xl"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-20 left-1/4 w-72 h-44 rounded-full bg-[#FB7185]/18 blur-3xl"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.09),transparent_48%)]"
+              className="pointer-events-none absolute -bottom-20 left-1/4 w-64 h-36 rounded-full bg-[#FB7185]/18 blur-3xl"
             />
 
-            <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-3.5">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-white/15 to-white/5 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0 shadow-inner">
-                  <BookOpen className="w-6 h-6 sm:w-7 sm:h-7 text-[#FDE68A]" />
+            <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-white/12 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0 shadow-inner">
+                  <BookOpen className="w-4.5 h-4.5 sm:w-5.5 sm:h-5.5 text-[#FDE68A]" />
                 </div>
-                <div className="min-w-0">
-                  <div className="text-[11px] font-semibold text-[#FDE68A] flex items-center gap-2 tabular-nums">
-                    <span>{user?.name ? `${user.name}-এর স্টাডি স্টুডিও` : 'পার্সোনাল স্টাডি স্টুডিও'}</span>
-                    <span aria-hidden="true">·</span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[10px] font-semibold text-[#FDE68A] flex flex-wrap items-center gap-x-1.5 tabular-nums">
                     <span>স্ট্রিক: {toBengaliDigits(summary.currentStreak)} দিন</span>
                     <span aria-hidden="true">·</span>
-                    <span>দৈনিক লক্ষ্য: {toBengaliDigits(summary.goalMinutes)} মি.</span>
+                    <span>লক্ষ্য: {toBengaliDigits(summary.goalMinutes)} মি.</span>
                   </div>
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight mt-0.5">
+                  <h1 className="text-base sm:text-lg font-bold tracking-tight text-white leading-tight break-words">
                     পড়ালেখা ও প্রগতি ড্যাশবোর্ড
                   </h1>
-                  <p className="text-xs sm:text-sm text-[#FCE7F3] mt-0.5">
-                    আপনার বাস্তব পড়ার ইতিহাস, চলমান অধ্যায় ও সাপ্তাহিক অধ্যয়ন বিশ্লেষণ
+                  <p className="text-[11px] text-[#FCE7F3]/90 leading-snug line-clamp-1">
+                    আপনার পড়ার ইতিহাস ও চলমান অধ্যায়
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center flex-wrap gap-2 shrink-0">
+              <div className="flex items-center flex-wrap gap-1.5 shrink-0">
                 <AdminQuickEditToggle tone="dark" compact />
                 {isAdmin && (
                   <>
                     <button
                       type="button"
                       onClick={() => openAddModal({ defaultType: 'card' })}
-                      className="min-h-[42px] px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm transition-all"
+                      className="min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-sm transition-all"
                       title="নতুন পড়া বা নোট যোগ করুন"
                     >
-                      <Plus className="w-4 h-4 stroke-[2.5]" />
-                      <span>যোগ করুন</span>
+                      <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                      <span>যোগ</span>
                     </button>
                     <button
                       type="button"
@@ -870,9 +865,9 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
                       }
                       aria-label="হেডার এডিট করুন"
                       title="হেডার এডিট করুন"
-                      className="min-h-[42px] min-w-[42px] rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer transition-colors"
+                      className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer transition-colors"
                     >
-                      <Edit2 className="w-4 h-4" />
+                      <Edit2 className="w-3.5 h-3.5" />
                     </button>
                     <FormatAdminManageButton
                       formatKeyOrId="study_tracker"
@@ -884,17 +879,17 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
                 <button
                   type="button"
                   onClick={() => onNavigate('subjects')}
-                  className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:brightness-110 text-white text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap shadow-md shadow-amber-950/30 active:scale-[0.98] transition-all flex items-center gap-1.5"
+                  className="min-h-[32px] px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#F59E0B] to-[#D97706] hover:brightness-110 text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap shadow-xs active:scale-[0.98] transition-all flex items-center gap-1"
                 >
-                  <Layers className="w-4 h-4" />
+                  <Layers className="w-3.5 h-3.5" />
                   <span>বিষয়সমূহ</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('notes')}
-                  className="min-h-[42px] px-4 py-2 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap backdrop-blur-sm active:scale-[0.98] transition-all flex items-center gap-1.5"
+                  className="min-h-[32px] px-2.5 py-1 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap backdrop-blur-sm active:scale-[0.98] transition-all flex items-center gap-1"
                 >
-                  <FileText className="w-4 h-4" />
+                  <FileText className="w-3.5 h-3.5" />
                   <span>বই ও PDF</span>
                 </button>
               </div>
@@ -902,29 +897,25 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
           </motion.header>
         </EditableElement>
 
-        {/* 6 Real-Data Statistics Dashboard Cards */}
-        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {/* 6 Real-Data Statistics Dashboard Cards (Compact) */}
+        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-2.5">
           {/* 1. Total Read Content */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, delay: 0.03 }}
-            whileHover={{ y: -2 }}
-            className="rounded-[20px] border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-4 shadow-[0_6px_22px_-10px_rgba(76,13,38,0.1)] hover:border-[#BE123C]/45 transition-colors"
+            transition={{ duration: 0.25, delay: 0.02 }}
+            className="rounded-xl border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-2.5 shadow-2xs hover:border-[#BE123C]/45 transition-colors"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#7A5C67] dark:text-[#C9AEB8]">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[10.5px] font-semibold text-[#7A5C67] dark:text-[#C9AEB8] truncate">
                 মোট পড়া শুরু
               </span>
-              <span className="w-8 h-8 rounded-xl bg-[#881337]/10 dark:bg-[#FB7185]/15 text-[#881337] dark:text-[#FB7185] flex items-center justify-center shrink-0">
-                <BookOpen className="w-4 h-4" />
+              <span className="w-6 h-6 rounded-lg bg-[#881337]/10 dark:bg-[#FB7185]/15 text-[#881337] dark:text-[#FB7185] flex items-center justify-center shrink-0">
+                <BookOpen className="w-3.5 h-3.5" />
               </span>
             </div>
-            <div className="mt-2 text-xl sm:text-2xl font-bold tabular-nums text-[#2D1420] dark:text-[#FDF2F6]">
+            <div className="mt-1 text-base sm:text-lg font-bold tabular-nums text-[#2D1420] dark:text-[#FDF2F6]">
               {toBengaliDigits(summary.totalItems)}টি
-            </div>
-            <div className="text-[11px] text-[#7A5C67] dark:text-[#C9AEB8] mt-0.5">
-              পঠিত কনটেন্ট
             </div>
           </motion.div>
 
@@ -932,23 +923,19 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, delay: 0.06 }}
-            whileHover={{ y: -2 }}
-            className="rounded-[20px] border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-4 shadow-[0_6px_22px_-10px_rgba(76,13,38,0.1)] hover:border-[#F59E0B]/50 transition-colors"
+            transition={{ duration: 0.25, delay: 0.04 }}
+            className="rounded-xl border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-2.5 shadow-2xs hover:border-[#F59E0B]/50 transition-colors"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#7A5C67] dark:text-[#C9AEB8]">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[10.5px] font-semibold text-[#7A5C67] dark:text-[#C9AEB8] truncate">
                 বর্তমানে পড়ছি
               </span>
-              <span className="w-8 h-8 rounded-xl bg-[#F59E0B]/15 text-[#B45309] dark:text-[#FBBF24] flex items-center justify-center shrink-0">
-                <Compass className="w-4 h-4" />
+              <span className="w-6 h-6 rounded-lg bg-[#F59E0B]/15 text-[#B45309] dark:text-[#FBBF24] flex items-center justify-center shrink-0">
+                <Compass className="w-3.5 h-3.5" />
               </span>
             </div>
-            <div className="mt-2 text-xl sm:text-2xl font-bold tabular-nums text-[#B45309] dark:text-[#FBBF24]">
+            <div className="mt-1 text-base sm:text-lg font-bold tabular-nums text-[#B45309] dark:text-[#FBBF24]">
               {toBengaliDigits(summary.currentlyReadingCount)}টি
-            </div>
-            <div className="text-[11px] text-[#7A5C67] dark:text-[#C9AEB8] mt-0.5">
-              চলমান অধ্যয়ন
             </div>
           </motion.div>
 
@@ -956,23 +943,19 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, delay: 0.09 }}
-            whileHover={{ y: -2 }}
-            className="rounded-[20px] border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-4 shadow-[0_6px_22px_-10px_rgba(76,13,38,0.1)] hover:border-emerald-500/50 transition-colors"
+            transition={{ duration: 0.25, delay: 0.06 }}
+            className="rounded-xl border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-2.5 shadow-2xs hover:border-emerald-500/50 transition-colors"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#7A5C67] dark:text-[#C9AEB8]">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[10.5px] font-semibold text-[#7A5C67] dark:text-[#C9AEB8] truncate">
                 সম্পূর্ণ পড়েছি
               </span>
-              <span className="w-8 h-8 rounded-xl bg-emerald-500/15 text-[#059669] dark:text-[#34D399] flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-4 h-4" />
+              <span className="w-6 h-6 rounded-lg bg-emerald-500/15 text-[#059669] dark:text-[#34D399] flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-3.5 h-3.5" />
               </span>
             </div>
-            <div className="mt-2 text-xl sm:text-2xl font-bold tabular-nums text-[#059669] dark:text-[#34D399]">
+            <div className="mt-1 text-base sm:text-lg font-bold tabular-nums text-[#059669] dark:text-[#34D399]">
               {toBengaliDigits(summary.completedItemsCount)}টি
-            </div>
-            <div className="text-[11px] text-[#7A5C67] dark:text-[#C9AEB8] mt-0.5">
-              ১০০% সম্পন্ন
             </div>
           </motion.div>
 
@@ -980,24 +963,19 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, delay: 0.12 }}
-            whileHover={{ y: -2 }}
-            className="rounded-[20px] border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-4 shadow-[0_6px_22px_-10px_rgba(76,13,38,0.1)] hover:border-[#BE123C]/50 transition-colors"
+            transition={{ duration: 0.25, delay: 0.08 }}
+            className="rounded-xl border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-2.5 shadow-2xs hover:border-[#BE123C]/50 transition-colors"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#7A5C67] dark:text-[#C9AEB8]">
-                মোট পড়ার সময়
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[10.5px] font-semibold text-[#7A5C67] dark:text-[#C9AEB8] truncate">
+                মোট সময়
               </span>
-              <span className="w-8 h-8 rounded-xl bg-[#BE123C]/12 text-[#BE123C] dark:text-[#FB7185] flex items-center justify-center shrink-0">
-                <Clock className="w-4 h-4" />
+              <span className="w-6 h-6 rounded-lg bg-[#BE123C]/12 text-[#BE123C] dark:text-[#FB7185] flex items-center justify-center shrink-0">
+                <Clock className="w-3.5 h-3.5" />
               </span>
             </div>
-            <div className="mt-2 text-lg sm:text-xl font-bold tabular-nums text-[#2D1420] dark:text-[#FDF2F6] truncate">
+            <div className="mt-1 text-sm sm:text-base font-bold tabular-nums text-[#2D1420] dark:text-[#FDF2F6] truncate">
               {formatStudyDurationBn(summary.totalStudySeconds)}
-            </div>
-            <div className="text-[11px] text-[#7A5C67] dark:text-[#C9AEB8] mt-0.5 tabular-nums flex items-center gap-1">
-              <Flame className="w-3.5 h-3.5 text-amber-500" />
-              <span>স্ট্রিক: {toBengaliDigits(summary.currentStreak)} দিন</span>
             </div>
           </motion.div>
 
@@ -1005,20 +983,18 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, delay: 0.15 }}
-            whileHover={{ y: -2 }}
-            className="rounded-[20px] border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-4 shadow-[0_6px_22px_-10px_rgba(76,13,38,0.1)] hover:border-[#D97706]/50 transition-colors flex items-center justify-between gap-2"
+            transition={{ duration: 0.25, delay: 0.1 }}
+            className="rounded-xl border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-2.5 shadow-2xs hover:border-[#D97706]/50 transition-colors flex items-center justify-between gap-1.5"
           >
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-[#7A5C67] dark:text-[#C9AEB8]">
-                সামগ্রিক অগ্রগতি
+              <div className="text-[10.5px] font-semibold text-[#7A5C67] dark:text-[#C9AEB8] truncate">
+                অগ্রগতি
               </div>
-              <div className="mt-1.5 text-xl sm:text-2xl font-bold tabular-nums text-[#2D1420] dark:text-[#FDF2F6]">
+              <div className="mt-0.5 text-base sm:text-lg font-bold tabular-nums text-[#2D1420] dark:text-[#FDF2F6]">
                 {toBengaliDigits(summary.overallPercentage)}%
               </div>
-              <div className="text-[11px] text-[#7A5C67] dark:text-[#C9AEB8]">গড় সম্পন্ন</div>
             </div>
-            <svg className="w-12 h-12 shrink-0 -rotate-90" viewBox="0 0 46 46" aria-hidden="true">
+            <svg className="w-9 h-9 shrink-0 -rotate-90" viewBox="0 0 46 46" aria-hidden="true">
               <circle
                 cx="23"
                 cy="23"
@@ -1049,13 +1025,12 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, delay: 0.18 }}
-            whileHover={{ y: -2 }}
-            className="rounded-[20px] border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-4 shadow-[0_6px_22px_-10px_rgba(76,13,38,0.1)] hover:border-[#BE123C]/50 transition-colors"
+            transition={{ duration: 0.25, delay: 0.12 }}
+            className="rounded-xl border border-[#EEDBD4] dark:border-[#3D2230] bg-[#FFFFFF] dark:bg-[#1F1219] p-2.5 shadow-2xs hover:border-[#BE123C]/50 transition-colors"
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] font-semibold text-[#7A5C67] dark:text-[#C9AEB8] flex items-center gap-1">
-                <Target className="w-3.5 h-3.5 text-[#BE123C] dark:text-[#FB7185]" />
+              <span className="text-[10.5px] font-semibold text-[#7A5C67] dark:text-[#C9AEB8] flex items-center gap-1 truncate">
+                <Target className="w-3 h-3 text-[#BE123C] dark:text-[#FB7185] shrink-0" />
                 <span>আজকের পড়া</span>
               </span>
               <button
@@ -1270,21 +1245,21 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
 
         {/* Continue Reading Spotlight (ONLY if real eligible read item exists) */}
         {summary.continueItem && (
-          <section className="relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#4C0D26] via-[#881337] to-[#D97706] text-white p-4 sm:p-6 shadow-[0_12px_30px_-10px_rgba(190,18,60,0.4)] border border-white/10">
+          <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#4C0D26] via-[#881337] to-[#D97706] text-white p-3 sm:p-4 shadow-[0_10px_24px_-10px_rgba(190,18,60,0.35)] border border-white/10">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-[#F59E0B]/22 blur-2xl"
+              className="pointer-events-none absolute -right-12 -bottom-12 w-40 h-40 rounded-full bg-[#F59E0B]/22 blur-2xl"
             />
-            <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="text-[11px] font-semibold text-[#FDE68A] flex items-center gap-1.5">
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>সর্বশেষ পঠিত · যেখান থেকে শেষ করেছিলেন</span>
+            <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="text-[10px] font-semibold text-[#FDE68A] flex items-center gap-1">
+                  <Play className="w-3 h-3 fill-current" />
+                  <span>সর্বশেষ পঠিত</span>
                 </div>
-                <h2 className="text-base sm:text-xl font-bold leading-snug truncate text-white">
+                <h2 className="text-sm sm:text-base font-bold leading-snug truncate text-white">
                   {summary.continueItem.titleBn}
                 </h2>
-                <p className="text-xs text-[#FCE7F3] truncate tabular-nums">
+                <p className="text-[10.5px] text-[#FCE7F3] truncate tabular-nums">
                   {[
                     summary.continueItem.contentTypeLabelBn,
                     summary.continueItem.subjectNameBn || summary.continueItem.classNameBn,
@@ -1296,27 +1271,27 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
                 </p>
               </div>
 
-              <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
+              <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                 <div className="text-left sm:text-right tabular-nums">
-                  <div className="text-xl sm:text-2xl font-bold text-white">
+                  <div className="text-base sm:text-lg font-bold text-white leading-none">
                     {summary.continueItem.percentage}%
                   </div>
-                  <div className="text-[11px] text-[#FCE7F3]">
+                  <div className="text-[10px] text-[#FCE7F3] mt-0.5">
                     বাকি {100 - summary.continueItem.percentage}%
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleOpenItem(summary.continueItem!)}
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#FFFFFF] text-[#4C0D26] hover:bg-[#FDF8F6] text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm active:scale-[0.98] transition-transform"
+                  className="min-h-[34px] px-3 py-1.5 rounded-lg bg-[#FFFFFF] text-[#4C0D26] hover:bg-[#FDF8F6] text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-sm active:scale-[0.98] transition-transform"
                 >
-                  <span>Continue Reading</span>
-                  <ArrowRight className="w-4 h-4 text-[#BE123C]" />
+                  <span>পড়া চালু করুন</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#BE123C]" />
                 </button>
               </div>
             </div>
 
-            <div className="relative mt-4 h-2 bg-white/20 rounded-full overflow-hidden">
+            <div className="relative mt-2.5 h-1.5 bg-white/20 rounded-full overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-[#FDE68A] to-[#F59E0B] rounded-full transition-[width] duration-700 ease-out"
                 style={{ width: `${summary.continueItem.percentage}%` }}

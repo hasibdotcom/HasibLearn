@@ -1,17 +1,14 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Edit3,
   Plus,
   Palette,
   Navigation,
   Layers,
   History,
   X,
-  Sliders,
   ChevronUp,
   ChevronDown,
-  Sparkles,
 } from 'lucide-react';
 import { useAdminEdit } from '../../context/AdminEditContext';
 
@@ -56,26 +53,9 @@ export const GlobalAdminToolbar: React.FC = () => {
       isHeaderNavModalOpen
   );
 
-  // If Edit Mode is OFF, keep the sleek Edit Mode toggle permanently above every page & modal
+  // Edit Mode toggle lives in the top header bar — hide floating button when inactive so it never blocks content
   if (!isEditModeActive) {
-    return createPortal(
-      <aside
-        aria-label="Admin Controls"
-        className="fixed bottom-[76px] right-3 sm:bottom-5 sm:right-5 z-[99985]"
-        style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
-      >
-        <button
-          type="button"
-          onClick={toggleEditMode}
-          className="flex items-center gap-1.5 h-9 px-3 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white rounded-full font-bold text-[11px] shadow-lg shadow-blue-600/30 border border-blue-400/45 hover:scale-105 active:scale-95 transition-all cursor-pointer group"
-          title="অ্যাডমিন এডিট মোড চালু করুন"
-        >
-          <Edit3 className="w-3.5 h-3.5 group-hover:rotate-12 transition-transform" />
-          <span className="font-bangla font-semibold">এডিট মোড</span>
-        </button>
-      </aside>,
-      document.body
-    );
+    return null;
   }
 
   // Edit Mode is ACTIVE: Show sticky floating Admin Toolbar above content modals (steps back behind open editor modals)

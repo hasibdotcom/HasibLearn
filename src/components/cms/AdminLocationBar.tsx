@@ -23,13 +23,41 @@ interface AdminLocationBarProps {
  * - Rendered in a document.body portal above every page, drawer, sheet, and modal.
  * - Automatically captures the active modal/question-set context when one is open.
  */
+const COPY_BTN_POS_KEY = 'hasiblearn_copy_btn_pos_v1';
+
+interface FloatingPos {
+  x: number;
+  y: number;
+}
+
 export const AdminLocationBar: React.FC<AdminLocationBarProps> = ({
   location,
   className = '',
 }) => {
   const { isAdmin, isEditModeActive, isEditToolbarExpanded, currentPageContext } = useAdminEdit();
   const copyTimerRef = useRef<number | null>(null);
+  const btnRef = useRef<HTMLButtonElement | null>(null);
+  const dragRef = useRef<{
+    active: boolean;
+    moved: boolean;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+  }>({ active: false, moved: false, startX: 0, startY: 0, originX: 0, originY: 0 });
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [dragPos, setDragPos] = useState<FloatingPos | null>(() => {
+    try {
+      const raw = localStorage.getItem(COPY_BTN_POS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed?.x === 'number' && typeof parsed?.y === 'number') {
+          return { x: parsed.x, y: parsed.y };
+        }
+      }
+    } catch {}
+    return null;
+  });
   const [activeModal, setActiveModal] = useState<ActiveModalLocation | null>(() =>
     getActiveModalLocation()
   );
@@ -131,7 +159,65 @@ export const AdminLocationBar: React.FC<AdminLocationBarProps> = ({
     return null;
   }
 
+  const clampPos = (x: number, y: number): FloatingPos => {
+    const w = btnRef.current?.offsetWidth || 92;
+    const h = btnRef.current?.offsetHeight || 32;
+    const maxX = Math.max(8, window.innerWidth - w - 8);
+    const maxY = Math.max(8, window.innerHeight - h - 8);
+    return {
+      x: Math.min(Math.max(8, x), maxX),
+      y: Math.min(Math.max(8, y), maxY),
+    };
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    dragRef.current = {
+      active: true,
+      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: rect.left,
+      originY: rect.top,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    if (!dragRef.current.moved && Math.hypot(dx, dy) > 5) {
+      dragRef.current.moved = true;
+    }
+    if (dragRef.current.moved) {
+      setDragPos(clampPos(dragRef.current.originX + dx, dragRef.current.originY + dy));
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {}
+    if (dragRef.current.moved) {
+      setDragPos((curr) => {
+        if (curr) {
+          try {
+            localStorage.setItem(COPY_BTN_POS_KEY, JSON.stringify(curr));
+          } catch {}
+        }
+        return curr;
+      });
+    }
+  };
+
   const handleCopyUrl = async () => {
+    if (dragRef.current.moved) {
+      dragRef.current.moved = false;
+      return;
+    }
     const ok = await copyTextReliably(permanentUrl);
     if (ok) {
       setCopiedUrl(true);
@@ -140,34 +226,48 @@ export const AdminLocationBar: React.FC<AdminLocationBarProps> = ({
     }
   };
 
-  // Shift up cleanly when the full-width Admin Edit Toolbar is active/expanded at the bottom.
-  const positionClass = isEditModeActive
-    ? isEditToolbarExpanded
-      ? 'bottom-[178px] left-2.5 sm:bottom-[86px] sm:left-4'
-      : 'bottom-[124px] left-2.5 sm:bottom-[86px] sm:left-4'
-    : 'bottom-[76px] left-3 sm:bottom-5 sm:left-5';
+  // Default fallback position when user hasn't dragged it yet.
+  const positionClass = dragPos
+    ? ''
+    : isEditModeActive
+      ? isEditToolbarExpanded
+        ? 'bottom-[178px] left-2.5 sm:bottom-[86px] sm:left-4'
+        : 'bottom-[124px] left-2.5 sm:bottom-[86px] sm:left-4'
+      : 'bottom-[74px] left-2.5 sm:bottom-5 sm:left-5';
+
+  const safeStyle: React.CSSProperties = dragPos
+    ? {
+        left: `${Math.min(Math.max(8, dragPos.x), Math.max(8, window.innerWidth - 96))}px`,
+        top: `${Math.min(Math.max(8, dragPos.y), Math.max(8, window.innerHeight - 40))}px`,
+      }
+    : { marginBottom: 'env(safe-area-inset-bottom, 0px)' };
 
   const floatingButton = (
     <button
+      ref={btnRef}
       type="button"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
       onClick={handleCopyUrl}
-      className={`fixed ${positionClass} z-[99990] inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-[11px] font-bold shadow-lg backdrop-blur-md transition-all active:scale-95 hover:scale-105 cursor-pointer select-none border ${
+      className={`fixed ${positionClass} z-[99990] inline-flex items-center gap-1 h-8 px-2.5 rounded-full text-[10.5px] font-bold shadow-lg backdrop-blur-md transition-colors active:scale-95 cursor-grab active:cursor-grabbing select-none touch-none border ${
         copiedUrl
           ? 'bg-emerald-500 text-white border-emerald-300 shadow-emerald-600/35'
-          : 'bg-[#071522]/92 hover:bg-[#0C2133] text-emerald-200 border-emerald-400/45 shadow-slate-950/35'
+          : 'bg-[#071522]/90 hover:bg-[#0C2133] text-emerald-200 border-emerald-400/45 shadow-slate-950/35'
       } ${className}`}
-      style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
-      title={copiedUrl ? 'কপি হয়েছে' : 'লোকেশন লিংক কপি করুন'}
+      style={safeStyle}
+      title={copiedUrl ? 'কপি হয়েছে' : 'চাপুন: লিংক কপি • টেনে সরান'}
       aria-label={copiedUrl ? 'লোকেশন লিংক কপি হয়েছে' : 'লোকেশন লিংক কপি করুন'}
     >
       {copiedUrl ? (
         <>
-          <Check className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
+          <Check className="w-3 h-3 stroke-[2.5] shrink-0" />
           <span>কপি হয়েছে</span>
         </>
       ) : (
         <>
-          <Copy className="w-3.5 h-3.5 shrink-0" />
+          <Copy className="w-3 h-3 shrink-0" />
           <span>লিংক কপি</span>
         </>
       )}
