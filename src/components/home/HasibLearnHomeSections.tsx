@@ -58,6 +58,7 @@ import { Settings } from 'lucide-react';
 import { authService } from '../../services/authService';
 import { universalFormatService } from '../../services/universalFormatService';
 import { toBengaliDigits } from '../../services/bcsPreliminaryService';
+import { getQuestionDedupKey } from '../../utils/questionDedup';
 import { DEFAULT_CONFUSION_FORMAT_SEED } from '../../data/subjectPrepSeed';
 import {
   boardBooksService,
@@ -253,7 +254,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
 
   const getDynamicJobQuestionCountLabel = (cardId: string): string => {
     const allJobFormats = universalFormatService.getAllFormats(isAdmin, 'job_solution');
-    const seenIds = new Set<string>();
+    const seenKeys = new Set<string>();
     const matchesCard = (f: typeof allJobFormats[number]): boolean => {
       if (cardId === 'job_bcs_preli') {
         return f.id === 'fmt_job_bcs_preli' || f.id.startsWith('bcs_') || f.metadata?.section === 'bcs_preli';
@@ -282,17 +283,17 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
     allJobFormats.filter(matchesCard).forEach((fmt) => {
       (fmt.questions || []).forEach((q) => {
         if (q && !q.isDeleted && (isAdmin || (q.status || 'published') === 'published')) {
-          seenIds.add(q.id);
+          seenKeys.add(getQuestionDedupKey(q));
         }
       });
     });
 
-    return `মোট প্রশ্ন: ${toBengaliDigits(seenIds.size)} টি`;
+    return `মোট প্রশ্ন: ${toBengaliDigits(seenKeys.size)} টি`;
   };
 
   const getDynamicFormatQuestionCountLabel = (cardId: string, filterParam?: string): string => {
     const allFormats = universalFormatService.getAllFormats(isAdmin);
-    const seenIds = new Set<string>();
+    const seenKeys = new Set<string>();
     allFormats.forEach((fmt) => {
       const meta = fmt.metadata || {};
       const matches =
@@ -305,12 +306,12 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       if (matches) {
         (fmt.questions || []).forEach((q) => {
           if (q && !q.isDeleted && (isAdmin || (q.status || 'published') === 'published')) {
-            seenIds.add(q.id);
+            seenKeys.add(getQuestionDedupKey(q));
           }
         });
       }
     });
-    return `প্রশ্ন ${toBengaliDigits(seenIds.size)} টি`;
+    return `প্রশ্ন ${toBengaliDigits(seenKeys.size)} টি`;
   };
 
   const liveJobSolution = cmsService

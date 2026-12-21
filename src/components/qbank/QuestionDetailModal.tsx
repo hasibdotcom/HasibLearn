@@ -25,6 +25,7 @@ import { questionBankSearchService } from '../../services/questionBankSearchServ
 import { questionBankService } from '../../services/questionBankService';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 import { readDraft } from '../../utils/draftStorage';
+import { extractExamReferenceNames } from '../../utils/questionDedup';
 
 interface QuestionDetailModalProps {
   isOpen: boolean;
@@ -160,26 +161,14 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
     }
   };
 
-  const metaItems = Array.from(
-    new Set(
-      [
-        question.questionTypeLabel,
-        question.difficultyBn,
-        question.classNameBn,
-        question.courseNameBn,
-        question.subjectNameBn,
-        question.chapterNameBn,
-        question.topicNameBn,
-        question.examNameBn,
-        question.boardNameBn,
-        question.yearBn,
-        question.referenceBn,
-        question.bookNameBn,
-      ]
-        .map((item) => (typeof item === 'string' ? item.trim() : ''))
-        .filter(Boolean)
-    )
-  );
+  const metaItems = extractExamReferenceNames({
+    examNameBn: question.examNameBn,
+    examNamesBn: question.examNamesBn,
+    formatId: question.formatId,
+    formatTitleBn: question.formatTitleBn,
+    tags: question.tags,
+    subjectNameBn: question.subjectNameBn,
+  });
 
   return (
     <>
@@ -404,26 +393,15 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
           </div>
         )}
 
-        {/* Reference / Book / Page / PDF Info */}
-        {(question.referenceBn ||
-          question.bookNameBn ||
-          question.authorBn ||
-          question.publisherBn ||
-          question.pageNumber ||
-          question.pdfUrl) && (
+        {/* Reference (Exam Name Only + optional PDF link) */}
+        {(metaItems.length > 0 || question.pdfUrl) && (
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 text-xs space-y-1.5">
-            <div className="font-bold text-slate-800 dark:text-slate-100">রেফারেন্স ও উৎস তথ্য</div>
-            <div className="text-slate-600 dark:text-slate-300 leading-relaxed">
-              {[
-                question.referenceBn && `উৎস: ${question.referenceBn}`,
-                question.bookNameBn && `বই: ${question.bookNameBn}`,
-                question.authorBn && `লেখক: ${question.authorBn}`,
-                question.publisherBn && `প্রকাশনী: ${question.publisherBn}`,
-                question.pageNumber && `পৃষ্ঠা: ${question.pageNumber}`,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </div>
+            {metaItems.length > 0 && (
+              <div className="text-slate-700 dark:text-slate-200 leading-relaxed">
+                <strong className="font-bold text-slate-900 dark:text-white mr-1">রেফারেন্স:</strong>
+                {metaItems.join(' · ')}
+              </div>
+            )}
             {question.pdfUrl && (
               <a
                 href={question.pdfUrl}

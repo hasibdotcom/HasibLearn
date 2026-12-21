@@ -24,6 +24,7 @@ import {
   PREMIER_INPUT_CLASS,
   PREMIER_LABEL_CLASS,
 } from '../../utils/examMetaHelpers';
+import { getQuestionDedupKey } from '../../utils/questionDedup';
 import { Exam, ExamSubmission, ScreenType } from '../../types';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
@@ -379,15 +380,16 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
 
   // 3. REAL QUESTION POOL FOR SPECIAL MODEL TESTS
   const bcsQuestionPool = useMemo(() => {
-    const seenIds = new Set<string>();
+    const seenKeys = new Set<string>();
     const pool: FormatQuestionItem[] = [];
     const poolSources = [...previousExamFormats, ...subjectFormats];
     poolSources.forEach((fmt) => {
       if (!fmt.questions) return;
       fmt.questions.forEach((q) => {
         if (q && !q.isDeleted && (includeDrafts || (q.status || 'published') === 'published')) {
-          if (!seenIds.has(q.id)) {
-            seenIds.add(q.id);
+          const key = getQuestionDedupKey(q);
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
             pool.push(q);
           }
         }

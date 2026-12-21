@@ -24,6 +24,7 @@ import {
   PREMIER_INPUT_CLASS,
   PREMIER_LABEL_CLASS,
 } from '../../utils/examMetaHelpers';
+import { getQuestionDedupKey } from '../../utils/questionDedup';
 import { Exam, ExamSubmission, ScreenType } from '../../types';
 import {
   FormatQuestionItem,
@@ -997,12 +998,12 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
                 {filteredCategories.map((cat, idx) => {
                   const serialBn = toBengaliDigits(idx + 1);
                   const catPapers = getPapersForCategory(cat.id);
-                  const papersQuestionCount = catPapers.reduce(
-                    (sum, p) => sum + getActiveQuestions(p).length,
-                    0
-                  );
-                  const directQuestionCount = getActiveQuestions(cat).length;
-                  const totalQuestions = papersQuestionCount + directQuestionCount;
+                  const uniqueKeys = new Set<string>();
+                  catPapers.forEach((p) => {
+                    getActiveQuestions(p).forEach((q) => uniqueKeys.add(getQuestionDedupKey(q)));
+                  });
+                  getActiveQuestions(cat).forEach((q) => uniqueKeys.add(getQuestionDedupKey(q)));
+                  const totalQuestions = uniqueKeys.size;
                   const isLocked = cat.accessLevel === 'locked' || cat.accessLevel === 'premium';
 
                   return (
@@ -1130,7 +1131,13 @@ export const JobSolutionSectionScreen: React.FC<JobSolutionSectionScreenProps> =
                   <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                     মোট প্রশ্নপত্র {toBengaliDigits(drilldownPapers.length)} টি • মোট প্রশ্ন{' '}
                     {toBengaliDigits(
-                      drilldownPapers.reduce((s, p) => s + getActiveQuestions(p).length, 0)
+                      (() => {
+                        const uniq = new Set<string>();
+                        drilldownPapers.forEach((p) => {
+                          getActiveQuestions(p).forEach((q) => uniq.add(getQuestionDedupKey(q)));
+                        });
+                        return uniq.size;
+                      })()
                     )}{' '}
                     টি
                   </p>

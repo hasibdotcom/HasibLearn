@@ -13,6 +13,7 @@ import { universalFormatService } from './universalFormatService';
 import { examService } from './examService';
 import { contentService } from './contentService';
 import { hierarchyService } from './hierarchyService';
+import { getQuestionDedupKey, isLikelyExamName } from '../utils/questionDedup';
 
 export interface QBankUserState {
   bookmarks: string[];
@@ -303,6 +304,17 @@ class QuestionBankSearchService {
     const isPremium = Boolean(activeUser?.isPremium || isAdmin);
     const records: UnifiedQuestionRecord[] = [];
     const seen = new Set<string>();
+    const contentKeyIndex = new Map<string, number>();
+
+    const isExamPrimary = (r: Omit<UnifiedQuestionRecord, 'searchBlob'>): boolean => {
+      if (r.formatId?.startsWith('bcs_prev_') || r.formatId?.includes('_prev_')) return true;
+      if (r.sourceKind === 'qbank') return true;
+      if (isLikelyExamName(r.examNameBn)) return true;
+      return false;
+    };
+
+    const mergeStrings = (a?: string[], b?: string[]): string[] =>
+      Array.from(new Set([...(a || []), ...(b || [])].map((x) => (x || '').trim()).filter(Boolean)));
 
     const buildSearchBlob = (r: Omit<UnifiedQuestionRecord, 'searchBlob'>): string =>
       normalizeSearchText(
@@ -381,6 +393,56 @@ class QuestionBankSearchService {
           ? r.tags.map((t) => asCleanString(t)).filter((t): t is string => Boolean(t))
           : [],
       };
+
+      // Deduplicate identical questions across exams/subjects/formats (notes stay separate)
+      if (sanitized.sourceKind !== 'note' && sanitized.questionBn) {
+        const dedupKey = getQuestionDedupKey({
+          id: sanitized.id,
+          questionBn: sanitized.questionBn,
+          optionsBn: sanitized.optionsBn,
+        });
+        const existingIdx = contentKeyIndex.get(dedupKey);
+        if (existingIdx !== undefined) {
+          const existing = records[existingIdx];
+          const preferIncoming = isExamPrimary(sanitized) && !isExamPrimary(existing);
+          const primary = preferIncoming ? sanitized : existing;
+          const secondary = preferIncoming ? existing : sanitized;
+          const merged: Omit<UnifiedQuestionRecord, 'searchBlob'> = {
+            ...primary,
+            subjectNameBn: primary.subjectNameBn || secondary.subjectNameBn,
+            subjectNamesBn: mergeStrings(
+              [...(primary.subjectNamesBn || []), ...(primary.subjectNameBn ? [primary.subjectNameBn] : [])],
+              [...(secondary.subjectNamesBn || []), ...(secondary.subjectNameBn ? [secondary.subjectNameBn] : [])]
+            ),
+            examNameBn: isLikelyExamName(primary.examNameBn)
+              ? primary.examNameBn
+              : isLikelyExamName(secondary.examNameBn)
+              ? secondary.examNameBn
+              : primary.examNameBn || secondary.examNameBn,
+            examNamesBn: mergeStrings(
+              [...(primary.examNamesBn || []), ...(isLikelyExamName(primary.examNameBn) ? [primary.examNameBn!] : [])],
+              [...(secondary.examNamesBn || []), ...(isLikelyExamName(secondary.examNameBn) ? [secondary.examNameBn!] : [])]
+            ),
+            examTypesBn: mergeStrings(primary.examTypesBn, secondary.examTypesBn),
+            yearsBn: mergeStrings(primary.yearsBn, secondary.yearsBn),
+            topicNamesBn: mergeStrings(primary.topicNamesBn, secondary.topicNamesBn),
+            subtopicNamesBn: mergeStrings(primary.subtopicNamesBn, secondary.subtopicNamesBn),
+            tags: mergeStrings(primary.tags, secondary.tags),
+            explanationBn: primary.explanationBn || secondary.explanationBn,
+            shortcutFormulaBn: primary.shortcutFormulaBn || secondary.shortcutFormulaBn,
+            imageUrl: primary.imageUrl || secondary.imageUrl,
+            referenceBn: isLikelyExamName(primary.referenceBn)
+              ? primary.referenceBn
+              : isLikelyExamName(secondary.referenceBn)
+              ? secondary.referenceBn
+              : primary.referenceBn || secondary.referenceBn,
+          };
+          records[existingIdx] = { ...merged, searchBlob: buildSearchBlob(merged) };
+          return;
+        }
+        contentKeyIndex.set(dedupKey, records.length);
+      }
+
       records.push({ ...sanitized, searchBlob: buildSearchBlob(sanitized) });
     };
 

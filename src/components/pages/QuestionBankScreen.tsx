@@ -48,6 +48,7 @@ import {
   UserProfile,
 } from '../../types';
 import { FormatQuestionItem } from '../../types/universalFormat';
+import { extractExamReferenceNames } from '../../utils/questionDedup';
 import {
   DEFAULT_QBANK_FILTERS,
   QBankAdvancedFilters,
@@ -1003,26 +1004,14 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               const isRevealed = showAllAnswers || Boolean(revealedAnswers[q.id]);
               const isRefOpen = Boolean(openReferenceIds[q.id]);
               const isCheckedForExam = selectedIds.has(q.id);
-              const refParts = Array.from(
-                new Set(
-                  [
-                    q.difficultyBn,
-                    q.classNameBn,
-                    q.courseNameBn,
-                    q.subjectNameBn,
-                    q.chapterNameBn,
-                    q.topicNameBn,
-                    q.examNameBn,
-                    q.boardNameBn,
-                    q.yearBn,
-                    q.referenceBn,
-                    q.bookNameBn,
-                    ...(q.tags || []).slice(0, 4),
-                  ]
-                    .map((item) => (typeof item === 'string' ? item.trim() : ''))
-                    .filter(Boolean)
-                )
-              );
+              const refParts = extractExamReferenceNames({
+                examNameBn: q.examNameBn,
+                examNamesBn: q.examNamesBn,
+                formatId: q.formatId,
+                formatTitleBn: q.formatTitleBn,
+                tags: q.tags,
+                subjectNameBn: q.subjectNameBn,
+              });
 
               return (
                 <EditableElement
