@@ -5959,7 +5959,7 @@ app.post('/api/bcs/model-tests/start', requireAuth, async (req: AuthenticatedReq
       titleBn: String(titleBn || 'বিসিএস প্রিলিমিনারি মডেল টেস্ট'),
       totalQuestions: Number(totalQuestions) || 0,
       durationMinutes: duration,
-      negativeMarking: Number(negativeMarking ?? 0.5),
+      negativeMarking: Number(negativeMarking ?? 0.25),
       startedAtMs: nowMs,
       expiresAtMs,
       startedAt: new Date(nowMs).toISOString(),
@@ -6040,7 +6040,7 @@ app.post('/api/bcs/model-tests/submit', requireAuth, async (req: AuthenticatedRe
     const startedAtIso = activeSession?.startedAt || new Date(serverNowMs - authorTimeSpentSeconds * 1000).toISOString();
 
     const marksPerQ = Math.max(0.5, Number(marksPerQuestion) || 1);
-    const negMark = Math.max(0, Number(negativeMarking ?? activeSession?.negativeMarking ?? 0.5));
+    const negMark = Math.max(0, Number(negativeMarking ?? activeSession?.negativeMarking ?? 0.25));
     const passMarks = Math.ceil(questions.length * marksPerQ * 0.5);
 
     const studentUser = await findUserByAnyIdentifier({ uid: authUid });
@@ -10089,6 +10089,30 @@ function backfillMissingBcsSeeds(): string[] {
               updatedAt: new Date().toISOString(),
             });
             updatedIds.push(fmt.id);
+          }
+        }
+        const latestForNeg = universalFormatsStore.get(fmt.id) || existing;
+        if (Array.isArray(latestForNeg.questions) && latestForNeg.questions.length > 0) {
+          let negChanged = false;
+          const normalized = latestForNeg.questions.map((q: any) => {
+            if (
+              q &&
+              typeof q.id === 'string' &&
+              (q.id.startsWith('q_50th_') || q.id.startsWith('q_49th_')) &&
+              Number(q.negativeMarks) === 0.5
+            ) {
+              negChanged = true;
+              return { ...q, negativeMarks: 0.25 };
+            }
+            return q;
+          });
+          if (negChanged) {
+            universalFormatsStore.set(fmt.id, {
+              ...latestForNeg,
+              questions: normalized,
+              updatedAt: new Date().toISOString(),
+            });
+            if (!updatedIds.includes(fmt.id)) updatedIds.push(fmt.id);
           }
         }
         return;

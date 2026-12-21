@@ -586,25 +586,42 @@ class UniversalFormatService {
     const existing = this.formats.get(id) || this.trashFormats.get(id);
     if (!existing && !permanent) return false;
 
-    const res = await safeApiFetch(`/api/admin/universal-formats/${encodeURIComponent(id)}?permanent=${permanent}`, {
-      method: 'DELETE',
-    });
-    if (!res?.ok && !(permanent && res?.status === 404)) {
-      return false;
-    }
+    const prevInFormats = this.formats.get(id)
+      ? (JSON.parse(JSON.stringify(this.formats.get(id))) as UniversalFormatRecord)
+      : null;
+    const prevInTrash = this.trashFormats.get(id)
+      ? (JSON.parse(JSON.stringify(this.trashFormats.get(id))) as UniversalFormatRecord)
+      : null;
+    const wasDeleted = this.deletedIds.has(id);
 
+    // Optimistic live update so admin deletes appear immediately
     if (permanent) {
       this.deletedIds.add(id);
       this.formats.delete(id);
       this.trashFormats.delete(id);
     } else if (existing) {
-      existing.isDeleted = true;
-      existing.updatedAt = new Date().toISOString();
+      const moved: UniversalFormatRecord = {
+        ...existing,
+        isDeleted: true,
+        updatedAt: new Date().toISOString(),
+      };
       this.formats.delete(id);
-      this.trashFormats.set(id, existing);
+      this.trashFormats.set(id, moved);
+    }
+    this.notify();
+
+    const res = await safeApiFetch(`/api/admin/universal-formats/${encodeURIComponent(id)}?permanent=${permanent}`, {
+      method: 'DELETE',
+    });
+    if (!res?.ok && !(permanent && res?.status === 404)) {
+      // Rollback on server error
+      if (prevInFormats) this.formats.set(id, prevInFormats);
+      if (prevInTrash) this.trashFormats.set(id, prevInTrash);
+      if (!wasDeleted) this.deletedIds.delete(id);
+      this.notify();
+      return false;
     }
 
-    this.notify();
     return true;
   }
 

@@ -5,6 +5,9 @@ import {
   BookMarked,
   BookOpen,
   Bookmark,
+  Calendar,
+  Award,
+  Clock,
   Check,
   CheckCircle2,
   Copy,
@@ -47,6 +50,7 @@ import { modalService, useModalRegistration } from '../../services/modalService'
 import { useVisualViewport } from '../../hooks/useVisualViewport';
 import { extractExamReferenceNames } from '../../utils/questionDedup';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
+import { CalendarDatePicker } from '../common/CalendarDatePicker';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { AdminBulkImportModal } from '../admin/AdminBulkImportModal';
@@ -325,7 +329,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
       shortcutFormulaBn: '',
       subjectTag: mode === 'subject' ? format.titleBn : availableTags[0] || 'সাধারণ জ্ঞান',
       marks: 1,
-      negativeMarks: 0.5,
+      negativeMarks: 0.25,
       imageUrl: '',
       examAppearances: [],
       referenceBook: '',
@@ -348,7 +352,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
       shortcutFormulaBn: q.shortcutFormulaBn || '',
       subjectTag: (Array.isArray(q.tags) && q.tags[0]) || format.titleBn,
       marks: q.marks || 1,
-      negativeMarks: q.negativeMarks ?? 0.5,
+      negativeMarks: q.negativeMarks ?? 0.25,
       imageUrl: q.imageUrl || '',
       examAppearances: q.examAppearances || [],
       referenceBook: q.referenceBook || '',
@@ -727,11 +731,13 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                   <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
                     তারিখ / সাবটাইটেল
                   </label>
-                  <input
-                    type="text"
+                  <CalendarDatePicker
                     value={metaDate}
-                    onChange={(e) => setMetaDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F2FAF7] dark:bg-[#091816] border border-[#CBE6DD] dark:border-[#244741] text-xs outline-none focus:border-[#0D9488]"
+                    onChange={setMetaDate}
+                    outputFormat="DD-MM-YYYY"
+                    placeholder="ক্যালেন্ডার থেকে তারিখ নির্বাচন করুন"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F2FAF7] dark:bg-[#091816] border border-[#CBE6DD] dark:border-[#244741] text-xs font-bold text-[#0F2A24] dark:text-[#ECFDF5]"
+                    ariaLabel="পরীক্ষার তারিখ"
                   />
                 </div>
                 <div>
@@ -856,6 +862,77 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
             </div>
           ) : (
             <div className="space-y-2.5">
+              {/* Exam Paper Header Banner (Identifies which exam paper & full exam metadata) */}
+              {(() => {
+                const examCfg = format.exams?.[0];
+                const totalQ = activeQuestions.length;
+                const fullMarksVal = examCfg?.totalMarks || totalQ;
+                const durationVal =
+                  examCfg?.durationMinutes ||
+                  (totalQ >= 150 ? 120 : totalQ >= 80 ? 60 : Math.max(10, totalQ));
+                const negVal = examCfg?.negativeMarkRatio ?? 0.25;
+                const passVal = examCfg?.passMarks ?? Math.ceil(fullMarksVal * 0.5);
+                const dateDisplay = (format.subtitleEn || format.subtitleBn || '').trim();
+                const categoryText =
+                  contextLabel ||
+                  (mode === 'subject' ? 'বিষয়ভিত্তিক প্রশ্নব্যাংক' : 'বিসিএস প্রিলিমিনারি');
+
+                return (
+                  <section
+                    aria-label="পরীক্ষার প্রশ্নপত্রের তথ্য"
+                    className="rounded-2xl overflow-hidden border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#FFFFFF] dark:bg-[#0D1F1D] shadow-xs"
+                  >
+                    <div className="bg-gradient-to-r from-[#0F766E] via-[#0D9488] to-[#0284C7] px-4 py-3 text-white text-center space-y-1">
+                      <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                        <span className="px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-[10px] font-bold tracking-wide">
+                          {categoryText}
+                        </span>
+                        {serialBn && (
+                          <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold tabular-nums">
+                            সেট {serialBn}
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="text-base sm:text-lg font-black leading-snug tracking-tight">
+                        {format.titleBn}
+                      </h2>
+                      {format.descriptionBn && (
+                        <p className="text-[11px] text-white/85 leading-snug max-w-xl mx-auto line-clamp-2">
+                          {format.descriptionBn}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="px-3 py-2.5 bg-[#F7FCFA] dark:bg-[#0A1917] flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px] sm:text-xs font-bold text-[#0F2A24] dark:text-[#D1FAE5] tabular-nums border-t border-[#CBE6DD]/60 dark:border-[#1E3D38]">
+                      {dateDisplay && (
+                        <span className="inline-flex items-center gap-1 text-indigo-700 dark:text-indigo-300">
+                          <Calendar className="w-3.5 h-3.5 shrink-0" />
+                          <span>{dateDisplay.startsWith('তারিখ:') ? dateDisplay : `তারিখ: ${dateDisplay}`}</span>
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1">
+                        <BookOpen className="w-3.5 h-3.5 text-[#0F766E] dark:text-[#2DD4BF] shrink-0" />
+                        <span>মোট প্রশ্ন: {toBengaliDigits(totalQ)}টি</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Award className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                        <span>পূর্ণমান: {toBengaliDigits(fullMarksVal)}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                        <span>সময়: {toBengaliDigits(durationVal)} মিনিট</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400">
+                        <span>নেগেটিভ: -{toBengaliDigits(negVal)}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
+                        <span>পাস নম্বর: {toBengaliDigits(passVal)}</span>
+                      </span>
+                    </div>
+                  </section>
+                );
+              })()}
+
               {filteredQuestions.slice(0, visibleCount).map((q, idx) => {
                 const isRead = readQuestionIds.includes(q.id);
                 const correctIdx =
@@ -889,9 +966,9 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                     key={q.id}
                     className="rounded-2xl border border-[#CBE6DD] dark:border-[#1E3D38] bg-[#FFFFFF] dark:bg-[#0D1F1D] p-3 sm:p-3.5 space-y-2.5 shadow-[0_3px_14px_-6px_rgba(6,78,59,0.08)]"
                   >
-                    {/* Card Top Row: #১ MCQ badge + icons (EXACT Screenshot 2 style) */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
+                    {/* Card Top Row: #১ MCQ badge + icons (clean non-overlapping layout) */}
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0 shrink-0">
                         <span className="px-2.5 py-0.5 rounded-full bg-[#0F766E] text-white text-[11px] font-bold tabular-nums shrink-0">
                           #{toBengaliDigits(idx + 1)}
                         </span>
@@ -903,7 +980,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1 flex-wrap justify-end">
                         {isAdmin && (
                           <>
                             {!searchQuery.trim() && selectedTag === 'all' && (
@@ -912,7 +989,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                                   type="button"
                                   disabled={idx === 0}
                                   onClick={() => handleReorderQuestion(idx, 'up')}
-                                  className="w-7 h-7 rounded-lg bg-[#F2FAF7] dark:bg-[#132B28] border border-[#CBE6DD] dark:border-[#244741] text-[#4B6B63] disabled:opacity-35 flex items-center justify-center cursor-pointer"
+                                  className="w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-lg bg-[#F2FAF7] dark:bg-[#132B28] border border-[#CBE6DD] dark:border-[#244741] text-[#4B6B63] disabled:opacity-35 flex items-center justify-center cursor-pointer"
                                   title="উপরে নিন"
                                 >
                                   <ArrowUp className="w-3 h-3" />

@@ -638,6 +638,8 @@ export interface Exam {
   isTodayQuiz?: boolean;
   isPremium?: boolean;
   tagBn?: string;
+  examDate?: string;
+  setNameBn?: string;
   createdBy?: string;
   creatorRole?: UserRole;
   creatorName?: string;

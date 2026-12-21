@@ -36,6 +36,7 @@ import { bcsPreliminaryService, toBengaliDigits } from '../../services/bcsPrelim
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
+import { CalendarDatePicker } from '../common/CalendarDatePicker';
 import { BcsQuestionSetModal } from '../bcs/BcsQuestionSetModal';
 import { UniversalFormatEditorModal } from './universal/UniversalFormatEditorModal';
 import { MathSymbolToolbar, MathTargetField } from '../common/MathSymbolToolbar';
@@ -1131,12 +1132,18 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
             </div>
 
             <div>
-              <label className="font-bold block mb-1">তারিখ / বিবরণ</label>
-              <input
-                type="text"
+              <label className="font-bold block mb-1">পরীক্ষার তারিখ</label>
+              <CalendarDatePicker
                 value={formSubtitle}
-                onChange={(e) => setFormSubtitle(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                onChange={(val) => setFormSubtitle(val)}
+                onYearChange={(y) => {
+                  const parsed = parseInt(y, 10);
+                  if (!Number.isNaN(parsed)) setFormYear(parsed);
+                }}
+                outputFormat="DD-MM-YYYY"
+                placeholder="ক্যালেন্ডার থেকে তারিখ নির্বাচন করুন"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold"
+                ariaLabel="পরীক্ষার তারিখ"
               />
             </div>
 

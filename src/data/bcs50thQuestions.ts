@@ -128,7 +128,7 @@ function toFormatQuestion(
     correctAnswerBn: item.o[item.a] || item.o[0],
     correctIndex: item.a,
     marks: 1,
-    negativeMarks: 0.5,
+    negativeMarks: 0.25,
     difficulty: 'medium',
     explanationBn: '',
     shortcutFormulaBn: '',

@@ -30,6 +30,7 @@ import { universalFormatService } from '../../services/universalFormatService';
 import { getQuestionDedupKey } from '../../utils/questionDedup';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
+import { CalendarDatePicker } from '../common/CalendarDatePicker';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 
 const OPTION_LABELS_BN = ['ক', 'খ', 'গ', 'ঘ'];
@@ -503,7 +504,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
         setDateStr(editingFormat.subtitleEn || cfg?.titleEn || formatTodayDashDate());
         setQuestionCount(String(editingFormat.questions.filter((q) => !q.isDeleted).length || cfg?.totalMarks || 25));
         setDurationMinutes(String(cfg?.durationMinutes || 60));
-        setNegativeMarking(String(cfg?.negativeMarkRatio ?? 0.5));
+        setNegativeMarking(String(cfg?.negativeMarkRatio ?? 0.25));
         setStatus(editingFormat.status || 'published');
         setAccessLevel(editingFormat.accessLevel || 'free');
         const savedSources = Array.isArray(editingFormat.metadata?.sourceFormatIds)
@@ -517,7 +518,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
         setDateStr(formatTodayDashDate());
         setQuestionCount('25');
         setDurationMinutes('20');
-        setNegativeMarking('0.5');
+        setNegativeMarking('0.25');
         setStatus('published');
         setAccessLevel('free');
         setSelectedSourceIds([]);
@@ -564,7 +565,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
     try {
       const targetCount = Math.max(1, Number(questionCount) || 10);
       const dur = Math.max(1, Number(durationMinutes) || 20);
-      const neg = Math.max(0, Number(negativeMarking) || 0.5);
+      const neg = negativeMarking === '' ? 0.25 : Math.max(0, Number(negativeMarking));
 
       if (editingFormat) {
         const existingCfg = editingFormat.exams?.[0];
@@ -724,14 +725,15 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
-                  তারিখ (DD-MM-YY)
+                  তারিখ নির্বাচন করুন
                 </label>
-                <input
-                  type="text"
+                <CalendarDatePicker
                   value={dateStr}
-                  onChange={(e) => setDateStr(e.target.value)}
-                  placeholder="17-12-26"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/90 dark:border-[#27354F] text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 outline-none focus:border-blue-500 tabular-nums"
+                  onChange={setDateStr}
+                  outputFormat="DD-MM-YYYY"
+                  placeholder="ক্যালেন্ডার থেকে তারিখ দিন"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/90 dark:border-[#27354F] text-xs font-bold text-slate-900 dark:text-white focus:border-blue-500"
+                  ariaLabel="মডেল টেস্টের তারিখ"
                 />
               </div>
 

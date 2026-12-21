@@ -309,7 +309,7 @@ class BcsPreliminaryService {
 
     // Local fallback calculation when offline
     const marksPerQ = Math.max(0.5, params.marksPerQuestion || 1);
-    const negMark = Math.max(0, params.negativeMarking ?? 0.5);
+    const negMark = Math.max(0, params.negativeMarking ?? 0.25);
     let correctCount = 0;
     let incorrectCount = 0;
     let skippedCount = 0;
@@ -386,33 +386,42 @@ class BcsPreliminaryService {
     id: string;
     titleBn: string;
     durationMinutes: number;
-    negativeMarking: number;
+    negativeMarking?: number;
     questions: MCQQuestion[];
     marksPerQuestion?: number;
+    subjectNameBn?: string;
+    descriptionBn?: string;
+    examDate?: string;
+    setNameBn?: string;
+    passMarks?: number;
   }): Exam {
     const marksPerQ = params.marksPerQuestion || 1;
+    const negMark = params.negativeMarking ?? 0.25;
     const totalMarks = params.questions.length * marksPerQ;
+    const resolvedPassMarks = params.passMarks ?? Math.ceil(totalMarks * 0.5);
     return {
       id: params.id,
       titleBn: params.titleBn,
-      descriptionBn: 'বিসিএস প্রিলিমিনারি স্পেশাল মডেল টেস্ট।',
+      descriptionBn: params.descriptionBn || 'বিসিএস প্রিলিমিনারি স্পেশাল মডেল টেস্ট।',
       category: 'model_test',
-      subjectNameBn: 'বিসিএস প্রিলিমিনারি',
+      subjectNameBn: params.subjectNameBn || 'বিসিএস প্রিলিমিনারি',
+      examDate: params.examDate,
+      setNameBn: params.setNameBn,
       durationMinutes: params.durationMinutes,
       durationSeconds: params.durationMinutes * 60,
       totalQuestions: params.questions.length,
       totalMarks,
       marksPerQuestion: marksPerQ,
-      negativeMark: params.negativeMarking,
-      negativeMarking: params.negativeMarking,
-      passMarks: Math.ceil(totalMarks * 0.5),
-      passingMarks: Math.ceil(totalMarks * 0.5),
+      negativeMark: negMark,
+      negativeMarking: negMark,
+      passMarks: resolvedPassMarks,
+      passingMarks: resolvedPassMarks,
       status: 'published',
       leaderboardEnabled: false,
       questions: params.questions,
       questionIds: params.questions.map((q) => q.id),
       instructionsBn: [
-        `প্রতিটি সঠিক উত্তরের জন্য +${marksPerQ} নম্বর এবং প্রতিটি ভুল উত্তরের জন্য -${params.negativeMarking} নম্বর কর্তন করা হবে।`,
+        `প্রতিটি সঠিক উত্তরের জন্য +${marksPerQ} নম্বর এবং প্রতিটি ভুল উত্তরের জন্য -${negMark} নম্বর কর্তন করা হবে।`,
         'সময় শেষ হলে পরীক্ষা স্বয়ংক্রিয়ভাবে জমা হয়ে যাবে।',
       ],
     };

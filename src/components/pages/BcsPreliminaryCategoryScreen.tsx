@@ -54,6 +54,7 @@ import {
 import { PreExamInstructionsModal } from './PreExamInstructionsModal';
 import { MCQExamScreen } from './MCQExamScreen';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
+import { CalendarDatePicker } from '../common/CalendarDatePicker';
 import { QuizResultScreen } from './QuizResultScreen';
 import { examService } from '../../services/examService';
 import { navigationService } from '../../services/navigationService';
@@ -141,9 +142,9 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
   const [negMarking, setNegMarking] = useState<string>(() => {
     try {
       const saved = localStorage.getItem('hl_bcs_custom_mt_cfg_v1');
-      if (saved) return JSON.parse(saved).negMarking || '0.5';
+      if (saved) return JSON.parse(saved).negMarking || '0.25';
     } catch {}
-    return '0.5';
+    return '0.25';
   });
   const [customTitleBn, setCustomTitleBn] = useState<string>(() => {
     try {
@@ -441,12 +442,12 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
       const examCfg = fmt.exams?.[0];
       const qCount = activeQs.length > 0 ? activeQs.length : examCfg?.totalMarks || 0;
       const dur = examCfg?.durationMinutes || Math.max(5, Math.round((qCount || 20) * 0.8));
-      const neg = examCfg?.negativeMarkRatio ?? 0.5;
+      const neg = examCfg?.negativeMarkRatio ?? 0.25;
       const dateStr = fmt.subtitleEn || examCfg?.titleEn || todayDateStr;
 
       return {
         id: fmt.id,
-        serialBn: toBengaliDigits(idx + 2),
+        serialBn: toBengaliDigits(idx + 1),
         titleBn: fmt.titleBn,
         dateStr,
         totalQuestions: qCount,
@@ -461,7 +462,11 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
       };
     });
 
-    return customCardHidden ? dynamicCards : [customCard, ...dynamicCards];
+    const visibleList = customCardHidden ? dynamicCards : [customCard, ...dynamicCards];
+    return visibleList.map((card, idx) => ({
+      ...card,
+      serialBn: toBengaliDigits(idx + 1),
+    }));
   }, [
     customCardHidden,
     customTitleBn,
@@ -506,6 +511,12 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
       negativeMarking: card.negativeMarking,
       questions: mcqList,
       marksPerQuestion: 1,
+      subjectNameBn: 'বিসিএস প্রিলিমিনারি',
+      descriptionBn: card.isCustom
+        ? 'কাস্টম স্পেশাল মডেল টেস্ট'
+        : card.formatRecord?.descriptionBn || 'বিসিএস প্রিলিমিনারি স্পেশাল মডেল টেস্ট',
+      examDate: card.dateStr,
+      setNameBn: `সেট ${card.serialBn}`,
     });
 
     setPendingInstructionExam({
@@ -521,19 +532,28 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
       showToast('এই সেটে কোনো প্রশ্ন পাওয়া যায়নি');
       return;
     }
+    const existingCfg = fmt.exams?.[0];
+    const parsedMeta = parseExamSubtitleParts(fmt.subtitleBn);
+    const examDateValue = parsedMeta.examDate || fmt.subtitleEn || fmt.subtitleBn || todayDateStr;
+    const examDuration = existingCfg?.durationMinutes || (parsedMeta.durationMinutes ? Number(parsedMeta.durationMinutes) : 0) || Math.max(5, Math.round(mcqList.length * 1));
+    const examNeg = existingCfg?.negativeMarkRatio ?? 0.25;
     const examObj = bcsPreliminaryService.buildExamPayload({
       id: fmt.id,
       titleBn: fmt.titleBn,
-      durationMinutes: Math.max(5, Math.round(mcqList.length * 1)),
-      negativeMarking: 0.5,
+      durationMinutes: examDuration,
+      negativeMarking: examNeg,
       questions: mcqList,
       marksPerQuestion: 1,
+      subjectNameBn: 'বিসিএস প্রিলিমিনারি',
+      descriptionBn: fmt.descriptionBn || `${fmt.titleBn} — প্রিলিমিনারি পরীক্ষা`,
+      examDate: examDateValue,
+      passMarks: existingCfg?.passMarks,
     });
     setSelectedQuestionSet(null);
     setPendingInstructionExam({
       testId: fmt.id,
       exam: examObj,
-      examDate: todayDateStr,
+      examDate: examDateValue,
     });
   };
 
@@ -548,7 +568,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
       titleBn: exam.titleBn,
       totalQuestions: exam.questions?.length || exam.totalQuestions,
       durationMinutes: exam.durationMinutes,
-      negativeMarking: exam.negativeMarking ?? 0.5,
+      negativeMarking: exam.negativeMarking ?? 0.25,
     });
 
     setRunningExamState({
@@ -570,7 +590,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
       examDate,
       answers,
       questions: exam.questions || [],
-      negativeMarking: exam.negativeMarking ?? 0.5,
+      negativeMarking: exam.negativeMarking ?? 0.25,
       marksPerQuestion: exam.marksPerQuestion || 1,
       durationMinutes: exam.durationMinutes,
       timeSpentSeconds,
@@ -1524,12 +1544,14 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className={PREMIER_LABEL_CLASS}>পরীক্ষার তারিখ</label>
-                      <input
-                        type="text"
+                      <CalendarDatePicker
                         value={examFormDate}
-                        onChange={(e) => setExamFormDate(e.target.value)}
-                        placeholder="যেমন: January, 2026 বা 22-04-2026"
+                        onChange={setExamFormDate}
+                        onYearChange={setExamFormYear}
+                        outputFormat="DD-MM-YYYY"
+                        placeholder="ক্যালেন্ডার থেকে তারিখ দিন"
                         className={PREMIER_INPUT_CLASS}
+                        ariaLabel="পরীক্ষার তারিখ"
                       />
                     </div>
                     <div>
@@ -1699,12 +1721,13 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                 </div>
                 <div>
                   <label className={PREMIER_LABEL_CLASS}>তারিখ (ঐচ্ছিক)</label>
-                  <input
-                    type="text"
+                  <CalendarDatePicker
                     value={customDateOverride}
-                    onChange={(e) => setCustomDateOverride(e.target.value)}
+                    onChange={setCustomDateOverride}
+                    outputFormat="DD-MM-YYYY"
                     placeholder={formatTodayDashDate()}
                     className={PREMIER_INPUT_CLASS}
+                    ariaLabel="কাস্টম মডেল টেস্ট তারিখ"
                   />
                 </div>
               </div>

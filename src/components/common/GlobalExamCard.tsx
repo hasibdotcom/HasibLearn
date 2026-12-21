@@ -488,19 +488,14 @@ export const GlobalExamCard: React.FC<GlobalExamCardProps> = ({
                   />
                 </svg>
                 <div className="absolute flex flex-col items-center justify-center leading-tight tabular-nums">
-                  <span className="text-[11px] font-black text-blue-600 dark:text-blue-400">
+                  <span className="text-[12px] font-black text-blue-600 dark:text-blue-400">
                     {toBengaliDigits(clampedScorePct)}%
                   </span>
-                  {hasWrongPct && (
-                    <span className="text-[10px] font-black text-rose-500 dark:text-rose-400">
-                      {toBengaliDigits(clampedWrongPct)}%
-                    </span>
-                  )}
                 </div>
               </div>
 
               {typeof correctCount === 'number' ? (
-                <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200 mt-1 tabular-nums text-center">
+                <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200 mt-1 tabular-nums text-center leading-tight">
                   {correctLabel || (statsMode === 'reading' ? 'পড়া হয়েছে' : 'সঠিক উত্তর')}:{' '}
                   <span
                     className={
@@ -511,6 +506,11 @@ export const GlobalExamCard: React.FC<GlobalExamCardProps> = ({
                   >
                     {toBengaliDigits(correctCount)} টি
                   </span>
+                  {hasWrongPct && clampedWrongPct > 0 && (
+                    <span className="block text-[10px] font-bold text-rose-500 dark:text-rose-400 mt-0.5">
+                      ভুল: {toBengaliDigits(clampedWrongPct)}%
+                    </span>
+                  )}
                 </div>
               ) : statsMode === 'reading' && typeof answeredCount === 'number' ? (
                 <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200 mt-1 tabular-nums text-center">

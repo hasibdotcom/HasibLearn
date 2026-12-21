@@ -355,9 +355,12 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
       id: fmt.id,
       titleBn: `${effectiveConfig.titleBn} • ${fmt.titleBn}`,
       durationMinutes: Math.max(5, Math.round(mcqList.length * 1)),
-      negativeMarking: 0.5,
+      negativeMarking: 0.25,
       questions: mcqList,
       marksPerQuestion: 1,
+      subjectNameBn: effectiveConfig.titleBn,
+      descriptionBn: fmt.descriptionBn || `${fmt.titleBn} — বিষয়ভিত্তিক অনুশীলন পরীক্ষা`,
+      examDate: formatTodayDashDate(),
     });
     setSelectedQuestionSet(null);
     setPendingInstructionExam({
@@ -378,7 +381,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
       titleBn: exam.titleBn,
       totalQuestions: exam.questions?.length || exam.totalQuestions,
       durationMinutes: exam.durationMinutes,
-      negativeMarking: exam.negativeMarking ?? 0.5,
+      negativeMarking: exam.negativeMarking ?? 0.25,
     });
 
     setRunningExamState({
@@ -400,7 +403,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
       examDate,
       answers,
       questions: exam.questions || [],
-      negativeMarking: exam.negativeMarking ?? 0.5,
+      negativeMarking: exam.negativeMarking ?? 0.25,
       marksPerQuestion: exam.marksPerQuestion || 1,
       durationMinutes: exam.durationMinutes,
       timeSpentSeconds,
