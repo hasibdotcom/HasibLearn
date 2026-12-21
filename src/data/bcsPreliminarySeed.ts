@@ -11,6 +11,10 @@ import {
   buildBcs48thFormatQuestions,
   buildBcs48thTopicQuestions,
 } from './bcs48thQuestions';
+import {
+  buildBcs47thFormatQuestions,
+  buildBcs47thTopicQuestions,
+} from './bcs47thQuestions';
 
 function withBcs49thTopic(
   topic: Parameters<typeof buildBcs49thTopicQuestions>[0],
@@ -23,7 +27,12 @@ function withBcs49thTopic(
     formatId,
     list50.length + list49.length + 1
   );
-  return [...list50, ...list49, ...list48];
+  const list47 = buildBcs47thTopicQuestions(
+    topic,
+    formatId,
+    list50.length + list49.length + list48.length + 1
+  );
+  return [...list50, ...list49, ...list48, ...list47];
 }
 
 function makeBcsQuestion(
@@ -115,28 +124,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
     order: 15,
     iconName: 'Award',
     themeColor: 'from-sky-600 to-blue-800',
-    questions: [
-      makeBcsQuestion(
-        'q_47_gen_1',
-        'bcs_prev_47_general',
-        1,
-        'বাংলাদেশের জাতীয় সংসদের মোট সংরক্ষিত নারী আসন কয়টি?',
-        ['৪৫টি', '৫০টি', '৫৫টি', '৬০টি'],
-        1,
-        'বাংলাদেশ সংবিধানের ৬৫(৩) অনুচ্ছেদ অনুযায়ী জাতীয় সংসদে ৫০টি আসন নারীদের জন্য সংরক্ষিত।',
-        ['বাংলাদেশ বিষয়াবলি', 'সংবিধান', 'BCS 47']
-      ),
-      makeBcsQuestion(
-        'q_47_gen_2',
-        'bcs_prev_47_general',
-        2,
-        'TCP/IP প্রোটোকলে মোট কয়টি স্তর (Layer) রয়েছে?',
-        ['৪টি', '৫টি', '৭টি', '৬টি'],
-        0,
-        'ক্লাসিক্যাল TCP/IP মডেলে ৪টি লেয়ার রয়েছে: Application, Transport, Internet এবং Network Access। (OSI মডেলে ৭টি)।',
-        ['কম্পিউটার ও তথ্য প্রযুক্তি', 'নেটওয়ার্কিং', 'BCS 47']
-      ),
-    ],
+    questions: buildBcs47thFormatQuestions('bcs_prev_47_general', '2025-09-19T00:00:00.000Z'),
   },
   {
     id: 'bcs_prev_46_general',

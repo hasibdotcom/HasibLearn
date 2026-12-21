@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 175" width="460" height="175" role="img" aria-label="তীর চিহ্নের ধারাবাহিকতা">
+  <rect width="460" height="175" rx="12" fill="#ffffff"/>
+  <g fill="#ffffff" stroke="#0f172a" stroke-width="2">
+    <!-- Top row boxes -->
+    <rect x="24" y="18" width="76" height="50"/>
+    <rect x="136" y="18" width="76" height="50"/>
+    <rect x="248" y="18" width="76" height="50"/>
+    <rect x="360" y="18" width="76" height="50"/>
+    <!-- Bottom row boxes -->
+    <rect x="24" y="96" width="76" height="50"/>
+    <rect x="136" y="96" width="76" height="50"/>
+    <rect x="248" y="96" width="76" height="50"/>
+    <rect x="360" y="96" width="76" height="50"/>
+  </g>
+  <!-- Top row arrows -->
+  <g stroke="#0f172a" stroke-width="3" fill="#0f172a" stroke-linecap="round">
+    <!-- Box 1: NE -->
+    <line x1="36" y1="62" x2="77" y2="30"/>
+    <polygon points="88,22 69,25 81,38"/>
+    <!-- Box 2: S -->
+    <line x1="174" y1="26" x2="174" y2="49"/>
+    <polygon points="174,62 164,46 184,46"/>
+    <!-- Box 3: N -->
+    <line x1="286" y1="60" x2="286" y2="37"/>
+    <polygon points="286,24 276,40 296,40"/>
+  </g>
+  <!-- Question mark in Box 4 -->
+  <text x="398" y="51" font-family="Georgia, serif" font-size="26" font-weight="700" fill="#0f172a" text-anchor="middle">?</text>
+  <!-- Bottom row arrows -->
+  <g stroke="#0f172a" stroke-width="3" fill="#0f172a" stroke-linecap="round">
+    <!-- Option 1: S -->
+    <line x1="62" y1="104" x2="62" y2="127"/>
+    <polygon points="62,140 52,124 72,124"/>
+    <!-- Option 2: NE -->
+    <line x1="148" y1="140" x2="189" y2="108"/>
+    <polygon points="200,100 181,103 193,116"/>
+    <!-- Option 3: SE -->
+    <line x1="260" y1="104" x2="301" y2="132"/>
+    <polygon points="313,140 294,137 305,123"/>
+    <!-- Option 4: E -->
+    <line x1="370" y1="121" x2="412" y2="121"/>
+    <polygon points="426,121 409,111 409,131"/>
+  </g>
+  <!-- Bottom labels -->
+  <g font-family="'Hind Siliguri', 'Noto Sans Bengali', sans-serif" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">
+    <text x="62" y="168">১</text>
+    <text x="174" y="168">২</text>
+    <text x="286" y="168">৩</text>
+    <text x="398" y="168">৪</text>
+  </g>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 176" width="420" height="176" role="img" aria-label="সংখ্যার ছক">
+  <rect width="420" height="176" rx="12" fill="#ffffff"/>
+  <g fill="none" stroke="#0f172a" stroke-width="2">
+    <rect x="18" y="14" width="384" height="148"/>
+    <!-- Horizontal lines -->
+    <line x1="18" y1="51" x2="402" y2="51"/>
+    <line x1="18" y1="88" x2="402" y2="88"/>
+    <line x1="18" y1="125" x2="402" y2="125"/>
+    <!-- Vertical lines -->
+    <line x1="114" y1="14" x2="114" y2="162"/>
+    <line x1="210" y1="14" x2="210" y2="162"/>
+    <line x1="306" y1="14" x2="306" y2="162"/>
+  </g>
+  <g font-family="'Hind Siliguri', 'Noto Sans Bengali', sans-serif" font-size="20" font-weight="600" fill="#0f172a" text-anchor="middle">
+    <!-- Row 1 -->
+    <text x="66" y="39">১৭</text>
+    <text x="162" y="39">৮</text>
+    <text x="258" y="39">৫</text>
+    <text x="354" y="39">৫</text>
+    <!-- Row 2 -->
+    <text x="66" y="76">১৩</text>
+    <text x="162" y="76">৭</text>
+    <text x="258" y="76">৫</text>
+    <text x="354" y="76">৪</text>
+    <!-- Row 3 -->
+    <text x="66" y="113">৬</text>
+    <text x="162" y="113">১২</text>
+    <text x="258" y="113">৬</text>
+    <text x="354" y="113">৩</text>
+    <!-- Row 4 -->
+    <text x="66" y="150">১০</text>
+    <text x="162" y="150">৬</text>
+    <text x="258" y="150">৪</text>
+    <text x="354" y="150">?</text>
+  </g>
+</svg>

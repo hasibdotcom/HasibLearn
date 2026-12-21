@@ -1146,6 +1146,7 @@ const REAL_QUESTION_SEED_IDS = new Set<string>([
   'bcs_prev_50_general',
   'bcs_prev_49_special',
   'bcs_prev_48_special',
+  'bcs_prev_47_general',
   'bcs_subj_bangla',
   'bcs_subj_english',
   'bcs_subj_bangladesh',

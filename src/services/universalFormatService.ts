@@ -179,11 +179,19 @@ class UniversalFormatService {
               existing.questions.every(
                 (q) => q && typeof q.id === 'string' && q.id.startsWith('q_48_sp_')
               );
+            const isLegacyBcs47Placeholder =
+              seedFmt.id === 'bcs_prev_47_general' &&
+              Array.isArray(existing.questions) &&
+              existing.questions.length <= 3 &&
+              existing.questions.every(
+                (q) => q && typeof q.id === 'string' && q.id.startsWith('q_47_gen_')
+              );
             const needsQuestions =
               ((!Array.isArray(existing.questions) || existing.questions.length === 0) ||
                 isLegacyBcs50Placeholder ||
                 isLegacyBcs49Placeholder ||
                 isLegacyBcs48Placeholder ||
+                isLegacyBcs47Placeholder ||
                 isLegacyBcsSubjPlaceholder ||
                 needsBcs50Upgrade) &&
               Array.isArray(seedFmt.questions) &&
@@ -196,7 +204,9 @@ class UniversalFormatService {
                 (q) =>
                   q &&
                   typeof q.id === 'string' &&
-                  (q.id.startsWith('q_49th_') || q.id.startsWith('q_48th_')) &&
+                  (q.id.startsWith('q_49th_') ||
+                    q.id.startsWith('q_48th_') ||
+                    q.id.startsWith('q_47th_')) &&
                   !existingIds.has(q.id)
               );
               if (missingExamQs.length > 0) {
@@ -363,6 +373,20 @@ class UniversalFormatService {
             }
             return;
           }
+          if (seedFmt.id === 'bcs_prev_47_general' && Array.isArray(seedFmt.questions)) {
+            const curQs = Array.isArray(existing.questions) ? existing.questions : [];
+            const isLegacyPlaceholder =
+              curQs.length === 0 ||
+              (curQs.length <= 3 &&
+                curQs.every((q) => q && typeof q.id === 'string' && q.id.startsWith('q_47_gen_')));
+            if (isLegacyPlaceholder) {
+              nextFormats.set(seedFmt.id, {
+                ...existing,
+                questions: [...seedFmt.questions],
+              });
+            }
+            return;
+          }
           if (
             seedFmt.id.startsWith('bcs_subj_') &&
             Array.isArray(existing.questions) &&
@@ -373,7 +397,9 @@ class UniversalFormatService {
               (q) =>
                 q &&
                 typeof q.id === 'string' &&
-                (q.id.startsWith('q_49th_') || q.id.startsWith('q_48th_')) &&
+                (q.id.startsWith('q_49th_') ||
+                  q.id.startsWith('q_48th_') ||
+                  q.id.startsWith('q_47th_')) &&
                 !existingIds.has(q.id)
             );
             if (missingExamQs.length > 0) {

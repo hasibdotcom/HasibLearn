@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 165" width="540" height="165" role="img" aria-label="সংখ্যা ধাঁধার তিনটি চিত্র">
+  <rect width="540" height="165" rx="12" fill="#ffffff"/>
+  <g stroke="#0f172a" stroke-width="2.4" stroke-linecap="round">
+    <!-- Figure 1 -->
+    <line x1="40" y1="42" x2="90" y2="86"/>
+    <line x1="90" y1="42" x2="90" y2="86"/>
+    <line x1="140" y1="42" x2="90" y2="86"/>
+    <line x1="90" y1="86" x2="90" y2="132"/>
+    <!-- Figure 2 -->
+    <line x1="220" y1="42" x2="270" y2="86"/>
+    <line x1="270" y1="42" x2="270" y2="86"/>
+    <line x1="320" y1="42" x2="270" y2="86"/>
+    <line x1="270" y1="86" x2="270" y2="132"/>
+    <!-- Figure 3 -->
+    <line x1="400" y1="42" x2="450" y2="86"/>
+    <line x1="450" y1="42" x2="450" y2="86"/>
+    <line x1="500" y1="42" x2="450" y2="86"/>
+    <line x1="450" y1="86" x2="450" y2="132"/>
+  </g>
+  <g font-family="'Hind Siliguri', 'Noto Sans Bengali', sans-serif" font-size="18" font-weight="600" fill="#0f172a" text-anchor="middle">
+    <!-- Figure 1 numbers -->
+    <text x="40" y="32">১৮</text>
+    <text x="90" y="32">১২</text>
+    <text x="140" y="32">২০</text>
+    <text x="90" y="154">৫</text>
+    <!-- Figure 2 numbers -->
+    <text x="220" y="32">১৬</text>
+    <text x="270" y="32">১৪</text>
+    <text x="320" y="32">৩০</text>
+    <text x="270" y="154">৬</text>
+    <!-- Figure 3 numbers -->
+    <text x="400" y="32">৪৫</text>
+    <text x="450" y="32">১৮</text>
+    <text x="500" y="32">২৭</text>
+    <text x="450" y="154">?</text>
+  </g>
+</svg>
