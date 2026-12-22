@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 90" width="420" height="90" font-family="Georgia, serif">
+  <rect width="420" height="90" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Shape 1: closed square -->
+  <rect x="20" y="25" width="44" height="40" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="42" y="51" font-size="20" text-anchor="middle" fill="#0f172a">1</text>
+
+  <!-- Shape 2: closed parallelogram -->
+  <polygon points="108,25 162,25 144,65 90,65" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="126" y="51" font-size="20" text-anchor="middle" fill="#0f172a">2</text>
+
+  <!-- Shape 3: closed square -->
+  <rect x="184" y="25" width="44" height="40" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="206" y="51" font-size="20" text-anchor="middle" fill="#0f172a">3</text>
+
+  <!-- Shape 4: open/unconnected diagonal figure -->
+  <polyline points="262,52 292,22 308,42 278,72" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+  <line x1="254" y1="45" x2="262" y2="52" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+  <text x="285" y="53" font-size="20" text-anchor="middle" fill="#0f172a">4</text>
+
+  <!-- Shape 5: closed pentagon/house -->
+  <polygon points="344,32 368,20 392,32 388,65 348,65" fill="none" stroke="#0f172a" stroke-width="2"/>
+  <text x="368" y="51" font-size="20" text-anchor="middle" fill="#0f172a">5</text>
+</svg>

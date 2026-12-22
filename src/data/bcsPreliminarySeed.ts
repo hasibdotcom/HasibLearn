@@ -19,6 +19,10 @@ import {
   buildBcs46thFormatQuestions,
   buildBcs46thTopicQuestions,
 } from './bcs46thQuestions';
+import {
+  buildBcs45thFormatQuestions,
+  buildBcs45thTopicQuestions,
+} from './bcs45thQuestions';
 
 function withBcs49thTopic(
   topic: Parameters<typeof buildBcs49thTopicQuestions>[0],
@@ -41,7 +45,12 @@ function withBcs49thTopic(
     formatId,
     list50.length + list49.length + list48.length + list47.length + 1
   );
-  return [...list50, ...list49, ...list48, ...list47, ...list46];
+  const list45 = buildBcs45thTopicQuestions(
+    topic,
+    formatId,
+    list50.length + list49.length + list48.length + list47.length + list46.length + 1
+  );
+  return [...list50, ...list49, ...list48, ...list47, ...list46, ...list45];
 }
 
 function makeBcsQuestion(
@@ -149,28 +158,9 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
     titleBn: '45th BCS General',
     dateLabel: '19/05/2023',
     order: 17,
-    questions: [
-      makeBcsQuestion(
-        'q_45_gen_1',
-        'bcs_prev_45_general',
-        1,
-        '‘অগ্নিবীণা’ কাব্যগ্রন্থের প্রথম কবিতা কোনটি?',
-        ['বিদ্রোহী', 'প্রলয়োল্লাস', 'কামাল পাশা', 'ধূমকেতু'],
-        1,
-        'কাজী নজরুল ইসলামের ‘অগ্নিবীণা’ (১৯২২) কাব্যগ্রন্থের প্রথম কবিতা ‘প্রলয়োল্লাস’ এবং দ্বিতীয় কবিতা ‘বিদ্রোহী’।',
-        ['বাংলা ভাষা ও সাহিত্য', 'আধুনিক যুগ', 'BCS 45']
-      ),
-      makeBcsQuestion(
-        'q_45_gen_2',
-        'bcs_prev_45_general',
-        2,
-        'বাংলাদেশের বৃহত্তম হাওর কোনটি?',
-        ['টাঙ্গুয়ার হাওর', 'হাকালুকি হাওর', 'চলন বিল', 'মাদারিপুর বিল'],
-        1,
-        'মৌলভীবাজার ও সিলেট জেলায় অবস্থিত হাকালুকি হাওর বাংলাদেশের বৃহত্তম হাওর।',
-        ['ভূগোল ও পরিবেশ', 'বাংলাদেশের নদ-নদী ও হাওর', 'BCS 45']
-      ),
-    ],
+    iconName: 'Award',
+    themeColor: 'from-violet-600 to-indigo-800',
+    questions: buildBcs45thFormatQuestions('bcs_prev_45_general', '2023-05-19T00:00:00.000Z'),
   },
   {
     id: 'bcs_prev_44_general',

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 92" width="360" height="92" font-family="Georgia, 'Times New Roman', serif">
+  <rect width="360" height="92" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Box 1: 1/A -->
+  <rect x="28" y="14" width="44" height="64" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+  <line x1="34" y1="46" x2="66" y2="46" stroke="#0f172a" stroke-width="1.8"/>
+  <text x="50" y="38" font-size="20" text-anchor="middle" fill="#0f172a">1</text>
+  <text x="50" y="68" font-size="20" text-anchor="middle" fill="#0f172a">A</text>
+
+  <!-- Box 2: 3/C -->
+  <rect x="108" y="14" width="44" height="64" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+  <line x1="114" y1="46" x2="146" y2="46" stroke="#0f172a" stroke-width="1.8"/>
+  <text x="130" y="38" font-size="20" text-anchor="middle" fill="#0f172a">3</text>
+  <text x="130" y="68" font-size="20" text-anchor="middle" fill="#0f172a">C</text>
+
+  <!-- Box 3: 5/E -->
+  <rect x="188" y="14" width="44" height="64" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+  <line x1="194" y1="46" x2="226" y2="46" stroke="#0f172a" stroke-width="1.8"/>
+  <text x="210" y="38" font-size="20" text-anchor="middle" fill="#0f172a">5</text>
+  <text x="210" y="68" font-size="20" text-anchor="middle" fill="#0f172a">E</text>
+
+  <!-- Question Mark -->
+  <text x="285" y="56" font-size="30" font-weight="700" text-anchor="middle" fill="#0f172a">?</text>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 230" width="420" height="230" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="420" height="230" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a"/>
+    </marker>
+  </defs>
+
+  <!-- (ক) -->
+  <g transform="translate(20, 18)">
+    <text x="0" y="45" font-size="16" font-weight="700" fill="#0f172a">(ক)</text>
+    <text x="44" y="18" font-size="13" fill="#334155">P</text>
+    <text x="138" y="18" font-size="13" fill="#334155">O</text>
+    <text x="90" y="96" font-size="13" fill="#334155">X</text>
+    <text x="90" y="10" font-size="12" fill="#334155">+</text>
+    <text x="58" y="56" font-size="12" fill="#334155">−</text>
+    <text x="122" y="56" font-size="12" fill="#334155">+</text>
+    <line x1="56" y1="20" x2="132" y2="20" stroke="#0f172a" stroke-width="1.8" marker-end="url(#arr)"/>
+    <line x1="132" y1="20" x2="96" y2="80" stroke="#0f172a" stroke-width="1.8" marker-end="url(#arr)"/>
+    <line x1="56" y1="20" x2="92" y2="80" stroke="#0f172a" stroke-width="1.8" marker-end="url(#arr)"/>
+  </g>
+
+  <!-- (খ) -->
+  <g transform="translate(225, 18)">
+    <text x="0" y="45" font-size="16" font-weight="700" fill="#0f172a">(খ)</text>
+    <text x="44" y="18" font-size="13" fill="#334155">P</text>
+    <text x="138" y="18" font-size="13" fill="#334155">O</text>
+    <text x="90" y="96" font-size="13" fill="#334155">X</text>
+    <text x="90" y="10" font-size="12" fill="#334155">+</text>
+    <text x="58" y="56" font-size="12" fill="#334155">+</text>
+    <text x="122" y="56" font-size="12" fill="#334155">−</text>
+    <line x1="56" y1="20" x2="132" y2="20" stroke="#0f172a" stroke-width="1.8" marker-end="url(#arr)"/>
+    <line x1="94" y1="80" x2="130" y2="22" stroke="#0f172a" stroke-width="1.8" marker-end="url(#arr)"/>
+    <line x1="56" y1="20" x2="92" y2="80" stroke="#0f172a" stroke-width="1.8" marker-end="url(#arr)"/>
+  </g>
+
+  <!-- (গ) Balanced closed cycle P -> O -> X -> P -->
+  <g transform="translate(20, 125)">
+    <text x="0" y="45" font-size="16" font-weight="700" fill="#0f172a">(গ)</text>
+    <text x="44" y="18" font-size="13" fill="#334155">P</text>
+    <text x="138" y="18" font-size="13" fill="#334155">O</text>
+    <text x="90" y="96" font-size="13" fill="#334155">X</text>
+    <text x="90" y="10" font-size="12" fill="#334155">+</text>
+    <text x="58" y="56" font-size="12" fill="#334155">−</text>
+    <text x="122" y="56" font-size="12" fill="#334155">+</text>
+    <line x1="56" y1="20" x2="132" y2="20" stroke="#0f172a" stroke-width="1.8" marker-end="url(#arr)"/>
+    <line x1="132" y1="20" x2="96" y2="80" stroke="#0f172a" stroke-width="1.8" marker-end="url(#arr)"/>
+    <line x1="94" y1="80" x2="58" y2="22" stroke="#0f172a" stroke-width="1.8" marker-end="url(#arr)"/>
+  </g>
+
+  <!-- (ঘ) -->
+  <g transform="translate(225, 125)">
+    <text x="0" y="45" font-size="16" font-weight="700" fill="#0f172a">(ঘ)</text>
+    <text x="44" y="18" font-size="13" fill="#334155">P</text>
+    <text x="138" y="18" font-size="13" fill="#334155">O</text>
+    <text x="90" y="96" font-size="13" fill="#334155">X</text>
+    <text x="90" y="10" font-size="12" fill="#334155">+</text>
+    <text x="58" y="56" font-size="12" fill="#334155">+</text>
+    <text x="122" y="56" font-size="12" fill="#334155">+</text>
+    <line x1="132" y1="20" x2="58" y2="20" stroke="#0f172a" stroke-width="1.8" marker-end="url(#arr)"/>
+    <line x1="132" y1="20" x2="96" y2="80" stroke="#0f172a" stroke-width="1.8" marker-end="url(#arr)"/>
+    <line x1="56" y1="20" x2="92" y2="80" stroke="#0f172a" stroke-width="1.8" marker-end="url(#arr)"/>
+  </g>
+</svg>

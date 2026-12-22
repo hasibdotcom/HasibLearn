@@ -9974,6 +9974,7 @@ const REAL_QUESTION_SEED_IDS = new Set<string>([
   'bcs_prev_48_special',
   'bcs_prev_47_general',
   'bcs_prev_46_general',
+  'bcs_prev_45_general',
   'bcs_subj_bangla',
   'bcs_subj_english',
   'bcs_subj_bangladesh',
@@ -10039,6 +10040,16 @@ function isPlaceholderBcs46Questions(questions: any): boolean {
   return false;
 }
 
+function isPlaceholderBcs45Questions(questions: any): boolean {
+  if (!Array.isArray(questions) || questions.length === 0) return true;
+  if (questions.length <= 3) {
+    return questions.every(
+      (q: any) => q && typeof q.id === 'string' && q.id.startsWith('q_45_gen_')
+    );
+  }
+  return false;
+}
+
 function needsBcs50FormatUpgrade(formatId: string, questions: any): boolean {
   if (!Array.isArray(questions) || questions.length === 0) return true;
 
@@ -10075,6 +10086,15 @@ function needsBcs50FormatUpgrade(formatId: string, questions: any): boolean {
       (q: any) => q && typeof q.id === 'string' && q.id.startsWith('q_46th_')
     );
     if (all46Seed && questions.length < 200) return true;
+    return false;
+  }
+
+  if (formatId === 'bcs_prev_45_general') {
+    if (isPlaceholderBcs45Questions(questions)) return true;
+    const all45Seed = questions.every(
+      (q: any) => q && typeof q.id === 'string' && q.id.startsWith('q_45th_')
+    );
+    if (all45Seed && questions.length < 200) return true;
     return false;
   }
 
@@ -10181,7 +10201,8 @@ function backfillMissingBcsSeeds(): string[] {
               (q.id.startsWith('q_49th_') ||
                 q.id.startsWith('q_48th_') ||
                 q.id.startsWith('q_47th_') ||
-                q.id.startsWith('q_46th_')) &&
+                q.id.startsWith('q_46th_') ||
+                q.id.startsWith('q_45th_')) &&
               !existingIds.has(q.id)
           );
           if (missingExamQs.length > 0) {
@@ -10213,7 +10234,8 @@ function backfillMissingBcsSeeds(): string[] {
                 q.id.startsWith('q_49th_') ||
                 q.id.startsWith('q_48th_') ||
                 q.id.startsWith('q_47th_') ||
-                q.id.startsWith('q_46th_')) &&
+                q.id.startsWith('q_46th_') ||
+                q.id.startsWith('q_45th_')) &&
               Number(q.negativeMarks) === 0.5
             ) {
               negChanged = true;
