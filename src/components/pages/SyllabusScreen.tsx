@@ -5,6 +5,8 @@ import {
   ChevronRight,
   ChevronDown,
   ArrowLeft,
+  ArrowUp,
+  ArrowDown,
   FileText,
   Sparkles,
   Video,
@@ -572,6 +574,31 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
     }
   };
 
+  const handleMoveSyllabusOrder = async <T extends { id: string; order?: number }>(
+    kind: SyllabusEntityKind,
+    list: T[],
+    idx: number,
+    delta: -1 | 1,
+    setter: React.Dispatch<React.SetStateAction<T[]>>
+  ) => {
+    const targetIdx = idx + delta;
+    if (!isAdmin || targetIdx < 0 || targetIdx >= list.length) return;
+    const prev = [...list];
+    const next = [...list];
+    const [moved] = next.splice(idx, 1);
+    next.splice(targetIdx, 0, moved);
+    const normalized = next.map((item, i) => ({ ...item, order: i + 1 }));
+    setter(normalized);
+    try {
+      await syllabusService.saveEntity(kind, normalized[idx] as any, false);
+      await syllabusService.saveEntity(kind, normalized[targetIdx] as any, false);
+      showToast('ক্রম সফলভাবে আপডেট হয়েছে');
+    } catch {
+      setter(prev);
+      showToast('ক্রম পরিবর্তন সংরক্ষণ করা যায়নি');
+    }
+  };
+
   const handleConfirmDeleteEntity = async () => {
     if (!isAdmin || !deleteConfirm) return;
     setDeletingEntity(true);
@@ -842,7 +869,7 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                  {educationLevels.map((lvl) => {
+                  {educationLevels.map((lvl, lvlIdx) => {
                     const isActive = selectedLevel?.id === lvl.id;
                     return (
                       <div key={lvl.id} className="inline-flex items-center gap-1 shrink-0">
@@ -870,6 +897,24 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
 
                         {isAdmin && isActive && (
                           <div className="flex items-center gap-0.5">
+                            <button
+                              type="button"
+                              disabled={lvlIdx === 0}
+                              onClick={() => handleMoveSyllabusOrder('level', educationLevels, lvlIdx, -1, setEducationLevels)}
+                              className="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-35 text-teal-100 border border-white/20 flex items-center justify-center cursor-pointer"
+                              title="আগে নিন"
+                            >
+                              <ArrowUp className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={lvlIdx === educationLevels.length - 1}
+                              onClick={() => handleMoveSyllabusOrder('level', educationLevels, lvlIdx, 1, setEducationLevels)}
+                              className="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-35 text-teal-100 border border-white/20 flex items-center justify-center cursor-pointer"
+                              title="পরে নিন"
+                            >
+                              <ArrowDown className="w-3 h-3" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => openEntityEditor('level', lvl)}
@@ -1115,6 +1160,24 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
                               <div className="flex items-center gap-1 shrink-0">
                                 {isAdmin && (
                                   <>
+                                    <button
+                                      type="button"
+                                      disabled={idx === 0}
+                                      onClick={() => handleMoveSyllabusOrder('topic', topics, idx, -1, setTopics)}
+                                      className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                                      title="উপরে নিন"
+                                    >
+                                      <ArrowUp className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={idx === topics.length - 1}
+                                      onClick={() => handleMoveSyllabusOrder('topic', topics, idx, 1, setTopics)}
+                                      className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                                      title="নিচে নিন"
+                                    >
+                                      <ArrowDown className="w-3 h-3" />
+                                    </button>
                                     <button
                                       type="button"
                                       onClick={() => openEntityEditor('topic', topic)}
@@ -1429,6 +1492,24 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
                               <>
                                 <button
                                   type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => handleMoveSyllabusOrder('chapter', chapters, idx, -1, setChapters)}
+                                  className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                                  title="উপরে নিন"
+                                >
+                                  <ArrowUp className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === chapters.length - 1}
+                                  onClick={() => handleMoveSyllabusOrder('chapter', chapters, idx, 1, setChapters)}
+                                  className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                                  title="নিচে নিন"
+                                >
+                                  <ArrowDown className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
                                   onClick={() => openEntityEditor('chapter', ch)}
                                   className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 flex items-center justify-center cursor-pointer"
                                   title="অধ্যায় এডিট"
@@ -1617,6 +1698,24 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
                                 <>
                                   <button
                                     type="button"
+                                    disabled={idx === 0}
+                                    onClick={() => handleMoveSyllabusOrder('subject', subjects, idx, -1, setSubjects)}
+                                    className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                                    title="উপরে নিন"
+                                  >
+                                    <ArrowUp className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={idx === subjects.length - 1}
+                                    onClick={() => handleMoveSyllabusOrder('subject', subjects, idx, 1, setSubjects)}
+                                    className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                                    title="নিচে নিন"
+                                  >
+                                    <ArrowDown className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    type="button"
                                     onClick={() => openEntityEditor('subject', sub)}
                                     className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 flex items-center justify-center cursor-pointer"
                                     title="বিষয় এডিট"
@@ -1751,6 +1850,24 @@ export const SyllabusScreen: React.FC<SyllabusScreenProps> = ({
                           >
                             {isAdmin && (
                               <>
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => handleMoveSyllabusOrder('program', programs, idx, -1, setPrograms)}
+                                  className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                                  title="উপরে নিন"
+                                >
+                                  <ArrowUp className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === programs.length - 1}
+                                  onClick={() => handleMoveSyllabusOrder('program', programs, idx, 1, setPrograms)}
+                                  className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                                  title="নিচে নিন"
+                                >
+                                  <ArrowDown className="w-3 h-3" />
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => openEntityEditor('program', prog)}

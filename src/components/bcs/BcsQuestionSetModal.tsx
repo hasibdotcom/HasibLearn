@@ -1383,7 +1383,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
           className="bg-[#FFFFFF] dark:bg-[#0D1F1D] border border-[#CBE6DD] dark:border-[#1E3D38] rounded-2xl p-4 w-full max-w-md space-y-3 shadow-2xl"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#0F2A24] dark:text-[#ECFDF5]">ভুল বা সংশোধনী জানান</h3>
+            <h3 className="text-sm font-bold text-[#0F2A24] dark:text-[#ECFDF5]">কনফিউশন বা ভুল সংশোধনী জানান</h3>
             <button
               type="button"
               onClick={() => setCorrectionTarget(null)}
@@ -1395,11 +1395,14 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
           <p className="text-xs text-[#4B6B63] dark:text-[#8FB8AE] line-clamp-2">
             {correctionTarget?.questionBn}
           </p>
+          <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl px-2.5 py-1.5 leading-snug">
+            প্রশ্ন, উত্তর বা সমাধানে কোনো সন্দেহ/কনফিউশন থাকলে লিখুন—আমাদের টিম যাচাই করে সিদ্ধান্ত নেবে ও প্রয়োজনে সংশোধন করবে।
+          </p>
           <textarea
             rows={3}
             value={correctionNote}
             onChange={(e) => setCorrectionNote(e.target.value)}
-            placeholder="কী ভুল আছে বা সঠিক উত্তর কী হবে লিখুন..."
+            placeholder="আপনার কনফিউশন, যুক্তি বা সঠিক উত্তর কী হতে পারে লিখুন..."
             className="w-full rounded-xl border border-[#CBE6DD] dark:border-[#244741] bg-[#F2FAF7] dark:bg-[#091816] p-2.5 text-xs outline-none focus:border-[#0D9488]"
             required
           />

@@ -689,7 +689,9 @@ export function createFirebasePersistenceAdapter(deps: FirebasePersistenceDeps) 
         }
 
         if (socialLinksDoc && Array.isArray(socialLinksDoc.links) && targets.saveSocialLinksCache) {
-          targets.saveSocialLinksCache(socialLinksDoc.links);
+          if (socialLinksDoc.links.length > 0 || socialLinksDoc.explicitlyCleared === true) {
+            targets.saveSocialLinksCache(socialLinksDoc.links);
+          }
         }
 
         if (globalConfigDoc && typeof globalConfigDoc === 'object' && targets.saveGlobalConfigCache) {
@@ -979,6 +981,15 @@ export function createFirebasePersistenceAdapter(deps: FirebasePersistenceDeps) 
       await migrateCollectionItems('version_config', 'appSettings', [{ id: 'version_config', data: verRaw }]);
     } else {
       report.collections.version_config = { localCount: 0, migratedCount: 0, skippedCount: 0 };
+    }
+
+    const socialRaw = readJsonSafe('app_social_links.json');
+    if (Array.isArray(socialRaw) && socialRaw.length > 0) {
+      await migrateCollectionItems('social_links', 'appSettings', [
+        { id: 'social_links', data: { links: socialRaw, updatedAt: new Date().toISOString() } },
+      ]);
+    } else {
+      report.collections.social_links = { localCount: 0, migratedCount: 0, skippedCount: 0 };
     }
 
     // J. Live Revision & Event History

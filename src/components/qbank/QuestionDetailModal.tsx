@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
+  BookMarked,
   BookOpen,
   Bookmark,
   CheckCircle2,
   Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   Flag,
   Heart,
   HelpCircle,
@@ -18,11 +21,11 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { ReportIssueType, UnifiedQuestionRecord, UserProfile } from '../../types';
-import { UniversalModal } from '../common/UniversalModal';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
 import { questionBankSearchService } from '../../services/questionBankSearchService';
 import { questionBankService } from '../../services/questionBankService';
+import { toBengaliDigits } from '../../services/bcsPreliminaryService';
 import { usePersistentDraft } from '../../hooks/usePersistentDraft';
 import { readDraft } from '../../utils/draftStorage';
 import { extractExamReferenceNames } from '../../utils/questionDedup';
@@ -44,6 +47,8 @@ interface QuestionDetailModalProps {
   onSaveNote: (q: UnifiedQuestionRecord, note: string) => void;
   onToast: (msg: string) => void;
 }
+
+const OPTION_LABELS_BN = ['ক', 'খ', 'গ', 'ঘ', 'ঙ', 'চ'];
 
 export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
   isOpen,
@@ -73,10 +78,12 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
   );
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
+  const [showAnswer, setShowAnswer] = useState(true);
+  const [showNote, setShowNote] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [showReference, setShowReference] = useState(false);
   const [reportSubmitting, setReportSubmitting] = useState(false);
-  const [reportIssue, setReportIssue] = useState<ReportIssueType>('wrong_answer');
+  const [reportIssue, setReportIssue] = useState<ReportIssueType>('confusion');
   const [reportComment, setReportComment, clearReportDraft] = usePersistentDraft<string>(
     reportKey,
     '',
@@ -91,17 +98,28 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
     }
     setZoomOpen(false);
     setZoomScale(1);
+    setShowAnswer(true);
+    setShowNote(false);
     setReportOpen(false);
     setShowReference(false);
+    setReportIssue('confusion');
   }, [isOpen, question?.id, initialSelectedOption, personalNote, noteKey, setNoteDraft]);
 
   if (!isOpen || !question) return null;
 
-  const related = questionBankSearchService.getRelatedQuestions(question, allQuestions, 5);
+  const related = questionBankSearchService.getRelatedQuestions(question, allQuestions, 3);
+  const metaItems = extractExamReferenceNames({
+    examNameBn: question.examNameBn,
+    examNamesBn: question.examNamesBn,
+    formatId: question.formatId,
+    formatTitleBn: question.formatTitleBn,
+    tags: question.tags,
+    subjectNameBn: question.subjectNameBn,
+  });
 
   const handleCopy = async () => {
     const opts = question.optionsBn
-      .map((o, i) => `${['ক', 'খ', 'গ', 'ঘ'][i] || i + 1}. ${o}`)
+      .map((o, i) => `${OPTION_LABELS_BN[i] || i + 1}. ${o}`)
       .join('\n');
     const text = [
       question.questionBn,
@@ -134,13 +152,16 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
     }
     try {
       await navigator.clipboard.writeText(shareText);
-      onToast('শেয়ার লিংক/টেক্সট কপি হয়েছে');
+      onToast('শেয়ার টেক্সট কপি হয়েছে');
     } catch {}
   };
 
   const handleReportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (reportSubmitting) return;
+    if (reportSubmitting || !reportComment.trim()) {
+      onToast('অনুগ্রহ করে আপনার কনফিউশন বা মতামত লিখুন।');
+      return;
+    }
     setReportSubmitting(true);
     try {
       await questionBankService.reportQuestionAsync({
@@ -149,392 +170,438 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
         userId: user?.id || 'guest',
         userName: user?.name || 'শিক্ষার্থী',
         issueType: reportIssue,
-        comment: reportComment,
+        comment: reportComment.trim(),
       });
       setReportOpen(false);
       clearReportDraft('');
-      onToast('রিপোর্ট জমা হয়েছে, ধন্যবাদ!');
+      onToast('আপনার কনফিউশন নোট জমা হয়েছে। যাচাই করে সিদ্ধান্ত নেওয়া হবে।');
     } catch (err: any) {
-      onToast(err?.message || 'রিপোর্ট পাঠাতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+      onToast(err?.message || 'রিপোর্ট পাঠাতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
     } finally {
       setReportSubmitting(false);
     }
   };
 
-  const metaItems = extractExamReferenceNames({
-    examNameBn: question.examNameBn,
-    examNamesBn: question.examNamesBn,
-    formatId: question.formatId,
-    formatTitleBn: question.formatTitleBn,
-    tags: question.tags,
-    subjectNameBn: question.subjectNameBn,
-  });
+  const hasSolutionBlock = Boolean(
+    question.correctAnswerTextBn ||
+      question.explanationBn ||
+      question.shortcutFormulaBn ||
+      question.stepByStepSolutionBn
+  );
 
   return (
     <>
-      <UniversalModal
+      <AdaptiveModalPortal
         isOpen={isOpen}
         onClose={onClose}
-        title="প্রশ্নের বিস্তারিত ও সমাধান"
-        subtitle={[question.subjectNameBn, question.examNameBn].filter(Boolean).join(' · ')}
-        badge={question.questionTypeLabel}
-        icon={<BookOpen className="w-5 h-5" />}
-        maxWidth="2xl"
-        themeColor="blue"
-        footer={
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer"
-              >
-                <Copy className="w-3.5 h-3.5" />
-                <span>কপি</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleShare}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer"
-              >
-                <Share2 className="w-3.5 h-3.5" />
-                <span>শেয়ার</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setReportOpen((v) => !v)}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1.5 cursor-pointer"
-              >
-                <Flag className="w-3.5 h-3.5" />
-                <span>ভুল রিপোর্ট</span>
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-[38px] px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
-            >
-              বন্ধ করুন
-            </button>
-          </div>
-        }
+        baseZIndex={105}
+        backdropClassName="bg-slate-950/65 backdrop-blur-[2px]"
       >
-        {/* Top Action Bar with Collapsible Reference */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            {metaItems.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => setShowReference((v) => !v)}
-                className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
-                  showReference
-                    ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-400'
-                }`}
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>রেফারেন্স</span>
-              </button>
-            ) : <div />}
-            <div className="flex items-center gap-1.5 shrink-0">
+        <article className="relative w-full max-w-[440px] max-h-[86vh] flex flex-col rounded-2xl overflow-hidden border border-slate-300/80 dark:border-slate-700 bg-[#FAFAF9] dark:bg-[#0F172A] shadow-2xl">
+          {/* Top Accent Hairline — Distinct Deep Slate / Teal / Warm Amber Style */}
+          <div className="h-[3px] w-full bg-gradient-to-r from-slate-900 via-teal-600 to-amber-500 shrink-0" />
+
+          {/* Compact Card Header (Screenshot 2 inspired, unique slate-amber styling) */}
+          <div className="px-3 py-2 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              {question.questionNumber ? (
+                <span className="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[11px] font-black tabular-nums shrink-0">
+                  #{toBengaliDigits(question.questionNumber)}
+                </span>
+              ) : null}
+              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-teal-300 shrink-0">
+                {question.questionTypeLabel || 'MCQ'}
+              </span>
+              {question.subjectNameBn && (
+                <span className="text-[10.5px] text-slate-300 truncate">
+                  · {question.subjectNameBn}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => onToggleBookmark(question)}
-                className={`min-h-[34px] min-w-[34px] p-1.5 rounded-lg border cursor-pointer flex items-center justify-center ${
+                className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                   isBookmarked
-                    ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-700 text-amber-600'
-                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500'
+                    ? 'bg-amber-400/20 text-amber-300'
+                    : 'bg-white/10 text-slate-300 hover:bg-white/20'
                 }`}
                 title="বুকমার্ক"
               >
-                <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
+                <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`} />
               </button>
               <button
                 type="button"
                 onClick={() => onToggleFavorite(question)}
-                className={`min-h-[34px] min-w-[34px] p-1.5 rounded-lg border cursor-pointer flex items-center justify-center ${
+                className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                   isFavorite
-                    ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-300 dark:border-rose-700 text-rose-600'
-                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500'
+                    ? 'bg-rose-500/25 text-rose-300'
+                    : 'bg-white/10 text-slate-300 hover:bg-white/20'
                 }`}
                 title="পছন্দ"
               >
-                <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
+                <Heart className={`w-3.5 h-3.5 ${isFavorite ? 'fill-current' : ''}`} />
               </button>
-            </div>
-          </div>
-
-          {showReference && metaItems.length > 0 && (
-            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 px-3 py-2 text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed break-words">
-              <strong className="text-slate-800 dark:text-slate-100 mr-1">রেফারেন্স:</strong>
-              {metaItems.join(' · ')}
-            </div>
-          )}
-        </div>
-
-        {/* Question Stem */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 p-4 space-y-3">
-          <div className="text-[15px] font-semibold text-slate-900 dark:text-white leading-[1.65] font-hind break-words whitespace-normal">
-            {question.questionNumber ? (
-              <span className="text-blue-600 dark:text-blue-400 mr-1.5 tabular-nums font-semibold">
-                #{question.questionNumber}
-              </span>
-            ) : null}
-            <MathMarkdownRenderer content={question.questionBn} inline />
-          </div>
-          {question.questionEn && question.questionEn !== question.questionBn && (
-            <div className="text-xs text-slate-500 dark:text-slate-400 italic">
-              {question.questionEn}
-            </div>
-          )}
-
-          {question.imageUrl && (
-            <div className="relative group rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950">
-              <img
-                src={question.imageUrl}
-                alt={question.imageCaptionBn || 'প্রশ্নের চিত্র'}
-                onClick={() => setZoomOpen(true)}
-                className="w-full max-h-64 object-contain cursor-zoom-in"
-              />
               <button
                 type="button"
-                onClick={() => setZoomOpen(true)}
-                className="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-slate-900/80 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                onClick={onClose}
+                className="w-7 h-7 rounded-lg bg-white/10 hover:bg-rose-600 text-slate-200 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                title="বন্ধ করুন"
               >
-                <ZoomIn className="w-3.5 h-3.5" />
-                <span>জুম করুন</span>
+                <X className="w-4 h-4" />
               </button>
             </div>
-          )}
-        </div>
-
-        {/* Options Interactive */}
-        {question.optionsBn.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {question.optionsBn.map((opt, idx) => {
-              const isPicked = selectedIdx === idx;
-              const isCorrect = idx === question.correctIndex;
-              let cls =
-                'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:border-blue-400';
-              if (selectedIdx !== undefined) {
-                if (isCorrect) {
-                  cls =
-                    'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100 font-medium';
-                } else if (isPicked) {
-                  cls =
-                    'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-100 font-medium';
-                }
-              }
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => {
-                    setSelectedIdx(idx);
-                    onSelectOption(question, idx);
-                  }}
-                  className={`min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-[14px] leading-[1.55] font-hind flex items-start justify-between gap-2.5 cursor-pointer transition-colors ${cls}`}
-                >
-                  <span className="flex items-start gap-2 min-w-0 flex-1">
-                    <strong className="shrink-0 font-semibold">{['ক', 'খ', 'গ', 'ঘ'][idx] || idx + 1}.</strong>
-                    <span className="min-w-0 flex-1 break-words whitespace-normal">
-                      <MathMarkdownRenderer content={opt} inline />
-                    </span>
-                  </span>
-                  {selectedIdx !== undefined && isCorrect && (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  )}
-                  {selectedIdx !== undefined && isPicked && !isCorrect && (
-                    <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                  )}
-                </button>
-              );
-            })}
           </div>
-        )}
 
-        {/* Correct Answer & Explanation */}
-        {(question.correctAnswerTextBn ||
-          question.explanationBn ||
-          question.shortcutFormulaBn ||
-          question.stepByStepSolutionBn) && (
-          <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 space-y-2.5 text-[14px] leading-[1.65] font-hind">
-            {question.correctAnswerTextBn && (
-              <div className="font-semibold text-emerald-800 dark:text-emerald-300 flex items-start gap-1.5">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-1" />
-                <span className="min-w-0 flex-1 break-words">
-                  সঠিক উত্তর: <MathMarkdownRenderer content={question.correctAnswerTextBn} inline />
-                </span>
-              </div>
-            )}
-            {question.explanationBn && (
-              <div className="text-slate-700 dark:text-slate-200 leading-[1.65]">
-                <div className="font-semibold text-slate-900 dark:text-white mb-0.5 flex items-center gap-1.5">
-                  <HelpCircle className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span>বিস্তারিত ব্যাখ্যা:</span>
-                </div>
-                <MathMarkdownRenderer content={question.explanationBn} />
-              </div>
-            )}
-            {question.shortcutFormulaBn && (
-              <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200 text-[14px] font-medium flex items-start gap-1.5">
-                <Sparkles className="w-4 h-4 shrink-0 mt-0.5" />
-                <span className="min-w-0 flex-1 break-words">
-                  শর্টকাট সূত্র: <MathMarkdownRenderer content={question.shortcutFormulaBn} inline />
-                </span>
-              </div>
-            )}
-            {question.stepByStepSolutionBn && (
-              <div className="text-[14px] leading-[1.65] text-slate-700 dark:text-slate-300">
-                <strong className="font-semibold">ধাপভিত্তিক সমাধান:</strong>
-                <MathMarkdownRenderer content={question.stepByStepSolutionBn} />
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Reference (Exam Name Only + optional PDF link) */}
-        {(metaItems.length > 0 || question.pdfUrl) && (
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 text-xs space-y-1.5">
-            {metaItems.length > 0 && (
-              <div className="text-slate-700 dark:text-slate-200 leading-relaxed">
-                <strong className="font-bold text-slate-900 dark:text-white mr-1">রেফারেন্স:</strong>
-                {metaItems.join(' · ')}
-              </div>
-            )}
-            {question.pdfUrl && (
-              <a
-                href={question.pdfUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-blue-600 dark:text-blue-400 font-bold hover:underline"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>{question.pdfTitleBn || 'সংযুক্ত PDF দেখুন'}</span>
-              </a>
-            )}
-          </div>
-        )}
-
-        {/* Personal Note */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-3.5 space-y-2">
-          <label className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-            <StickyNote className="w-4 h-4 text-amber-500" />
-            <span>ব্যক্তিগত নোট (এই প্রশ্নে সার্চযোগ্য)</span>
-          </label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={noteDraft}
-              onChange={(e) => setNoteDraft(e.target.value)}
-              placeholder="মনে রাখার মতো কোনো টিপস বা নোট লিখুন..."
-              className="flex-1 min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs outline-none focus:border-blue-500"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                onSaveNote(question, noteDraft);
-                clearNoteDraft();
-              }}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>সেভ</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Inline Report Form */}
-        {reportOpen && (
-          <form
-            onSubmit={handleReportSubmit}
-            className="rounded-2xl border border-rose-200 dark:border-rose-800 bg-rose-50/40 dark:bg-rose-950/20 p-3.5 space-y-2.5"
-          >
-            <div className="text-xs font-bold text-rose-700 dark:text-rose-300">
-              প্রশ্নে কোনো ভুল থাকলে জানান
+          {/* Scrollable Compact Body */}
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2.5">
+            {/* Question Stem */}
+            <div className="text-[13.5px] font-semibold text-slate-900 dark:text-slate-50 leading-[1.55] font-hind break-words whitespace-normal">
+              <MathMarkdownRenderer content={question.questionBn} inline />
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  ['wrong_answer', 'ভুল উত্তর'],
-                  ['wrong_explanation', 'ভুল ব্যাখ্যা'],
-                  ['typo', 'বানান ভুল'],
-                  ['duplicate', 'ডুপ্লিকেট'],
-                ] as [ReportIssueType, string][]
-              ).map(([k, lbl]) => (
+
+            {question.questionEn && question.questionEn !== question.questionBn && (
+              <div className="text-[11.5px] text-slate-500 dark:text-slate-400 italic leading-snug">
+                {question.questionEn}
+              </div>
+            )}
+
+            {question.imageUrl && (
+              <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950">
+                <img
+                  src={question.imageUrl}
+                  alt={question.imageCaptionBn || 'প্রশ্নের চিত্র'}
+                  onClick={() => setZoomOpen(true)}
+                  className="w-full max-h-44 object-contain cursor-zoom-in p-1"
+                />
                 <button
-                  key={k}
                   type="button"
-                  onClick={() => setReportIssue(k)}
-                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
-                    reportIssue === k
-                      ? 'bg-rose-600 border-rose-600 text-white'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                  onClick={() => setZoomOpen(true)}
+                  className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-md bg-slate-900/80 text-white text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <ZoomIn className="w-3 h-3" />
+                  <span>জুম</span>
+                </button>
+              </div>
+            )}
+
+            {/* Compact Stacked Option List */}
+            {question.optionsBn.length > 0 && (
+              <div className="space-y-1.5">
+                {question.optionsBn.map((opt, idx) => {
+                  const isPicked = selectedIdx === idx;
+                  const isCorrect = idx === question.correctIndex;
+                  const revealCorrect = showAnswer || selectedIdx !== undefined;
+                  let cls =
+                    'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 hover:border-teal-500';
+                  if (revealCorrect && isCorrect) {
+                    cls =
+                      'border-teal-600 bg-teal-50/90 dark:bg-teal-950/50 text-teal-950 dark:text-teal-100 font-semibold';
+                  } else if (selectedIdx !== undefined && isPicked && !isCorrect) {
+                    cls =
+                      'border-rose-500 bg-rose-50/90 dark:bg-rose-950/50 text-rose-900 dark:text-rose-100 font-semibold';
+                  }
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        setSelectedIdx(idx);
+                        onSelectOption(question, idx);
+                      }}
+                      className={`w-full min-h-[36px] px-2.5 py-1.5 rounded-xl border text-left text-[12.5px] leading-[1.45] font-hind flex items-start justify-between gap-2 cursor-pointer transition-colors ${cls}`}
+                    >
+                      <span className="flex items-start gap-2 min-w-0 flex-1">
+                        <span
+                          className={`shrink-0 w-5 h-5 rounded-md text-[11px] font-black flex items-center justify-center mt-0.5 ${
+                            revealCorrect && isCorrect
+                              ? 'bg-teal-600 text-white'
+                              : selectedIdx !== undefined && isPicked && !isCorrect
+                              ? 'bg-rose-600 text-white'
+                              : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          {OPTION_LABELS_BN[idx] || idx + 1}
+                        </span>
+                        <span className="min-w-0 flex-1 break-words whitespace-normal">
+                          <MathMarkdownRenderer content={opt} inline />
+                        </span>
+                      </span>
+                      {revealCorrect && isCorrect && (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0 mt-1" />
+                      )}
+                      {selectedIdx !== undefined && isPicked && !isCorrect && (
+                        <XCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-1" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Answer & Explanation Compact Drawer */}
+            {showAnswer && hasSolutionBlock && (
+              <div className="rounded-xl border border-amber-300/70 dark:border-amber-700/60 bg-amber-50/75 dark:bg-amber-950/25 px-3 py-2 space-y-1.5 text-[12.5px] leading-[1.5] font-hind">
+                {question.correctAnswerTextBn && (
+                  <div className="font-bold text-slate-900 dark:text-amber-200 flex items-start gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
+                    <span className="min-w-0 flex-1 break-words">
+                      সঠিক উত্তর:{' '}
+                      <span className="text-teal-800 dark:text-teal-300">
+                        <MathMarkdownRenderer content={question.correctAnswerTextBn} inline />
+                      </span>
+                    </span>
+                  </div>
+                )}
+                {question.explanationBn && (
+                  <div className="text-slate-700 dark:text-slate-200 pt-1 border-t border-amber-200/70 dark:border-amber-800/40">
+                    <div className="font-semibold text-slate-900 dark:text-white text-[11.5px] flex items-center gap-1 mb-0.5">
+                      <HelpCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span>ব্যাখ্যা</span>
+                    </div>
+                    <MathMarkdownRenderer content={question.explanationBn} />
+                  </div>
+                )}
+                {question.shortcutFormulaBn && (
+                  <div className="text-teal-800 dark:text-teal-300 text-[12px] font-medium flex items-start gap-1 pt-1 border-t border-amber-200/70 dark:border-amber-800/40">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                    <span className="min-w-0 flex-1 break-words">
+                      শর্টকাট: <MathMarkdownRenderer content={question.shortcutFormulaBn} inline />
+                    </span>
+                  </div>
+                )}
+                {question.stepByStepSolutionBn && (
+                  <div className="text-[12px] text-slate-700 dark:text-slate-300 pt-1 border-t border-amber-200/70 dark:border-amber-800/40">
+                    <strong className="font-semibold">ধাপ:</strong>
+                    <MathMarkdownRenderer content={question.stepByStepSolutionBn} />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Collapsible Reference Drawer */}
+            {showReference && (metaItems.length > 0 || question.pdfUrl) && (
+              <div className="rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 px-2.5 py-2 text-[11px] text-slate-700 dark:text-slate-200 leading-relaxed space-y-1">
+                {metaItems.length > 0 && (
+                  <div className="break-words">
+                    <strong className="text-slate-900 dark:text-white mr-1">রেফারেন্স:</strong>
+                    {metaItems.join(' · ')}
+                  </div>
+                )}
+                {question.pdfUrl && (
+                  <a
+                    href={question.pdfUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-400 font-bold hover:underline"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    <span>{question.pdfTitleBn || 'সংযুক্ত PDF দেখুন'}</span>
+                  </a>
+                )}
+              </div>
+            )}
+
+            {/* Collapsible Personal Note Drawer */}
+            {showNote && (
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 p-2.5 space-y-1.5">
+                <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1">
+                  <StickyNote className="w-3.5 h-3.5 text-amber-500" />
+                  <span>ব্যক্তিগত নোট</span>
+                </label>
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={noteDraft}
+                    onChange={(e) => setNoteDraft(e.target.value)}
+                    placeholder="মনে রাখার টিপস লিখুন..."
+                    className="flex-1 min-h-[34px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-[11.5px] outline-none focus:border-teal-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSaveNote(question, noteDraft);
+                      clearNoteDraft();
+                    }}
+                    className="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-teal-600 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Save className="w-3 h-3" />
+                    <span>সেভ</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Collapsible Student Confusion / Correction Form */}
+            {reportOpen && (
+              <form
+                onSubmit={handleReportSubmit}
+                className="rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/25 p-2.5 space-y-2"
+              >
+                <div className="text-[11.5px] font-bold text-rose-800 dark:text-rose-200">
+                  কনফিউশন বা ভুলের তথ্য জানান (যাচাই করে সংশোধন করা হবে)
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {(
+                    [
+                      ['confusion', 'কনফিউশন / সন্দেহ'],
+                      ['wrong_answer', 'ভুল উত্তর'],
+                      ['wrong_explanation', 'ভুল ব্যাখ্যা'],
+                      ['typo', 'বানান ভুল'],
+                      ['duplicate', 'ডুপ্লিকেট'],
+                    ] as [ReportIssueType, string][]
+                  ).map(([k, lbl]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setReportIssue(k)}
+                      className={`px-2 py-0.5 rounded-md border text-[10px] font-bold cursor-pointer ${
+                        reportIssue === k
+                          ? 'bg-rose-600 border-rose-600 text-white'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  rows={2}
+                  value={reportComment}
+                  onChange={(e) => setReportComment(e.target.value)}
+                  placeholder="কেন ভুল মনে হচ্ছে বা আপনার কনফিউশনটি লিখুন..."
+                  required
+                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 text-[11.5px] outline-none focus:border-rose-500"
+                />
+                <div className="flex justify-end gap-1.5">
+                  <button
+                    type="button"
+                    disabled={reportSubmitting}
+                    onClick={() => setReportOpen(false)}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
+                  >
+                    বাতিল
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={reportSubmitting}
+                    className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {reportSubmitting ? 'পাঠানো হচ্ছে...' : 'জমা দিন'}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Compact Related Questions */}
+            {related.length > 0 && (
+              <div className="space-y-1 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <div className="text-[10.5px] font-extrabold text-slate-500 dark:text-slate-400">
+                  সম্পর্কিত প্রশ্ন ({toBengaliDigits(related.length)}টি)
+                </div>
+                {related.map((rq) => (
+                  <button
+                    key={rq.id}
+                    type="button"
+                    onClick={() => onSelectQuestion(rq)}
+                    className="w-full text-left px-2.5 py-1.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 hover:border-teal-500 text-[11.5px] font-medium text-slate-700 dark:text-slate-200 line-clamp-1 cursor-pointer transition-colors"
+                  >
+                    {rq.questionBn}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Compact All-Visible Horizontal Action Footer (Screenshot 2 style, distinct slate-teal-amber theme) */}
+          <div className="px-2.5 py-2 bg-slate-100/95 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shrink-0">
+            <div className={`grid ${metaItems.length > 0 || question.pdfUrl ? 'grid-cols-6' : 'grid-cols-5'} gap-1`}>
+              <button
+                type="button"
+                onClick={() => setShowAnswer((v) => !v)}
+                className={`min-h-[34px] px-0.5 py-1 rounded-lg text-[9px] sm:text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
+                  showAnswer
+                    ? 'bg-teal-700 text-white'
+                    : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                {showAnswer ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                <span>{showAnswer ? 'লুকান' : 'উত্তর'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setReportOpen((v) => !v)}
+                className={`min-h-[34px] px-0.5 py-1 rounded-lg border text-[9px] sm:text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
+                  reportOpen
+                    ? 'bg-rose-600 border-rose-600 text-white'
+                    : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-rose-600 dark:text-rose-400'
+                }`}
+              >
+                <Flag className="w-3 h-3" />
+                <span>কনফিউশন</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="min-h-[34px] px-0.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[9px] sm:text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer hover:border-slate-400"
+              >
+                <Copy className="w-3 h-3" />
+                <span>কপি</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleShare}
+                className="min-h-[34px] px-0.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[9px] sm:text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer hover:border-slate-400"
+              >
+                <Share2 className="w-3 h-3" />
+                <span>শেয়ার</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowNote((v) => !v)}
+                className={`min-h-[34px] px-0.5 py-1 rounded-lg border text-[9px] sm:text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
+                  showNote
+                    ? 'bg-amber-500 border-amber-500 text-slate-950'
+                    : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                <StickyNote className="w-3 h-3" />
+                <span>নোট</span>
+              </button>
+
+              {(metaItems.length > 0 || question.pdfUrl) && (
+                <button
+                  type="button"
+                  onClick={() => setShowReference((v) => !v)}
+                  className={`min-h-[34px] px-0.5 py-1 rounded-lg border text-[9px] sm:text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
+                    showReference
+                      ? 'bg-slate-900 border-slate-900 text-white dark:bg-slate-600'
+                      : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
-                  {lbl}
+                  <BookMarked className="w-3 h-3" />
+                  <span>রেফারেন্স</span>
                 </button>
-              ))}
-            </div>
-            <textarea
-              rows={2}
-              value={reportComment}
-              onChange={(e) => setReportComment(e.target.value)}
-              placeholder="সঠিক উত্তর বা বিস্তারিত লিখুন..."
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs outline-none"
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={reportSubmitting}
-                onClick={() => setReportOpen(false)}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 cursor-pointer disabled:opacity-50"
-              >
-                বাতিল
-              </button>
-              <button
-                type="submit"
-                disabled={reportSubmitting}
-                className="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-              >
-                {reportSubmitting ? 'পাঠানো হচ্ছে...' : 'রিপোর্ট পাঠান'}
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Related Questions */}
-        {related.length > 0 && (
-          <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-            <div className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
-              সম্পর্কিত / একই টপিকের প্রশ্ন ({related.length}টি)
-            </div>
-            <div className="space-y-1.5">
-              {related.map((rq) => (
-                <button
-                  key={rq.id}
-                  type="button"
-                  onClick={() => onSelectQuestion(rq)}
-                  className="w-full text-left p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-400 text-xs transition-colors cursor-pointer"
-                >
-                  <div className="font-bold text-slate-800 dark:text-slate-100 line-clamp-2">
-                    {rq.questionBn}
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {[rq.subjectNameBn, rq.examNameBn].filter(Boolean).join(' · ')}
-                  </div>
-                </button>
-              ))}
+              )}
             </div>
           </div>
-        )}
-      </UniversalModal>
+        </article>
+      </AdaptiveModalPortal>
 
       {/* Fullscreen Image Zoom Lightbox */}
-      <AdaptiveModalPortal isOpen={zoomOpen && Boolean(question.imageUrl)} onClose={() => setZoomOpen(false)}>
-        <div className="relative max-w-4xl w-full bg-slate-950 rounded-3xl border border-slate-800 p-3 flex flex-col items-center gap-3">
+      <AdaptiveModalPortal isOpen={zoomOpen && Boolean(question.imageUrl)} onClose={() => setZoomOpen(false)} baseZIndex={130}>
+        <div className="relative max-w-4xl w-full bg-slate-950 rounded-2xl border border-slate-800 p-3 flex flex-col items-center gap-3">
           <div className="w-full flex items-center justify-between text-white px-2">
-            <span className="text-xs font-bold">ছবি জুম ভিউ</span>
+            <span className="text-xs font-bold flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+              ছবি জুম ভিউ
+            </span>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"

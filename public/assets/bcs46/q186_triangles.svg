@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 145" width="380" height="145" font-family="Hind Siliguri, sans-serif">
+  <rect width="380" height="145" fill="#ffffff" rx="10" stroke="#e2e8f0" stroke-width="1"/>
+  <!-- Left Triangle -->
+  <polygon points="100,22 40,108 160,108" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+  <text x="48" y="64" font-size="18" font-weight="700" fill="#0f172a" text-anchor="end">৪</text>
+  <text x="152" y="64" font-size="18" font-weight="700" fill="#0f172a" text-anchor="start">৬</text>
+  <text x="100" y="96" font-size="19" font-weight="700" fill="#0f172a" text-anchor="middle">১০৮</text>
+  <text x="100" y="130" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">৯</text>
+
+  <!-- Right Triangle -->
+  <polygon points="278,22 218,108 338,108" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+  <text x="226" y="64" font-size="18" font-weight="700" fill="#0f172a" text-anchor="end">৫</text>
+  <text x="330" y="64" font-size="18" font-weight="700" fill="#0f172a" text-anchor="start">৮</text>
+  <text x="278" y="96" font-size="22" font-weight="700" fill="#0f766e" text-anchor="middle">?</text>
+  <text x="278" y="130" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">১২</text>
+</svg>

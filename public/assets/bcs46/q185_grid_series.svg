@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 175" width="460" height="175" font-family="Hind Siliguri, sans-serif">
+  <defs>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="5" stroke="#334155" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="460" height="175" fill="#ffffff" rx="10" stroke="#e2e8f0" stroke-width="1"/>
+
+  <!-- Series Row (5 squares, 3x3 each, 54x54) -->
+  <!-- Box 1: left column shaded -->
+  <g transform="translate(36,18)">
+    <rect x="0" y="0" width="18" height="54" fill="url(#hatch)"/>
+    <rect x="0" y="0" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+    <line x1="18" y1="0" x2="18" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="36" y1="0" x2="36" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="18" x2="54" y2="18" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="36" x2="54" y2="36" stroke="#0f172a" stroke-width="1"/>
+  </g>
+  <!-- Box 2: bottom row shaded -->
+  <g transform="translate(114,18)">
+    <rect x="0" y="36" width="54" height="18" fill="url(#hatch)"/>
+    <rect x="0" y="0" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+    <line x1="18" y1="0" x2="18" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="36" y1="0" x2="36" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="18" x2="54" y2="18" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="36" x2="54" y2="36" stroke="#0f172a" stroke-width="1"/>
+  </g>
+  <!-- Box 3: bottom-left + mid-left + mid-center -->
+  <g transform="translate(192,18)">
+    <rect x="0" y="36" width="54" height="18" fill="url(#hatch)"/>
+    <rect x="18" y="18" width="18" height="18" fill="url(#hatch)"/>
+    <rect x="0" y="0" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+    <line x1="18" y1="0" x2="18" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="36" y1="0" x2="36" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="18" x2="54" y2="18" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="36" x2="54" y2="36" stroke="#0f172a" stroke-width="1"/>
+  </g>
+  <!-- Box 4: right column shaded -->
+  <g transform="translate(270,18)">
+    <rect x="36" y="0" width="18" height="54" fill="url(#hatch)"/>
+    <rect x="0" y="0" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+    <line x1="18" y1="0" x2="18" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="36" y1="0" x2="36" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="18" x2="54" y2="18" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="36" x2="54" y2="36" stroke="#0f172a" stroke-width="1"/>
+  </g>
+  <!-- Box 5: top-right + bottom row -->
+  <g transform="translate(348,18)">
+    <rect x="0" y="18" width="18" height="36" fill="url(#hatch)"/>
+    <rect x="36" y="18" width="18" height="36" fill="url(#hatch)"/>
+    <rect x="0" y="0" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+    <line x1="18" y1="0" x2="18" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="36" y1="0" x2="36" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="18" x2="54" y2="18" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="36" x2="54" y2="36" stroke="#0f172a" stroke-width="1"/>
+  </g>
+
+  <!-- Option Row -->
+  <!-- ক. -->
+  <text x="20" y="132" font-size="14" font-weight="700" fill="#0f172a">ক.</text>
+  <g transform="translate(42,98)">
+    <rect x="18" y="0" width="18" height="54" fill="url(#hatch)"/>
+    <rect x="0" y="18" width="54" height="18" fill="url(#hatch)"/>
+    <rect x="0" y="0" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+    <line x1="18" y1="0" x2="18" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="36" y1="0" x2="36" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="18" x2="54" y2="18" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="36" x2="54" y2="36" stroke="#0f172a" stroke-width="1"/>
+  </g>
+
+  <!-- খ. -->
+  <text x="128" y="132" font-size="14" font-weight="700" fill="#0f172a">খ.</text>
+  <g transform="translate(150,98)">
+    <rect x="0" y="0" width="18" height="18" fill="url(#hatch)"/>
+    <rect x="36" y="0" width="18" height="18" fill="url(#hatch)"/>
+    <rect x="0" y="36" width="18" height="18" fill="url(#hatch)"/>
+    <rect x="36" y="36" width="18" height="18" fill="url(#hatch)"/>
+    <rect x="0" y="0" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+    <line x1="18" y1="0" x2="18" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="36" y1="0" x2="36" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="18" x2="54" y2="18" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="36" x2="54" y2="36" stroke="#0f172a" stroke-width="1"/>
+  </g>
+
+  <!-- গ. -->
+  <text x="236" y="132" font-size="14" font-weight="700" fill="#0f172a">গ.</text>
+  <g transform="translate(258,98)">
+    <rect x="0" y="36" width="54" height="18" fill="url(#hatch)"/>
+    <rect x="0" y="0" width="18" height="36" fill="url(#hatch)"/>
+    <rect x="36" y="0" width="18" height="36" fill="url(#hatch)"/>
+    <rect x="0" y="0" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+    <line x1="18" y1="0" x2="18" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="36" y1="0" x2="36" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="18" x2="54" y2="18" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="36" x2="54" y2="36" stroke="#0f172a" stroke-width="1"/>
+  </g>
+
+  <!-- ঘ. -->
+  <text x="344" y="132" font-size="14" font-weight="700" fill="#0f172a">ঘ.</text>
+  <g transform="translate(366,98)">
+    <rect x="18" y="36" width="36" height="18" fill="url(#hatch)"/>
+    <rect x="36" y="18" width="18" height="18" fill="url(#hatch)"/>
+    <rect x="0" y="0" width="54" height="54" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+    <line x1="18" y1="0" x2="18" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="36" y1="0" x2="36" y2="54" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="18" x2="54" y2="18" stroke="#0f172a" stroke-width="1"/>
+    <line x1="0" y1="36" x2="54" y2="36" stroke="#0f172a" stroke-width="1"/>
+  </g>
+</svg>

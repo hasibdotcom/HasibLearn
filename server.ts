@@ -8258,12 +8258,34 @@ async function listAllUsersMerged(): Promise<StoredUser[]> {
   const now = Date.now();
   const adminFs = isFirestoreQuotaCooldownActive() ? null : getAdminFirestore();
 
+  const pickDefaultAvatarServer = (gender?: string, seed?: string): string => {
+    const g = String(gender || '').trim().toLowerCase();
+    const isFemale = g.includes('মহিলা') || g.includes('মেয়ে') || g.includes('female') || g.includes('girl');
+    const isMale = !isFemale && (g.includes('পুরুষ') || g.includes('ছেলে') || g.includes('male') || g.includes('boy'));
+    const boys = [1, 2, 3, 4, 5].map((i) => `/assets/avatars/boy-${i}.jpg`);
+    const girls = [1, 2, 3, 4, 5].map((i) => `/assets/avatars/girl-${i}.jpg`);
+    const pool = isFemale ? girls : isMale ? boys : [...boys, ...girls];
+    const s = String(seed || 'hasiblearn').trim();
+    let hash = 0;
+    for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+    return pool[hash % pool.length];
+  };
+
   const normalizeAdminAndRoll = (u: StoredUser): StoredUser => {
     const emailLower = (u.email || '').trim().toLowerCase();
     const isAdm = isAdminEmail(emailLower) || u.uid === ADMIN_UID || u.id === ADMIN_UID || u.role === 'admin';
     const existingRoll = extractRollNumberFromUserData(u);
+    const rawPhoto = String(u.photoURL || u.avatarUrl || '').trim();
+    const hasValidPhoto = Boolean(
+      rawPhoto && (rawPhoto.startsWith('/') || /^https?:\/\//i.test(rawPhoto) || rawPhoto.startsWith('data:image/'))
+    );
+    const assignedPhoto = hasValidPhoto
+      ? rawPhoto
+      : pickDefaultAvatarServer(u.gender, u.uid || u.id || existingRoll || u.name || emailLower);
     return {
       ...u,
+      photoURL: assignedPhoto,
+      avatarUrl: assignedPhoto,
       rollNumber: existingRoll || (emailLower === SUPER_ADMIN_EMAIL.toLowerCase() || u.uid === ADMIN_UID ? 'HL-000001' : u.rollNumber || ''),
       role: isAdm ? 'admin' : (u.role || 'student'),
       isPremium: isAdm ? true : Boolean(u.isPremium),
@@ -9951,6 +9973,7 @@ const REAL_QUESTION_SEED_IDS = new Set<string>([
   'bcs_prev_49_special',
   'bcs_prev_48_special',
   'bcs_prev_47_general',
+  'bcs_prev_46_general',
   'bcs_subj_bangla',
   'bcs_subj_english',
   'bcs_subj_bangladesh',
@@ -10006,6 +10029,16 @@ function isPlaceholderBcs47Questions(questions: any): boolean {
   return false;
 }
 
+function isPlaceholderBcs46Questions(questions: any): boolean {
+  if (!Array.isArray(questions) || questions.length === 0) return true;
+  if (questions.length <= 3) {
+    return questions.every(
+      (q: any) => q && typeof q.id === 'string' && q.id.startsWith('q_46_gen_')
+    );
+  }
+  return false;
+}
+
 function needsBcs50FormatUpgrade(formatId: string, questions: any): boolean {
   if (!Array.isArray(questions) || questions.length === 0) return true;
 
@@ -10033,6 +10066,15 @@ function needsBcs50FormatUpgrade(formatId: string, questions: any): boolean {
       (q: any) => q && typeof q.id === 'string' && q.id.startsWith('q_47th_')
     );
     if (all47Seed && questions.length < 200) return true;
+    return false;
+  }
+
+  if (formatId === 'bcs_prev_46_general') {
+    if (isPlaceholderBcs46Questions(questions)) return true;
+    const all46Seed = questions.every(
+      (q: any) => q && typeof q.id === 'string' && q.id.startsWith('q_46th_')
+    );
+    if (all46Seed && questions.length < 200) return true;
     return false;
   }
 
@@ -10138,7 +10180,8 @@ function backfillMissingBcsSeeds(): string[] {
               typeof q.id === 'string' &&
               (q.id.startsWith('q_49th_') ||
                 q.id.startsWith('q_48th_') ||
-                q.id.startsWith('q_47th_')) &&
+                q.id.startsWith('q_47th_') ||
+                q.id.startsWith('q_46th_')) &&
               !existingIds.has(q.id)
           );
           if (missingExamQs.length > 0) {
@@ -10169,7 +10212,8 @@ function backfillMissingBcsSeeds(): string[] {
               (q.id.startsWith('q_50th_') ||
                 q.id.startsWith('q_49th_') ||
                 q.id.startsWith('q_48th_') ||
-                q.id.startsWith('q_47th_')) &&
+                q.id.startsWith('q_47th_') ||
+                q.id.startsWith('q_46th_')) &&
               Number(q.negativeMarks) === 0.5
             ) {
               negChanged = true;
@@ -11564,10 +11608,19 @@ app.delete('/api/admin/notes-pdf/:id', requireAdmin, async (req: AuthenticatedRe
 // ============================================================================
 const SOCIAL_LINKS_FILE = path.join(DATA_DIR, 'app_social_links.json');
 
+const SOCIAL_LINKS_BACKUP_FILE = path.join(DATA_DIR, 'app_social_links.backup.json');
+
 function loadSocialLinksFromDisk(): any[] {
   try {
     if (fs.existsSync(SOCIAL_LINKS_FILE)) {
       const parsed = JSON.parse(fs.readFileSync(SOCIAL_LINKS_FILE, 'utf-8'));
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {}
+  try {
+    if (fs.existsSync(SOCIAL_LINKS_BACKUP_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(SOCIAL_LINKS_BACKUP_FILE, 'utf-8'));
       if (Array.isArray(parsed)) return parsed;
     }
   } catch {}
@@ -11577,6 +11630,9 @@ function loadSocialLinksFromDisk(): any[] {
 function saveSocialLinksToDisk(links: any[]): void {
   try {
     atomicWriteFileSync(SOCIAL_LINKS_FILE, JSON.stringify(links, null, 2));
+    if (Array.isArray(links) && links.length > 0) {
+      atomicWriteFileSync(SOCIAL_LINKS_BACKUP_FILE, JSON.stringify(links, null, 2));
+    }
   } catch (e) {
     console.warn('[HasibLearn Social Links] Disk save error:', e);
   }
@@ -11597,7 +11653,8 @@ function isSafeExternalSocialUrl(raw: string): boolean {
 app.get('/api/settings/social-links', async (_req, res) => {
   try {
     await ensureFirebaseHydrated();
-    const links = loadSocialLinksFromDisk()
+    const rawLinks = loadSocialLinksFromDisk();
+    const links = rawLinks
       .filter((l) => l && typeof l === 'object' && l.url && isSafeExternalSocialUrl(l.url))
       .map((l, idx) => ({
         ...l,
@@ -11607,7 +11664,7 @@ app.get('/api/settings/social-links', async (_req, res) => {
         order: l.order ?? idx + 1,
       }))
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-    return res.json({ success: true, links });
+    return res.json({ success: true, links, explicitlyCleared: rawLinks.length === 0 });
   } catch {
     return res.status(500).json({ error: 'সোশ্যাল মিডিয়া লিংক লোড করতে ব্যর্থ হয়েছে।' });
   }
@@ -11742,16 +11799,152 @@ app.post('/api/admin/settings/social-links', requireAdmin, async (req: Authentic
     }
 
     saveSocialLinksToDisk(cleaned);
-    await firebasePersistence.writeDoc('appSettings', 'social_links', { links: cleaned, updatedAt: new Date().toISOString() }, true);
+    if (cleaned.length === 0) {
+      try { atomicWriteFileSync(SOCIAL_LINKS_BACKUP_FILE, '[]'); } catch {}
+    }
+    await firebasePersistence.writeDoc(
+      'appSettings',
+      'social_links',
+      { links: cleaned, explicitlyCleared: cleaned.length === 0, updatedAt: new Date().toISOString() },
+      true
+    );
 
     broadcastLiveAppUpdate({
       type: 'content_updated',
-      payload: { entity: 'social_links', links: cleaned },
+      payload: { entity: 'social_links', links: cleaned, explicitlyCleared: cleaned.length === 0 },
     });
 
-    return res.json({ success: true, links: cleaned, message: 'সোশ্যাল মিডিয়া লিংক সংরক্ষিত হয়েছে।' });
+    return res.json({
+      success: true,
+      links: cleaned,
+      explicitlyCleared: cleaned.length === 0,
+      message: 'সোশ্যাল মিডিয়া লিংক সংরক্ষিত হয়েছে।',
+    });
   } catch (err: any) {
     return res.status(500).json({ error: 'সোশ্যাল মিডিয়া লিংক সংরক্ষণে ত্রুটি হয়েছে।' });
+  }
+});
+
+// ============================================================================
+// 💬 LIVE Q&A STUDY ROOM — MESSENGER STYLE GROUP CHAT (PERSISTENT + REALTIME)
+// ============================================================================
+const LIVE_QA_MESSAGES_FILE = path.join(DATA_DIR, 'live_qa_messages.json');
+
+interface LiveQaMessageRecord {
+  id: string;
+  userId: string;
+  userName: string;
+  userAvatar?: string;
+  role: 'student' | 'teacher' | 'admin';
+  text: string;
+  replyToId?: string;
+  replyToUser?: string;
+  replyToText?: string;
+  reactions?: Record<string, string[]>;
+  createdAt: string;
+}
+
+function loadLiveQaMessages(): LiveQaMessageRecord[] {
+  try {
+    if (fs.existsSync(LIVE_QA_MESSAGES_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(LIVE_QA_MESSAGES_FILE, 'utf-8'));
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {}
+  return [];
+}
+
+function saveLiveQaMessages(list: LiveQaMessageRecord[]): void {
+  try {
+    atomicWriteFileSync(LIVE_QA_MESSAGES_FILE, JSON.stringify(list.slice(-300), null, 2));
+  } catch (e) {
+    console.warn('[HasibLearn Live QA] Disk save error:', e);
+  }
+}
+
+app.get('/api/study-room/live-qa/messages', async (_req, res) => {
+  try {
+    const messages = loadLiveQaMessages();
+    return res.json({ success: true, messages });
+  } catch {
+    return res.status(500).json({ error: 'বার্তা লোড করতে সমস্যা হয়েছে।' });
+  }
+});
+
+app.post('/api/study-room/live-qa/messages', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const text = String(req.body?.text || '').trim().slice(0, 1000);
+    if (!text) return res.status(400).json({ error: 'বার্তা লিখুন।' });
+    const uid = req.auth!.uid;
+    const u = await findUserByAnyIdentifier({ uid });
+    const emailLower = (req.auth!.email || '').toLowerCase();
+    const isAdm = isAdminEmail(emailLower) || uid === ADMIN_UID || u?.role === 'admin';
+    const isTch = u?.role === 'teacher';
+    const msg: LiveQaMessageRecord = {
+      id: `lqa_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+      userId: uid,
+      userName: String(req.body?.userName || u?.name || 'শিক্ষার্থী').trim().slice(0, 80),
+      userAvatar: String(req.body?.userAvatar || u?.photoURL || u?.avatarUrl || '').trim(),
+      role: isAdm ? 'admin' : isTch ? 'teacher' : 'student',
+      text,
+      ...(req.body?.replyToId ? { replyToId: String(req.body.replyToId) } : {}),
+      ...(req.body?.replyToUser ? { replyToUser: String(req.body.replyToUser).slice(0, 80) } : {}),
+      ...(req.body?.replyToText ? { replyToText: String(req.body.replyToText).slice(0, 180) } : {}),
+      reactions: {},
+      createdAt: new Date().toISOString(),
+    };
+    const next = [...loadLiveQaMessages(), msg].slice(-300);
+    saveLiveQaMessages(next);
+    firebasePersistence.writeDoc('live_qa_messages', msg.id, msg, true).catch(() => {});
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'live_qa_messages', action: 'message_added', message: msg },
+    });
+    return res.json({ success: true, message: msg });
+  } catch {
+    return res.status(500).json({ error: 'বার্তা পাঠাতে সমস্যা হয়েছে।' });
+  }
+});
+
+app.post('/api/study-room/live-qa/messages/:id/react', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const msgId = req.params.id;
+    const emoji = String(req.body?.emoji || '👍').trim().slice(0, 8);
+    const uid = req.auth!.uid;
+    const list = loadLiveQaMessages();
+    const idx = list.findIndex((m) => m.id === msgId);
+    if (idx === -1) return res.status(404).json({ error: 'বার্তাটি পাওয়া যায়নি।' });
+    const reactions = { ...(list[idx].reactions || {}) };
+    const existing = new Set<string>(Array.isArray(reactions[emoji]) ? reactions[emoji] : []);
+    if (existing.has(uid)) existing.delete(uid);
+    else existing.add(uid);
+    if (existing.size > 0) reactions[emoji] = Array.from(existing);
+    else delete reactions[emoji];
+    list[idx] = { ...list[idx], reactions };
+    saveLiveQaMessages(list);
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'live_qa_messages', action: 'message_updated', message: list[idx] },
+    });
+    return res.json({ success: true, message: list[idx] });
+  } catch {
+    return res.status(500).json({ error: 'রিঅ্যাকশন সেভ হয়নি।' });
+  }
+});
+
+app.delete('/api/admin/study-room/live-qa/messages/:id', requireAdmin, async (req: AuthenticatedRequest, res) => {
+  try {
+    const msgId = req.params.id;
+    const next = loadLiveQaMessages().filter((m) => m.id !== msgId);
+    saveLiveQaMessages(next);
+    firebasePersistence.deleteDoc('live_qa_messages', msgId).catch(() => {});
+    broadcastLiveAppUpdate({
+      type: 'content_updated',
+      payload: { entity: 'live_qa_messages', action: 'message_deleted', id: msgId },
+    });
+    return res.json({ success: true });
+  } catch {
+    return res.status(500).json({ error: 'বার্তা মুছতে সমস্যা হয়েছে।' });
   }
 });
 

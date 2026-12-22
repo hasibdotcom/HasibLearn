@@ -1,35 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ArrowLeft,
-  Bell,
-  BellRing,
-  BookOpen,
-  Calendar,
-  CheckCircle,
-  Clock,
-  Download,
-  FileText,
-  Hand,
-  Heart,
-  HelpCircle,
-  Lock,
-  Maximize2,
-  MessageSquare,
-  Mic,
-  Play,
+  MessageCircle,
+  RefreshCw,
+  Reply,
   Send,
-  Share2,
-  Sparkles,
-  Users,
-  Video,
-  Volume2,
-  VolumeX,
+  ShieldCheck,
+  Smile,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { LiveClassItem, ScreenType, UserProfile } from '../../types';
-import { courseService } from '../../services/courseService';
-import { storageService } from '../../services/storageService';
-import { useEditablePage } from '../../hooks/useEditablePage';
-import { EditableElement } from '../cms/EditableElement';
+import { authService } from '../../services/authService';
+import { liveUpdateService } from '../../services/liveUpdateService';
+import { safeApiFetch } from '../../services/apiConfig';
+import { getDefaultAvatarForUser, sanitizeAvatarSrc } from '../../constants/defaultAvatars';
 import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
 
 interface LiveClassRoomScreenProps {
@@ -39,412 +24,494 @@ interface LiveClassRoomScreenProps {
   onBack?: () => void;
 }
 
+interface QaChatMessage {
+  id: string;
+  userId: string;
+  userName: string;
+  userAvatar?: string;
+  role: 'student' | 'teacher' | 'admin';
+  text: string;
+  replyToId?: string;
+  replyToUser?: string;
+  replyToText?: string;
+  reactions?: Record<string, string[]>;
+  createdAt: string;
+}
+
+const QUICK_REACTIONS = ['👍', '❤️', '✅', '🤔', '😂'];
+const QUICK_EMOJIS = ['😊', '👍', '❤️', '🙏', '✅', '❓', '📚', '💡', '🔥', '👏'];
+
+function formatMsgTimeBn(iso?: string): string {
+  if (!iso) return 'এখনই';
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return 'এখনই';
+    return d.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return 'এখনই';
+  }
+}
+
 export const LiveClassRoomScreen: React.FC<LiveClassRoomScreenProps> = ({
   liveClass,
   user,
   onNavigate,
   onBack,
 }) => {
-  const { isEditModeActive } = useEditablePage(
-    {
-      pageKey: `live_class_${liveClass.id}`,
-      pageTitleBn: liveClass?.titleBn || 'লাইভ ক্লাসরুম',
-      pageType: 'live_class',
-    },
-    {
-      pageTitleBn: liveClass?.titleBn || 'লাইভ ক্লাসরুম',
-      pageType: 'live_class',
+  const isAdmin = authService.isVerifiedAdmin(user);
+  const currentUid = user?.uid || user?.id || '';
+  const currentAvatar =
+    sanitizeAvatarSrc(user?.photoURL || user?.avatarUrl) ||
+    getDefaultAvatarForUser(user?.gender, currentUid || user?.name || 'student');
+
+  const [messages, setMessages] = useState<QaChatMessage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [chatInput, setChatInput] = useState('');
+  const [replyTo, setReplyTo] = useState<QaChatMessage | null>(null);
+  const [activeReactMsgId, setActiveReactMsgId] = useState<string | null>(null);
+  const [showEmojiRow, setShowEmojiRow] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 2600);
+  };
+
+  const scrollToBottom = useCallback((smooth = true) => {
+    requestAnimationFrame(() => {
+      scrollEndRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'end' });
+    });
+  }, []);
+
+  const fetchMessages = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
+    try {
+      const res = await safeApiFetch('/api/study-room/live-qa/messages', { timeoutMs: 5000 });
+      if (res && res.ok && Array.isArray(res.data?.messages)) {
+        setMessages(res.data.messages);
+        if (!quiet) scrollToBottom(false);
+      }
+    } catch {
+      // keep existing messages
+    } finally {
+      if (!quiet) setLoading(false);
     }
-  );
-  const [currentLive, setCurrentLive] = useState<LiveClassItem>(liveClass);
-  const [isReminderSet, setIsReminderSet] = useState(liveClass.isReminderSet || false);
-  const [handRaised, setHandRaised] = useState(false);
-  const [activeTab, setActiveTab] = useState<'chat' | 'notes' | 'materials'>('chat');
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  }, [scrollToBottom]);
 
   useEffect(() => {
-    setCurrentLive(liveClass);
-    setIsReminderSet(Boolean(liveClass.isReminderSet));
-  }, [liveClass]);
-
-  useEffect(() => {
-    const unsub = courseService.subscribe(() => {
-      const fresh = courseService.getLiveClasses().find((l) => l.id === liveClass.id);
-      if (fresh) {
-        setCurrentLive(fresh);
-        setIsReminderSet(Boolean(fresh.isReminderSet));
+    fetchMessages(false);
+    const unsub = liveUpdateService.subscribeToContentUpdates((evt) => {
+      if (evt.type === 'content_updated' && evt.payload?.entity === 'live_qa_messages') {
+        const { action, message, id } = evt.payload;
+        if (action === 'message_added' && message) {
+          setMessages((prev) => (prev.some((m) => m.id === message.id) ? prev : [...prev, message]));
+          scrollToBottom(true);
+        } else if (action === 'message_updated' && message) {
+          setMessages((prev) => prev.map((m) => (m.id === message.id ? message : m)));
+        } else if (action === 'message_deleted' && id) {
+          setMessages((prev) => prev.filter((m) => m.id !== id));
+        } else {
+          fetchMessages(true);
+        }
       }
     });
     return () => unsub();
-  }, [liveClass.id]);
+  }, [fetchMessages, scrollToBottom]);
 
-  // Live countdown state for scheduled classes
-  const [timeLeft, setTimeLeft] = useState<{ hours: number; minutes: number; seconds: number }>({
-    hours: 1,
-    minutes: 45,
-    seconds: 30,
-  });
-
-  // Live chat messages (starts empty until participants post)
-  const [messages, setMessages] = useState<
-    { id: string; user: string; text: string; time: string; isInstructor?: boolean }[]
-  >([]);
-  const [chatInput, setChatInput] = useState('');
-
-  // Countdown timer calculation
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const targetTime = new Date(currentLive.scheduledAt).getTime();
-      const now = Date.now();
-      const diff = Math.max(0, targetTime - now);
-
-      const hours = Math.floor(diff / (1000 * 60 * 60));
-      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
-      setTimeLeft({ hours, minutes, seconds });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [currentLive.scheduledAt]);
-
-  const handleToggleReminder = () => {
-    const nextState = courseService.toggleLiveReminder(currentLive.id);
-    setIsReminderSet(nextState);
-    showToast(nextState ? '🔔 লাইভ ক্লাসের রিমাইন্ডার সেট করা হয়েছে!' : 'রিমাইন্ডার বন্ধ করা হয়েছে');
-  };
-
-  const handleRaiseHand = () => {
-    setHandRaised(!handRaised);
-    showToast(
-      !handRaised
-        ? '✋ আপনার হাত তোলা হয়েছে। শিক্ষক অনুমতি দিলে কথা বলতে পারবেন।'
-        : 'হাত নামানো হয়েছে'
-    );
-  };
-
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!chatInput.trim()) return;
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `live_msg_${Date.now()}`,
-        user: user?.name || 'শিক্ষার্থী',
-        text: chatInput.trim(),
-        time: 'এখনই',
-      },
-    ]);
-    setChatInput('');
+    const text = chatInput.trim();
+    if (!text || sending) return;
+    if (!user) {
+      showToast('মেসেজ পাঠাতে আগে লগইন করুন।');
+      return;
+    }
+
+    setSending(true);
+    try {
+      const res = await safeApiFetch('/api/study-room/live-qa/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text,
+          userName: user.name || 'শিক্ষার্থী',
+          userAvatar: currentAvatar,
+          ...(replyTo
+            ? {
+                replyToId: replyTo.id,
+                replyToUser: replyTo.userName,
+                replyToText: replyTo.text.slice(0, 140),
+              }
+            : {}),
+        }),
+      });
+      if (res && res.ok && res.data?.message) {
+        const saved: QaChatMessage = res.data.message;
+        setMessages((prev) => (prev.some((m) => m.id === saved.id) ? prev : [...prev, saved]));
+        setChatInput('');
+        setReplyTo(null);
+        setShowEmojiRow(false);
+        scrollToBottom(true);
+      } else {
+        showToast(res?.data?.error || 'মেসেজ পাঠানো যায়নি।');
+      }
+    } catch {
+      showToast('নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।');
+    } finally {
+      setSending(false);
+    }
   };
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+  const handleReact = async (msgId: string, emoji: string) => {
+    setActiveReactMsgId(null);
+    if (!user) {
+      showToast('রিঅ্যাকশন দিতে আগে লগইন করুন।');
+      return;
+    }
+    try {
+      const res = await safeApiFetch(`/api/study-room/live-qa/messages/${msgId}/react`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ emoji }),
+      });
+      if (res && res.ok && res.data?.message) {
+        setMessages((prev) => prev.map((m) => (m.id === msgId ? res.data.message : m)));
+      }
+    } catch {}
+  };
+
+  const handleDeleteMessage = async (msgId: string) => {
+    if (!isAdmin) return;
+    try {
+      const res = await safeApiFetch(`/api/admin/study-room/live-qa/messages/${msgId}`, {
+        method: 'DELETE',
+      });
+      if (res && res.ok) {
+        setMessages((prev) => prev.filter((m) => m.id !== msgId));
+        showToast('বার্তা মুছে ফেলা হয়েছে।');
+      }
+    } catch {
+      showToast('বার্তা মুছতে সমস্যা হয়েছে।');
+    }
+  };
+
+  const handleBackClick = () => {
+    if (onBack) onBack();
+    else onNavigate('home');
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-20 flex flex-col">
-      {/* Top Header */}
-      <div className="bg-slate-900/90 border-b border-slate-800 px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.75rem)] pb-3 sticky top-0 z-30 flex items-center justify-between">
-        <button
-          onClick={() => {
-            if (onBack) onBack();
-            else onNavigate('courses');
-          }}
-          className="flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-white transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>পেছনে যান</span>
-        </button>
+    <div className="h-[calc(100dvh-64px)] sm:h-[calc(100dvh-0px)] bg-[#F2FAF7] dark:bg-[#071311] text-[#0F2A24] dark:text-[#ECFDF5] flex flex-col max-w-2xl mx-auto w-full border-x border-[#CBE6DD]/60 dark:border-[#1E3D38]/60">
+      {/* Messenger-style Top Chat Header */}
+      <header className="bg-gradient-to-r from-[#0F172A] via-[#0F4C4C] to-[#0F766E] text-white px-3 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.6rem)] pb-2.5 shadow-md flex items-center justify-between gap-2 shrink-0 z-20">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={handleBackClick}
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            aria-label="পেছনে যান"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
 
-        <div className="flex items-center gap-2">
-          {currentLive.status === 'live' ? (
-            <div className="flex items-center gap-1.5 px-3 py-1 bg-rose-600/20 border border-rose-500/40 text-rose-300 rounded-full text-xs font-black">
-              <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-              <span>LIVE NOW • {currentLive.attendeeCount || 340} জন যুক্ত</span>
+          <div className="relative shrink-0">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center shadow-sm border-2 border-white/30">
+              <MessageCircle className="w-4.5 h-4.5 text-slate-950" />
             </div>
-          ) : (
-            <div className="flex items-center gap-1.5 px-3 py-1 bg-blue-600/20 border border-blue-500/40 text-blue-300 rounded-full text-xs font-bold">
-              <Clock className="w-3.5 h-3.5" />
-              <span>{currentLive.dateBn} • {currentLive.startTimeBn}</span>
-            </div>
-          )}
+            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#0F4C4C]" />
+          </div>
+
+          <div className="min-w-0">
+            <h1 className="text-[13.5px] font-extrabold leading-tight truncate">
+              লাইভ প্রশ্নোত্তর
+            </h1>
+            <p className="text-[10.5px] text-teal-100/90 flex items-center gap-1 truncate">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 inline-block" />
+              <span>সক্রিয় • {liveClass.subjectNameBn || 'সবার জন্য উন্মুক্ত গ্রুপ চ্যাট'}</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => fetchMessages(false)}
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer transition-colors"
+            title="রিফ্রেশ"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          </button>
           <AdminQuickEditToggle tone="dark" compact />
         </div>
-      </div>
+      </header>
 
-      {toastMessage && (
-        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-blue-600 text-white text-xs font-bold px-4 py-2 rounded-full shadow-xl">
-          {toastMessage}
+      {toastMsg && (
+        <div className="mx-auto mt-2 px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-bold shadow-lg shrink-0">
+          {toastMsg}
         </div>
       )}
 
-      {/* Main Grid: Video Stream + Live Workspace */}
-      <div className="flex-1 max-w-6xl mx-auto w-full p-0 sm:p-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Left 2 Cols: Video Stream Stage */}
-        <div className="lg:col-span-2 space-y-4">
-          <EditableElement elementKey="live_stream_stage" titleBn="লাইভ স্ট্রিম প্লেয়ার ও স্টেজ">
-          <div className="bg-black sm:rounded-3xl overflow-hidden border-b sm:border border-slate-800 shadow-2xl relative">
-            {currentLive.status === 'live' ? (
-              /* Active Live Stream Player */
-              <div className="relative aspect-video w-full bg-black flex items-center justify-center">
-                {currentLive.liveStreamUrl ? (
-                  <video
-                    src={currentLive.liveStreamUrl}
-                    autoPlay
-                    controls
-                    playsInline
-                    className="w-full h-full object-contain"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center justify-center gap-2 p-6 text-center text-slate-400">
-                    <Video className="w-10 h-10 text-slate-500" />
-                    <p className="text-xs font-bold text-slate-300">লাইভ স্ট্রিম লিংক এখনো যুক্ত করা হয়নি</p>
-                  </div>
-                )}
-                {/* Floating Live Badge */}
-                <div className="absolute top-3 left-3 bg-rose-600 text-white text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-lg flex items-center gap-1.5">
-                  <span className="w-2 h-2 bg-white rounded-full animate-ping" />
-                  <span>লাইভ সম্প্রচার</span>
-                </div>
-              </div>
-            ) : currentLive.status === 'scheduled' ? (
-              /* Scheduled Countdown Screen */
-              <div className="aspect-video w-full bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex flex-col items-center justify-center p-6 text-center space-y-4">
-                <div className="p-3 bg-blue-500/20 text-blue-300 rounded-2xl border border-blue-400/30">
-                  <Clock className="w-8 h-8 animate-pulse" />
-                </div>
-
-                <div className="space-y-1">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-300 bg-blue-500/20 px-3 py-0.5 rounded-full">
-                    আসন্ন লাইভ ক্লাস
-                  </span>
-                  <h2 className="text-base sm:text-lg font-black text-white max-w-md">
-                    {currentLive.titleBn}
-                  </h2>
-                  <p className="text-xs text-slate-300">
-                    শিক্ষক: {currentLive.teacherNameBn}
-                  </p>
-                </div>
-
-                {/* Countdown Digit Blocks */}
-                <div className="flex items-center gap-3">
-                  <div className="bg-slate-950/80 border border-slate-700/80 px-3.5 py-2 rounded-2xl text-center">
-                    <div className="text-lg font-mono font-black text-amber-300">{timeLeft.hours}</div>
-                    <div className="text-[10px] text-slate-400">ঘণ্টা</div>
-                  </div>
-                  <div className="text-slate-500 font-bold">:</div>
-                  <div className="bg-slate-950/80 border border-slate-700/80 px-3.5 py-2 rounded-2xl text-center">
-                    <div className="text-lg font-mono font-black text-amber-300">{timeLeft.minutes}</div>
-                    <div className="text-[10px] text-slate-400">মিনিট</div>
-                  </div>
-                  <div className="text-slate-500 font-bold">:</div>
-                  <div className="bg-slate-950/80 border border-slate-700/80 px-3.5 py-2 rounded-2xl text-center">
-                    <div className="text-lg font-mono font-black text-amber-300">{timeLeft.seconds}</div>
-                    <div className="text-[10px] text-slate-400">সেকেন্ড</div>
-                  </div>
-                </div>
-
-                {/* Reminder Action Button */}
-                <button
-                  onClick={handleToggleReminder}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-black transition-all shadow-md active:scale-95 ${
-                    isReminderSet
-                      ? 'bg-amber-500 text-slate-950'
-                      : 'bg-blue-600 hover:bg-blue-500 text-white'
-                  }`}
-                >
-                  {isReminderSet ? (
-                    <>
-                      <BellRing className="w-4 h-4" />
-                      <span>রিমাইন্ডার সেট রয়েছে ✓</span>
-                    </>
-                  ) : (
-                    <>
-                      <Bell className="w-4 h-4" />
-                      <span>ক্লাস শুরুর নোটিফিকেশন নিন</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            ) : (
-              /* Completed Live Class */
-              <div className="aspect-video w-full bg-slate-900 flex flex-col items-center justify-center p-6 text-center space-y-3">
-                <div className="p-3 bg-emerald-500/20 text-emerald-300 rounded-2xl">
-                  <CheckCircle className="w-8 h-8" />
-                </div>
-                <h3 className="text-base font-black text-white">লাইভ ক্লাসটি সমাপ্ত হয়েছে</h3>
-                <p className="text-xs text-slate-400 max-w-sm">
-                  রেকর্ডেড ভিডিও লেকচারটি যেকোনো সময় দেখতে পারেন।
-                </p>
-                {currentLive.recordingUrl && (
-                  <button
-                    onClick={() => setToastMessage('রেকর্ডেড ক্লাস প্লে হচ্ছে')}
-                    className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold flex items-center gap-2"
-                  >
-                    <Play className="w-4 h-4 fill-current" />
-                    <span>রেকর্ডেড ক্লাস দেখুন</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-          </EditableElement>
-
-          {/* Instructor & Class Meta */}
-          <EditableElement elementKey="live_instructor_meta" titleBn="শিক্ষক ও ক্লাসের তথ্য">
-          <div className="p-4 sm:p-5 bg-slate-900 rounded-3xl border border-slate-800 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <img
-                  src={currentLive.teacherAvatarUrl || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=250&q=80'}
-                  alt={currentLive.teacherNameBn}
-                  className="w-12 h-12 rounded-2xl object-cover border border-slate-700"
-                />
-                <div>
-                  <h3 className="text-sm font-black text-white">{currentLive.teacherNameBn}</h3>
-                  <p className="text-[11px] text-blue-300">{currentLive.subjectNameBn || 'বিষয়'}</p>
-                </div>
-              </div>
-
-              {/* Hand Raise Interaction Button */}
-              {currentLive.status === 'live' && (
-                <button
-                  onClick={handleRaiseHand}
-                  className={`flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-black transition-all ${
-                    handRaised
-                      ? 'bg-amber-500 text-slate-950 shadow-lg animate-bounce'
-                      : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
-                  }`}
-                >
-                  <Hand className="w-4 h-4" />
-                  <span>{handRaised ? 'হাত তোলা রয়েছে' : 'হাত তুলুন (প্রশ্ন)'}</span>
-                </button>
-              )}
-            </div>
-
-            <h1 className="text-base sm:text-lg font-black text-white leading-tight">
-              {currentLive.titleBn}
-            </h1>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              {currentLive.descriptionBn}
+      {/* Messages Feed */}
+      <div
+        className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-2.5"
+        onClick={() => activeReactMsgId && setActiveReactMsgId(null)}
+      >
+        {/* Welcome / Empty Info Strip */}
+        <div className="flex justify-center">
+          <div className="max-w-[90%] rounded-2xl bg-white/85 dark:bg-[#0E221E] border border-[#CBE6DD] dark:border-[#1E3D38] px-3.5 py-2 text-center shadow-2xs">
+            <p className="text-[11px] font-bold text-[#0F766E] dark:text-[#2DD4BF]">
+              Hasib Learn লাইভ প্রশ্নোত্তর রুম
             </p>
-
-            {/* Pinned Note Banner */}
-            {currentLive.pinnedNoteBn && (
-              <div className="p-3 bg-blue-950/70 border border-blue-800/60 rounded-2xl text-xs text-blue-200 leading-relaxed">
-                {currentLive.pinnedNoteBn}
-              </div>
-            )}
+            <p className="text-[10.5px] text-[#4B6B63] dark:text-[#8FB8AE] mt-0.5 leading-snug">
+              যেকোনো প্রশ্ন, কনফিউশন বা পড়াশোনার বিষয়ে এখানে সরাসরি মেসেজ করুন।
+            </p>
           </div>
-          </EditableElement>
         </div>
 
-        {/* Right 1 Col: Live Chat & Realtime Interactions */}
-        <div className="bg-slate-900 rounded-3xl border border-slate-800 flex flex-col h-[520px] lg:h-auto overflow-hidden">
-          {/* Workspace Tabs Header */}
-          <div className="flex border-b border-slate-800 p-2 gap-1 bg-slate-950/60">
-            <button
-              onClick={() => setActiveTab('chat')}
-              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${
-                activeTab === 'chat'
-                  ? 'bg-blue-600 text-white'
-                  : 'text-slate-400 hover:bg-slate-800'
-              }`}
-            >
-              <MessageSquare className="w-3.5 h-3.5" />
-              <span>লাইভ চ্যাট</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('materials')}
-              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${
-                activeTab === 'materials'
-                  ? 'bg-blue-600 text-white'
-                  : 'text-slate-400 hover:bg-slate-800'
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>লেকচার শিট</span>
-            </button>
+        {loading && messages.length === 0 ? (
+          <div className="py-12 text-center text-xs text-[#4B6B63] dark:text-[#8FB8AE]">
+            বার্তা লোড হচ্ছে...
           </div>
+        ) : messages.length === 0 ? (
+          <div className="py-14 flex flex-col items-center justify-center text-center gap-2">
+            <div className="w-12 h-12 rounded-full bg-teal-600/15 text-[#0F766E] dark:text-[#2DD4BF] flex items-center justify-center">
+              <MessageCircle className="w-6 h-6" />
+            </div>
+            <p className="text-xs font-bold text-[#0F2A24] dark:text-[#ECFDF5]">
+              এখনো কোনো মেসেজ নেই
+            </p>
+            <p className="text-[11px] text-[#4B6B63] dark:text-[#8FB8AE]">
+              প্রথম মেসেজটি পাঠিয়ে আলোচনা শুরু করুন!
+            </p>
+          </div>
+        ) : (
+          messages.map((m) => {
+            const isMine = Boolean(currentUid && m.userId === currentUid);
+            const avatar =
+              sanitizeAvatarSrc(m.userAvatar) ||
+              getDefaultAvatarForUser(undefined, m.userId || m.userName);
+            const reactionEntries = Object.entries(m.reactions || {}).filter(
+              ([, users]) => Array.isArray(users) && users.length > 0
+            );
+            return (
+              <div
+                key={m.id}
+                className={`flex items-end gap-2 group ${isMine ? 'justify-end' : 'justify-start'}`}
+              >
+                {!isMine && (
+                  <img
+                    src={avatar}
+                    alt={m.userName}
+                    className="w-7 h-7 rounded-full object-cover border border-[#CBE6DD] dark:border-[#1E3D38] shrink-0 mb-0.5 bg-slate-200"
+                  />
+                )}
 
-          {/* Tab Content */}
-          {activeTab === 'chat' ? (
-            <div className="flex-1 flex flex-col p-3 overflow-hidden">
-              <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-                {messages.map((m) => (
+                <div className={`max-w-[78%] flex flex-col ${isMine ? 'items-end' : 'items-start'} relative`}>
+                  {/* Sender name & badge for others */}
+                  {!isMine && (
+                    <div className="flex items-center gap-1 px-1 mb-0.5">
+                      <span className="text-[10px] font-bold text-[#4B6B63] dark:text-[#8FB8AE]">
+                        {m.userName}
+                      </span>
+                      {m.role === 'admin' && (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-slate-900 text-amber-300 text-[8.5px] font-extrabold">
+                          <ShieldCheck className="w-2.5 h-2.5" />
+                          অ্যাডমিন
+                        </span>
+                      )}
+                      {m.role === 'teacher' && (
+                        <span className="px-1.5 py-[1px] rounded bg-teal-600 text-white text-[8.5px] font-extrabold">
+                          মেন্টর
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Quick reaction picker popover */}
+                  {activeReactMsgId === m.id && (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className={`absolute -top-9 ${isMine ? 'right-0' : 'left-0'} z-30 flex items-center gap-1 px-2 py-1 rounded-full bg-white dark:bg-[#112420] border border-[#CBE6DD] dark:border-[#244741] shadow-lg`}
+                    >
+                      {QUICK_REACTIONS.map((em) => (
+                        <button
+                          key={em}
+                          type="button"
+                          onClick={() => handleReact(m.id, em)}
+                          className="text-sm hover:scale-125 transition-transform px-0.5 cursor-pointer"
+                        >
+                          {em}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Bubble */}
                   <div
-                    key={m.id}
-                    className={`p-2.5 rounded-2xl border text-xs space-y-1 ${
-                      m.isInstructor
-                        ? 'bg-blue-950/60 border-blue-500/40 text-blue-100'
-                        : 'bg-slate-950 border-slate-800 text-slate-200'
+                    className={`rounded-2xl px-3 py-2 text-[13px] leading-[1.45] break-words shadow-2xs ${
+                      isMine
+                        ? 'bg-gradient-to-br from-[#0F766E] to-[#059669] text-white rounded-br-sm'
+                        : 'bg-white dark:bg-[#112420] border border-[#CBE6DD] dark:border-[#1E3D38] text-[#0F2A24] dark:text-[#ECFDF5] rounded-bl-sm'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[10px]">
-                      <span className="font-black text-white flex items-center gap-1">
-                        {m.user}
-                        {m.isInstructor && (
-                          <span className="text-[8px] bg-blue-500 text-white px-1.5 rounded font-black">
-                            শিক্ষক
-                          </span>
-                        )}
-                      </span>
-                      <span className="text-slate-500">{m.time}</span>
-                    </div>
-                    <p className="leading-snug">{m.text}</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Chat Input */}
-              <form onSubmit={handleSendMessage} className="flex gap-2 pt-2 border-t border-slate-800">
-                <input
-                  type="text"
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  placeholder="লাইভ ক্লাসে প্রশ্ন করুন..."
-                  className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
-                />
-                <button
-                  type="submit"
-                  className="p-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-all"
-                >
-                  <Send className="w-4 h-4" />
-                </button>
-              </form>
-            </div>
-          ) : (
-            /* Materials Tab */
-            <div className="flex-1 p-4 space-y-3 overflow-y-auto">
-              <h4 className="text-xs font-bold text-slate-300">ক্লাস মেটেরিয়াল ও PDF শিট</h4>
-              {currentLive.materials && currentLive.materials.length > 0 ? (
-                <div className="space-y-2">
-                  {currentLive.materials.map((mat) => (
-                    <div
-                      key={mat.id}
-                      className="p-3 bg-slate-950 rounded-2xl border border-slate-800 flex items-center justify-between gap-2"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <FileText className="w-4 h-4 text-blue-400 shrink-0" />
-                        <span className="text-xs font-bold truncate text-slate-200">{mat.titleBn}</span>
-                      </div>
-                      <button
-                        onClick={() => storageService.downloadMaterial(mat.url, `${mat.titleBn}.pdf`)}
-                        className="p-1.5 bg-slate-800 hover:bg-blue-600 rounded-lg text-white"
+                    {m.replyToText && (
+                      <div
+                        className={`mb-1.5 px-2 py-1 rounded-lg border-l-2 text-[10.5px] leading-snug ${
+                          isMine
+                            ? 'bg-black/15 border-teal-200 text-teal-50'
+                            : 'bg-[#F2FAF7] dark:bg-[#081412] border-[#0F766E] text-[#4B6B63] dark:text-[#8FB8AE]'
+                        }`}
                       >
-                        <Download className="w-3.5 h-3.5" />
-                      </button>
+                        <div className="font-bold opacity-90">{m.replyToUser || 'বার্তা'}</div>
+                        <div className="line-clamp-1">{m.replyToText}</div>
+                      </div>
+                    )}
+                    <p className="whitespace-pre-wrap">{m.text}</p>
+                  </div>
+
+                  {/* Reactions row */}
+                  {reactionEntries.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-0.5 px-1">
+                      {reactionEntries.map(([em, users]) => {
+                        const mine = currentUid && users.includes(currentUid);
+                        return (
+                          <button
+                            key={em}
+                            type="button"
+                            onClick={() => handleReact(m.id, em)}
+                            className={`inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full text-[10px] border cursor-pointer ${
+                              mine
+                                ? 'bg-teal-100 dark:bg-teal-900/60 border-teal-500 text-teal-900 dark:text-teal-100'
+                                : 'bg-white dark:bg-[#112420] border-[#CBE6DD] dark:border-[#244741] text-[#0F2A24] dark:text-[#ECFDF5]'
+                            }`}
+                          >
+                            <span>{em}</span>
+                            <span className="font-bold tabular-nums">{users.length}</span>
+                          </button>
+                        );
+                      })}
                     </div>
-                  ))}
+                  )}
+
+                  {/* Timestamp + inline Messenger actions */}
+                  <div className={`flex items-center gap-2 mt-0.5 px-1 text-[9.5px] text-[#4B6B63] dark:text-[#8FB8AE]`}>
+                    <span className="tabular-nums">{formatMsgTimeBn(m.createdAt)}</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveReactMsgId((cur) => (cur === m.id ? null : m.id));
+                      }}
+                      className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] cursor-pointer"
+                      title="রিঅ্যাকশন"
+                    >
+                      <Smile className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReplyTo(m);
+                        inputRef.current?.focus();
+                      }}
+                      className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] cursor-pointer flex items-center gap-0.5"
+                      title="উত্তর দিন"
+                    >
+                      <Reply className="w-3 h-3" />
+                    </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteMessage(m.id)}
+                        className="hover:text-rose-600 cursor-pointer"
+                        title="মুছুন"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              ) : (
-                <p className="text-xs text-slate-500">কোনো ফাইল সংযুক্ত নেই।</p>
-              )}
+              </div>
+            );
+          })
+        )}
+        <div ref={scrollEndRef} />
+      </div>
+
+      {/* Messenger Composer Area */}
+      <div className="bg-white dark:bg-[#0D1F1D] border-t border-[#CBE6DD] dark:border-[#1E3D38] px-3 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.6rem)] shrink-0 space-y-1.5">
+        {replyTo && (
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#F2FAF7] dark:bg-[#132B28] border-l-2 border-[#0F766E]">
+            <div className="min-w-0">
+              <div className="text-[10px] font-bold text-[#0F766E] dark:text-[#2DD4BF]">
+                {replyTo.userName}-কে উত্তর দিচ্ছেন
+              </div>
+              <div className="text-[11px] text-[#4B6B63] dark:text-[#8FB8AE] truncate">
+                {replyTo.text}
+              </div>
             </div>
-          )}
-        </div>
+            <button
+              type="button"
+              onClick={() => setReplyTo(null)}
+              className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {showEmojiRow && (
+          <div className="flex items-center gap-1 overflow-x-auto pb-1">
+            {QUICK_EMOJIS.map((em) => (
+              <button
+                key={em}
+                type="button"
+                onClick={() => {
+                  setChatInput((prev) => `${prev}${em}`);
+                  inputRef.current?.focus();
+                }}
+                className="w-8 h-8 rounded-full bg-[#F2FAF7] dark:bg-[#132B28] hover:bg-teal-100 dark:hover:bg-teal-900/60 flex items-center justify-center text-base shrink-0 cursor-pointer"
+              >
+                {em}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowEmojiRow((v) => !v)}
+            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+              showEmojiRow
+                ? 'bg-teal-100 dark:bg-teal-900/60 text-[#0F766E] dark:text-[#2DD4BF]'
+                : 'bg-[#F2FAF7] dark:bg-[#132B28] text-[#4B6B63] dark:text-[#8FB8AE]'
+            }`}
+            title="ইমোজি"
+          >
+            <Smile className="w-4.5 h-4.5" />
+          </button>
+
+          <input
+            ref={inputRef}
+            type="text"
+            value={chatInput}
+            onChange={(e) => setChatInput(e.target.value)}
+            placeholder={user ? 'মেসেজ লিখুন...' : 'মেসেজ পাঠাতে লগইন করুন...'}
+            className="flex-1 h-10 rounded-full bg-[#F2FAF7] dark:bg-[#132B28] border border-[#CBE6DD] dark:border-[#244741] px-4 text-[13px] text-[#0F2A24] dark:text-[#ECFDF5] placeholder:text-[#4B6B63]/70 dark:placeholder:text-[#8FB8AE]/60 focus:outline-none focus:border-[#0F766E]"
+          />
+
+          <button
+            type="submit"
+            disabled={sending || !chatInput.trim()}
+            className="w-10 h-10 rounded-full bg-gradient-to-br from-[#0F766E] to-[#059669] hover:brightness-110 disabled:opacity-45 text-white flex items-center justify-center shrink-0 shadow-sm cursor-pointer transition-all active:scale-95"
+            aria-label="পাঠান"
+          >
+            <Send className="w-4 h-4" />
+          </button>
+        </form>
       </div>
     </div>
   );

@@ -219,7 +219,7 @@ export const Header: React.FC<HeaderProps> = ({
               {(() => {
                 const resolvedAvatar =
                   sanitizeAvatarSrc(user?.photoURL || user?.avatarUrl) ||
-                  (user?.gender
+                  (user
                     ? getDefaultAvatarForUser(user.gender, user.uid || user.id || user.rollNumber || user.name)
                     : '');
                 return resolvedAvatar ? (

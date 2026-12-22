@@ -400,6 +400,7 @@ export interface SyllabusSearchResult {
 export type QuestionStatus = 'draft' | 'pending_review' | 'published' | 'unpublished' | 'rejected';
 export type QuestionDifficulty = 'সহজ' | 'মাঝারি' | 'কঠিন';
 export type ReportIssueType =
+  | 'confusion'
   | 'wrong_answer'
   | 'wrong_explanation'
   | 'typo'

@@ -642,7 +642,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const displayName = user.name?.trim() || 'শিক্ষার্থী';
   const avatarSrc =
     sanitizeAvatarSrc(user.photoURL || user.avatarUrl) ||
-    (user.gender ? getDefaultAvatarForUser(user.gender, user.uid || user.id || user.rollNumber || displayName) : '');
+    getDefaultAvatarForUser(user.gender, user.uid || user.id || user.rollNumber || displayName);
   const initialLetter = displayName.charAt(0);
   const totalPoints = isVerifiedAdminUser
     ? (user.points ?? progress?.totalPoints ?? 0)
@@ -2495,13 +2495,27 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <h3 className="text-xs font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
                   অফিসিয়াল সোশ্যাল মিডিয়া
                 </h3>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('settings')}
-                  className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-                >
-                  সব দেখুন
-                </button>
+                <div className="flex items-center gap-2">
+                  {isVerifiedAdminUser && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try { sessionStorage.setItem('hl_settings_auto_action', 'social'); } catch {}
+                        onNavigate('settings');
+                      }}
+                      className="text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-emerald-600 cursor-pointer"
+                    >
+                      ম্যানেজ
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('settings')}
+                    className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                  >
+                    সব দেখুন
+                  </button>
+                </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 {activeLinks.map((link) => {

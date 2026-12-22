@@ -15,6 +15,10 @@ import {
   buildBcs47thFormatQuestions,
   buildBcs47thTopicQuestions,
 } from './bcs47thQuestions';
+import {
+  buildBcs46thFormatQuestions,
+  buildBcs46thTopicQuestions,
+} from './bcs46thQuestions';
 
 function withBcs49thTopic(
   topic: Parameters<typeof buildBcs49thTopicQuestions>[0],
@@ -32,7 +36,12 @@ function withBcs49thTopic(
     formatId,
     list50.length + list49.length + list48.length + 1
   );
-  return [...list50, ...list49, ...list48, ...list47];
+  const list46 = buildBcs46thTopicQuestions(
+    topic,
+    formatId,
+    list50.length + list49.length + list48.length + list47.length + 1
+  );
+  return [...list50, ...list49, ...list48, ...list47, ...list46];
 }
 
 function makeBcsQuestion(
@@ -133,41 +142,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
     order: 16,
     iconName: 'Award',
     themeColor: 'from-amber-600 to-orange-800',
-    questions: [
-      makeBcsQuestion(
-        'q_46_gen_1',
-        'bcs_prev_46_general',
-        1,
-        '‘চর্যাপদ’ কোন ছন্দে রচিত?',
-        ['মাত্রাবৃত্ত', 'অক্ষরবৃত্ত', 'স্বরবৃত্ত', 'পয়ার'],
-        0,
-        'চর্যাপদের পদগুলো প্রধানত মাত্রাবৃত্ত (পাদাকুলক) ছন্দে রচিত। এতে প্রতি চরণে সাধারণ ১৬ মাত্রা থাকে।',
-        ['বাংলা ভাষা ও সাহিত্য', 'প্রাচীন যুগ', 'BCS 46'],
-        'চর্যাপদ = মাত্রাবৃত্ত ছন্দ (১৬ মাত্রা)'
-      ),
-      makeBcsQuestion(
-        'q_46_gen_2',
-        'bcs_prev_46_general',
-        2,
-        '‘All at once’ বাগধারাটির সঠিক অর্থ কোনটি?',
-        ['হঠাৎ (Suddenly)', 'ধীরে ধীরে (Slowly)', 'কখনও কখনও (Occasionally)', 'সবসময় (Always)'],
-        0,
-        'All at once একটি সুপরিচিত ইংরেজি বাগধারা যার অর্থ Suddenly বা অপ্রত্যাশিতভাবে/হঠাৎ।',
-        ['English Language and Literature', 'Idioms', 'BCS 46'],
-        'All at once = Suddenly (হঠাৎ)'
-      ),
-      makeBcsQuestion(
-        'q_46_gen_3',
-        'bcs_prev_46_general',
-        3,
-        'কোন চুক্তি অনুযায়ী প্রথম বিশ্বযুদ্ধের আনুষ্ঠানিক সমাপ্তি ঘটে?',
-        ['ভার্সাই চুক্তি (Treaty of Versailles)', 'জেনেভা চুক্তি', 'প্যারিস শান্তি চুক্তি', 'ইয়াল্টা চুক্তি'],
-        0,
-        '২৮ জুন ১৯১৯ সালে ফ্রান্সের ভার্সাই রাজপ্রাসাদে স্বাক্ষরিত ভার্সাই চুক্তির মাধ্যমে আনুষ্ঠানিকভাবে প্রথম বিশ্বযুদ্ধ শেষ হয়।',
-        ['আন্তর্জাতিক বিষয়াবলি', 'বিশ্ব ইতিহাস', 'BCS 46'],
-        'প্রথম বিশ্বযুদ্ধ সমাপ্তি = ভার্সাই চুক্তি (১৯১৯)'
-      ),
-    ],
+    questions: buildBcs46thFormatQuestions('bcs_prev_46_general', '2024-04-26T00:00:00.000Z'),
   },
   {
     id: 'bcs_prev_45_general',

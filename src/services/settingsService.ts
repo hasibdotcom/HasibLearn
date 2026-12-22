@@ -920,13 +920,16 @@ class SettingsService {
     try {
       const res = await safeApiFetch(`/api/settings/social-links?_t=${Date.now()}`, { timeoutMs: 4500 });
       if (res && res.ok && Array.isArray(res.data?.links)) {
-        this.socialLinks = res.data.links;
-        this.publicAdminProfile = {
-          ...this.publicAdminProfile,
-          socialLinks: this.getSocialLinksSync().filter((l) => l.enabled !== false && l.url),
-        };
-        this.notifySocialListeners();
-        this.notifyPublicAdminProfileListeners();
+        const incoming = res.data.links;
+        if (incoming.length > 0 || res.data?.explicitlyCleared === true) {
+          this.socialLinks = incoming;
+          this.publicAdminProfile = {
+            ...this.publicAdminProfile,
+            socialLinks: this.getSocialLinksSync().filter((l) => l.enabled !== false && l.url),
+          };
+          this.notifySocialListeners();
+          this.notifyPublicAdminProfileListeners();
+        }
       }
     } catch {
       // keep cached links on transient failure

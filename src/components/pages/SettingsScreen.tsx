@@ -450,14 +450,28 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     setSocialError(null);
 
     const cleanLabel = socialForm.labelBn.trim();
-    const cleanUrl = normalizeSocialUrl(socialForm.url);
+    const rawUrl = socialForm.url.trim();
+    const isRawEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawUrl);
+    const cleanUrl = isRawEmail
+      ? `mailto:${rawUrl}`
+      : /^(mailto:|tel:)/i.test(rawUrl)
+      ? rawUrl
+      : normalizeSocialUrl(rawUrl);
 
     if (!cleanLabel) {
       setSocialError('প্ল্যাটফর্মের নাম বা শিরোনাম লিখুন।');
       return;
     }
-    if (!cleanUrl || (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://'))) {
-      setSocialError('সঠিক URL লিংক প্রদান করুন (যেমন: https://facebook.com/...)।');
+    if (
+      !cleanUrl ||
+      !(
+        cleanUrl.startsWith('http://') ||
+        cleanUrl.startsWith('https://') ||
+        cleanUrl.startsWith('mailto:') ||
+        cleanUrl.startsWith('tel:')
+      )
+    ) {
+      setSocialError('সঠিক URL, ইমেইল অথবা ফোন লিংক প্রদান করুন (যেমন: https://facebook.com/...)।');
       return;
     }
 
@@ -988,7 +1002,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   {(() => {
                     const resolvedAvatar =
                       sanitizeAvatarSrc(currentUser?.photoURL || currentUser?.avatarUrl) ||
-                      (currentUser?.gender
+                      (currentUser
                         ? getDefaultAvatarForUser(
                             currentUser.gender,
                             currentUser.uid || currentUser.id || currentUser.rollNumber || currentUser.name

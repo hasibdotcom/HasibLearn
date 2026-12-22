@@ -7,6 +7,8 @@ import {
   ChevronRight,
   ShieldCheck,
   ArrowLeft,
+  ArrowUp,
+  ArrowDown,
   Edit2,
 } from 'lucide-react';
 import { TeacherProfile, ScreenType } from '../../types';
@@ -47,11 +49,28 @@ export const TeachersScreen: React.FC<TeachersScreenProps> = ({ onNavigate }) =>
 
   const getLiveTeachers = (): TeacherProfile[] => {
     const dirTeachers = adminService.getAllTeachers();
-    return dirTeachers.length > 0 ? dirTeachers : courseService.getTeachers();
+    const list = dirTeachers.length > 0 ? [...dirTeachers] : [...courseService.getTeachers()];
+    return list.sort((a: any, b: any) => (a.order ?? a.sortOrder ?? 999) - (b.order ?? b.sortOrder ?? 999));
   };
 
   const { isAdmin, openEditor } = useAdminEdit();
   const [teachersList, setTeachersList] = useState<TeacherProfile[]>(() => getLiveTeachers());
+
+  const handleMoveTeacherOrder = async (idx: number, delta: -1 | 1) => {
+    const targetIdx = idx + delta;
+    if (!isAdmin || targetIdx < 0 || targetIdx >= teachersList.length) return;
+    const next = [...teachersList];
+    const [moved] = next.splice(idx, 1);
+    next.splice(targetIdx, 0, moved);
+    setTeachersList(next);
+    try {
+      await Promise.all(
+        next.map((t, i) =>
+          adminService.updateTeacherAsync(t.id, { order: i + 1, sortOrder: i + 1 } as any, 'admin', 'Admin').catch(() => null)
+        )
+      );
+    } catch {}
+  };
   const [selectedTeacher, setSelectedTeacher] = useState<TeacherProfile | null>(null);
   const [publicAdminProfile, setPublicAdminProfile] = useState<PublicAdminProfile>(() =>
     settingsService.getPublicAdminProfileSync()
@@ -380,6 +399,24 @@ export const TeachersScreen: React.FC<TeachersScreenProps> = ({ onNavigate }) =>
                   </div>
                   {isAdmin && (
                     <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => handleMoveTeacherOrder(idx, -1)}
+                        className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
+                        title="উপরে নিন"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === teachersList.length - 1}
+                        onClick={() => handleMoveTeacherOrder(idx, 1)}
+                        className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
+                        title="নিচে নিন"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
                       <button
                         type="button"
                         onClick={() =>

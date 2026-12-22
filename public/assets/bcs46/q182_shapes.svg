@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 175" width="420" height="175" font-family="Hind Siliguri, sans-serif">
+  <rect width="420" height="175" fill="#ffffff" rx="10" stroke="#e2e8f0" stroke-width="1"/>
+  <!-- ক. Wide Rectangle -->
+  <text x="26" y="56" font-size="16" font-weight="700" fill="#0f172a">ক.</text>
+  <rect x="52" y="28" width="108" height="44" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+
+  <!-- খ. Square -->
+  <text x="224" y="56" font-size="16" font-weight="700" fill="#0f172a">খ.</text>
+  <rect x="252" y="22" width="76" height="58" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+
+  <!-- গ. Circle -->
+  <text x="26" y="132" font-size="16" font-weight="700" fill="#0f172a">গ.</text>
+  <circle cx="88" cy="126" r="30" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+
+  <!-- ঘ. Right-pointing Triangle -->
+  <text x="224" y="132" font-size="16" font-weight="700" fill="#0f172a">ঘ.</text>
+  <polygon points="252,102 326,126 252,150" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+</svg>
