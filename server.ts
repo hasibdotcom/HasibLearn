@@ -11,6 +11,7 @@ import { getAuth as getAdminAuthSdk, Auth as AdminAuth } from 'firebase-admin/au
 import { getFirestore as getAdminFirestoreSdk, Firestore as AdminFirestore } from 'firebase-admin/firestore';
 import { SEED_UNIVERSAL_FORMATS } from './src/data/seedUniversalFormats';
 import { createEnterpriseSecurityState, registerEnterpriseAdminRoutes } from './server/adminEnterpriseRoutes';
+import { syncAllBcsQuestionsAcrossApp } from './server/bcsCrossAppSync';
 
 dotenv.config();
 
@@ -10350,6 +10351,19 @@ function backfillMissingBcsSeeds(): string[] {
       if (!updatedIds.includes(id)) updatedIds.push(id);
     }
   });
+  try {
+    const syncReport = syncAllBcsQuestionsAcrossApp(universalFormatsStore, bcsSeedTombstonesStore);
+    for (const sid of syncReport.updatedFormatIds) {
+      if (!updatedIds.includes(sid)) updatedIds.push(sid);
+    }
+    if (syncReport.updatedFormatIds.length > 0) {
+      console.log(
+        `[HasibLearn Cross-App Sync] Unique=${syncReport.totalUniqueQuestions}, MultiExam=${syncReport.multiExamQuestions}, UpdatedFormats=${syncReport.updatedFormatIds.length}`
+      );
+    }
+  } catch (err: any) {
+    console.warn('[HasibLearn Cross-App Sync] Warning:', err?.message);
+  }
   return updatedIds;
 }
 
@@ -10365,6 +10379,9 @@ if (universalFormatsStore.size === 0 && Array.isArray(SEED_UNIVERSAL_FORMATS) &&
       universalFormatsStore.set(fmt.id, stripSeedFakeContent(fmt));
     }
   });
+  try {
+    syncAllBcsQuestionsAcrossApp(universalFormatsStore, bcsSeedTombstonesStore);
+  } catch {}
   hasLoadedUniversalFormats = true;
   try {
     const arr = Array.from(universalFormatsStore.values());
