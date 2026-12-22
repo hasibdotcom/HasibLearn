@@ -11650,19 +11650,35 @@ function isSafeExternalSocialUrl(raw: string): boolean {
   }
 }
 
+function normalizeSocialUrl(platform: string, raw: string): string {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  if (platform === 'email' && !/^mailto:/i.test(val)) {
+    const stripped = val.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(stripped)) {
+      return `mailto:${stripped}`;
+    }
+  }
+  return val;
+}
+
 app.get('/api/settings/social-links', async (_req, res) => {
   try {
     await ensureFirebaseHydrated();
     const rawLinks = loadSocialLinksFromDisk();
     const links = rawLinks
       .filter((l) => l && typeof l === 'object' && l.url && isSafeExternalSocialUrl(l.url))
-      .map((l, idx) => ({
-        ...l,
-        platform: l.platform === 'x' ? 'twitter' : l.platform || 'website',
-        handleOrDescBn: l.handleOrDescBn ?? l.handleText ?? '',
-        enabled: l.enabled !== undefined ? Boolean(l.enabled) : l.isActive !== false,
-        order: l.order ?? idx + 1,
-      }))
+      .map((l, idx) => {
+        const platform = l.platform === 'x' ? 'twitter' : l.platform || 'website';
+        return {
+          ...l,
+          platform,
+          url: normalizeSocialUrl(platform, l.url),
+          handleOrDescBn: l.handleOrDescBn ?? l.handleText ?? '',
+          enabled: l.enabled !== undefined ? Boolean(l.enabled) : l.isActive !== false,
+          order: l.order ?? idx + 1,
+        };
+      })
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     return res.json({ success: true, links, explicitlyCleared: rawLinks.length === 0 });
   } catch {
@@ -11706,15 +11722,18 @@ app.get('/api/public/admin-profile', async (_req, res) => {
         if (!l || typeof l !== 'object' || !l.url || !isSafeExternalSocialUrl(l.url)) return false;
         return l.enabled !== undefined ? Boolean(l.enabled) : l.isActive !== false;
       })
-      .map((l, idx) => ({
-        id: String(l.id || `soc_${idx}`),
-        platform: l.platform === 'x' ? 'twitter' : l.platform || 'website',
-        labelBn: String(l.labelBn || '').trim(),
-        handleOrDescBn: String(l.handleOrDescBn ?? l.handleText ?? '').trim(),
-        url: String(l.url || '').trim(),
-        enabled: true,
-        order: l.order ?? idx + 1,
-      }))
+      .map((l, idx) => {
+        const platform = l.platform === 'x' ? 'twitter' : l.platform || 'website';
+        return {
+          id: String(l.id || `soc_${idx}`),
+          platform,
+          labelBn: String(l.labelBn || '').trim(),
+          handleOrDescBn: String(l.handleOrDescBn ?? l.handleText ?? '').trim(),
+          url: normalizeSocialUrl(platform, String(l.url || '').trim()),
+          enabled: true,
+          order: l.order ?? idx + 1,
+        };
+      })
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
     return res.json({
@@ -11774,7 +11793,7 @@ app.post('/api/admin/settings/social-links', requireAdmin, async (req: Authentic
         : 'website';
       const labelBn = String(item.labelBn || '').trim().slice(0, 80);
       const handleOrDescBn = String(item.handleOrDescBn ?? item.handleText ?? '').trim().slice(0, 100);
-      const url = String(item.url || '').trim();
+      const url = normalizeSocialUrl(platform, String(item.url || '').trim());
       const enabled = item.enabled !== undefined ? Boolean(item.enabled) : item.isActive !== false;
 
       if (!labelBn || !isSafeExternalSocialUrl(url)) {
@@ -11922,6 +11941,7 @@ app.post('/api/study-room/live-qa/messages/:id/react', requireAuth, async (req: 
     else delete reactions[emoji];
     list[idx] = { ...list[idx], reactions };
     saveLiveQaMessages(list);
+    firebasePersistence.writeDoc('live_qa_messages', list[idx].id, list[idx], true).catch(() => {});
     broadcastLiveAppUpdate({
       type: 'content_updated',
       payload: { entity: 'live_qa_messages', action: 'message_updated', message: list[idx] },
