@@ -210,32 +210,32 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
     const [moved] = reordered.splice(idx, 1);
     reordered.splice(targetIdx, 0, moved);
 
-    // Ensure every item in the list has a CMS record so reordering persists cleanly
-    await Promise.all(
-      reordered.map((entry, orderIdx) =>
-        cmsService.saveElement(
-          {
-            id: entry.id,
-            pageKey,
-            elementKey: entry.id,
-            type: 'structure',
-            titleBn: entry.titleBn,
-            subtitleBn: entry.subtitleBn || entry.questionCountBn || '',
-            icon: entry.iconName || 'Sparkles',
-            badgeText: entry.badge || entry.badgeText,
-            visibility: !entry._isHidden,
-            order: orderIdx + 1,
-          },
-          { pageKey, pageTitleBn: sectionTitleBn, pageType: 'home' }
-        )
-      )
-    );
-    await cmsService.reorderElements(
+    // Atomically upsert & reorder all items in a single request so parallel writes never clobber each other
+    const orderedIds = reordered.map((entry) => entry.id);
+    const fullElements = reordered.map((entry, orderIdx) => ({
+      id: entry.id,
       pageKey,
-      reordered.map((entry) => entry.id)
-    );
+      elementKey: entry.id,
+      type: 'structure' as const,
+      titleBn: entry.titleBn,
+      subtitleBn: entry.subtitleBn || entry.questionCountBn || '',
+      icon: entry.iconName || 'Sparkles',
+      badgeText: entry.badge || entry.badgeText,
+      visibility: !entry._isHidden,
+      order: orderIdx + 1,
+    }));
+
+    const ok = await cmsService.reorderElements(pageKey, orderedIds, fullElements, {
+      pageKey,
+      pageTitleBn: sectionTitleBn,
+      pageType: 'home',
+    });
     setFormatSyncTick((v) => v + 1);
-    showBoardToast('ক্রম সফলভাবে পরিবর্তন হয়েছে।');
+    if (ok) {
+      showBoardToast('ক্রম সফলভাবে সংরক্ষিত হয়েছে।');
+    } else {
+      showBoardToast('ক্রম সংরক্ষণ করা যায়নি! পুনরায় চেষ্টা করুন।');
+    }
   };
 
   const handleConfirmDeleteSectionItem = async () => {

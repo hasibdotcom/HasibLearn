@@ -84,7 +84,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
   {
     id: 'bcs_prev_50_mental',
     titleBn: '50th BCS General Mental Ability',
-    dateLabel: '22.4.26',
+    dateLabel: '22/04/2026',
     order: 11,
     iconName: 'Brain',
     themeColor: 'from-purple-500 to-indigo-700',
@@ -93,7 +93,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
   {
     id: 'bcs_prev_50_general',
     titleBn: '50th BCS General',
-    dateLabel: 'January, 2026',
+    dateLabel: '30/01/2026',
     order: 12,
     iconName: 'Award',
     themeColor: 'from-blue-600 to-indigo-800',
@@ -102,7 +102,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
   {
     id: 'bcs_prev_49_special',
     titleBn: '49th Special BCS (Education)',
-    dateLabel: 'October, 2025',
+    dateLabel: '10/10/2025',
     order: 13,
     iconName: 'GraduationCap',
     themeColor: 'from-emerald-600 to-teal-800',
@@ -111,7 +111,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
   {
     id: 'bcs_prev_48_special',
     titleBn: '48th BCS Special (Medical)',
-    dateLabel: 'July, 2025',
+    dateLabel: '18/07/2025',
     order: 14,
     iconName: 'ShieldCheck',
     themeColor: 'from-rose-600 to-red-800',
@@ -120,7 +120,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
   {
     id: 'bcs_prev_47_general',
     titleBn: '47th BCS General',
-    dateLabel: 'September, 2025',
+    dateLabel: '19/09/2025',
     order: 15,
     iconName: 'Award',
     themeColor: 'from-sky-600 to-blue-800',
@@ -129,7 +129,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
   {
     id: 'bcs_prev_46_general',
     titleBn: '46th BCS General',
-    dateLabel: 'April, 2024',
+    dateLabel: '26/04/2024',
     order: 16,
     iconName: 'Award',
     themeColor: 'from-amber-600 to-orange-800',
@@ -172,7 +172,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
   {
     id: 'bcs_prev_45_general',
     titleBn: '45th BCS General',
-    dateLabel: 'May, 2023',
+    dateLabel: '19/05/2023',
     order: 17,
     questions: [
       makeBcsQuestion(
@@ -200,7 +200,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
   {
     id: 'bcs_prev_44_general',
     titleBn: '44th BCS General',
-    dateLabel: 'May, 2022',
+    dateLabel: '27/05/2022',
     order: 18,
     questions: [
       makeBcsQuestion(
@@ -218,7 +218,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
   {
     id: 'bcs_prev_43_general',
     titleBn: '43rd BCS General',
-    dateLabel: 'October, 2021',
+    dateLabel: '29/10/2021',
     order: 19,
     questions: [
       makeBcsQuestion(
@@ -236,7 +236,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
   {
     id: 'bcs_prev_42_special',
     titleBn: '42nd BCS Special (Medical)',
-    dateLabel: 'February, 2021',
+    dateLabel: '26/02/2021',
     order: 20,
     questions: [
       makeBcsQuestion(
@@ -254,7 +254,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
   {
     id: 'bcs_prev_41_general',
     titleBn: '41st BCS General',
-    dateLabel: 'March, 2021',
+    dateLabel: '19/03/2021',
     order: 21,
     questions: [
       makeBcsQuestion(
@@ -272,7 +272,7 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
   {
     id: 'bcs_prev_40_general',
     titleBn: '40th BCS General',
-    dateLabel: 'May, 2019',
+    dateLabel: '03/05/2019',
     order: 22,
     questions: [
       makeBcsQuestion(
@@ -288,11 +288,11 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
       ),
     ],
   },
-  { id: 'bcs_prev_39_special', titleBn: '39th BCS Special (Medical)', dateLabel: 'August, 2018', order: 23 },
+  { id: 'bcs_prev_39_special', titleBn: '39th BCS Special (Medical)', dateLabel: '03/08/2018', order: 23 },
   {
     id: 'bcs_prev_38_general',
     titleBn: '38th BCS General',
-    dateLabel: 'December, 2017',
+    dateLabel: '29/12/2017',
     order: 24,
     questions: [
       makeBcsQuestion(
@@ -307,12 +307,12 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
       ),
     ],
   },
-  { id: 'bcs_prev_37_general', titleBn: '37th BCS General', dateLabel: 'September, 2016', order: 25 },
-  { id: 'bcs_prev_36_general', titleBn: '36th BCS General', dateLabel: 'January, 2016', order: 26 },
+  { id: 'bcs_prev_37_general', titleBn: '37th BCS General', dateLabel: '30/09/2016', order: 25 },
+  { id: 'bcs_prev_36_general', titleBn: '36th BCS General', dateLabel: '08/01/2016', order: 26 },
   {
     id: 'bcs_prev_35_general',
     titleBn: '35th BCS General',
-    dateLabel: 'March, 2015',
+    dateLabel: '06/03/2015',
     order: 27,
     questions: [
       makeBcsQuestion(
@@ -327,34 +327,34 @@ const PREVIOUS_BCS_SPECS: PreviousBcsSpec[] = [
       ),
     ],
   },
-  { id: 'bcs_prev_34_general', titleBn: '34th BCS General', dateLabel: 'May, 2013', order: 28 },
-  { id: 'bcs_prev_33_general', titleBn: '33rd BCS General', dateLabel: 'June, 2012', order: 29 },
-  { id: 'bcs_prev_32_special', titleBn: '32nd BCS Special', dateLabel: 'March, 2012', order: 30 },
-  { id: 'bcs_prev_31_general', titleBn: '31st BCS General', dateLabel: 'May, 2011', order: 31 },
-  { id: 'bcs_prev_30_general', titleBn: '30th BCS General', dateLabel: 'July, 2010', order: 32 },
-  { id: 'bcs_prev_29_general', titleBn: '29th BCS General', dateLabel: 'August, 2009', order: 33 },
-  { id: 'bcs_prev_28_general', titleBn: '28th BCS General', dateLabel: 'November, 2008', order: 34 },
-  { id: 'bcs_prev_27_general', titleBn: '27th BCS General', dateLabel: 'January, 2006', order: 35 },
-  { id: 'bcs_prev_26_general', titleBn: '26th BCS General', dateLabel: 'June, 2005', order: 36 },
-  { id: 'bcs_prev_25_general', titleBn: '25th BCS General', dateLabel: 'July, 2004', order: 37 },
-  { id: 'bcs_prev_24_general', titleBn: '24th BCS General', dateLabel: 'August, 2003', order: 38 },
-  { id: 'bcs_prev_23_general', titleBn: '23rd BCS General', dateLabel: '2001', order: 39 },
-  { id: 'bcs_prev_22_general', titleBn: '22nd BCS General', dateLabel: '2000', order: 40 },
-  { id: 'bcs_prev_21_general', titleBn: '21st BCS General', dateLabel: '2000', order: 41 },
-  { id: 'bcs_prev_20_general', titleBn: '20th BCS General', dateLabel: '1999', order: 42 },
-  { id: 'bcs_prev_19_general', titleBn: '19th BCS General', dateLabel: '1998', order: 43 },
-  { id: 'bcs_prev_18_general', titleBn: '18th BCS General', dateLabel: '1997', order: 44 },
-  { id: 'bcs_prev_17_general', titleBn: '17th BCS General', dateLabel: '1995', order: 45 },
-  { id: 'bcs_prev_16_general', titleBn: '16th BCS General', dateLabel: '1994', order: 46 },
-  { id: 'bcs_prev_15_general', titleBn: '15th BCS General', dateLabel: '1993', order: 47 },
-  { id: 'bcs_prev_14_general', titleBn: '14th BCS General', dateLabel: '1992', order: 48 },
-  { id: 'bcs_prev_13_general', titleBn: '13th BCS General', dateLabel: '1991', order: 49 },
-  { id: 'bcs_prev_12_general', titleBn: '12th BCS General', dateLabel: '1991', order: 50 },
-  { id: 'bcs_prev_11_general', titleBn: '11th BCS General', dateLabel: '1990', order: 51 },
+  { id: 'bcs_prev_34_general', titleBn: '34th BCS General', dateLabel: '24/05/2013', order: 28 },
+  { id: 'bcs_prev_33_general', titleBn: '33rd BCS General', dateLabel: '01/06/2012', order: 29 },
+  { id: 'bcs_prev_32_special', titleBn: '32nd BCS Special', dateLabel: '02/03/2012', order: 30 },
+  { id: 'bcs_prev_31_general', titleBn: '31st BCS General', dateLabel: '27/05/2011', order: 31 },
+  { id: 'bcs_prev_30_general', titleBn: '30th BCS General', dateLabel: '23/07/2010', order: 32 },
+  { id: 'bcs_prev_29_general', titleBn: '29th BCS General', dateLabel: '14/08/2009', order: 33 },
+  { id: 'bcs_prev_28_general', titleBn: '28th BCS General', dateLabel: '28/11/2008', order: 34 },
+  { id: 'bcs_prev_27_general', titleBn: '27th BCS General', dateLabel: '20/01/2006', order: 35 },
+  { id: 'bcs_prev_26_general', titleBn: '26th BCS General', dateLabel: '24/06/2005', order: 36 },
+  { id: 'bcs_prev_25_general', titleBn: '25th BCS General', dateLabel: '23/07/2004', order: 37 },
+  { id: 'bcs_prev_24_general', titleBn: '24th BCS General', dateLabel: '29/08/2003', order: 38 },
+  { id: 'bcs_prev_23_general', titleBn: '23rd BCS General', dateLabel: '01/01/2001', order: 39 },
+  { id: 'bcs_prev_22_general', titleBn: '22nd BCS General', dateLabel: '01/01/2000', order: 40 },
+  { id: 'bcs_prev_21_general', titleBn: '21st BCS General', dateLabel: '01/01/2000', order: 41 },
+  { id: 'bcs_prev_20_general', titleBn: '20th BCS General', dateLabel: '01/01/1999', order: 42 },
+  { id: 'bcs_prev_19_general', titleBn: '19th BCS General', dateLabel: '01/01/1998', order: 43 },
+  { id: 'bcs_prev_18_general', titleBn: '18th BCS General', dateLabel: '01/01/1997', order: 44 },
+  { id: 'bcs_prev_17_general', titleBn: '17th BCS General', dateLabel: '01/01/1995', order: 45 },
+  { id: 'bcs_prev_16_general', titleBn: '16th BCS General', dateLabel: '01/01/1994', order: 46 },
+  { id: 'bcs_prev_15_general', titleBn: '15th BCS General', dateLabel: '01/01/1993', order: 47 },
+  { id: 'bcs_prev_14_general', titleBn: '14th BCS General', dateLabel: '01/01/1992', order: 48 },
+  { id: 'bcs_prev_13_general', titleBn: '13th BCS General', dateLabel: '01/01/1991', order: 49 },
+  { id: 'bcs_prev_12_general', titleBn: '12th BCS General', dateLabel: '01/01/1991', order: 50 },
+  { id: 'bcs_prev_11_general', titleBn: '11th BCS General', dateLabel: '01/01/1990', order: 51 },
   {
     id: 'bcs_prev_10_general',
     titleBn: '10th BCS General',
-    dateLabel: '1989',
+    dateLabel: '01/01/1989',
     order: 52,
     questions: [
       makeBcsQuestion(

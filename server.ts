@@ -9593,30 +9593,56 @@ app.post('/api/admin/cms/elements/:id/restore', requireAdmin, async (req: Authen
 // 5. Admin: Reorder Elements
 app.post('/api/admin/cms/reorder', requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
-    const { pageKey, orderedIds } = req.body || {};
+    const { pageKey, orderedIds, elements: incomingElements, context } = req.body || {};
     if (!pageKey || !Array.isArray(orderedIds)) {
       return res.status(400).json({ error: 'পেজ কী ও ক্রমানুসারী আইডি তালিকা প্রয়োজন।' });
     }
 
-    const pageConfig = getRealCmsPageConfig(pageKey);
-    if (pageConfig && Array.isArray(pageConfig.elements)) {
-      const map = new Map<string, any>(pageConfig.elements.map((e: any) => [String(e.id), e]));
-      const reordered: any[] = [];
-      orderedIds.forEach((id: string, idx: number) => {
-        const item = map.get(String(id));
-        if (item) {
-          item.order = idx + 1;
-          reordered.push(item);
-          map.delete(String(id));
-        }
+    const pageConfig = getRealCmsPageConfig(pageKey) || {
+      pageKey,
+      pageTitleBn: context?.pageTitleBn || pageKey,
+      pageType: context?.pageType || 'home',
+      elements: [],
+      overrides: {},
+      updatedAt: new Date().toISOString(),
+    };
+    const existingElements = Array.isArray(pageConfig.elements) ? pageConfig.elements : [];
+    const map = new Map<string, any>(existingElements.map((e: any) => [String(e.id), e]));
+
+    if (Array.isArray(incomingElements)) {
+      incomingElements.forEach((inc: any) => {
+        if (!inc || !inc.id) return;
+        const id = String(inc.id);
+        const prev = map.get(id) || {};
+        map.set(id, {
+          ...prev,
+          ...inc,
+          id,
+          pageKey,
+          updatedAt: new Date().toISOString(),
+        });
       });
-      map.forEach((item) => reordered.push(item));
-      pageConfig.elements = reordered;
-      pageConfig.updatedAt = new Date().toISOString();
-      cmsPageConfigsStore.set(pageKey, pageConfig);
-      persistCmsPagesToDisk();
-      await firebasePersistence.writeDoc('cms_page_configs', pageKey, pageConfig, true);
     }
+
+    const reordered: any[] = [];
+    orderedIds.forEach((id: string, idx: number) => {
+      const item = map.get(String(id));
+      if (item) {
+        item.order = idx + 1;
+        item.updatedAt = new Date().toISOString();
+        reordered.push(item);
+        map.delete(String(id));
+      }
+    });
+    map.forEach((item) => {
+      item.order = reordered.length + 1;
+      reordered.push(item);
+    });
+    pageConfig.elements = reordered;
+    pageConfig.updatedAt = new Date().toISOString();
+    cmsPageConfigsStore.set(pageKey, pageConfig);
+    persistCmsPagesToDisk();
+    await firebasePersistence.writeDoc('cms_page_configs', pageKey, pageConfig, true);
 
     await recordCmsAuditLog({
       adminUid: req.auth!.uid,
@@ -10184,11 +10210,78 @@ function backfillMissingBcsSeeds(): string[] {
       }
     });
   }
-  // Non-destructive label update: rename legacy 'সাল / অধ্যায় ভিত্তিক' -> 'অধ্যায় ভিত্তিক' without touching questions/access/status
+  // Non-destructive label & date normalization: keep questions/access/status/order intact
+  const legacyMonthMap: Record<string, string> = {
+    'January, 2026': '30/01/2026',
+    'October, 2025': '10/10/2025',
+    'July, 2025': '18/07/2025',
+    'September, 2025': '19/09/2025',
+    'April, 2024': '26/04/2024',
+    'May, 2023': '19/05/2023',
+    'May, 2022': '27/05/2022',
+    'October, 2021': '29/10/2021',
+    'February, 2021': '26/02/2021',
+    'March, 2021': '19/03/2021',
+    'May, 2019': '03/05/2019',
+    'August, 2018': '03/08/2018',
+    'December, 2017': '29/12/2017',
+    'September, 2016': '30/09/2016',
+    'January, 2016': '08/01/2016',
+    'March, 2015': '06/03/2015',
+    'May, 2013': '24/05/2013',
+    'June, 2012': '01/06/2012',
+    'March, 2012': '02/03/2012',
+    'May, 2011': '27/05/2011',
+    'July, 2010': '23/07/2010',
+    'August, 2009': '14/08/2009',
+    'November, 2008': '28/11/2008',
+    'January, 2006': '20/01/2006',
+    'June, 2005': '24/06/2005',
+    'July, 2004': '23/07/2004',
+    'August, 2003': '29/08/2003',
+  };
+  const normalizeLegacyDateStr = (val?: string): string => {
+    if (typeof val !== 'string' || !val) return '';
+    let out = val;
+    for (const [k, v] of Object.entries(legacyMonthMap)) {
+      if (out.includes(k)) out = out.split(k).join(v);
+    }
+    out = out.replace(/\b(\d{1,2})-(\d{1,2})-(\d{2})\b/g, (_, d, m, y) => `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/20${y}`);
+    out = out.replace(/\b(\d{1,2})\.(\d{1,2})\.(\d{2})\b/g, (_, d, m, y) => `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/20${y}`);
+    return out;
+  };
   universalFormatsStore.forEach((existing, id) => {
-    if (existing && typeof id === 'string' && id.startsWith('sp_') && existing.rightTabTitleBn === 'সাল / অধ্যায় ভিত্তিক') {
-      universalFormatsStore.set(id, { ...existing, rightTabTitleBn: 'অধ্যায় ভিত্তিক' });
-      updatedIds.push(id);
+    if (!existing) return;
+    let changed = false;
+    const nextPatch: Record<string, any> = {};
+    if (typeof id === 'string' && id.startsWith('sp_') && existing.rightTabTitleBn === 'সাল / অধ্যায় ভিত্তিক') {
+      nextPatch.rightTabTitleBn = 'অধ্যায় ভিত্তিক';
+      changed = true;
+    }
+    if (typeof existing.subtitleBn === 'string') {
+      const nextSub = normalizeLegacyDateStr(existing.subtitleBn);
+      if (nextSub !== existing.subtitleBn) {
+        nextPatch.subtitleBn = nextSub;
+        changed = true;
+      }
+    }
+    if (typeof existing.subtitleEn === 'string') {
+      const nextSubEn = normalizeLegacyDateStr(existing.subtitleEn);
+      if (nextSubEn !== existing.subtitleEn) {
+        nextPatch.subtitleEn = nextSubEn;
+        changed = true;
+      }
+    }
+    if (existing.metadata && typeof existing.metadata.examDate === 'string') {
+      const nextMetaDate = normalizeLegacyDateStr(existing.metadata.examDate);
+      if (nextMetaDate !== existing.metadata.examDate) {
+        nextPatch.metadata = { ...existing.metadata, examDate: nextMetaDate };
+        changed = true;
+      }
+    }
+    if (changed) {
+      universalFormatsStore.set(id, { ...existing, ...nextPatch });
+      if (!updatedIds.includes(id)) updatedIds.push(id);
     }
   });
   return updatedIds;
@@ -10591,7 +10684,7 @@ app.post('/api/admin/universal-formats/reorder', requireAdmin, async (req: Authe
     persistUniversalFormatsToDisk();
     await Promise.all(
       updatedFormats.map((f) =>
-        firebasePersistence.writeDoc('universal_formats', f.id, { order: f.order, updatedAt: f.updatedAt }, true)
+        firebasePersistence.writeDoc('universal_formats', f.id, f, true)
       )
     );
 
@@ -10600,7 +10693,11 @@ app.post('/api/admin/universal-formats/reorder', requireAdmin, async (req: Authe
       payload: { entity: 'universal_format', action: 'reorder', orderedIds },
     });
 
-    return res.json({ success: true, message: 'ফরম্যাটগুলোর নতুন ক্রম সংরক্ষিত হয়েছে।' });
+    return res.json({
+      success: true,
+      message: 'ফরম্যাটগুলোর নতুন ক্রম সংরক্ষিত হয়েছে।',
+      updatedOrders: updatedFormats.map((f) => ({ id: f.id, order: f.order })),
+    });
   } catch (err: any) {
     return res.status(500).json({ error: 'ক্রম বিন্যাস করতে ব্যর্থ হয়েছে।' });
   }

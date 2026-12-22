@@ -329,10 +329,43 @@ class CmsService {
   /**
    * Reorder elements on a page
    */
-  public async reorderElements(pageKey: string, orderedIds: string[]): Promise<boolean> {
+  public async reorderElements(
+    pageKey: string,
+    orderedIds: string[],
+    elementsToUpsert?: Partial<CmsElementConfig>[],
+    context?: PageContext
+  ): Promise<boolean> {
     const currentConfig = await this.getPageConfig(pageKey);
     const previousConfig: CmsPageConfig = JSON.parse(JSON.stringify(currentConfig));
-    const elementMap = new Map(currentConfig.elements.map((e) => [e.id, e]));
+    const elementMap = new Map<string, CmsElementConfig>(
+      currentConfig.elements.map((e) => [e.id, e])
+    );
+
+    if (Array.isArray(elementsToUpsert)) {
+      const nowIso = new Date().toISOString();
+      elementsToUpsert.forEach((incoming) => {
+        if (!incoming || !incoming.id) return;
+        const id = String(incoming.id);
+        const existing = elementMap.get(id);
+        elementMap.set(id, {
+          ...(existing || {
+            id,
+            pageKey,
+            elementKey: incoming.elementKey || id,
+            type: incoming.type || 'structure',
+            titleBn: incoming.titleBn || '',
+            visibility: incoming.visibility !== false,
+            order: incoming.order || 1,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          }),
+          ...incoming,
+          id,
+          pageKey,
+          updatedAt: nowIso,
+        } as CmsElementConfig);
+      });
+    }
 
     const reordered: CmsElementConfig[] = [];
     orderedIds.forEach((id, index) => {
@@ -356,7 +389,14 @@ class CmsService {
     try {
       const res = await safeApiFetch('/api/admin/cms/reorder', {
         method: 'POST',
-        body: JSON.stringify({ pageKey, orderedIds }),
+        body: JSON.stringify({
+          pageKey,
+          orderedIds,
+          ...(Array.isArray(elementsToUpsert) && elementsToUpsert.length > 0
+            ? { elements: reordered }
+            : {}),
+          ...(context ? { context } : {}),
+        }),
       });
       if (!res?.ok) {
         this.persistPageConfigCache(pageKey, previousConfig);

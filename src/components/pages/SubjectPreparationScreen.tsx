@@ -444,8 +444,12 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
     const nextList = [...list];
     const [moved] = nextList.splice(index, 1);
     nextList.splice(targetIdx, 0, moved);
-    await universalFormatService.reorderFormats(nextList.map((f) => f.id));
-    showToast('ক্রম হালনাগাদ করা হয়েছে');
+    const ok = await universalFormatService.reorderFormats(nextList.map((f) => f.id));
+    if (ok) {
+      showToast('ক্রম হালনাগাদ ও সংরক্ষিত হয়েছে');
+    } else {
+      showToast('ক্রম সংরক্ষণ ব্যর্থ হয়েছে! আবার চেষ্টা করুন');
+    }
   };
 
   const useExamCardUI = effectiveConfig.mode === 'subject_prep';

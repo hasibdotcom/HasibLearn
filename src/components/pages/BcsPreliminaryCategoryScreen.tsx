@@ -17,6 +17,8 @@ import {
   Save,
   Trash2,
   Edit3,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 import {
   parseExamSubtitleParts,
@@ -25,6 +27,7 @@ import {
   PREMIER_LABEL_CLASS,
 } from '../../utils/examMetaHelpers';
 import { getQuestionDedupKey } from '../../utils/questionDedup';
+import { formatToDDMMYYYY } from '../../utils/dateFormat';
 import { Exam, ExamSubmission, ScreenType } from '../../types';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
@@ -409,7 +412,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
   // Parse custom config inputs safely
   const parsedNoOfQ = Math.max(1, parseInt(noOfQuestion, 10) || 100);
   const parsedNegMark = Math.max(0, parseFloat(negMarking) || 0);
-  const todayDateStr = customDateOverride.trim() || formatTodayDashDate();
+  const todayDateStr = formatToDDMMYYYY(customDateOverride.trim()) || formatTodayDashDate();
   const totalPoolCount = bcsQuestionPool.length;
   const possibleTestsCount = totalPoolCount > 0 ? Math.max(1, Math.floor(totalPoolCount / Math.min(parsedNoOfQ, totalPoolCount))) : 0;
   const effectiveCustomCount = totalPoolCount > 0 ? Math.min(parsedNoOfQ, totalPoolCount) : parsedNoOfQ;
@@ -443,7 +446,12 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
       const qCount = activeQs.length > 0 ? activeQs.length : examCfg?.totalMarks || 0;
       const dur = examCfg?.durationMinutes || Math.max(5, Math.round((qCount || 20) * 0.8));
       const neg = examCfg?.negativeMarkRatio ?? 0.25;
-      const dateStr = fmt.subtitleEn || examCfg?.titleEn || todayDateStr;
+      const dateStr = formatToDDMMYYYY(
+        (typeof fmt.metadata?.examDate === 'string' && fmt.metadata.examDate) ||
+          fmt.subtitleEn ||
+          examCfg?.titleEn ||
+          todayDateStr
+      );
 
       return {
         id: fmt.id,
@@ -692,8 +700,13 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
     const nextList = [...list];
     const [moved] = nextList.splice(index, 1);
     nextList.splice(targetIdx, 0, moved);
-    await universalFormatService.reorderFormats(nextList.map((f) => f.id));
-    showToast('ক্রম হালনাগাদ করা হয়েছে');
+    const ok = await universalFormatService.reorderFormats(nextList.map((f) => f.id));
+    setServiceTick((v) => v + 1);
+    if (ok) {
+      showToast('ক্রম হালনাগাদ ও সংরক্ষিত হয়েছে');
+    } else {
+      showToast('ক্রম সংরক্ষণ ব্যর্থ হয়েছে! আবার চেষ্টা করুন');
+    }
   };
 
   const handleDeleteFormatItem = async (fmt: UniversalFormatRecord) => {
@@ -1251,10 +1264,10 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
 
               {/* Admin Create New Special Model Test Bar */}
               {isAdmin && (
-                <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-blue-50/80 dark:bg-blue-950/30 rounded-xl border border-blue-200/80 dark:border-blue-900/50">
+                <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-slate-900 dark:bg-[#0D1E22] rounded-xl border border-teal-700/30 shadow-xs">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                    <Sparkles className="w-4 h-4 text-teal-400 shrink-0" />
+                    <span className="text-xs font-bold text-white truncate">
                       স্পেশাল মডেল টেস্ট ম্যানেজমেন্ট
                     </span>
                   </div>
@@ -1263,7 +1276,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                       <button
                         type="button"
                         onClick={() => handleToggleCustomCardHidden(false)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 border border-teal-500/30 text-[11px] font-bold cursor-pointer"
                       >
                         <RotateCw className="w-3 h-3" />
                         <span>কাস্টম ফেরান</span>
@@ -1272,7 +1285,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                     <button
                       type="button"
                       onClick={() => setAdminModelTestModal({ open: true, editing: null })}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold cursor-pointer shrink-0 transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>নতুন মডেল টেস্ট</span>
@@ -1356,24 +1369,51 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                     onTogglePublish={() => handleAdminPublishCard(card)}
                     adminActionsSlot={
                       isAdmin ? (
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (!card.isCustom && card.formatRecord) {
-                                setEditorModalFormatId(card.formatRecord.id);
-                                setEditorModalTab('questions');
-                                setIsEditorModalOpen(true);
-                              } else {
-                                setCustomConfigModalOpen(true);
-                              }
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 border border-blue-200/90 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-[11px] font-bold cursor-pointer transition-colors"
-                            title={card.isCustom ? 'কাস্টম মডেল টেস্ট কনফিগারেশন এডিট করুন' : 'মডেল টেস্টের প্রশ্নগুলো এডিট করুন'}
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>প্রশ্ন এডিট</span>
-                          </button>
+                        <div className="flex items-center justify-between gap-1.5 flex-wrap w-full">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {!card.isCustom && card.formatRecord && (() => {
+                              const mtIdx = adminModelTestFormats.findIndex((f) => f.id === card.formatRecord!.id);
+                              if (mtIdx === -1) return null;
+                              return (
+                                <div className="inline-flex items-center gap-1 mr-0.5">
+                                  <button
+                                    type="button"
+                                    disabled={mtIdx <= 0}
+                                    onClick={() => handleMoveFormatOrder(adminModelTestFormats, mtIdx, -1)}
+                                    className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-teal-50 hover:text-teal-700 disabled:opacity-35 cursor-pointer transition-colors"
+                                    title="উপরে নিন"
+                                  >
+                                    <ArrowUp className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={mtIdx >= adminModelTestFormats.length - 1}
+                                    onClick={() => handleMoveFormatOrder(adminModelTestFormats, mtIdx, 1)}
+                                    className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-teal-50 hover:text-teal-700 disabled:opacity-35 cursor-pointer transition-colors"
+                                    title="নিচে নিন"
+                                  >
+                                    <ArrowDown className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              );
+                            })()}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!card.isCustom && card.formatRecord) {
+                                  setEditorModalFormatId(card.formatRecord.id);
+                                  setEditorModalTab('questions');
+                                  setIsEditorModalOpen(true);
+                                } else {
+                                  setCustomConfigModalOpen(true);
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold cursor-pointer transition-colors"
+                              title={card.isCustom ? 'কাস্টম মডেল টেস্ট কনফিগারেশন এডিট করুন' : 'মডেল টেস্টের প্রশ্নগুলো এডিট করুন'}
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                              <span>প্রশ্ন এডিট</span>
+                            </button>
 
                           <button
                             type="button"
@@ -1431,6 +1471,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                               <span>ডিলিট</span>
                             </button>
                           )}
+                          </div>
                         </div>
                       ) : undefined
                     }
@@ -1548,7 +1589,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                         value={examFormDate}
                         onChange={setExamFormDate}
                         onYearChange={setExamFormYear}
-                        outputFormat="DD-MM-YYYY"
+                        outputFormat="DD/MM/YYYY"
                         placeholder="ক্যালেন্ডার থেকে তারিখ দিন"
                         className={PREMIER_INPUT_CLASS}
                         ariaLabel="পরীক্ষার তারিখ"
@@ -1724,7 +1765,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                   <CalendarDatePicker
                     value={customDateOverride}
                     onChange={setCustomDateOverride}
-                    outputFormat="DD-MM-YYYY"
+                    outputFormat="DD/MM/YYYY"
                     placeholder={formatTodayDashDate()}
                     className={PREMIER_INPUT_CLASS}
                     ariaLabel="কাস্টম মডেল টেস্ট তারিখ"

@@ -536,11 +536,11 @@ class UniversalFormatService {
       status: data.status || 'published',
       leftTabTitleBn: data.leftTabTitleBn || 'অধ্যায় ভিত্তিক',
       rightTabTitleBn: data.rightTabTitleBn || 'পরীক্ষা ভিত্তিক',
-      questions: [],
-      exams: [],
-      videos: [],
-      pdfs: [],
-      files: [],
+      questions: Array.isArray(data.questions) ? data.questions : [],
+      exams: Array.isArray(data.exams) ? data.exams : [],
+      videos: Array.isArray(data.videos) ? data.videos : [],
+      pdfs: Array.isArray(data.pdfs) ? data.pdfs : [],
+      files: Array.isArray(data.files) ? data.files : [],
       metadata: data.metadata,
       isSystemDefault: false,
       isDeleted: false,
@@ -698,24 +698,49 @@ class UniversalFormatService {
   }
 
   public async reorderFormats(orderedIds: string[]): Promise<boolean> {
-    const res = await safeApiFetch('/api/admin/universal-formats/reorder', {
-      method: 'POST',
-      body: JSON.stringify({ orderedIds }),
-    });
-    if (!res?.ok) {
-      return false;
-    }
+    if (!Array.isArray(orderedIds) || orderedIds.length === 0) return false;
+
+    const previousOrders = new Map<string, { order: number; updatedAt: string }>();
+    const nowIso = new Date().toISOString();
 
     orderedIds.forEach((id, idx) => {
       const f = this.formats.get(id);
       if (f) {
+        previousOrders.set(id, { order: f.order, updatedAt: f.updatedAt });
         f.order = idx + 1;
-        f.updatedAt = new Date().toISOString();
+        f.updatedAt = nowIso;
       }
     });
     this.notify();
 
-    return true;
+    try {
+      const res = await safeApiFetch('/api/admin/universal-formats/reorder', {
+        method: 'POST',
+        body: JSON.stringify({ orderedIds }),
+      });
+      if (!res?.ok) {
+        previousOrders.forEach((prev, id) => {
+          const f = this.formats.get(id);
+          if (f) {
+            f.order = prev.order;
+            f.updatedAt = prev.updatedAt;
+          }
+        });
+        this.notify();
+        return false;
+      }
+      return true;
+    } catch {
+      previousOrders.forEach((prev, id) => {
+        const f = this.formats.get(id);
+        if (f) {
+          f.order = prev.order;
+          f.updatedAt = prev.updatedAt;
+        }
+      });
+      this.notify();
+      return false;
+    }
   }
 
   // ==========================================================================

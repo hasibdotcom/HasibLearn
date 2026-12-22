@@ -51,12 +51,10 @@ export interface BcsModelTestAttempt {
 import { toBengaliDigits } from '../utils/bengali';
 export { toBengaliDigits };
 
+import { getTodayDDMMYYYY } from '../utils/dateFormat';
+
 export function formatTodayDashDate(): string {
-  const now = new Date();
-  const dd = String(now.getDate()).padStart(2, '0');
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const yy = String(now.getFullYear()).slice(-2);
-  return `${dd}-${mm}-${yy}`;
+  return getTodayDDMMYYYY();
 }
 
 export function convertFormatQuestionsToMcq(

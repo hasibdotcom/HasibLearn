@@ -412,8 +412,12 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
     const [item] = copy.splice(idx, 1);
     copy.splice(target, 0, item);
     try {
-      await universalFormatService.reorderFormats(copy.map((f) => f.id));
-      showToast('ক্রম আপডেট করা হয়েছে');
+      const ok = await universalFormatService.reorderFormats(copy.map((f) => f.id));
+      if (ok) {
+        showToast('ক্রম আপডেট ও সংরক্ষিত হয়েছে');
+      } else {
+        showToast('ক্রম সংরক্ষণ ব্যর্থ হয়েছে', true);
+      }
     } catch (err: any) {
       showToast(err?.message || 'ক্রম আপডেট ব্যর্থ হয়েছে', true);
     }
@@ -1140,7 +1144,7 @@ export const AdminJobSolutionTab: React.FC<AdminJobSolutionTabProps> = ({ user }
                   const parsed = parseInt(y, 10);
                   if (!Number.isNaN(parsed)) setFormYear(parsed);
                 }}
-                outputFormat="DD-MM-YYYY"
+                outputFormat="DD/MM/YYYY"
                 placeholder="ক্যালেন্ডার থেকে তারিখ নির্বাচন করুন"
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold"
                 ariaLabel="পরীক্ষার তারিখ"

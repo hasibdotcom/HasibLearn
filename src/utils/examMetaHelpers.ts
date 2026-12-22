@@ -1,3 +1,5 @@
+import { formatToDDMMYYYY } from './dateFormat';
+
 export interface ExamMetaParts {
   examDate: string;
   year: string;
@@ -47,7 +49,7 @@ export function formatBnDigits(value: string | number): string {
 /**
  * Parses legacy combined subtitles like:
  *   "তারিখ: January, 2026 • পূর্ণমান: ২০০"
- *   "তারিখ: 22-04-2026 • সময়: ৬০ মিনিট • পূর্ণমান: ১০০"
+ *   "তারিখ: 22/04/2026 • সময়: ৬০ মিনিট • পূর্ণমান: ১০০"
  * into cleanly separated structured fields while preferring explicit metadata keys if saved.
  */
 export function parseExamSubtitleParts(
@@ -91,12 +93,14 @@ export function parseExamSubtitleParts(
   }
 
   // Fallback year detection from examDate if year wasn't explicit
-  if (!year && examDate) {
-    const yearMatch = examDate.match(/\b(19\d{2}|20\d{2})\b/);
+  const normalizedExamDate = formatToDDMMYYYY(examDate);
+  if (!year && normalizedExamDate) {
+    const yearMatch = normalizedExamDate.match(/\b(19\d{2}|20\d{2})\b/);
     if (yearMatch) year = yearMatch[1];
   }
 
-  const metaDate = typeof metadata?.examDate === 'string' ? metadata.examDate : '';
+  const metaDate =
+    typeof metadata?.examDate === 'string' ? formatToDDMMYYYY(metadata.examDate) : '';
   const metaYear = metadata?.examYear != null ? String(metadata.examYear) : '';
   const metaMarks = metadata?.fullMarks != null ? String(metadata.fullMarks) : '';
   const metaDuration = metadata?.durationMinutes != null ? String(metadata.durationMinutes) : '';
@@ -104,7 +108,7 @@ export function parseExamSubtitleParts(
   const metaNote = typeof metadata?.noteBn === 'string' ? metadata.noteBn : '';
 
   return {
-    examDate: metaDate || examDate || defaults?.examDate || '',
+    examDate: metaDate || normalizedExamDate || formatToDDMMYYYY(defaults?.examDate) || '',
     year: metaYear || year || defaults?.year || '',
     fullMarks: metaMarks || fullMarks || defaults?.fullMarks || '',
     durationMinutes: metaDuration || durationMinutes || defaults?.durationMinutes || '',
@@ -114,11 +118,12 @@ export function parseExamSubtitleParts(
 }
 
 /**
- * Reconstructs clean subtitleBn from separate form inputs without hardcoding unwanted strings.
+ * Reconstructs clean subtitleBn from separate form inputs with standardized DD/MM/YYYY date.
  */
 export function buildExamSubtitleBn(parts: Partial<ExamMetaParts>): string {
   const chunks: string[] = [];
-  const examDate = String(parts.examDate || '').trim();
+  const rawExamDate = String(parts.examDate || '').trim();
+  const examDate = rawExamDate ? formatToDDMMYYYY(rawExamDate) : '';
   const year = String(parts.year || '').trim();
   const fullMarks = normalizeAsciiNumber(String(parts.fullMarks || ''));
   const durationMinutes = normalizeAsciiNumber(String(parts.durationMinutes || ''));

@@ -10,6 +10,7 @@ import {
   ArrowDown,
 } from 'lucide-react';
 import { toBengaliDigits } from '../../utils/bengali';
+import { formatSubtitleDatesToDDMMYYYY } from '../../utils/dateFormat';
 
 interface JobExamProgressCardProps {
   serialBn: string;
@@ -115,8 +116,8 @@ export const JobExamProgressCard: React.FC<JobExamProgressCardProps> = ({
             )}
           </div>
           {dateSubtitle && (
-            <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-medium mt-0.5 truncate">
-              {dateSubtitle}
+            <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-medium mt-0.5 truncate tabular-nums">
+              {formatSubtitleDatesToDDMMYYYY(dateSubtitle)}
             </p>
           )}
           <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 font-semibold mt-0.5 tabular-nums">

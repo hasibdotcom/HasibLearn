@@ -28,6 +28,7 @@ import {
 } from '../../types/universalFormat';
 import { universalFormatService } from '../../services/universalFormatService';
 import { getQuestionDedupKey } from '../../utils/questionDedup';
+import { formatToDDMMYYYY } from '../../utils/dateFormat';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
 import { CalendarDatePicker } from '../common/CalendarDatePicker';
@@ -461,7 +462,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
   const [dateStr, setDateStr] = useState(formatTodayDashDate());
   const [questionCount, setQuestionCount] = useState('25');
   const [durationMinutes, setDurationMinutes] = useState('20');
-  const [negativeMarking, setNegativeMarking] = useState('0.5');
+  const [negativeMarking, setNegativeMarking] = useState('0.25');
   const [status, setStatus] = useState<UniversalContentStatus>('published');
   const [accessLevel, setAccessLevel] = useState<UniversalAccessLevel>('free');
   const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
@@ -501,7 +502,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
       if (editingFormat) {
         const cfg = editingFormat.exams?.[0];
         setTitleBn(editingFormat.titleBn);
-        setDateStr(editingFormat.subtitleEn || cfg?.titleEn || formatTodayDashDate());
+        setDateStr(formatToDDMMYYYY(editingFormat.subtitleEn || cfg?.titleEn || formatTodayDashDate()));
         setQuestionCount(String(editingFormat.questions.filter((q) => !q.isDeleted).length || cfg?.totalMarks || 25));
         setDurationMinutes(String(cfg?.durationMinutes || 60));
         setNegativeMarking(String(cfg?.negativeMarkRatio ?? 0.25));
@@ -567,6 +568,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
       const dur = Math.max(1, Number(durationMinutes) || 20);
       const neg = negativeMarking === '' ? 0.25 : Math.max(0, Number(negativeMarking));
 
+      const normalizedDate = formatToDDMMYYYY(dateStr) || formatTodayDashDate();
       if (editingFormat) {
         const existingCfg = editingFormat.exams?.[0];
         const nextQuestions = replaceExistingQuestions
@@ -576,13 +578,14 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
         await universalFormatService.updateFormat(editingFormat.id, {
           titleBn: titleBn.trim(),
           titleEn: titleBn.trim(),
-          subtitleBn: `তারিখ: ${dateStr} • সময়: ${dur} মিনিট • পূর্ণমান: ${totalMarks}`,
-          subtitleEn: dateStr,
+          subtitleBn: `তারিখ: ${normalizedDate} • সময়: ${dur} মিনিট • পূর্ণমান: ${totalMarks}`,
+          subtitleEn: normalizedDate,
           status,
           accessLevel,
           metadata: {
             ...(editingFormat.metadata || {}),
             sourceFormatIds: selectedSourceIds,
+            examDate: normalizedDate,
           },
           ...(replaceExistingQuestions ? { questions: nextQuestions } : {}),
           exams: [
@@ -590,7 +593,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
               id: existingCfg?.id || `exam_${editingFormat.id}`,
               formatId: editingFormat.id,
               titleBn: titleBn.trim(),
-              titleEn: dateStr,
+              titleEn: normalizedDate,
               examType: 'model_test',
               durationMinutes: dur,
               totalMarks,
@@ -616,34 +619,36 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
         const newId = `bcs_model_${Date.now()}`;
         const picked = buildPickedQuestions(newId, targetCount);
         const totalMarks = picked.length > 0 ? picked.length : targetCount;
+        const maxExistingOrder = universalFormatService
+          .getAllFormats(true)
+          .filter((f) => f.id.startsWith('bcs_model_'))
+          .reduce((acc, f) => Math.max(acc, Number(f.order) || 0), 0);
 
-        const created = await universalFormatService.createFormat({
+        await universalFormatService.createFormat({
           id: newId,
           key: newId,
           categoryGroup: 'job_solution',
           titleBn: titleBn.trim(),
           titleEn: titleBn.trim(),
-          subtitleBn: `তারিখ: ${dateStr} • সময়: ${dur} মিনিট • পূর্ণমান: ${totalMarks}`,
-          subtitleEn: dateStr,
+          subtitleBn: `তারিখ: ${normalizedDate} • সময়: ${dur} মিনিট • পূর্ণমান: ${totalMarks}`,
+          subtitleEn: normalizedDate,
           descriptionBn: `${titleBn.trim()} — বিসিএস প্রিলিমিনারি স্পেশাল মডেল টেস্ট`,
           iconName: 'Award',
-          themeColor: 'from-blue-600 to-indigo-700',
-          order: 210,
+          themeColor: 'from-teal-600 to-emerald-700',
+          order: maxExistingOrder + 1,
           accessLevel,
           status,
           metadata: {
             sourceFormatIds: selectedSourceIds,
+            examDate: normalizedDate,
           },
-        });
-
-        await universalFormatService.updateFormat(created.id, {
           questions: picked,
           exams: [
             {
-              id: `exam_${created.id}`,
-              formatId: created.id,
+              id: `exam_${newId}`,
+              formatId: newId,
               titleBn: titleBn.trim(),
-              titleEn: dateStr,
+              titleEn: normalizedDate,
               examType: 'model_test',
               durationMinutes: dur,
               totalMarks,
@@ -661,7 +666,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
           ],
         });
 
-        onShowToast('নতুন স্পেশাল মডেল টেস্ট তৈরি হয়েছে');
+        onShowToast('নতুন স্পেশাল মডেল টেস্ট সংরক্ষিত হয়েছে');
       }
       onSaved();
       onClose();
@@ -730,7 +735,7 @@ export const BcsAdminModelTestModal: React.FC<BcsAdminModelTestModalProps> = ({
                 <CalendarDatePicker
                   value={dateStr}
                   onChange={setDateStr}
-                  outputFormat="DD-MM-YYYY"
+                  outputFormat="DD/MM/YYYY"
                   placeholder="ক্যালেন্ডার থেকে তারিখ দিন"
                   className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-[#131C31] border border-slate-200/90 dark:border-[#27354F] text-xs font-bold text-slate-900 dark:text-white focus:border-blue-500"
                   ariaLabel="মডেল টেস্টের তারিখ"

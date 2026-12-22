@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight, X, Check } from 'lucide-react';
 import { toBengaliDigits } from '../../utils/bengali';
+import { formatToDDMMYYYY } from '../../utils/dateFormat';
 
 const BN_MONTHS = [
   'জানুয়ারি',
@@ -95,20 +96,24 @@ function parseFlexibleDate(raw?: string): Date | null {
   return null;
 }
 
-function formatDateOutput(dt: Date, format: 'DD-MM-YYYY' | 'DD-MM-YY' | 'YYYY-MM-DD'): string {
+function formatDateOutput(
+  dt: Date,
+  format: 'DD/MM/YYYY' | 'DD-MM-YYYY' | 'DD-MM-YY' | 'YYYY-MM-DD'
+): string {
   const dd = String(dt.getDate()).padStart(2, '0');
   const mm = String(dt.getMonth() + 1).padStart(2, '0');
   const yyyy = String(dt.getFullYear());
   if (format === 'YYYY-MM-DD') return `${yyyy}-${mm}-${dd}`;
   if (format === 'DD-MM-YY') return `${dd}-${mm}-${yyyy.slice(-2)}`;
-  return `${dd}-${mm}-${yyyy}`;
+  if (format === 'DD-MM-YYYY') return `${dd}-${mm}-${yyyy}`;
+  return `${dd}/${mm}/${yyyy}`;
 }
 
 export interface CalendarDatePickerProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
-  outputFormat?: 'DD-MM-YYYY' | 'DD-MM-YY' | 'YYYY-MM-DD';
+  outputFormat?: 'DD/MM/YYYY' | 'DD-MM-YYYY' | 'DD-MM-YY' | 'YYYY-MM-DD';
   className?: string;
   disabled?: boolean;
   allowClear?: boolean;
@@ -124,8 +129,8 @@ export interface CalendarDatePickerProps {
 export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
   value,
   onChange,
-  placeholder = 'তারিখ নির্বাচন করুন',
-  outputFormat = 'DD-MM-YYYY',
+  placeholder = 'DD/MM/YYYY',
+  outputFormat = 'DD/MM/YYYY',
   className = '',
   disabled = false,
   allowClear = true,
@@ -358,7 +363,7 @@ export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
         }`}
       >
         <span className={`truncate tabular-nums ${value ? '' : 'text-slate-400 dark:text-slate-500 font-medium'}`}>
-          {value || placeholder}
+          {value ? (outputFormat === 'DD/MM/YYYY' ? formatToDDMMYYYY(value) : value) : placeholder}
         </span>
         <Calendar className="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF] shrink-0" />
       </button>

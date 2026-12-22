@@ -49,6 +49,7 @@ import { toBengaliDigits } from '../../services/bcsPreliminaryService';
 import { modalService, useModalRegistration } from '../../services/modalService';
 import { useVisualViewport } from '../../hooks/useVisualViewport';
 import { extractExamReferenceNames } from '../../utils/questionDedup';
+import { formatSubtitleDatesToDDMMYYYY, formatToDDMMYYYY } from '../../utils/dateFormat';
 import { AutoPositionSelect } from '../common/AutoPositionSelect';
 import { CalendarDatePicker } from '../common/CalendarDatePicker';
 import { MathMarkdownRenderer } from '../common/MathMarkdownRenderer';
@@ -292,7 +293,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
 
   const openMetaEditor = () => {
     setMetaTitle(format.titleBn);
-    setMetaDate(format.subtitleBn || '');
+    setMetaDate(formatSubtitleDatesToDDMMYYYY(format.subtitleBn || ''));
     setMetaStatus(format.status);
     setMetaAccess(format.accessLevel);
     setShowMetaEdit(true);
@@ -303,11 +304,12 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
     if (!metaTitle.trim()) return;
     setSavingMeta(true);
     try {
+      const normalizedDate = formatToDDMMYYYY(metaDate.trim()) || metaDate.trim();
       await universalFormatService.updateFormat(format.id, {
         titleBn: metaTitle.trim(),
         titleEn: metaTitle.trim(),
-        subtitleBn: metaDate.trim(),
-        subtitleEn: metaDate.trim(),
+        subtitleBn: normalizedDate,
+        subtitleEn: normalizedDate,
         status: metaStatus,
         accessLevel: metaAccess,
       });
@@ -734,7 +736,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                   <CalendarDatePicker
                     value={metaDate}
                     onChange={setMetaDate}
-                    outputFormat="DD-MM-YYYY"
+                    outputFormat="DD/MM/YYYY"
                     placeholder="ক্যালেন্ডার থেকে তারিখ নির্বাচন করুন"
                     className="w-full px-3 py-2 rounded-xl bg-[#F2FAF7] dark:bg-[#091816] border border-[#CBE6DD] dark:border-[#244741] text-xs font-bold text-[#0F2A24] dark:text-[#ECFDF5]"
                     ariaLabel="পরীক্ষার তারিখ"
@@ -799,8 +801,8 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                         টপিক সারসংক্ষেপ ও গুরুত্বপূর্ণ নোট
                       </h4>
                       {format.subtitleBn && (
-                        <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">
-                          {format.subtitleBn}
+                        <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium tabular-nums">
+                          {formatSubtitleDatesToDDMMYYYY(format.subtitleBn)}
                         </p>
                       )}
                     </div>
@@ -872,7 +874,7 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                   (totalQ >= 150 ? 120 : totalQ >= 80 ? 60 : Math.max(10, totalQ));
                 const negVal = examCfg?.negativeMarkRatio ?? 0.25;
                 const passVal = examCfg?.passMarks ?? Math.ceil(fullMarksVal * 0.5);
-                const dateDisplay = (format.subtitleEn || format.subtitleBn || '').trim();
+                const dateDisplay = formatSubtitleDatesToDDMMYYYY((format.subtitleEn || format.subtitleBn || '').trim());
                 const categoryText =
                   contextLabel ||
                   (mode === 'subject' ? 'বিষয়ভিত্তিক প্রশ্নব্যাংক' : 'বিসিএস প্রিলিমিনারি');
