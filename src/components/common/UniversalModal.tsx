@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { modalService } from '../../services/modalService';
@@ -134,7 +134,25 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const theme = themeColorStyles[themeColor] || themeColorStyles.emerald;
-  const vp = useVisualViewport(isOpen);
+
+  const [shouldRender, setShouldRender] = useState(isOpen);
+  const [isClosing, setIsClosing] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setShouldRender(true);
+      setIsClosing(false);
+    } else if (shouldRender) {
+      setIsClosing(true);
+      const timer = setTimeout(() => {
+        setShouldRender(false);
+        setIsClosing(false);
+      }, 190);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen, shouldRender]);
+
+  const vp = useVisualViewport(shouldRender);
 
   // Register modal with global modal service for Android Hardware Back and body scroll locking
   useEffect(() => {
@@ -160,7 +178,7 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
   };
   useRegisterModalLocation(isOpen, modalLocationMeta);
 
-  if (!isOpen) return null;
+  if (!shouldRender) return null;
 
   const resolvedZIndex = modalService.getDynamicZIndex(modalId, zIndex);
 
@@ -168,7 +186,7 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed flex items-center justify-center p-3 sm:p-5 md:p-6 overflow-hidden"
+      className={`fixed flex items-center justify-center p-3 sm:p-4 overflow-hidden ${isClosing ? 'pointer-events-none' : ''}`}
       style={{
         top: `${vp.offsetTop}px`,
         left: `${vp.offsetLeft}px`,
@@ -176,94 +194,96 @@ export const UniversalModal: React.FC<UniversalModalProps> = ({
         height: `${vp.height}px`,
         zIndex: resolvedZIndex,
         // Account for safe area insets on mobile (notches, virtual navbars, gesture bars)
-        paddingTop: 'max(0.875rem, var(--hl-safe-top, env(safe-area-inset-top, 0px)))',
-        paddingBottom: 'max(0.875rem, var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px)))',
+        paddingTop: 'max(0.75rem, var(--hl-safe-top, env(safe-area-inset-top, 0px)))',
+        paddingBottom: 'max(0.75rem, var(--hl-safe-bottom, env(safe-area-inset-bottom, 0px)))',
         paddingLeft: 'max(0.75rem, var(--hl-safe-left, env(safe-area-inset-left, 0px)))',
         paddingRight: 'max(0.75rem, var(--hl-safe-right, env(safe-area-inset-right, 0px)))',
       }}
     >
-      {/* 1. Backdrop (Subtle dark blur with smooth fade-in) */}
+      {/* 1. Backdrop (Subtle dark blur with smooth enter & exit fade) */}
       <div
-        className="fixed inset-0 bg-slate-950/65 backdrop-blur-xs transition-opacity duration-200 animate-in fade-in"
+        className={`fixed inset-0 bg-slate-950/60 backdrop-blur-[3px] ${isClosing ? 'hl-backdrop-exit' : 'hl-backdrop-enter'}`}
         onClick={() => {
-          if (!preventBackdropClose) {
+          if (!preventBackdropClose && !isClosing) {
             onClose();
           }
         }}
         aria-hidden="true"
       />
 
-      {/* 2. Modal Window (Strictly bounded inside safe-area wrapper via max-h-full so header/footer never clip) */}
+      {/* 2. Modal Window (Compact, polished, GPU enter/exit animation) */}
       <div
         ref={modalRef}
         tabIndex={-1}
-        className={`relative w-full max-h-full ${maxWidthStyles[maxWidth] || maxWidthStyles.md} bg-white dark:bg-[#111A24] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] flex flex-col min-h-0 overflow-hidden transition-all outline-none animate-in fade-in zoom-in-[0.96] slide-in-from-bottom-2 duration-200 font-hind ${className}`}
+        className={`relative w-full max-h-full ${maxWidthStyles[maxWidth] || maxWidthStyles.md} bg-white dark:bg-[#101925] rounded-2xl border border-slate-200/90 dark:border-slate-800/90 shadow-[0_18px_48px_-12px_rgba(15,23,42,0.32)] flex flex-col min-h-0 overflow-hidden outline-none font-hind ${
+          isClosing ? 'hl-modal-exit' : 'hl-modal-enter'
+        } ${className}`}
       >
-        {/* Sticky/Fixed Modal Header */}
+        {/* Compact Sticky Modal Header */}
         {(title || icon || badge || !hideCloseButton) && (
           <div
-            className={`px-4 sm:px-5 py-3 sm:py-3.5 border-b flex items-start justify-between gap-3 shrink-0 ${theme.headerBg} ${theme.headerBorder}`}
+            className={`px-3.5 sm:px-4 py-2.5 sm:py-3 border-b flex items-center justify-between gap-2.5 shrink-0 ${theme.headerBg} ${theme.headerBorder}`}
           >
-            <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
               {icon && (
                 <div
-                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 border shadow-2xs mt-0.5 ${theme.iconBg}`}
+                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 border shadow-2xs ${theme.iconBg}`}
                 >
                   {icon}
                 </div>
               )}
               <div className="min-w-0 flex-1">
                 {(badge || subtitle) && (
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5 flex-wrap leading-none mb-0.5">
                     {badge && (
                       <span
-                        className={`text-[10px] font-extrabold tracking-wide px-2 py-0.5 rounded-md shrink-0 ${theme.badgeBg}`}
+                        className={`text-[9.5px] font-extrabold tracking-wide px-1.5 py-0.5 rounded-md shrink-0 ${theme.badgeBg}`}
                       >
                         {badge}
                       </span>
                     )}
                     {subtitle && (
-                      <span className="text-[11px] text-slate-600 dark:text-slate-300 font-medium break-words">
+                      <span className="text-[10.5px] text-slate-600 dark:text-slate-300 font-medium break-words">
                         {subtitle}
                       </span>
                     )}
                   </div>
                 )}
                 {title && (
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug break-words mt-0.5">
+                  <h3 className="text-[13.5px] sm:text-[15px] font-bold text-slate-900 dark:text-white leading-snug break-words">
                     {title}
                   </h3>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               <AdminCopyLocationButton modalLocation={modalLocationMeta} variant="light" />
               {!hideCloseButton && (
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-9 h-9 rounded-full bg-white/85 dark:bg-slate-800/85 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer shrink-0 border border-slate-200/70 dark:border-slate-700/70 shadow-2xs"
+                  className="w-8 h-8 rounded-full bg-white/85 dark:bg-slate-800/85 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer shrink-0 border border-slate-200/70 dark:border-slate-700/70 shadow-2xs"
                   aria-label="বন্ধ করুন"
                   title="বন্ধ করুন"
                 >
-                  <X className="w-4 h-4 stroke-[2.2]" />
+                  <X className="w-3.5 h-3.5 stroke-[2.3]" />
                 </button>
               )}
             </div>
           </div>
         )}
 
-        {/* 3. Internal Scrollable Body (Guarantees content is never cut off) */}
+        {/* 3. Internal Scrollable Body (Compact spacing, guaranteed non-clipping) */}
         <div
-          className={`flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-5 space-y-3.5 text-slate-800 dark:text-slate-100 ${bodyClassName}`}
+          className={`flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-3 sm:p-4 space-y-2.5 text-slate-800 dark:text-slate-100 ${bodyClassName}`}
         >
           {children}
         </div>
 
-        {/* 4. Sticky / Guaranteed Footer Area */}
+        {/* 4. Compact Sticky Footer Area */}
         {footer && (
-          <div className="p-3.5 sm:p-4 bg-slate-50/90 dark:bg-slate-900/90 border-t border-slate-200/80 dark:border-slate-800 shrink-0">
+          <div className="px-3 py-2.5 sm:px-4 sm:py-3 bg-slate-50/95 dark:bg-slate-900/95 border-t border-slate-200/80 dark:border-slate-800 shrink-0">
             {footer}
           </div>
         )}

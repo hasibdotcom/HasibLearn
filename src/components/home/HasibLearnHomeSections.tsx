@@ -291,18 +291,72 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
     return `মোট প্রশ্ন: ${toBengaliDigits(seenKeys.size)} টি`;
   };
 
+  const SUBJECT_FILTER_TO_KEYS: Record<string, { subjectKey: string; prefixes: string[]; exactIds: string[] }> = {
+    bangla: { subjectKey: 'subj_prep_bangla', prefixes: ['sp_bangla_'], exactIds: ['bcs_subj_bangla'] },
+    english: { subjectKey: 'subj_prep_english', prefixes: ['sp_english_'], exactIds: ['bcs_subj_english'] },
+    math: { subjectKey: 'subj_prep_math', prefixes: ['sp_math_'], exactIds: ['bcs_subj_math'] },
+    bangladesh: { subjectKey: 'subj_prep_bangladesh', prefixes: ['sp_bd_', 'sp_bangladesh_'], exactIds: ['bcs_subj_bangladesh'] },
+    international: { subjectKey: 'subj_prep_international', prefixes: ['sp_intl_', 'sp_international_'], exactIds: ['bcs_subj_international'] },
+    science: { subjectKey: 'subj_prep_science', prefixes: ['sp_science_'], exactIds: ['bcs_subj_science'] },
+    ict: { subjectKey: 'subj_prep_ict', prefixes: ['sp_ict_'], exactIds: ['bcs_subj_ict'] },
+    ethics: { subjectKey: 'subj_prep_ethics', prefixes: ['sp_ethics_'], exactIds: ['bcs_subj_ethics'] },
+    geography: { subjectKey: 'subj_prep_geography', prefixes: ['sp_geo_', 'sp_geography_'], exactIds: ['bcs_subj_geography'] },
+    general_knowledge: { subjectKey: 'subj_prep_gk', prefixes: ['sp_gk_'], exactIds: ['bcs_subj_gk'] },
+    mental_ability: { subjectKey: 'subj_prep_mental', prefixes: ['sp_mental_'], exactIds: ['bcs_subj_mental'] },
+    law: { subjectKey: 'subj_prep_law', prefixes: ['sp_law_'], exactIds: ['bcs_subj_law'] },
+    recent: { subjectKey: 'subj_prep_recent', prefixes: ['sp_recent_', 'recent_'], exactIds: ['bcs_subj_recent'] },
+  };
+
+  const CARD_ID_TO_FILTER: Record<string, string> = {
+    f2_bangla: 'bangla',
+    f4_bangla: 'bangla',
+    f2_english: 'english',
+    f4_english: 'english',
+    f2_math: 'math',
+    f4_math: 'math',
+    f2_bd_affairs: 'bangladesh',
+    f4_bd_affairs: 'bangladesh',
+    f2_intl_affairs: 'international',
+    f4_intl_affairs: 'international',
+    f2_general_science: 'science',
+    f4_general_science: 'science',
+    f2_ict: 'ict',
+    f4_ict: 'ict',
+    f2_ethics: 'ethics',
+    f4_ethics: 'ethics',
+    f2_geography: 'geography',
+    f4_geography: 'geography',
+    f2_gk: 'general_knowledge',
+    f4_gk: 'general_knowledge',
+    f2_mental_ability: 'mental_ability',
+    f4_mental_ability: 'mental_ability',
+    f2_law: 'law',
+    f4_current_affairs: 'recent',
+  };
+
   const getDynamicFormatQuestionCountLabel = (cardId: string, filterParam?: string): string => {
     const allFormats = universalFormatService.getAllFormats(isAdmin);
+    const resolvedFilter = filterParam || CARD_ID_TO_FILTER[cardId];
+    const mapped = resolvedFilter ? SUBJECT_FILTER_TO_KEYS[resolvedFilter] : undefined;
     const seenKeys = new Set<string>();
+
     allFormats.forEach((fmt) => {
       const meta = fmt.metadata || {};
+      const fmtId = String(fmt.id || '');
+      const fmtKey = String(fmt.key || '');
       const matches =
-        fmt.id === cardId ||
-        fmt.key === cardId ||
-        fmt.id === `fmt_${cardId}` ||
+        fmtId === cardId ||
+        fmtKey === cardId ||
+        fmtId === `fmt_${cardId}` ||
         meta.categoryId === cardId ||
         meta.section === cardId ||
-        (filterParam && meta.subjectId === filterParam);
+        (resolvedFilter && meta.subjectId === resolvedFilter) ||
+        (mapped &&
+          (meta.subjectKey === mapped.subjectKey ||
+            mapped.exactIds.includes(fmtId) ||
+            mapped.exactIds.includes(fmtKey) ||
+            mapped.prefixes.some((p) => fmtId.startsWith(p) || fmtKey.startsWith(p))));
+
       if (matches) {
         (fmt.questions || []).forEach((q) => {
           if (q && !q.isDeleted && (isAdmin || (q.status || 'published') === 'published')) {
@@ -311,6 +365,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
         });
       }
     });
+
     return `প্রশ্ন ${toBengaliDigits(seenKeys.size)} টি`;
   };
 
@@ -343,6 +398,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
         icon: BookOpen,
         iconName: elem.icon || 'BookOpen',
         badge: elem.badgeText,
+        filterParam: CARD_ID_TO_FILTER[elem.id],
       } as any),
     })
     .map((item) => ({
@@ -361,6 +417,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
         icon: Bookmark,
         iconName: elem.icon || 'Bookmark',
         badge: elem.badgeText,
+        filterParam: CARD_ID_TO_FILTER[elem.id],
       } as any),
     })
     .map((item) => ({

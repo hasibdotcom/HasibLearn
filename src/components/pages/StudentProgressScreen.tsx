@@ -301,31 +301,33 @@ export const StudentProgressScreen: React.FC<StudentProgressScreenProps> = ({
           <div className="space-y-4">
             {/* Daily Goal Card */}
             {dailyGoal && (
-              <div className="p-4 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
-                      <Target className="w-5 h-5" />
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5 overflow-hidden">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0 flex-1">
+                    <div className="p-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5">
+                      <Target className="w-4 h-4" />
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">আজকের অধ্যয়ন লক্ষ্য (Daily Goal)</h3>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                          আজকের অধ্যয়ন লক্ষ্য (Daily Goal)
+                        </h3>
                         <button
                           onClick={() => setShowGoalModal(true)}
-                          className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                          className="text-[10.5px] font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-0.5 cursor-pointer shrink-0"
                         >
                           <Sliders className="w-3 h-3" />
                           লক্ষ্য পরিবর্তন
                         </button>
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
                         {dailyGoal.completedQuestions}/{dailyGoal.targetQuestions}টি প্রশ্ন •{' '}
                         {dailyGoal.completedStudyMinutes}/{dailyGoal.targetStudyMinutes} মিনিট পড়াশোনা
                       </p>
                     </div>
                   </div>
 
-                  <span className="text-xs font-black font-english px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300">
+                  <span className="text-[11px] font-black font-english px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 shrink-0">
                     {dailyGoal.completionPercentage}%
                   </span>
                 </div>

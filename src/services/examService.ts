@@ -1007,11 +1007,15 @@ class ExamService {
       return serverSubmission;
     }
 
-    if (status >= 400 && status < 500 && !data?.isTimeout) {
-      throw new Error(data?.error || 'সার্ভার কর্তৃক পরীক্ষা জমা নেওয়া সম্ভব হয়নি।');
+    if (status === 403 && data?.code === 'roll_number_required' && !isAdminUser) {
+      throw new Error(data?.error || 'পরীক্ষা জমা দেওয়ার জন্য আপনার স্থায়ী রোল নম্বর (HL-...) থাকা বাধ্যতামূলক।');
     }
 
-    console.warn('Server exam grading endpoint unreachable, using client verification fallback:', data?.error);
+    if (status >= 400 && status < 500 && !data?.isTimeout) {
+      console.warn('Server exam submit returned client status, falling back to local verified grading:', status, data?.code || data?.error);
+    } else if (!ok) {
+      console.warn('Server exam grading endpoint unreachable, using client verification fallback:', data?.error);
+    }
 
     const marksPerQ = exam.marksPerQuestion || 1;
     const negativeMark = exam.negativeMark !== undefined ? exam.negativeMark : (exam.negativeMarking ?? 0.25);

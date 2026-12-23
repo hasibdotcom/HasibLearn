@@ -1023,25 +1023,25 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
         onClose={() => setLockedNoticeItem(null)}
         title={lockedNoticeItem?.titleBn || 'লক করা আইটেম'}
         subtitle={effectiveConfig.titleBn}
-        icon={<Lock className="w-5 h-5" />}
+        icon={<Lock className="w-4 h-4" />}
         themeColor="amber"
         maxWidth="sm"
         footer={
           <button
             type="button"
             onClick={() => setLockedNoticeItem(null)}
-            className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+            className="w-full py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] transition-all text-white text-xs font-bold cursor-pointer shadow-xs"
           >
             বুঝেছি
           </button>
         }
       >
-        <div className="space-y-2.5 text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
-          <p className="font-semibold">
-            “{lockedNoticeItem?.titleBn}” অংশটি বর্তমানে অ্যাডমিন কর্তৃক লক (সংরক্ষিত) অবস্থায় রয়েছে।
+        <div className="p-2.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200/70 dark:border-amber-800/60 space-y-1 text-[11.5px] text-slate-700 dark:text-slate-200 leading-relaxed hl-result-rise">
+          <p className="font-bold text-amber-900 dark:text-amber-200">
+            “{lockedNoticeItem?.titleBn}” অংশটি বর্তমানে অ্যাডমিন কর্তৃক লক অবস্থায় রয়েছে।
           </p>
-          <p className="text-slate-500 dark:text-slate-400">
-            অ্যাডমিন আনলক করলে আপনি এখান থেকে সকল প্রশ্ন পড়তে এবং অনুশীলন পরীক্ষা দিতে পারবেন।
+          <p className="text-[11px] text-slate-600 dark:text-slate-300">
+            আনলক হলে আপনি এখান থেকে সকল প্রশ্ন পড়তে ও অনুশীলন পরীক্ষা দিতে পারবেন।
           </p>
         </div>
       </UniversalModal>

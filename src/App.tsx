@@ -782,34 +782,42 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       attemptId
     );
     setExamResult(submission);
-
-    // Record activity only when not already recorded authoritatively by backend /api/exams/submit
-    await progressGamificationService.recordLearningActivity({
-      type: 'exam_completed',
-      titleBn: activeExam.titleBn || 'মডেল টেস্ট সম্পন্ন',
-      descriptionBn: `${submission.correctAnswersCount}টি সঠিক, ${submission.incorrectAnswersCount}টি ভুল (${submission.accuracyPercentage}% নির্ভুলতা)`,
-      questionsCount: submission.totalQuestions,
-      correctCount: submission.correctAnswersCount,
-      wrongCount: submission.incorrectAnswersCount,
-      studyMinutes: Math.max(1, Math.round(timeSpentSeconds / 60)),
-      scorePercentage: submission.accuracyPercentage,
-      subjectId: activeExam.subjectId,
-      subjectNameBn: activeExam.subjectNameBn,
-      alreadyRecordedOnServer: Boolean(currentUser),
-    });
-
-    // Authoritative sync from backend after server-side exam grading
-    if (currentUser) {
-      const [refreshedUser] = await Promise.all([
-        authService.refreshCurrentUser().catch(() => currentUser),
-        progressGamificationService.syncFromBackend(currentUser.uid || currentUser.id).catch(() => null),
-      ]);
-      if (refreshedUser) {
-        setCurrentUser(refreshedUser);
-      }
-    }
-
     navigateTo('quiz_result');
+
+    // Sync activity and profile stats in background so the result screen appears instantly
+    void (async () => {
+      try {
+        await progressGamificationService.recordLearningActivity({
+          type: 'exam_completed',
+          titleBn: activeExam.titleBn || 'মডেল টেস্ট সম্পন্ন',
+          descriptionBn: `${submission.correctAnswersCount}টি সঠিক, ${submission.incorrectAnswersCount}টি ভুল (${submission.accuracyPercentage}% নির্ভুলতা)`,
+          questionsCount: submission.totalQuestions,
+          correctCount: submission.correctAnswersCount,
+          wrongCount: submission.incorrectAnswersCount,
+          studyMinutes: Math.max(1, Math.round(timeSpentSeconds / 60)),
+          scorePercentage: submission.accuracyPercentage,
+          subjectId: activeExam.subjectId,
+          subjectNameBn: activeExam.subjectNameBn,
+          alreadyRecordedOnServer: Boolean(currentUser),
+        });
+      } catch {
+        // non-blocking
+      }
+
+      if (currentUser) {
+        try {
+          const [refreshedUser] = await Promise.all([
+            authService.refreshCurrentUser().catch(() => currentUser),
+            progressGamificationService.syncFromBackend(currentUser.uid || currentUser.id).catch(() => null),
+          ]);
+          if (refreshedUser) {
+            setCurrentUser(refreshedUser);
+          }
+        } catch {
+          // non-blocking
+        }
+      }
+    })();
   };
 
   const handleSelectCourse = (course: Course) => {

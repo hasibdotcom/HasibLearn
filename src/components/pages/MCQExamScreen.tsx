@@ -19,6 +19,7 @@ import {
   Calendar,
   Award,
   BookOpen,
+  Loader2,
 } from 'lucide-react';
 import { Exam, MCQQuestion, QuestionPaletteState } from '../../types';
 import { Button } from '../common/Button';
@@ -74,7 +75,7 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = React.memo(
     return (
       <article
         id={`exam-question-${index}`}
-        className="exam-question-card scroll-mt-20 bg-white dark:bg-[#0F172A] rounded-xl p-3 sm:p-4 border border-slate-200/90 dark:border-slate-800 shadow-[0_1px_4px_rgba(15,23,42,0.03)] flex flex-col gap-2.5 transition-colors"
+        className="exam-question-card scroll-mt-20 w-full max-w-full min-w-0 overflow-hidden bg-white dark:bg-[#0F172A] rounded-xl p-3 sm:p-4 border border-slate-200/90 dark:border-slate-800 shadow-[0_1px_4px_rgba(15,23,42,0.03)] flex flex-col gap-2.5 transition-colors"
       >
         {/* Question Meta Header */}
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
@@ -586,7 +587,26 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
     renderedCount >= questions.length ? questions : questions.slice(0, renderedCount);
 
   return (
-    <div className="flex-1 flex flex-col bg-[#F1F4F8] dark:bg-[#0B1120] min-h-screen text-slate-900 dark:text-slate-100 select-none pb-12 font-hind">
+    <div className="flex-1 flex flex-col w-full max-w-full overflow-x-clip min-w-0 bg-[#F1F4F8] dark:bg-[#0B1120] min-h-screen text-slate-900 dark:text-slate-100 select-none pb-12 font-hind">
+      {/* SLEEK FULLSCREEN SUBMITTING OVERLAY */}
+      {isSubmitting && (
+        <div className="fixed inset-0 z-[120] bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4 hl-backdrop-enter">
+          <div className="bg-white dark:bg-[#101925] rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-2xl px-6 py-5 flex flex-col items-center gap-3 text-center max-w-xs w-full hl-modal-enter">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md">
+              <Loader2 className="w-5 h-5 text-white animate-spin" />
+            </div>
+            <div className="space-y-0.5">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                ফলাফল তৈরি হচ্ছে...
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                অনুগ্রহ করে একটু অপেক্ষা করুন
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ===================================================================== */}
       {/* STICKY TOP EXAM HEADER: Timer, Exam Info, Palette & Top Submit        */}
       {/* ===================================================================== */}
@@ -596,8 +616,8 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
         type="header"
         disableDirectClick
       >
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-2xs px-2.5 sm:px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.5rem)] pb-2">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-1.5">
+      <header className="sticky top-0 z-30 w-full max-w-full overflow-x-clip bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-2xs px-2.5 sm:px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.5rem)] pb-2">
+        <div className="max-w-4xl w-full min-w-0 mx-auto flex items-center justify-between gap-1.5">
           {/* Left: Exit Button + Exam Info */}
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
             <button
@@ -688,17 +708,17 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
       {/* ===================================================================== */}
       {/* SINGLE CONTINUOUS VERTICAL EXAM BODY                                  */}
       {/* ===================================================================== */}
-      <main className="flex-1 max-w-4xl w-full mx-auto p-2.5 sm:p-4 space-y-2.5">
+      <main className="flex-1 max-w-4xl w-full min-w-0 overflow-x-clip mx-auto p-2.5 sm:p-4 space-y-2.5">
         {submitError && (
-          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 text-xs flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+          <div className="fixed top-16 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:max-w-md z-[110] p-3 rounded-xl bg-rose-600 text-white shadow-xl text-xs flex items-center justify-between gap-2 hl-modal-enter">
+            <div className="flex items-center gap-2 min-w-0">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{submitError}</span>
+              <span className="font-semibold break-words">{submitError}</span>
             </div>
             <button
               type="button"
               onClick={() => setSubmitError(null)}
-              className="p-1 hover:bg-rose-100 rounded-lg cursor-pointer"
+              className="p-1 hover:bg-white/20 rounded-lg cursor-pointer shrink-0"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1004,67 +1024,72 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
       {/* ===================================================================== */}
       <UniversalModal
         isOpen={showConfirmSubmit}
-        onClose={() => setShowConfirmSubmit(false)}
+        onClose={() => {
+          if (!isSubmitting) setShowConfirmSubmit(false);
+        }}
         title="পরীক্ষা জমা দিতে চান?"
-        subtitle="একবার সাবমিট করার পর উত্তর পরিবর্তন করা যাবে না"
-        badge="চূড়ান্ত সাবমিশন"
+        subtitle="সাবমিটের পর উত্তর পরিবর্তন করা যাবে না"
+        badge="চূড়ান্ত"
         themeColor="emerald"
-        icon={<CheckCircle2 className="w-5 h-5 text-emerald-600" />}
+        maxWidth="sm"
+        icon={<CheckCircle2 className="w-4 h-4 text-emerald-600" />}
         footer={
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <Button
               variant="outline"
-              size="md"
+              size="sm"
+              disabled={isSubmitting}
               onClick={() => setShowConfirmSubmit(false)}
-              className="flex-1 font-bold text-xs"
+              className="flex-1 font-bold text-xs py-2.5"
             >
-              পরীক্ষায় ফিরুন
+              ফিরুন
             </Button>
 
             <Button
               variant="primary"
-              size="md"
+              size="sm"
+              disabled={isSubmitting}
               icon={Send}
               onClick={triggerFinalSubmit}
-              className="flex-1 font-bold text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="flex-[1.4] font-bold text-xs py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-sm active:scale-[0.98]"
             >
               হ্যাঁ, জমা দিন
             </Button>
           </div>
         }
       >
-        <div className="space-y-4">
-          <div className="bg-slate-50 dark:bg-slate-900/60 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
-            <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800">
-              <span className="text-base font-black text-emerald-700 dark:text-emerald-400 block">
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-3 gap-1.5 text-center text-xs tabular-nums">
+            <div className="p-2 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200/80 dark:border-emerald-800 hl-result-pop" style={{ '--hl-delay': '30ms' } as React.CSSProperties}>
+              <span className="text-base font-black text-emerald-700 dark:text-emerald-400 block leading-tight">
                 {toBengaliDigits(answeredCount)}
               </span>
               <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">
-                উত্তর সম্পন্ন
+                উত্তর দিয়েছেন
               </span>
             </div>
 
-            <div className="p-2.5 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-              <span className="text-base font-black text-slate-700 dark:text-slate-300 block">
+            <div className="p-2 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700 hl-result-pop" style={{ '--hl-delay': '70ms' } as React.CSSProperties}>
+              <span className="text-base font-black text-slate-700 dark:text-slate-300 block leading-tight">
                 {toBengaliDigits(unansweredCount)}
               </span>
               <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">
-                বাকি প্রশ্ন
+                বাকি
               </span>
             </div>
 
-            <div className="p-2.5 bg-purple-50 dark:bg-purple-950/40 rounded-xl border border-purple-200 dark:border-purple-800">
-              <span className="text-base font-black text-purple-700 dark:text-purple-400 block">
+            <div className="p-2 bg-purple-50 dark:bg-purple-950/40 rounded-xl border border-purple-200/80 dark:border-purple-800 hl-result-pop" style={{ '--hl-delay': '110ms' } as React.CSSProperties}>
+              <span className="text-base font-black text-purple-700 dark:text-purple-400 block leading-tight">
                 {toBengaliDigits(markedCount)}
               </span>
               <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">
-                রিভিউ মার্কড
+                রিভিউ
               </span>
             </div>
           </div>
 
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed text-center">
-            আপনার পরীক্ষা জমা দেওয়ার পর তাৎক্ষণিকভাবে বিস্তারিত স্কোর, নির্ভুলতা ও সঠিক ব্যাখ্যা প্রদর্শিত হবে।
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug text-center">
+            জমা দেওয়ার সাথে সাথেই স্কোর, নির্ভুলতা ও সমাধান দেখা যাবে।
           </p>
         </div>
       </UniversalModal>
@@ -1076,44 +1101,45 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
         isOpen={showConfirmExit}
         onClose={() => setShowConfirmExit(false)}
         title="পরীক্ষা ত্যাগ করতে চান?"
-        subtitle="আপনি কি নিশ্চিত যে পরীক্ষা স্থগিত করে ফিরে যাবেন?"
+        subtitle="অগ্রগতি ড্রাফট হিসেবে সংরক্ষিত থাকবে"
         badge="সতর্কতা"
         themeColor="amber"
-        icon={<AlertTriangle className="w-5 h-5 text-amber-600" />}
+        maxWidth="sm"
+        icon={<AlertTriangle className="w-4 h-4 text-amber-600" />}
         footer={
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <Button
               variant="outline"
-              size="md"
+              size="sm"
               onClick={() => setShowConfirmExit(false)}
-              className="flex-1 font-bold text-xs"
+              className="flex-1 font-bold text-xs py-2.5"
             >
-              পরীক্ষা চালিয়ে যান
+              চালিয়ে যান
             </Button>
 
             <Button
               variant="primary"
-              size="md"
+              size="sm"
               onClick={() => {
                 setShowConfirmExit(false);
                 onCancelExam();
               }}
-              className="flex-1 font-bold text-xs bg-rose-600 hover:bg-rose-700 text-white"
+              className="flex-1 font-bold text-xs py-2.5 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white active:scale-[0.98]"
             >
               হ্যাঁ, ফিরে যান
             </Button>
           </div>
         }
       >
-        <div className="space-y-3">
-          <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 rounded-2xl border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 leading-relaxed font-medium">
-            পরীক্ষা স্থগিত করলে বর্তমান অগ্রগতি ড্রাফট হিসেবে সংরক্ষিত থাকবে। আপনি পরবর্তীতে যেকোনো সময় আবার এই পরীক্ষা শুরু করতে পারবেন।
+        <div className="space-y-2">
+          <div className="p-2.5 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200/80 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed font-medium">
+            পরীক্ষা স্থগিত করলে বর্তমান উত্তরগুলো সংরক্ষিত থাকবে। পরে যেকোনো সময় আবার শুরু করতে পারবেন।
           </div>
 
-          <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 px-1 font-medium tabular-nums">
+          <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400 px-1 font-medium tabular-nums">
             <span>বর্তমান অগ্রগতি:</span>
             <span className="font-bold text-slate-800 dark:text-slate-200">
-              {toBengaliDigits(answeredCount)} / {toBengaliDigits(questions.length)} উত্তর সম্পন্ন
+              {toBengaliDigits(answeredCount)} / {toBengaliDigits(questions.length)} সম্পন্ন
             </span>
           </div>
         </div>

@@ -11,6 +11,8 @@
 
   html, body {
     min-height: 100%;
+    max-width: 100%;
+    overflow-x: clip;
     margin: 0;
     padding: 0;
     overscroll-behavior-y: none;
@@ -22,6 +24,9 @@
   #root {
     min-height: 100vh;
     min-height: 100dvh;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
     display: flex;
     flex-direction: column;
   }
@@ -1893,8 +1898,116 @@ html.hl-reduce-motion .hl-auth-mote,
 html.hl-reduce-motion .hl-auth-top-beam,
 html.hl-reduce-motion .hl-auth-step-enter,
 html.hl-reduce-motion .hl-auth-avatar-pop,
-html.hl-reduce-motion .hl-auth-avatar-float {
+html.hl-reduce-motion .hl-auth-avatar-float,
+html.hl-reduce-motion .hl-modal-enter,
+html.hl-reduce-motion .hl-modal-exit,
+html.hl-reduce-motion .hl-backdrop-enter,
+html.hl-reduce-motion .hl-backdrop-exit,
+html.hl-reduce-motion .hl-result-rise,
+html.hl-reduce-motion .hl-result-pop,
+html.hl-reduce-motion .hl-ring-progress,
+html.hl-reduce-motion .hl-shimmer-sweep {
   animation: none !important;
   opacity: 1 !important;
   transform: none !important;
+}
+
+/* =====================================================================
+   GLOBAL MODAL ENTER / EXIT & RESULT CELEBRATION ANIMATIONS (GPU-only)
+   ===================================================================== */
+@keyframes hlBackdropEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes hlBackdropExit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes hlModalEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes hlModalExit {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+}
+
+@keyframes hlResultRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hlResultPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes hlShimmerSweep {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+.hl-backdrop-enter {
+  animation: hlBackdropEnter 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hl-backdrop-exit {
+  animation: hlBackdropExit 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.hl-modal-enter {
+  animation: hlModalEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.hl-modal-exit {
+  animation: hlModalExit 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.hl-result-rise {
+  opacity: 0;
+  animation: hlResultRise 340ms cubic-bezier(0.16, 1, 0.3, 1) var(--hl-delay, 0ms) forwards;
+  will-change: transform, opacity;
+}
+
+.hl-result-pop {
+  opacity: 0;
+  animation: hlResultPop 420ms cubic-bezier(0.16, 1, 0.3, 1) var(--hl-delay, 0ms) forwards;
+  will-change: transform, opacity;
+}
+
+.hl-shimmer-sweep {
+  animation: hlShimmerSweep 2.6s ease-in-out infinite;
 }

@@ -93,16 +93,16 @@ export const PreExamInstructionsModal: React.FC<PreExamInstructionsModalProps> =
       title={exam.titleBn}
       subtitle={exam.subjectNameBn ? `${exam.subjectNameBn} • নির্দেশিকা` : 'পরীক্ষার নির্দেশিকা'}
       badge={getCategoryLabel(exam.category)}
-      themeColor="blue"
-      maxWidth="lg"
-      icon={<FileSpreadsheet className="w-5 h-5 text-blue-600 dark:text-blue-400" />}
+      themeColor="teal"
+      maxWidth="md"
+      icon={<FileSpreadsheet className="w-4 h-4 text-teal-700 dark:text-teal-300" />}
       footer={
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            size="md"
+            size="sm"
             onClick={onClose}
-            className="flex-1 font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            className="flex-1 font-bold text-xs py-2.5 bg-white hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             পরে দিব
           </Button>
@@ -110,51 +110,54 @@ export const PreExamInstructionsModal: React.FC<PreExamInstructionsModalProps> =
           {rollRequiredBlocked ? (
             <Button
               variant="primary"
-              size="md"
+              size="sm"
               icon={LogIn}
               onClick={handleGoToLogin}
-              className="flex-2 font-bold text-xs bg-amber-600 hover:bg-amber-700 text-white shadow-md cursor-pointer"
+              className="flex-[1.7] font-bold text-xs py-2.5 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-sm cursor-pointer active:scale-[0.98] transition-all"
             >
-              লগইন করে রোল নম্বর নিশ্চিত করুন
+              লগইন করে রোল নিশ্চিত করুন
             </Button>
           ) : (
             <Button
               variant="primary"
-              size="md"
+              size="sm"
               icon={Play}
               onClick={onStartExam}
-              className="flex-2 font-bold text-xs bg-blue-600 hover:bg-blue-700 text-white shadow-md cursor-pointer"
+              className="flex-[1.7] font-bold text-xs py-2.5 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white shadow-sm cursor-pointer active:scale-[0.98] transition-all"
             >
-              পরীক্ষা শুরু করুন (Start Exam)
+              পরীক্ষা শুরু করুন
             </Button>
           )}
         </div>
       }
     >
-      <div className="space-y-4">
+      <div className="space-y-2.5">
         {/* Mandatory Student Roll Verification Banner */}
         {rollRequiredBlocked ? (
-          <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 rounded-2xl border border-rose-200 dark:border-rose-800/70 flex items-start gap-3">
-            <div className="p-1.5 bg-rose-100 dark:bg-rose-900/60 border border-rose-200 dark:border-rose-800 rounded-xl text-rose-600 dark:text-rose-300 shrink-0 mt-0.5">
-              <AlertTriangle className="w-4 h-4" />
+          <div className="p-2.5 bg-rose-50 dark:bg-rose-950/40 rounded-xl border border-rose-200/80 dark:border-rose-800/70 flex items-start gap-2.5 hl-result-rise">
+            <div className="p-1.5 bg-rose-100 dark:bg-rose-900/60 border border-rose-200 dark:border-rose-800 rounded-lg text-rose-600 dark:text-rose-300 shrink-0 mt-0.5">
+              <AlertTriangle className="w-3.5 h-3.5" />
             </div>
-            <div className="text-xs space-y-1">
+            <div className="text-[11px] space-y-0.5 min-w-0">
               <p className="font-bold text-rose-900 dark:text-rose-200">
                 রোল নম্বর দিয়ে পরীক্ষা দেওয়া বাধ্যতামূলক
               </p>
-              <p className="text-rose-700 dark:text-rose-300 text-[11px] leading-relaxed">
-                পরীক্ষায় অংশগ্রহণের জন্য আপনার স্থায়ী রোল নম্বর (HL-...) সহ লগইন থাকা বাধ্যতামূলক। অনুগ্রহ করে অ্যাকাউন্টে লগইন অথবা সাইন আপ করুন।
+              <p className="text-rose-700 dark:text-rose-300 leading-relaxed">
+                পরীক্ষায় অংশগ্রহণের জন্য আপনার স্থায়ী রোল নম্বর (HL-...) সহ লগইন থাকা আবশ্যক।
               </p>
             </div>
           </div>
         ) : (
           hasValidRoll && (
-            <div className="flex items-center justify-between px-3.5 py-2.5 bg-emerald-50 dark:bg-emerald-950/40 rounded-2xl border border-emerald-200 dark:border-emerald-800/60">
-              <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-200">
-                <BadgeCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>পরীক্ষার্থীর স্থায়ী রোল নম্বর:</span>
+            <div
+              className="flex items-center justify-between px-3 py-2 bg-emerald-50/90 dark:bg-emerald-950/40 rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 hl-result-rise"
+              style={{ '--hl-delay': '20ms' } as React.CSSProperties}
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-200 min-w-0">
+                <BadgeCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span className="truncate">পরীক্ষার্থীর রোল নম্বর:</span>
               </div>
-              <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-700 text-xs font-black text-emerald-700 dark:text-emerald-300 font-english tracking-wide">
+              <span className="px-2 py-0.5 rounded-md bg-white dark:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-700 text-[11px] font-black text-emerald-700 dark:text-emerald-300 font-english tracking-wide shrink-0">
                 {cleanRoll}
               </span>
             </div>
@@ -163,65 +166,86 @@ export const PreExamInstructionsModal: React.FC<PreExamInstructionsModalProps> =
 
         {/* Admin Manage Banner */}
         {isAdmin && (
-          <div className="flex items-center justify-between p-2.5 bg-blue-50 dark:bg-blue-950/40 rounded-2xl border border-blue-200 dark:border-blue-900/60 shadow-2xs">
-            <div>
-              <span className="text-xs font-bold text-blue-900 dark:text-blue-200 block">
+          <div className="flex items-center justify-between gap-2 p-2 bg-blue-50 dark:bg-blue-950/40 rounded-xl border border-blue-200/80 dark:border-blue-900/60">
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold text-blue-900 dark:text-blue-200 block leading-tight">
                 অ্যাডমিন এডিটর মোড
               </span>
-              <span className="text-[10px] text-blue-700 dark:text-blue-400">
-                এই পরীক্ষার প্রশ্ন, পূর্ণমান, পাস মার্কস ও ব্যাখ্যা সম্পাদনা করুন
+              <span className="text-[10px] text-blue-700 dark:text-blue-400 truncate block">
+                প্রশ্ন, পূর্ণমান ও সময় সম্পাদনা করুন
               </span>
             </div>
             <FormatAdminManageButton formatId={exam.id || 'bcs_prev_46_general'} variant="inline" />
           </div>
         )}
 
-        {/* Exam Quick Meta Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-          <div className="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-2xl border border-blue-100 dark:border-blue-900/60">
-            <span className="text-base font-black text-blue-700 dark:text-blue-400 font-english block">
+        {/* Compact Exam Quick Meta Grid (4-in-a-row on mobile!) */}
+        <div className="grid grid-cols-4 gap-1.5 text-center">
+          <div
+            className="px-1.5 py-2 bg-blue-50/90 dark:bg-blue-950/40 rounded-xl border border-blue-100 dark:border-blue-900/60 hl-result-pop"
+            style={{ '--hl-delay': '40ms' } as React.CSSProperties}
+          >
+            <span className="text-sm font-black text-blue-700 dark:text-blue-400 font-english block leading-tight tabular-nums">
               {totalQuestions}
             </span>
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">মোট প্রশ্ন</span>
+            <span className="text-[9.5px] font-semibold text-slate-600 dark:text-slate-400 block mt-0.5">
+              প্রশ্ন
+            </span>
           </div>
 
-          <div className="p-3 bg-indigo-50 dark:bg-indigo-950/40 rounded-2xl border border-indigo-100 dark:border-indigo-900/60">
-            <span className="text-base font-black text-indigo-700 dark:text-indigo-400 font-english block">
+          <div
+            className="px-1.5 py-2 bg-indigo-50/90 dark:bg-indigo-950/40 rounded-xl border border-indigo-100 dark:border-indigo-900/60 hl-result-pop"
+            style={{ '--hl-delay': '80ms' } as React.CSSProperties}
+          >
+            <span className="text-sm font-black text-indigo-700 dark:text-indigo-400 font-english block leading-tight tabular-nums">
               {exam.durationMinutes} মি.
             </span>
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">নির্ধারিত সময়</span>
+            <span className="text-[9.5px] font-semibold text-slate-600 dark:text-slate-400 block mt-0.5">
+              সময়
+            </span>
           </div>
 
-          <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-2xl border border-emerald-100 dark:border-emerald-900/60">
-            <span className="text-base font-black text-emerald-700 dark:text-emerald-400 font-english block">
+          <div
+            className="px-1.5 py-2 bg-emerald-50/90 dark:bg-emerald-950/40 rounded-xl border border-emerald-100 dark:border-emerald-900/60 hl-result-pop"
+            style={{ '--hl-delay': '120ms' } as React.CSSProperties}
+          >
+            <span className="text-sm font-black text-emerald-700 dark:text-emerald-400 font-english block leading-tight tabular-nums">
               {totalMarks}
             </span>
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">পূর্ণমান</span>
-          </div>
-
-          <div className="p-3 bg-rose-50 dark:bg-rose-950/40 rounded-2xl border border-rose-100 dark:border-rose-900/60">
-            <span className="text-base font-black text-rose-600 dark:text-rose-400 font-english block">
-              {negativeMark > 0 ? `-${negativeMark}` : '০.০০'}
+            <span className="text-[9.5px] font-semibold text-slate-600 dark:text-slate-400 block mt-0.5">
+              পূর্ণমান
             </span>
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">নেগেটিভ মার্ক</span>
+          </div>
+
+          <div
+            className="px-1.5 py-2 bg-rose-50/90 dark:bg-rose-950/40 rounded-xl border border-rose-100 dark:border-rose-900/60 hl-result-pop"
+            style={{ '--hl-delay': '160ms' } as React.CSSProperties}
+          >
+            <span className="text-sm font-black text-rose-600 dark:text-rose-400 font-english block leading-tight tabular-nums">
+              {negativeMark > 0 ? `-${negativeMark}` : '0'}
+            </span>
+            <span className="text-[9.5px] font-semibold text-slate-600 dark:text-slate-400 block mt-0.5">
+              নেগেটিভ
+            </span>
           </div>
         </div>
 
-        {/* Key Rule Highlights */}
-        <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 rounded-2xl border border-amber-200 dark:border-amber-800/60 flex items-start gap-3">
-          <div className="p-1.5 bg-amber-100 dark:bg-amber-900/60 border border-amber-300 dark:border-amber-700/60 rounded-xl text-amber-700 dark:text-amber-300 shrink-0 mt-0.5">
-            <AlertTriangle className="w-4 h-4" />
+        {/* Compact Key Rule Highlight */}
+        <div
+          className="px-3 py-2 bg-amber-50/90 dark:bg-amber-950/40 rounded-xl border border-amber-200/80 dark:border-amber-800/60 flex items-center gap-2.5 hl-result-rise"
+          style={{ '--hl-delay': '100ms' } as React.CSSProperties}
+        >
+          <div className="p-1.5 bg-amber-100 dark:bg-amber-900/60 border border-amber-300/80 dark:border-amber-700/60 rounded-lg text-amber-700 dark:text-amber-300 shrink-0">
+            <AlertTriangle className="w-3.5 h-3.5" />
           </div>
-          <div className="text-xs space-y-1">
-            <p className="font-bold text-amber-900 dark:text-amber-300">পাস মার্কস: {passMarks} নম্বর</p>
-            <p className="text-amber-800 dark:text-amber-200/90 text-[11px] leading-relaxed">
-              প্রতিটি সঠিক উত্তরের জন্য <strong className="font-bold text-emerald-700 dark:text-emerald-300">+{marksPerQ}</strong> এবং ভুল উত্তরের জন্য{' '}
-              <strong className="font-bold text-rose-700 dark:text-rose-300">-{negativeMark}</strong> নম্বর কর্তন করা হবে।
-            </p>
-          </div>
+          <p className="text-[11px] text-amber-900 dark:text-amber-200 leading-snug">
+            <strong className="font-bold">পাস মার্কস: {passMarks}</strong> • প্রতি সঠিক উত্তরে{' '}
+            <strong className="text-emerald-700 dark:text-emerald-300">+{marksPerQ}</strong> এবং ভুলে{' '}
+            <strong className="text-rose-700 dark:text-rose-300">-{negativeMark}</strong> কর্তন।
+          </p>
         </div>
 
-        {/* Detailed Instructions List */}
+        {/* Compact Detailed Instructions List */}
         <EditableElement
           elementKey="exam_instructions_rules"
           titleBn="পরীক্ষার নির্দেশনাবলী ও নিয়মাবলী"
@@ -232,36 +256,27 @@ export const PreExamInstructionsModal: React.FC<PreExamInstructionsModalProps> =
             icon: 'ShieldCheck',
           }}
         >
-          <div className="space-y-2">
-            <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              পরীক্ষার গুরুত্বপূর্ণ নির্দেশনাবলী:
+          <div
+            className="space-y-1.5 hl-result-rise"
+            style={{ '--hl-delay': '140ms' } as React.CSSProperties}
+          >
+            <h3 className="text-[11px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+              গুরুত্বপূর্ণ নির্দেশনা
             </h3>
 
-            <div className="bg-slate-50 dark:bg-slate-900/60 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 text-xs space-y-2 text-slate-700 dark:text-slate-300">
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                <span>
-                  <strong className="text-slate-900 dark:text-slate-100">“পরীক্ষা শুরু করুন”</strong> বাটনে ক্লিক করার সাথে সাথে টাইমার চালু হবে।
-                </span>
+            <div className="bg-slate-50/90 dark:bg-slate-900/60 rounded-xl p-2.5 border border-slate-200/80 dark:border-slate-800 text-[11px] space-y-1.5 text-slate-700 dark:text-slate-300 leading-snug">
+              <div className="flex items-start gap-1.5">
+                <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <span>শুরু করার সাথে সাথে টাইমার চালু হবে এবং উত্তর অটো-সেভ থাকবে।</span>
               </div>
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                <span>
-                  প্রতিটি উত্তর স্বয়ংক্রিয়ভাবে সেভ হবে। পেজ রিফ্রেশ বা সংযোগ বিচ্ছিন্ন হলেও আপনার উত্তর মুছে যাবে না।
-                </span>
+              <div className="flex items-start gap-1.5">
+                <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <span>যেকোনো প্রশ্ন রিভিউ করার জন্য Mark করে রাখতে পারবেন।</span>
               </div>
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                <span>
-                  যে কোনো প্রশ্ন পরবর্তীতে পর্যালোচনার জন্য <strong className="text-slate-900 dark:text-slate-100">“Mark for Review”</strong> করে রাখতে পারেন।
-                </span>
-              </div>
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                <span>
-                  নির্ধারিত সময় শেষ হলে পরীক্ষা স্বয়ংক্রিয়ভাবে ফাইনাল সাবমিট হয়ে যাবে।
-                </span>
+              <div className="flex items-start gap-1.5">
+                <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <span>নির্ধারিত সময় শেষ হলে পরীক্ষা স্বয়ংক্রিয়ভাবে জমা হয়ে যাবে।</span>
               </div>
             </div>
           </div>
