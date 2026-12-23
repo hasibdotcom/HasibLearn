@@ -349,7 +349,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
       });
       setActionSuccess(
         `${created.name} (${
-          createForm.role === 'admin' ? 'অ্যাডমিন' : createForm.role === 'teacher' ? 'শিক্ষক' : 'শিক্ষার্থী'
+          createForm.role === 'admin' ? 'অ্যাডমিন' : 'শিক্ষার্থী'
         }) সফলভাবে যুক্ত হয়েছেন।`
       );
       setCreateOpen(false);
@@ -727,23 +727,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
           <span className="text-[10px] text-emerald-600 font-medium">সক্রিয়: {stats.activeStudents}</span>
         </div>
 
-        <div className="p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>অনুমোদিত শিক্ষক</span>
-            <Award className="w-4 h-4 text-emerald-600 shrink-0" />
-          </div>
-          <p className="text-xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{stats.totalTeachers}</p>
-          <span className="text-[10px] text-slate-400">ফ্যাকাল্টি অ্যাকাউন্ট</span>
-        </div>
-
-        <div className="p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>শিক্ষক আবেদন</span>
-            <Users className="w-4 h-4 text-amber-600 shrink-0" />
-          </div>
-          <p className="text-xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{stats.teacherApplicantsCount}</p>
-          <span className="text-[10px] text-amber-600 font-bold">পেন্ডিং: {stats.pendingTeacherAppsCount}</span>
-        </div>
 
         <div className="p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
@@ -845,7 +828,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
               options={[
                 { value: 'all', label: 'সকল ভূমিকা' },
                 { value: 'student', label: 'শিক্ষার্থী' },
-                { value: 'teacher', label: 'শিক্ষক' },
                 { value: 'admin', label: 'অ্যাডমিন' },
               ]}
               size="sm"
@@ -957,12 +939,10 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
                                 className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap ${
                                   st.role === 'admin'
                                     ? 'bg-purple-100 text-purple-800'
-                                    : st.role === 'teacher'
-                                    ? 'bg-emerald-100 text-emerald-800'
                                     : 'bg-blue-100 text-blue-800'
                                 }`}
                               >
-                                {st.role === 'admin' ? 'অ্যাডমিন' : st.role === 'teacher' ? 'শিক্ষক' : 'শিক্ষার্থী'}
+                                {st.role === 'admin' ? 'অ্যাডমিন' : 'শিক্ষার্থী'}
                               </span>
                               {st.rollNumber && (
                                 <span className="text-[10px] font-bold text-slate-500 font-english tabular-nums">
@@ -1402,7 +1382,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
                   {(
                     [
                       { role: 'student', label: 'শিক্ষার্থী (Student)', desc: 'সাধারণ শিক্ষার্থী অ্যাক্সেস' },
-                      { role: 'teacher', label: 'শিক্ষক (Teacher)', desc: 'প্রশ্ন তৈরি ও শিক্ষক প্যানেল' },
                       {
                         role: 'admin',
                         label: 'অ্যাডমিন (Admin — ওটিপি ভেরিফাইড)',
@@ -1658,7 +1637,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                   {createOtpStep === 'otp' ? 'নতুন অ্যাডমিন ওটিপি যাচাই' : 'নতুন ইউজার তৈরি করুন'}
                 </h3>
-                <p className="text-[11px] text-slate-500">শিক্ষার্থী, শিক্ষক বা অ্যাডমিন অ্যাকাউন্ট সরাসরি যুক্ত করুন</p>
+                <p className="text-[11px] text-slate-500">শিক্ষার্থী বা অ্যাডমিন অ্যাকাউন্ট সরাসরি যুক্ত করুন</p>
               </div>
             </div>
             <button
@@ -1680,11 +1659,10 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({ currentUser }) => 
           <form onSubmit={handleCreateUserSubmit} className="space-y-3 text-xs">
             {createOtpStep === 'form' ? (
               <>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {(
                     [
                       { role: 'student', label: 'শিক্ষার্থী' },
-                      { role: 'teacher', label: 'শিক্ষক' },
                       { role: 'admin', label: 'অ্যাডমিন (ওটিপি)' },
                     ] as const
                   ).map((item) => (

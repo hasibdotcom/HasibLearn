@@ -28,10 +28,8 @@ export const WelcomeProfileDashboard: React.FC<WelcomeProfileDashboardProps> = (
   const getUserRoleLabel = () => {
     if (!user?.role) return 'Student';
     const roleLower = user.role.toLowerCase();
-    if (roleLower === 'teacher') return 'Teacher';
     if (roleLower === 'admin') return 'Admin';
-    if (roleLower === 'student') return 'Student';
-    return user.role.charAt(0).toUpperCase() + user.role.slice(1);
+    return 'Student';
   };
 
   const userRole = getUserRoleLabel();

@@ -29,7 +29,7 @@ interface QaChatMessage {
   userId: string;
   userName: string;
   userAvatar?: string;
-  role: 'student' | 'teacher' | 'admin';
+  role: 'student' | 'admin';
   text: string;
   replyToId?: string;
   replyToUser?: string;
@@ -320,11 +320,6 @@ export const LiveClassRoomScreen: React.FC<LiveClassRoomScreenProps> = ({
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-slate-900 text-amber-300 text-[8.5px] font-extrabold">
                           <ShieldCheck className="w-2.5 h-2.5" />
                           অ্যাডমিন
-                        </span>
-                      )}
-                      {m.role === 'teacher' && (
-                        <span className="px-1.5 py-[1px] rounded bg-teal-600 text-white text-[8.5px] font-extrabold">
-                          মেন্টর
                         </span>
                       )}
                     </div>

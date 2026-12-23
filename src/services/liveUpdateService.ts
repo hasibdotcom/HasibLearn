@@ -12,13 +12,17 @@
 import { safeApiFetch, getApiUrl } from './apiConfig';
 import { cmsService } from './cmsService';
 import { hasAnyActiveDraftOrInput } from '../utils/draftStorage';
+import {
+  markSystemNotificationShown,
+  showSystemNotification,
+} from './systemNotificationService';
 
 export interface LiveAppNotice {
   id: string;
   titleBn: string;
   messageBn: string;
   priority: 'urgent' | 'normal' | 'info';
-  targetGroup: 'all' | 'students' | 'teachers';
+  targetGroup: 'all' | 'students';
   actionUrl?: string;
   bannerUrl?: string;
   createdAt: string;
@@ -436,6 +440,7 @@ class LiveUpdateService {
           this.notices = stateNotices;
           this.saveNoticesToCache();
           this.notifyNoticeListeners();
+          this.dispatchRecentNoticesToDevice(stateNotices);
         }
         if (stateVersionConfig) {
           this.versionConfig = { ...this.versionConfig, ...stateVersionConfig };
@@ -468,6 +473,7 @@ class LiveUpdateService {
           }
           this.saveNoticesToCache();
           this.notifyNoticeListeners();
+          this.dispatchNoticeToDevice(event.payload);
         }
         break;
 
@@ -515,6 +521,7 @@ class LiveUpdateService {
           this.notices = notices;
           this.saveNoticesToCache();
           this.notifyNoticeListeners();
+          this.dispatchRecentNoticesToDevice(notices);
         }
 
         if (versionConfig) {
@@ -626,7 +633,7 @@ class LiveUpdateService {
     titleBn: string;
     messageBn: string;
     priority?: 'urgent' | 'normal' | 'info';
-    targetGroup?: 'all' | 'students' | 'teachers';
+    targetGroup?: 'all' | 'students';
     actionUrl?: string;
     bannerUrl?: string;
     expiresAt?: string;
@@ -724,6 +731,47 @@ class LiveUpdateService {
   public subscribeToContentUpdates(listener: (event: { type: string; payload?: any }) => void): () => void {
     this.contentUpdateListeners.add(listener);
     return () => this.contentUpdateListeners.delete(listener);
+  }
+
+  private dispatchNoticeToDevice(notice: LiveAppNotice): void {
+    if (!notice || !notice.id || !notice.active) return;
+    if (this.dismissedNoticeIds.has(notice.id)) return;
+    const nowIso = new Date().toISOString();
+    if (notice.expiresAt && notice.expiresAt <= nowIso) return;
+
+    void showSystemNotification({
+      title: notice.titleBn || 'Hasib Learn • নতুন নোটিশ',
+      body: notice.messageBn || '',
+      tag: `hasiblearn-notice-${notice.id}`,
+      dedupeKey: `notice_${notice.id}_${notice.updatedAt || notice.createdAt || ''}`,
+      actionUrl: notice.actionUrl,
+      targetScreen: 'notifications',
+      priority: notice.priority,
+      requireInteraction: notice.priority === 'urgent',
+    });
+  }
+
+  private dispatchRecentNoticesToDevice(notices: LiveAppNotice[]): void {
+    if (!Array.isArray(notices) || notices.length === 0) return;
+    const nowMs = Date.now();
+    const maxAgeMs = 48 * 60 * 60 * 1000;
+    const nowIso = new Date(nowMs).toISOString();
+
+    for (const notice of notices) {
+      if (!notice || !notice.id || !notice.active) continue;
+      const dedupeKey = `notice_${notice.id}_${notice.updatedAt || notice.createdAt || ''}`;
+      if (this.dismissedNoticeIds.has(notice.id) || (notice.expiresAt && notice.expiresAt <= nowIso)) {
+        markSystemNotificationShown(dedupeKey);
+        continue;
+      }
+      const ts = Date.parse(notice.updatedAt || notice.createdAt || '');
+      if (Number.isFinite(ts) && nowMs - ts > maxAgeMs) {
+        // Older historical notices: mark seen silently so reloads never spam the phone screen
+        markSystemNotificationShown(dedupeKey);
+        continue;
+      }
+      this.dispatchNoticeToDevice(notice);
+    }
   }
 
   private notifyNoticeListeners(): void {

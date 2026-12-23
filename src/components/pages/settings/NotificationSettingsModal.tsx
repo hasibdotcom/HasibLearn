@@ -1,6 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Bell, Video, Award, BookOpen, AlertTriangle, Clock, X, CheckCircle2, Bookmark, CalendarCheck } from 'lucide-react';
 import { NotificationPreferences, settingsService } from '../../../services/settingsService';
+import {
+  getNotificationPermissionState,
+  requestDeviceNotificationPermission,
+} from '../../../services/systemNotificationService';
 import { EditableElement } from '../../cms/EditableElement';
 import { AdaptiveModalPortal } from '../../common/AdaptiveModalPortal';
 
@@ -17,7 +21,22 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
   preferences,
   onUpdatePref,
 }) => {
+  const [osPerm, setOsPerm] = useState<NotificationPermission | 'unsupported'>(() =>
+    getNotificationPermissionState()
+  );
+  const [requesting, setRequesting] = useState(false);
+
   if (!isOpen) return null;
+
+  const handleEnableDeviceAlerts = async () => {
+    setRequesting(true);
+    try {
+      const next = await requestDeviceNotificationPermission();
+      setOsPerm(next);
+    } finally {
+      setRequesting(false);
+    }
+  };
 
   const items: {
     key: keyof NotificationPreferences;
@@ -146,6 +165,27 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
 
         {/* List of Toggles */}
         <div className="p-5 flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y space-y-3">
+          {osPerm !== 'granted' && osPerm !== 'unsupported' && (
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between gap-2.5">
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                  মোবাইল / ডিভাইস স্ক্রিন নোটিফিকেশন
+                </p>
+                <p className="text-[11px] text-emerald-700 dark:text-emerald-300 leading-snug mt-0.5">
+                  ফোনে চাপলে ইমেইল অ্যাপ এবং কম্পিউটারে ওয়েব অ্যাপ খুলবে।
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={requesting}
+                onClick={handleEnableDeviceAlerts}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-60"
+              >
+                {requesting ? 'চালু হচ্ছে...' : 'অনুমতি দিন'}
+              </button>
+            </div>
+          )}
+
           <EditableElement
             elementKey="notification_settings_toggles_list"
             titleBn="নোটিফিকেশন প্রেফারেন্স ও টগল তালিকা"

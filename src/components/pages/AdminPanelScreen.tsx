@@ -20,7 +20,6 @@ import {
 import { adminService, AdminDashboardStats } from '../../services/adminService';
 import { teamPermissionService } from '../../services/teamPermissionService';
 import { questionBankService } from '../../services/questionBankService';
-import { teacherApplicationService } from '../../services/teacherApplicationService';
 import { examService } from '../../services/examService';
 import { trashService } from '../../services/trashService';
 import { securityAlertService } from '../../services/securityAlertService';
@@ -49,7 +48,6 @@ import { AdminQuestionStudioTab } from '../admin/AdminQuestionStudioTab';
 import { AdminReviewQueueTab } from '../admin/AdminReviewQueueTab';
 import { AdminCoverageDashboard } from '../admin/AdminCoverageDashboard';
 import { AdminExamManager } from './AdminExamManager';
-import { AdminTeachersTab } from '../admin/AdminTeachersTab';
 import { AdminResultsRankingsTab } from '../admin/AdminResultsRankingsTab';
 import { AdminBroadcastTab } from '../admin/AdminBroadcastTab';
 import { AdminAdsTab } from '../admin/AdminAdsTab';
@@ -82,7 +80,7 @@ type StudySubTab =
   | 'visual_cms';
 
 type QuestionBankSubTab = 'questions' | 'review_queue' | 'coverage';
-type ExamSubTab = 'exams' | 'teachers';
+type ExamSubTab = 'exams';
 type SecuritySubTab = 'rbac' | 'sessions' | 'audit' | 'monitoring' | 'trash';
 
 const ALL_MODULE_IDS = new Set<AdminEnterpriseModuleId>(ADMIN_MODULES.map((m) => m.id));
@@ -119,12 +117,7 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
       ? (initialSubTab as QuestionBankSubTab)
       : 'questions'
   );
-  const [examSubTab, setExamSubTab] = useState<ExamSubTab>(
-    resolvedInitMod === 'exam_management' &&
-      ['exams', 'teachers'].includes(String(initialSubTab))
-      ? (initialSubTab as ExamSubTab)
-      : 'exams'
-  );
+  const [examSubTab, setExamSubTab] = useState<ExamSubTab>('exams');
   const [securitySubTab, setSecuritySubTab] = useState<SecuritySubTab>(
     resolvedInitMod === 'admin_security' &&
       ['rbac', 'sessions', 'audit', 'monitoring', 'trash'].includes(String(initialSubTab))
@@ -139,7 +132,6 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
 
   // Badge & Alert counters
   const [pendingReviewCount, setPendingReviewCount] = useState<number>(0);
-  const [pendingTeacherAppsCount, setPendingTeacherAppsCount] = useState<number>(0);
   const [pendingTeacherExamsCount, setPendingTeacherExamsCount] = useState<number>(0);
   const [recentErrorsCount, setRecentErrorsCount] = useState<number>(0);
   const [trashCount, setTrashCount] = useState<number>(0);
@@ -155,7 +147,6 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
   const refreshCounters = useCallback(() => {
     setStats(adminService.getDashboardStats());
     setPendingReviewCount(questionBankService.getPendingReviewQuestions().length);
-    setPendingTeacherAppsCount(teacherApplicationService.getApplications('pending').length);
     setPendingTeacherExamsCount(
       examService.getAllExams('admin').filter((e) => e.approvalStatus === 'pending_approval').length
     );
@@ -194,7 +185,6 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
     refreshCounters();
     Promise.all([
       adminService.syncUsersFromBackend(),
-      teacherApplicationService.fetchAllForAdmin(),
       examService.syncAdminExamsFromBackend(),
       adminService.fetchRbacMembers().then((res) => setRbacMembers(res.members || [])).catch(() => {}),
       adminService.fetchDashboardSummary('30d').then((payload) => {
@@ -274,8 +264,8 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
           setQbSubTab(subTab as QuestionBankSubTab);
         }
       } else if (mod === 'exam_management' && subTab) {
-        if (['exams', 'teachers'].includes(subTab)) {
-          setExamSubTab(subTab as ExamSubTab);
+        if (subTab === 'exams') {
+          setExamSubTab('exams');
         }
       } else if (mod === 'admin_security' && subTab) {
         if (['rbac', 'sessions', 'audit', 'monitoring', 'trash'].includes(subTab)) {
@@ -311,8 +301,8 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
   const badges: AdminNavBadgeMap = {
     question_bank: pendingReviewCount > 0 ? pendingReviewCount : undefined,
     exam_management:
-      pendingTeacherExamsCount + pendingTeacherAppsCount > 0
-        ? pendingTeacherExamsCount + pendingTeacherAppsCount
+      pendingTeacherExamsCount > 0
+        ? pendingTeacherExamsCount
         : undefined,
     feedback_support:
       openTicketsCount + reportsCount > 0 ? openTicketsCount + reportsCount : undefined,
@@ -333,11 +323,11 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
         moduleId: 'question_bank',
       });
     }
-    if (pendingTeacherAppsCount > 0 || pendingTeacherExamsCount > 0) {
+    if (pendingTeacherExamsCount > 0) {
       list.push({
-        id: 'alert_teacher',
-        title: `${pendingTeacherAppsCount} আবেদন ও ${pendingTeacherExamsCount}টি পরীক্ষা পেন্ডিং`,
-        detail: 'শিক্ষক আবেদন ও মডেল টেস্ট যাচাই করুন।',
+        id: 'alert_exam_pending',
+        title: `${pendingTeacherExamsCount}টি পরীক্ষা অনুমোদনের অপেক্ষায়`,
+        detail: 'মডেল টেস্ট ও পরীক্ষা যাচাই করুন।',
         moduleId: 'exam_management',
       });
     }
@@ -360,7 +350,6 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
     return list;
   }, [
     pendingReviewCount,
-    pendingTeacherAppsCount,
     pendingTeacherExamsCount,
     openTicketsCount,
     reportsCount,
@@ -387,9 +376,9 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
     return [...studentsList, ...examsList];
   }, [stats, activeModule]);
 
-  const handlePreviewMode = (mode: 'teacher' | 'student') => {
+  const handlePreviewMode = (mode: 'student') => {
     setPreviewMode(mode);
-    onNavigate(mode === 'teacher' ? 'teacher_dashboard' : 'home');
+    onNavigate('home');
   };
 
   // Module Gate Guard
@@ -606,45 +595,7 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
           {/* 5. EXAM MANAGEMENT */}
           {activeModule === 'exam_management' && (
             <div className="space-y-4">
-              <div className="bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setExamSubTab('exams')}
-                  className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                    examSubTab === 'exams'
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  <ClipboardCheck className="w-3.5 h-3.5" />
-                  <span>পরীক্ষা ও মডেল টেস্ট</span>
-                  {pendingTeacherExamsCount > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black tabular-nums">
-                      {pendingTeacherExamsCount}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setExamSubTab('teachers')}
-                  className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                    examSubTab === 'teachers'
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  <GraduationCap className="w-3.5 h-3.5" />
-                  <span>শিক্ষক তালিকা ও আবেদন</span>
-                  {pendingTeacherAppsCount > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black tabular-nums">
-                      {pendingTeacherAppsCount}
-                    </span>
-                  )}
-                </button>
-              </div>
-
-              {examSubTab === 'exams' && <AdminExamManager user={user} onNavigate={onNavigate} />}
-              {examSubTab === 'teachers' && <AdminTeachersTab currentUser={user} />}
+              <AdminExamManager user={user} onNavigate={onNavigate} />
             </div>
           )}
 

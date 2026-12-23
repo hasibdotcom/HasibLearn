@@ -84,7 +84,7 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
   const [exams, setExams] = useState<Exam[]>([]);
   const [categoryFilter, setCategoryFilter] = useState<ExamType | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<ExamStatus | 'all'>('all');
-  const [approvalFilter, setApprovalFilter] = useState<'all' | 'pending_approval' | 'approved' | 'rejected' | 'teacher_created'>('all');
+  const [approvalFilter, setApprovalFilter] = useState<'all' | 'pending_approval' | 'approved' | 'rejected'>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Modal states
@@ -451,7 +451,6 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
     if (approvalFilter === 'pending_approval' && e.approvalStatus !== 'pending_approval') return false;
     if (approvalFilter === 'approved' && e.approvalStatus && e.approvalStatus !== 'approved') return false;
     if (approvalFilter === 'rejected' && e.approvalStatus !== 'rejected') return false;
-    if (approvalFilter === 'teacher_created' && e.creatorRole !== 'teacher') return false;
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       return (
@@ -629,7 +628,6 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
                 id: 'pending_approval',
                 label: `অনুমোদনের অপেক্ষায় (${pendingApprovalCount})`,
               },
-              { id: 'teacher_created', label: 'শিক্ষকের তৈরি পরীক্ষা' },
               { id: 'approved', label: 'অনুমোদিত' },
               { id: 'rejected', label: 'প্রত্যাখ্যাত' },
             ] as const
@@ -734,18 +732,16 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
                   }
                   adminActionsSlot={
                     <div className="space-y-2 w-full">
-                      {(exam.creatorRole === 'teacher' || exam.approvalStatus === 'pending_approval' || exam.approvalStatus === 'rejected') && (
+                      {(exam.approvalStatus === 'pending_approval' || exam.approvalStatus === 'rejected') && (
                         <div className="flex flex-wrap items-center gap-1.5 pb-1.5 border-b border-slate-100">
-                          {exam.approvalStatus !== 'approved' && (
-                            <button
-                              type="button"
-                              onClick={() => handleReviewExam(exam.id, 'approve')}
-                              className="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                            >
-                              <Check className="w-3 h-3" />
-                              <span>অনুমোদন ও প্রকাশ</span>
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleReviewExam(exam.id, 'approve')}
+                            className="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                          >
+                            <Check className="w-3 h-3" />
+                            <span>অনুমোদন ও প্রকাশ</span>
+                          </button>
                           {exam.approvalStatus !== 'rejected' && (
                             <button
                               type="button"
@@ -1562,7 +1558,7 @@ export const AdminExamManager: React.FC<AdminExamManagerProps> = ({
               </button>
             </div>
             <div className="space-y-1.5 text-xs">
-              <label className="font-bold text-slate-700 block">প্রত্যাখ্যানের কারণ (শিক্ষক দেখতে পাবেন)</label>
+              <label className="font-bold text-slate-700 block">প্রত্যাখ্যানের কারণ</label>
               <textarea
                 rows={3}
                 value={rejectNote}

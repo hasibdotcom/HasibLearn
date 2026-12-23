@@ -28,7 +28,7 @@ const ALLOWED_EMAIL_HOSTS = new Set([
   'mail.proton.me',
 ]);
 
-const ALLOWED_NATIVE_SCHEMES = ['googlegmail:', 'ms-outlook:', 'ymail:', 'message:', 'intent:'];
+const ALLOWED_NATIVE_SCHEMES = ['googlegmail:', 'ms-outlook:', 'ymail:', 'message:', 'mailto:', 'intent:'];
 
 export function maskEmailForAlert(raw: string): string {
   const clean = String(raw || '').trim();
@@ -69,6 +69,10 @@ export function isSafeNativeEmailUrl(rawUrl?: string): boolean {
 
 export function isMobilePlatform(): boolean {
   if (typeof navigator === 'undefined') return false;
+  try {
+    const uaDataMobile = (navigator as any)?.userAgentData?.mobile;
+    if (typeof uaDataMobile === 'boolean') return uaDataMobile;
+  } catch {}
   return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 }
 
@@ -245,29 +249,19 @@ export async function notifyDeviceEmailOtpDispatched(params: {
   const { url: inboxUrl, nativeAppUrl, label: inboxLabel } = target;
   const refSuffix = params.referenceId ? ` (#${params.referenceId})` : '';
   const title = `Hasib Learn • ইমেইলে ওটিপি পাঠানো হয়েছে${refSuffix}`;
-  const body = maskedEmail
-    ? `${maskedEmail}-এর ইমেইল নোটিফিকেশনে ৬ সংখ্যার কোডটি সরাসরি দেখা যাবে। ${inboxLabel} খুলতে ট্যাপ করুন।`
-    : `আপনার ফোনের ইমেইল নোটিফিকেশনে ৬ সংখ্যার কোডটি সরাসরি দেখা যাবে। ${inboxLabel} খুলতে ট্যাপ করুন।`;
+  const isMobile = isMobilePlatform();
+  const webUrl = `${window.location.origin}${window.location.pathname}${window.location.search}`;
+  const body = isMobile
+    ? maskedEmail
+      ? `${maskedEmail}-এর ইমেইল নোটিফিকেশনে ৬ সংখ্যার কোডটি দেখা যাবে। সরাসরি ${inboxLabel} খুলতে ট্যাপ করুন।`
+      : `আপনার ফোনের ইমেইল নোটিফিকেশনে ৬ সংখ্যার কোডটি দেখা যাবে। সরাসরি ${inboxLabel} খুলতে ট্যাপ করুন।`
+    : maskedEmail
+    ? `${maskedEmail}-এ ৬ সংখ্যার ভেরিফিকেশন কোড পাঠানো হয়েছে। ওয়েবে ফিরে আসতে ট্যাপ করুন।`
+    : `আপনার ইমেইলে ৬ সংখ্যার ভেরিফিকেশন কোড পাঠানো হয়েছে। ওয়েবে ফিরে আসতে ট্যাপ করুন।`;
 
-  // 1. Floating top heads-up screen banner inside active app window
-  try {
-    window.dispatchEvent(
-      new CustomEvent<OtpEmailDispatchDetail>(OTP_EMAIL_DISPATCH_EVENT, {
-        detail: {
-          maskedEmail,
-          inboxUrl,
-          nativeAppUrl,
-          inboxLabel,
-          purpose: params.purpose,
-          referenceId: params.referenceId,
-          sentTimeDhaka: params.sentTimeDhaka,
-          dispatchedAt: Date.now(),
-        },
-      })
-    );
-  } catch {}
+  // Note: Do NOT dispatch any in-app screen banner/popup. Notifications appear strictly on the device/OS screen.
 
-  // 2. Native Android IMPORTANCE_HIGH heads-up notification (tap launches native Email app inbox)
+  // 1. Native Android IMPORTANCE_HIGH heads-up notification (tap launches phone Email app inbox directly)
   try {
     const bridge = (window as any).HasibSystemBar;
     if (bridge && typeof bridge.showEmailOtpAlertNotification === 'function') {
@@ -276,7 +270,7 @@ export async function notifyDeviceEmailOtpDispatched(params: {
     }
   } catch {}
 
-  // 3. Web / PWA OS Screen Notification (tap launches native Email app on mobile, web inbox on desktop)
+  // 2. Web / PWA OS Screen Notification (mobile tap -> phone's Email app, desktop/laptop tap -> web app)
   try {
     if (typeof Notification === 'undefined') return;
     let permission = Notification.permission;
@@ -284,6 +278,15 @@ export async function notifyDeviceEmailOtpDispatched(params: {
       permission = await Notification.requestPermission().catch(() => 'denied' as NotificationPermission);
     }
     if (permission !== 'granted') return;
+
+    const notifData = {
+      action: isMobile ? 'open_email' : 'open_web',
+      inboxUrl,
+      nativeAppUrl,
+      webUrl,
+      targetScreen: '',
+      isMobile,
+    };
 
     if ('serviceWorker' in navigator && navigator.serviceWorker?.ready) {
       const reg = await navigator.serviceWorker.ready.catch(() => null);
@@ -295,12 +298,7 @@ export async function notifyDeviceEmailOtpDispatched(params: {
           tag: `hasiblearn-otp-email-${params.referenceId || 'latest'}`,
           renotify: true,
           requireInteraction: true,
-          data: {
-            action: 'open_email',
-            inboxUrl,
-            nativeAppUrl,
-            isMobile: isMobilePlatform(),
-          },
+          data: notifData,
         } as NotificationOptions);
         return;
       }
@@ -311,13 +309,20 @@ export async function notifyDeviceEmailOtpDispatched(params: {
       icon: '/assets/branding/hasiblearn-logo-icon-192.png',
       tag: `hasiblearn-otp-email-${params.referenceId || 'latest'}`,
       requireInteraction: true,
+      data: notifData,
     });
     notif.onclick = () => {
-      try {
-        window.focus();
-      } catch {}
       notif.close();
-      openDeviceEmailApp(params.emailOrMasked, nativeAppUrl);
+      if (isMobile) {
+        openDeviceEmailApp(params.emailOrMasked, nativeAppUrl);
+      } else {
+        try {
+          window.focus();
+          if (webUrl && window.location.href !== webUrl) {
+            window.location.href = webUrl;
+          }
+        } catch {}
+      }
     };
   } catch {}
 }

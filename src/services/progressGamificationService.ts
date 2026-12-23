@@ -13,6 +13,7 @@ import {
   SubjectPerformanceDetail,
 } from '../types';
 import { safeApiFetch } from './apiConfig';
+import { showSystemNotification } from './systemNotificationService';
 
 const PROGRESS_STORAGE_PREFIX = 'hasiblearn_student_progress_v2_';
 const GOALS_STORAGE_PREFIX = 'hasiblearn_daily_goal_v2_';
@@ -1166,6 +1167,16 @@ class ProgressGamificationService {
     this.notifications.unshift(newItem);
     this.persistForUid(uid);
     this.notify();
+
+    if (this.preferences.masterEnabled !== false) {
+      void showSystemNotification({
+        title: newItem.titleBn,
+        body: newItem.messageBn,
+        tag: `hasiblearn-notif-${newItem.id}`,
+        dedupeKey: `notif_${newItem.id}`,
+        targetScreen: newItem.targetScreen || 'notifications',
+      });
+    }
     return newItem;
   }
 

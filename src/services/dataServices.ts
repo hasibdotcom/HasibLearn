@@ -1,5 +1,6 @@
 import { NoteItem, LeaderboardUser, NotificationItem } from '../types';
 import { notesData, leaderboardData, notificationsData } from '../data/mockData';
+import { showSystemNotification } from './systemNotificationService';
 
 // --- Note Service ---
 export interface INoteService {
@@ -90,6 +91,13 @@ class NotificationService implements INotificationService {
       read: false,
     };
     this.list.unshift(newItem);
+    void showSystemNotification({
+      title: newItem.titleBn,
+      body: newItem.messageBn,
+      tag: `hasiblearn-broadcast-${newItem.id}`,
+      dedupeKey: `broadcast_${newItem.id}`,
+      targetScreen: 'notifications',
+    });
   }
 }
 export const notificationService = new NotificationService();

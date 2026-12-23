@@ -145,7 +145,6 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
   const sys = liveData?.systemStatus || {};
 
   const totalStudents = sum.totalStudents ?? stats.totalStudents;
-  const totalTeachers = sum.totalTeachers ?? stats.totalTeachers;
   const totalAdmins = sum.totalAdmins ?? stats.totalAdmins ?? 0;
   const todaysNew = sum.todaysNewStudents ?? 0;
   const activeStudents = sum.activeUsers ?? stats.activeStudents;
@@ -155,7 +154,6 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
   const totalSubjects = stats.totalSubjects;
   const publishedMaterials = sum.publishedStudyMaterials ?? (stats.totalBooks + stats.totalTopics);
 
-  const pendingTeacherApps = sum.pendingTeacherApps ?? stats.pendingTeacherAppsCount;
   const openTickets = sum.openTicketsCount ?? stats.pendingReportsCount;
   const unreadDirectMessages = sum.unreadDirectMessagesCount ?? 0;
   const unresAlertsCount = securityAlertService.getUnresolvedCount();
@@ -375,19 +373,6 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
           </p>
         </button>
 
-        <button
-          type="button"
-          onClick={() => onNavigateModule('exam_management', 'teachers')}
-          className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-950/30 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800/60 hover:border-emerald-400 text-left transition-all cursor-pointer shadow-xs"
-        >
-          <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 block truncate">
-            মোট শিক্ষক
-          </span>
-          <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">
-            {totalTeachers.toLocaleString('en-US')}{' '}
-            <span className="text-[11px] font-semibold text-slate-400">জন</span>
-          </p>
-        </button>
 
         <button
           type="button"
@@ -460,24 +445,6 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
 
       {/* 3. Action Queue Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <button
-          type="button"
-          onClick={() => onNavigateModule('exam_management', 'teachers')}
-          className="p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-400 rounded-2xl flex items-center justify-between gap-3 cursor-pointer transition-all text-left"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 flex items-center justify-center shrink-0">
-              <Users className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-slate-500 truncate">শিক্ষক আবেদন কিউ</p>
-              <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">
-                {pendingTeacherApps} টি পেন্ডিং
-              </p>
-            </div>
-          </div>
-          <span className="text-xs font-bold text-amber-600 whitespace-nowrap">যাচাই &rarr;</span>
-        </button>
 
         <button
           type="button"

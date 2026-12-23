@@ -461,7 +461,7 @@ interface StoredUser {
   email: string;
   phone: string;
   phoneNumber?: string;
-  role: 'student' | 'teacher' | 'admin';
+  role: 'student' | 'admin';
   status?: 'active' | 'suspended' | string;
   teacherStatus?: 'active' | 'suspended' | 'revoked' | 'none' | string;
   canDirectPublish?: boolean;
@@ -599,6 +599,9 @@ function sanitizeUserForResponse<T extends StoredUser>(user: T): any {
   delete sanitized.resetToken;
   delete sanitized.pepper;
   delete sanitized.secret;
+  if (sanitized.role !== 'admin') {
+    sanitized.role = 'student';
+  }
   return sanitized;
 }
 
@@ -2011,21 +2014,12 @@ async function requireTeacherOrAdmin(req: AuthenticatedRequest, res: express.Res
       code: 'unauthorized',
     });
   }
-  if (!auth.isAdmin && auth.role !== 'teacher') {
+  if (!auth.isAdmin) {
     return res.status(403).json({
       success: false,
-      error: 'শুধুমাত্র অনুমোদিত শিক্ষক বা অ্যাডমিন এই কাজটি করতে পারবেন।',
-      message: 'শুধুমাত্র অনুমোদিত শিক্ষক বা অ্যাডমিন এই কাজটি করতে পারবেন।',
-      code: 'forbidden_not_teacher',
-    });
-  }
-  if (!auth.isAdmin && (auth.teacherStatus === 'suspended' || auth.teacherStatus === 'revoked')) {
-    return res.status(403).json({
-      success: false,
-      error: auth.teacherStatus === 'revoked'
-        ? 'আপনার শিক্ষক অনুমতি বাতিল করা হয়েছে।'
-        : 'আপনার শিক্ষক অ্যাকাউন্ট সাময়িকভাবে স্থগিত করা হয়েছে।',
-      code: 'forbidden_teacher_inactive',
+      error: 'শুধুমাত্র অ্যাডমিন এই কাজটি করতে পারবেন।',
+      message: 'শুধুমাত্র অ্যাডমিন এই কাজটি করতে পারবেন।',
+      code: 'forbidden_not_admin',
     });
   }
   req.auth = auth;
@@ -6643,9 +6637,9 @@ app.post('/api/admin/roles/assign', requireAdmin, async (req: AuthenticatedReque
       });
     }
 
-    const validRoles = ['student', 'teacher', 'admin'];
+    const validRoles = ['student', 'admin'];
     if (!validRoles.includes(newRole)) {
-      return res.status(400).json({ error: 'অবৈধ ভূমিকা।' });
+      return res.status(400).json({ error: 'অ্যাপে শুধুমাত্র অ্যাডমিন এবং শিক্ষার্থী রোল অনুমোদিত।' });
     }
 
     const targetUser = await findUserByAnyIdentifier({ uid: targetUid });
@@ -6656,15 +6650,6 @@ app.post('/api/admin/roles/assign', requireAdmin, async (req: AuthenticatedReque
       role: newRole,
       updatedAt: new Date().toISOString(),
     };
-    if (newRole === 'teacher') {
-      roleUpdates.teacherStatus = 'active';
-      roleUpdates.teacherApprovedAt = new Date().toISOString();
-      roleUpdates.teacherApprovedBy = author.email || author.uid;
-    } else if (previousRole === 'teacher' && newRole === 'student') {
-      roleUpdates.teacherStatus = 'revoked';
-      roleUpdates.teacherRevokedAt = new Date().toISOString();
-      roleUpdates.teacherRevokedBy = author.email || author.uid;
-    }
     const saved = await saveAdminUserUpdate(targetUser, roleUpdates);
 
     await recordAdminActivity({
@@ -7840,14 +7825,14 @@ app.post('/api/admin/users', requireAdmin, async (req: AuthenticatedRequest, res
     const cleanName = String(name || '').trim();
     const resolvedEmail = email ? normalizeEmail(String(email)) : '';
     const resolvedPhone = phone ? normalizePhoneNumber(String(phone)) : '';
-    const cleanRole = String(role || 'student').trim() as 'student' | 'teacher' | 'admin';
+    const cleanRole = String(role || 'student').trim() as 'student' | 'admin';
     const cleanPassword = String(password || '');
 
     if (!cleanName || cleanName.length < 2) {
       return res.status(400).json({ error: 'ব্যবহারকারীর পূর্ণ নাম প্রদান করুন।' });
     }
-    if (!['student', 'teacher', 'admin'].includes(cleanRole)) {
-      return res.status(400).json({ error: 'সঠিক ভূমিকা নির্বাচন করুন (student, teacher, admin)।' });
+    if (!['student', 'admin'].includes(cleanRole)) {
+      return res.status(400).json({ error: 'অ্যাপে শুধুমাত্র অ্যাডমিন এবং শিক্ষার্থী রোল অনুমোদিত।' });
     }
     if (!resolvedEmail && !resolvedPhone) {
       return res.status(400).json({ error: 'ইমেইল অথবা মোবাইল নম্বর প্রদান করুন।' });
@@ -7920,13 +7905,6 @@ app.post('/api/admin/users', requireAdmin, async (req: AuthenticatedRequest, res
       district: String(district || '').trim(),
       department: String(department || '').trim(),
       isPremium: cleanRole === 'admin' ? true : Boolean(isPremium),
-      ...(cleanRole === 'teacher'
-        ? {
-            teacherStatus: 'active',
-            teacherApprovedAt: nowIso,
-            teacherApprovedBy: author.email || author.uid,
-          }
-        : {}),
       points: 0,
       rank: 0,
       streakDays: 0,
@@ -7957,7 +7935,7 @@ app.post('/api/admin/users', requireAdmin, async (req: AuthenticatedRequest, res
       detailsBn:
         cleanRole === 'admin'
           ? `ওটিপি ভেরিফিকেশনের মাধ্যমে নতুন অ্যাডমিন (${cleanName}) তৈরি করা হয়েছে।`
-          : `অ্যাডমিন কর্তৃক নতুন ${cleanRole === 'teacher' ? 'শিক্ষক' : 'শিক্ষার্থী'} (${cleanName}) তৈরি করা হয়েছে।`,
+          : `অ্যাডমিন কর্তৃক নতুন শিক্ষার্থী (${cleanName}) তৈরি করা হয়েছে।`,
       metadata: { role: cleanRole, rollNumber: cleanRoll, otpVerified: cleanRole === 'admin' },
     });
 
@@ -7970,7 +7948,7 @@ app.post('/api/admin/users', requireAdmin, async (req: AuthenticatedRequest, res
       success: true,
       user: sanitizeUserForResponse(newUser),
       message: `${cleanName} সফলভাবে ${
-        cleanRole === 'admin' ? 'অ্যাডমিন' : cleanRole === 'teacher' ? 'শিক্ষক' : 'শিক্ষার্থী'
+        cleanRole === 'admin' ? 'অ্যাডমিন' : 'শিক্ষার্থী'
       } হিসেবে যুক্ত হয়েছেন।`,
     });
   } catch (err: any) {
@@ -8059,8 +8037,8 @@ app.post('/api/admin/users/:uid/role', requireAdmin, async (req: AuthenticatedRe
     const targetUid = String(req.params.uid || '').trim();
     const { role, otpCode } = req.body || {};
     const author = req.auth!;
-    if (!role || !['student', 'teacher', 'admin'].includes(role)) {
-      return res.status(400).json({ error: 'সঠিক রোল প্রদান করুন (student, teacher, admin)।' });
+    if (!role || !['student', 'admin'].includes(role)) {
+      return res.status(400).json({ error: 'অ্যাপে শুধুমাত্র অ্যাডমিন এবং শিক্ষার্থী রোল অনুমোদিত।' });
     }
     if (author.uid === targetUid && !author.isSuperAdmin) {
       return res.status(403).json({
@@ -8118,14 +8096,6 @@ app.post('/api/admin/users/:uid/role', requireAdmin, async (req: AuthenticatedRe
     const updates: Record<string, any> = { role };
     if (role === 'admin') {
       updates.isPremium = true;
-    } else if (role === 'teacher') {
-      updates.teacherStatus = 'active';
-      updates.teacherApprovedAt = new Date().toISOString();
-      updates.teacherApprovedBy = author.email || author.uid;
-    } else if (previousRole === 'teacher' && role === 'student') {
-      updates.teacherStatus = 'revoked';
-      updates.teacherRevokedAt = new Date().toISOString();
-      updates.teacherRevokedBy = author.email || author.uid;
     }
 
     const saved = await saveAdminUserUpdate(user, updates);
@@ -8182,7 +8152,6 @@ app.post('/api/admin/users/:uid/status', requireAdmin, async (req: Authenticated
     }
     const saved = await saveAdminUserUpdate(user, {
       status,
-      ...(user.role === 'teacher' ? { teacherStatus: status === 'suspended' ? 'suspended' : 'active' } : {}),
     });
     await recordAdminActivity({
       action: status === 'suspended' ? 'USER_SUSPENDED' : 'USER_ACTIVATED',
@@ -8405,7 +8374,13 @@ async function listAllRoleExamsMerged(): Promise<any[]> {
   return Array.from(map.values()).filter((e) => !e.isDeleted);
 }
 
-app.post('/api/teacher-applications', requireAuth, async (req: AuthenticatedRequest, res) => {
+app.post('/api/teacher-applications', requireAuth, async (_req: AuthenticatedRequest, res) => {
+  return res.status(410).json({
+    success: false,
+    error: 'অ্যাপে শুধুমাত্র অ্যাডমিন এবং শিক্ষার্থী অপশন চালু আছে।',
+    code: 'teacher_role_removed',
+  });
+  /* legacy disabled */
   try {
     const auth = req.auth!;
     const dbUser = await findUserByAnyIdentifier({ uid: auth.uid, email: auth.email });
@@ -8503,7 +8478,13 @@ app.get('/api/admin/teacher-applications', requireAdmin, async (_req: Authentica
   }
 });
 
-app.post('/api/admin/teacher-applications/:id/approve', requireAdmin, async (req: AuthenticatedRequest, res) => {
+app.post('/api/admin/teacher-applications/:id/approve', requireAdmin, async (_req: AuthenticatedRequest, res) => {
+  return res.status(410).json({
+    success: false,
+    error: 'অ্যাপে শুধুমাত্র অ্যাডমিন এবং শিক্ষার্থী রোল অনুমোদিত।',
+    code: 'teacher_role_removed',
+  });
+  /* legacy disabled */
   try {
     const appId = req.params.id;
     const { feedbackBn } = req.body || {};
@@ -8752,8 +8733,8 @@ app.post('/api/teacher/exams', requireTeacherOrAdmin, async (req: AuthenticatedR
       ...sanitizedCreatePayload,
       id: examPayload.id || `exam_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       createdBy: auth.uid,
-      creatorName: dbUser?.name || auth.email || 'শিক্ষক',
-      creatorRole: auth.isAdmin ? 'admin' : 'teacher',
+      creatorName: dbUser?.name || auth.email || 'Admin',
+      creatorRole: 'admin',
       approvalStatus: canDirectPublish ? 'approved' : 'pending_approval',
       status: canDirectPublish ? (examPayload.status || 'published') : 'draft',
       directPublishAllowed: canDirectPublish,
@@ -10943,7 +10924,7 @@ app.post('/api/question-bank/upload-image', requireTeacherOrAdmin, async (req: A
       originalName: fileName,
       fileType: 'image',
       fileHash,
-      uploadedBy: req.auth?.email || req.auth?.uid || 'teacher',
+      uploadedBy: req.auth?.email || req.auth?.uid || 'admin',
     });
 
     return res.json({
@@ -11893,7 +11874,7 @@ interface LiveQaMessageRecord {
   userId: string;
   userName: string;
   userAvatar?: string;
-  role: 'student' | 'teacher' | 'admin';
+  role: 'student' | 'admin';
   text: string;
   replyToId?: string;
   replyToUser?: string;
@@ -11937,13 +11918,12 @@ app.post('/api/study-room/live-qa/messages', requireAuth, async (req: Authentica
     const u = await findUserByAnyIdentifier({ uid });
     const emailLower = (req.auth!.email || '').toLowerCase();
     const isAdm = isAdminEmail(emailLower) || uid === ADMIN_UID || u?.role === 'admin';
-    const isTch = u?.role === 'teacher';
     const msg: LiveQaMessageRecord = {
       id: `lqa_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
       userId: uid,
       userName: String(req.body?.userName || u?.name || 'শিক্ষার্থী').trim().slice(0, 80),
       userAvatar: String(req.body?.userAvatar || u?.photoURL || u?.avatarUrl || '').trim(),
-      role: isAdm ? 'admin' : isTch ? 'teacher' : 'student',
+      role: isAdm ? 'admin' : 'student',
       text,
       ...(req.body?.replyToId ? { replyToId: String(req.body.replyToId) } : {}),
       ...(req.body?.replyToUser ? { replyToUser: String(req.body.replyToUser).slice(0, 80) } : {}),
@@ -14098,9 +14078,8 @@ async function resolveOrProvisionSocialUser(params: {
       new Set([...existingSocialUids, ...(cleanFirebaseUid ? [cleanFirebaseUid] : []), resolvedUid])
     ).filter(Boolean);
 
-    // Strictly preserve existing student/teacher role, roll number, and profile data without elevation
-    const preservedRole: 'student' | 'teacher' =
-      existingUser.role === 'teacher' ? 'teacher' : 'student';
+    // Strictly preserve student role for non-admin social accounts
+    const preservedRole: 'student' = 'student';
     const resolvedEmail = cleanEmail || normalizeEmail(existingUser.email || '');
 
     finalUser = {
@@ -15860,7 +15839,7 @@ interface LiveAppNotice {
   titleBn: string;
   messageBn: string;
   priority: 'urgent' | 'normal' | 'info';
-  targetGroup: 'all' | 'students' | 'teachers';
+  targetGroup: 'all' | 'students';
   actionUrl?: string;
   bannerUrl?: string;
   createdAt: string;
@@ -16607,7 +16586,7 @@ app.post('/api/admin/app/publish-notice', requireAdmin, async (req: Authenticate
       titleBn: titleBn.trim(),
       messageBn: messageBn.trim(),
       priority: priority === 'urgent' || priority === 'info' ? priority : 'normal',
-      targetGroup: targetGroup === 'students' || targetGroup === 'teachers' ? targetGroup : 'all',
+      targetGroup: targetGroup === 'students' ? 'students' : 'all',
       actionUrl: actionUrl?.trim() || undefined,
       bannerUrl: bannerUrl?.trim() || undefined,
       createdAt: new Date().toISOString(),
@@ -16977,7 +16956,7 @@ async function startServer() {
     try {
       await ensureFirebaseHydrated();
       const auth = await getAuthContext(req);
-      const isPrivileged = Boolean(auth && (auth.isAdmin || auth.role === 'teacher'));
+      const isPrivileged = Boolean(auth && auth.isAdmin);
       const includeAll = isPrivileged && req.query.includeAll === '1';
       const questions = includeAll
         ? questionBankCache
@@ -17044,7 +17023,7 @@ async function startServer() {
           id,
           createdByUid: existing?.createdByUid || auth.uid,
           createdBy: raw.createdBy || existing?.createdBy || auth.email || 'Admin',
-          createdByRole: existing?.createdByRole || (auth.isAdmin ? 'admin' : 'teacher'),
+          createdByRole: existing?.createdByRole || 'admin',
           status: auth.isAdmin ? raw.status || existing?.status || 'published' : 'pending_review',
           updatedAt: nowIso,
         };
@@ -17249,7 +17228,7 @@ async function startServer() {
     try {
       await ensureFirebaseHydrated();
       const auth = await getAuthContext(req);
-      const isPrivileged = Boolean(auth && (auth.isAdmin || auth.role === 'teacher'));
+      const isPrivileged = Boolean(auth && auth.isAdmin);
       const courses = isPrivileged
         ? coursesStateCache.courses
         : coursesStateCache.courses.filter((c) => c && c.isPublished !== false);

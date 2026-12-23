@@ -20,7 +20,6 @@ import { entitlementService } from './entitlementService';
 import { paymentService } from './paymentService';
 import { notificationService } from './dataServices';
 import { hierarchyService } from './hierarchyService';
-import { teacherApplicationService } from './teacherApplicationService';
 import { contentService } from './contentService';
 import { authService, isSuperAdmin } from './authService';
 import { safeApiFetch } from './apiConfig';
@@ -389,12 +388,6 @@ class AdminService {
       (s) => s.isPremium || allEntitlements.some((e) => e.userId === s.id && e.status === 'Active')
     ).length;
 
-    // Teacher Applications
-    const teacherApps = teacherApplicationService.getApplications('all');
-    const pendingTeacherApps = teacherApps.filter((a) => a.status === 'pending').length;
-    const approvedTeacherApps = teacherApps.filter((a) => a.status === 'approved').length;
-    const rejectedTeacherApps = teacherApps.filter((a) => a.status === 'rejected').length;
-
     // Exam Submissions & Attempts (Real values only, 0 when empty)
     const examSubmissions = examService.getAllSubmissions();
     const passedExams = examSubmissions.filter((s) => s.isPassed).length;
@@ -441,17 +434,17 @@ class AdminService {
     return {
       totalUsers: this.students.length,
       totalAdmins: this.students.filter((s) => s.role === 'admin').length,
-      totalStudents: this.students.filter((s) => (s.role || 'student') === 'student').length,
+      totalStudents: this.students.filter((s) => (s.role || 'student') !== 'admin').length,
       activeStudents,
       suspendedStudents,
       premiumStudents,
       newUsersCount: newUsers,
 
-      totalTeachers: this.students.filter((s) => s.role === 'teacher').length,
-      teacherApplicantsCount: teacherApps.length,
-      pendingTeacherAppsCount: pendingTeacherApps,
-      approvedTeachersCount: approvedTeacherApps,
-      rejectedTeacherAppsCount: rejectedTeacherApps,
+      totalTeachers: 0,
+      teacherApplicantsCount: 0,
+      pendingTeacherAppsCount: 0,
+      approvedTeachersCount: 0,
+      rejectedTeacherAppsCount: 0,
 
       totalQuestions: allQuestions.length,
       totalExams: allExams.length,
@@ -678,9 +671,7 @@ class AdminService {
     if (!student) return false;
     const prevSnapshot = this.students.map((s) => ({ ...s }));
     const prevRole = student.role;
-    student.role = newRole;
-    if (newRole === 'teacher') student.teacherStatus = 'active';
-    if (prevRole === 'teacher' && newRole === 'student') student.teacherStatus = 'revoked';
+    student.role = newRole === 'admin' ? 'admin' : 'student';
     this.saveState();
 
     safeApiFetch(`/api/admin/users/${encodeURIComponent(userId)}/role`, {
@@ -806,11 +797,8 @@ class AdminService {
     if (!student) throw new Error('ব্যবহারকারী পাওয়া যায়নি।');
     const prevSnapshot = this.students.map((s) => ({ ...s }));
     const prevRole = student.role;
-
     if (newRole !== 'admin') {
-      student.role = newRole;
-      if (newRole === 'teacher') student.teacherStatus = 'active';
-      if (prevRole === 'teacher' && newRole === 'student') student.teacherStatus = 'revoked';
+      student.role = 'student';
       this.saveState();
     }
 
@@ -1206,7 +1194,7 @@ class AdminService {
   public async sendAdminBroadcast(params: {
     titleBn: string;
     messageBn: string;
-    targetAudience: 'all' | 'free' | 'premium' | 'teachers' | 'course' | 'exam';
+    targetAudience: 'all' | 'free' | 'premium' | 'course' | 'exam';
     targetId?: string;
     targetScreen?: any;
     adminId: string;

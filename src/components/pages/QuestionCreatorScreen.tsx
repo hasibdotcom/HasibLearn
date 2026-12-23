@@ -19,9 +19,7 @@ export const QuestionCreatorScreen: React.FC<QuestionCreatorScreenProps> = ({
   editQuestionData,
   onDoneEditing,
 }) => {
-  const isTeacherInactive =
-    user?.role === 'teacher' &&
-    (user?.teacherStatus === 'suspended' || user?.teacherStatus === 'revoked');
+  const isTeacherInactive = false;
 
   const [form, setForm] = useState<CleanQuestionFormValue>(() =>
     editQuestionData

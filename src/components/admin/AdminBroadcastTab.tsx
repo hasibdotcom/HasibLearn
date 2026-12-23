@@ -26,7 +26,7 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ user }) =>
   const [titleBn, setTitleBn] = useState('');
   const [messageBn, setMessageBn] = useState('');
   const [priority, setPriority] = useState<'normal' | 'urgent' | 'info'>('normal');
-  const [targetGroup, setTargetGroup] = useState<'all' | 'students' | 'teachers' | 'class' | 'group' | 'individual'>('all');
+  const [targetGroup, setTargetGroup] = useState<'all' | 'students' | 'class' | 'group' | 'individual'>('all');
   const [targetValue, setTargetValue] = useState('');
   const [noticeType, setNoticeType] = useState<'general' | 'exam' | 'study'>('general');
   const [scheduledAt, setScheduledAt] = useState('');
@@ -228,7 +228,6 @@ export const AdminBroadcastTab: React.FC<AdminBroadcastTabProps> = ({ user }) =>
             >
               <option value="all">সকল ইউজার (All)</option>
               <option value="students">সকল শিক্ষার্থী (Students)</option>
-              <option value="teachers">সকল শিক্ষক (Teachers)</option>
               <option value="class">নির্দিষ্ট শ্রেণি/কোর্স (Class)</option>
               <option value="group">নির্দিষ্ট গ্রুপ (Group)</option>
               <option value="individual">একক শিক্ষার্থী (Roll/Email)</option>

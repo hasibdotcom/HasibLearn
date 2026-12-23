@@ -10,7 +10,7 @@ export interface ScreenLocationMeta {
  * Authoritative registry mapping every app ScreenType to its Bengali label
  * and primary source component path for permanent deep-links & AI Studio targeting.
  */
-export const SCREEN_LOCATION_META: Record<ScreenType, ScreenLocationMeta> = {
+export const SCREEN_LOCATION_META: Partial<Record<ScreenType, ScreenLocationMeta>> = {
   splash: { labelBn: 'স্প্ল্যাশ / ল্যান্ডিং', componentPath: 'src/components/pages/SplashScreen.tsx' },
   login: { labelBn: 'লগইন পেজ', componentPath: 'src/components/pages/LoginScreen.tsx' },
   signup: { labelBn: 'সাইন আপ পেজ', componentPath: 'src/components/pages/SignUpScreen.tsx' },
@@ -38,8 +38,6 @@ export const SCREEN_LOCATION_META: Record<ScreenType, ScreenLocationMeta> = {
   class_detail: { labelBn: 'ক্লাস বিস্তারিত', componentPath: 'src/components/pages/ClassDetailScreen.tsx' },
   live_class: { labelBn: 'লাইভ ক্লাস', componentPath: 'src/components/pages/LiveClassScreen.tsx' },
   bookmarks: { labelBn: 'বুকমার্কসমূহ', componentPath: 'src/components/pages/BookmarksScreen.tsx' },
-  teachers: { labelBn: 'শিক্ষকমণ্ডলী', componentPath: 'src/components/pages/TeachersScreen.tsx' },
-  teacher_dashboard: { labelBn: 'শিক্ষক ড্যাশবোর্ড', componentPath: 'src/components/pages/TeacherDashboardScreen.tsx' },
   admin_panel: { labelBn: 'অ্যাডমিন প্যানেল', componentPath: 'src/components/pages/AdminPanelScreen.tsx' },
   question_creator: { labelBn: 'নতুন প্রশ্ন তৈরি', componentPath: 'src/components/pages/QuestionCreatorScreen.tsx' },
   ai_assistant: { labelBn: 'AI সহকারী', componentPath: 'src/components/pages/AiAssistantScreen.tsx' },
@@ -58,7 +56,6 @@ export const SCREEN_LOCATION_META: Record<ScreenType, ScreenLocationMeta> = {
   visual_cms_editor: { labelBn: 'ভিজ্যুয়াল CMS এডিটর', componentPath: 'src/components/pages/VisualCmsEditorScreen.tsx' },
   live_class_room: { labelBn: 'লাইভ ক্লাস রুম', componentPath: 'src/components/pages/LiveClassScreen.tsx' },
   my_courses: { labelBn: 'আমার কোর্সসমূহ', componentPath: 'src/components/pages/CoursesClassesScreen.tsx' },
-  teacher_profile: { labelBn: 'শিক্ষক প্রোফাইল', componentPath: 'src/components/pages/TeachersScreen.tsx' },
   admin_courses: { labelBn: 'অ্যাডমিন কোর্স ম্যানেজমেন্ট', componentPath: 'src/components/admin/AdminCoursesTab.tsx' },
   certificates: { labelBn: 'আমার সনদসমূহ', componentPath: 'src/components/pages/CertificateVerifyScreen.tsx' },
 };

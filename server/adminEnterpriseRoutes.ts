@@ -433,9 +433,9 @@ export function registerEnterpriseAdminRoutes(
       const backupsMeta = readJsonFileSafe<any[]>(BACKUPS_META_FILE, []);
       const appSettings = loadAppSettings();
 
-      const students = users.filter((u) => (u.role || 'student') === 'student');
+      const students = users.filter((u) => (u.role || 'student') !== 'admin');
       const totalStudents = students.length;
-      const totalTeachers = users.filter((u) => u.role === 'teacher').length;
+      const totalTeachers = 0;
       const totalAdmins = users.filter((u) => u.role === 'admin').length;
       const activeStudents = students.filter((u) => u.status !== 'suspended' && !u.isSuspended).length;
 

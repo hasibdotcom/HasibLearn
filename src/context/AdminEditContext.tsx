@@ -93,18 +93,18 @@ export const AdminEditProvider: React.FC<{
     if (!isRealAdmin) return 'admin';
     try {
       const saved = sessionStorage.getItem('hasiblearn_admin_preview_mode') as AdminPreviewMode | null;
-      return saved === 'student' || saved === 'teacher' ? saved : 'admin';
+      return saved === 'student' ? 'student' : 'admin';
     } catch {
       return 'admin';
     }
   });
 
-  // When Admin previews Student/Teacher mode, hide ALL Admin UI & Edit buttons automatically!
+  // When Admin previews Student mode, hide ALL Admin UI & Edit buttons automatically!
   const isPreviewMode = isRealAdmin && previewMode !== 'admin';
   const isAdmin = isRealAdmin && previewMode === 'admin';
   const effectiveRole: UserRole = isRealAdmin
     ? previewMode
-    : (currentUser?.role || 'student');
+    : (currentUser?.role === 'admin' ? 'admin' : 'student');
 
   const setPreviewMode = useCallback(
     (mode: AdminPreviewMode) => {

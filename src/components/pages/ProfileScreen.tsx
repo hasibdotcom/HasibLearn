@@ -57,7 +57,6 @@ import { entitlementService } from '../../services/entitlementService';
 import { certificateService } from '../../services/certificateService';
 import { AdaptiveModalPortal } from '../common/AdaptiveModalPortal';
 import { paymentService } from '../../services/paymentService';
-import { teacherApplicationService, TeacherApplication } from '../../services/teacherApplicationService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
@@ -144,7 +143,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [editExamsTaken, setEditExamsTaken] = useState<string>(String(user?.examsTaken ?? 0));
   const [editAvgAccuracy, setEditAvgAccuracy] = useState<string>(String(user?.avgAccuracy ?? 0));
   const [editJoinedDate, setEditJoinedDate] = useState<string>(user?.joinedDate || '');
-  const [editTeacherTitleBn, setEditTeacherTitleBn] = useState<string>(user?.teacherTitleBn || '');
+  const [editProfileTitleBn, setEditProfileTitleBn] = useState<string>(user?.teacherTitleBn || '');
   const [profileError, setProfileError] = useState<string | null>(null);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -176,28 +175,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     return () => unsub();
   }, []);
 
-  // Teacher Application State
-  const [myApplication, setMyApplication] = useState<TeacherApplication | null>(null);
-  const [showTeacherAppModal, setShowTeacherAppModal] = useState(false);
-  const teacherAppDraftKey = `teacher_app_draft_${user?.id || 'guest'}`;
   const inlineProfileDraftKey = user?.id ? `profile_inline_draft_${user.id}` : '';
-  const [appForm, setAppForm, clearTeacherAppDraft] = usePersistentDraft(
-    teacherAppDraftKey,
-    () => ({
-      applicantName: user?.name || '',
-      applicantEmail: user?.email || '',
-      applicantPhone: user?.phoneNumber || user?.phone || '',
-      institutionBn: user?.institution || '',
-      titleBn: '',
-      subjectsBn: 'পদার্থবিজ্ঞান, উচ্চতর গণিত',
-      reasonBn: '',
-      bioBn: '',
-      extraInfoBn: '',
-      experienceYears: 2,
-    })
-  );
-  const [appSubmitting, setAppSubmitting] = useState(false);
-  const [appMsg, setAppMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const syncEditFormFromUser = useCallback((sourceUser: UserProfile | null) => {
     setName(sourceUser?.name || '');
@@ -235,7 +213,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     setEditExamsTaken(String(sourceUser?.examsTaken ?? 0));
     setEditAvgAccuracy(String(sourceUser?.avgAccuracy ?? 0));
     setEditJoinedDate(sourceUser?.joinedDate || '');
-    setEditTeacherTitleBn(sourceUser?.teacherTitleBn || '');
+    setEditProfileTitleBn(sourceUser?.teacherTitleBn || '');
     setShowOnLeaderboard(sourceUser?.showOnPublicLeaderboard ?? true);
   }, []);
 
@@ -285,7 +263,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         if (d.editExamsTaken !== undefined) setEditExamsTaken(d.editExamsTaken);
         if (d.editAvgAccuracy !== undefined) setEditAvgAccuracy(d.editAvgAccuracy);
         if (d.editJoinedDate !== undefined) setEditJoinedDate(d.editJoinedDate);
-        if (d.editTeacherTitleBn !== undefined) setEditTeacherTitleBn(d.editTeacherTitleBn);
+        if (d.editProfileTitleBn !== undefined) setEditProfileTitleBn(d.editProfileTitleBn);
+        else if (d.editTeacherTitleBn !== undefined) setEditProfileTitleBn(d.editTeacherTitleBn);
         return;
       }
     }
@@ -327,7 +306,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       editExamsTaken,
       editAvgAccuracy,
       editJoinedDate,
-      editTeacherTitleBn,
+      editProfileTitleBn,
     });
   }, [
     user?.id,
@@ -361,7 +340,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     editExamsTaken,
     editAvgAccuracy,
     editJoinedDate,
-    editTeacherTitleBn,
+    editProfileTitleBn,
   ]);
 
   const loadData = useCallback(async () => {
@@ -374,7 +353,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       setUnreadNotificationsCount(0);
       setActiveEntitlement(null);
       setPurchases([]);
-      setMyApplication(null);
       return;
     }
 
@@ -396,9 +374,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     setActiveEntitlement(active);
     const userPurchases = paymentService.getUserTransactions(user.id);
     setPurchases(userPurchases);
-
-    const app = await teacherApplicationService.getMyApplication(user.id, user.email);
-    setMyApplication(app);
   }, [user]);
 
   useEffect(() => {
@@ -412,79 +387,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     const unsubPay = paymentService.subscribe(() => {
       void loadData();
     });
-    const unsubApp = teacherApplicationService.subscribe(() => {
-      void loadData();
-    });
     return () => {
       unsubProgress();
       unsubEnt();
       unsubPay();
-      unsubApp();
     };
   }, [loadData]);
-
-  const openTeacherAppModal = () => {
-    setAppMsg(null);
-    const existingDraft = readDraft<typeof appForm>(teacherAppDraftKey);
-    if (!existingDraft.found) {
-      setAppForm({
-        applicantName: user?.name || myApplication?.applicantName || '',
-        applicantEmail: user?.email || myApplication?.applicantEmail || '',
-        applicantPhone: user?.phoneNumber || user?.phone || myApplication?.applicantPhone || '',
-        institutionBn: myApplication?.institutionBn || user?.institution || '',
-        titleBn: myApplication?.titleBn || '',
-        subjectsBn: myApplication?.subjectsBn?.join(', ') || 'পদার্থবিজ্ঞান, উচ্চতর গণিত',
-        reasonBn: myApplication?.reasonBn || '',
-        bioBn: myApplication?.bioBn || '',
-        extraInfoBn: myApplication?.extraInfoBn || '',
-        experienceYears: myApplication?.experienceYears ?? 2,
-      });
-    }
-    setShowTeacherAppModal(true);
-  };
-
-  const handleSubmitTeacherApp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    if (isPreviewMode) {
-      setAppMsg({ type: 'error', text: 'Preview Mode থেকে আবেদন জমা দেওয়া যাবে না।' });
-      return;
-    }
-    setAppSubmitting(true);
-    setAppMsg(null);
-    try {
-      const parsedSubjects = appForm.subjectsBn
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-      const res = await teacherApplicationService.submitApplication({
-        user,
-        applicantName: appForm.applicantName.trim() || user.name,
-        applicantPhone: appForm.applicantPhone.trim() || user.phoneNumber || user.phone || '',
-        applicantEmail: appForm.applicantEmail.trim() || user.email || '',
-        institutionBn: appForm.institutionBn || user.institution || '',
-        titleBn: appForm.titleBn.trim() || 'বিষয়ভিত্তিক শিক্ষক',
-        subjectsBn: parsedSubjects,
-        reasonBn: appForm.reasonBn.trim(),
-        bioBn: appForm.bioBn.trim() || appForm.reasonBn.trim(),
-        extraInfoBn: appForm.extraInfoBn.trim(),
-        experienceYears: Number(appForm.experienceYears) || 1,
-      });
-
-      clearTeacherAppDraft();
-      setAppMsg({ type: 'success', text: res.message });
-      setMyApplication(res.application);
-      setTimeout(() => {
-        setShowTeacherAppModal(false);
-        setAppMsg(null);
-      }, 2200);
-    } catch (err: any) {
-      setAppMsg({ type: 'error', text: err.message || 'আবেদন জমা দিতে সমস্যা হয়েছে।' });
-    } finally {
-      setAppSubmitting(false);
-    }
-  };
 
   const togglePreferredSubject = (subject: string) => {
     setPreferredSubjects((prev) =>
@@ -543,7 +451,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               examsTaken: Math.max(0, Number(editExamsTaken) || 0),
               avgAccuracy: Math.min(100, Math.max(0, Number(editAvgAccuracy) || 0)),
               joinedDate: editJoinedDate.trim() || user?.joinedDate || 'আজ',
-              teacherTitleBn: editTeacherTitleBn.trim(),
+              teacherTitleBn: editProfileTitleBn.trim(),
             }
           : {}),
         phone: cleanPhone,
@@ -666,7 +574,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const unlockedCount = achievements.filter((a) => a.isUnlocked).length;
   const isPremiumUser =
     Boolean(user.isPremium) ||
-    user.role === 'teacher' ||
     activeEntitlement !== null ||
     (isVerifiedAdminUser && user.isPremium !== false);
   const certificates = certificateService.getStudentCertificates(user.id || '', user.rollNumber);
@@ -693,7 +600,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         elementKey="profile_header_card"
         titleBn="প্রোফাইল হেডার ও স্ট্যাটাস কার্ড"
         type="header"
-        initialData={{ titleBn: displayName, subtitleBn: user.teacherTitleBn || user.classLevel || 'শিক্ষার্থী' }}
+        initialData={{ titleBn: displayName, subtitleBn: user.classLevel || 'শিক্ষার্থী' }}
         disableDirectClick
       >
         <div className="bg-gradient-to-br from-[#0A5363] via-[#059669] to-[#0D9488] text-white px-4 pt-5 pb-6 rounded-b-3xl shadow-md">
@@ -761,7 +668,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
 
               <p className="text-xs text-emerald-100 mt-1">
-                {user.teacherTitleBn ? `${user.teacherTitleBn} · ` : ''}
                 {user.classLevel || 'শ্রেণি নির্ধারিত নেই'}
                 {user.institution ? ` · ${user.institution}` : ''}
               </p>
@@ -1576,8 +1482,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                             </label>
                             <input
                               type="text"
-                              value={editTeacherTitleBn}
-                              onChange={(e) => setEditTeacherTitleBn(e.target.value)}
+                              value={editProfileTitleBn}
+                              onChange={(e) => setEditProfileTitleBn(e.target.value)}
                               placeholder="যেমন: Founder & Lead Admin"
                               className="w-full min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E8F0] dark:border-[#24324E] outline-none focus:border-[#059669] bg-white dark:bg-[#131D33] text-[#0F172A] dark:text-[#F8FAFC]"
                             />
@@ -1918,8 +1824,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   <div className={`w-9 h-9 rounded-xl border flex items-center justify-center ${
                     isAdmin
                       ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
-                      : user.role === 'teacher'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
                       : 'bg-[#EFF6FF] dark:bg-[#1E293B] border-[#BFDBFE] dark:border-[#334155] text-[#2563EB] dark:text-[#60A5FA]'
                   }`}>
                     <GraduationCap className="w-4 h-4" />
@@ -1933,8 +1837,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                         {isAdmin && user.role === 'admin'
                           ? 'অ্যাডমিন (Admin)'
-                          : user.role === 'teacher'
-                          ? 'অনুমোদিত শিক্ষক (Teacher)'
                           : 'শিক্ষার্থী (Student)'}
                       </span>
                     </p>
@@ -1945,52 +1847,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
                     isAdmin
                       ? 'bg-rose-100 text-rose-800'
-                      : user.role === 'teacher'
-                      ? user.teacherStatus === 'suspended'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-emerald-100 text-emerald-800'
                       : 'bg-blue-100 text-blue-800'
                   }`}
                 >
-                  {isAdmin
-                    ? 'Admin'
-                    : user.role === 'teacher'
-                    ? user.teacherStatus === 'suspended'
-                      ? 'Suspended'
-                      : 'Verified Teacher'
-                    : 'Student'}
+                  {isAdmin ? 'Admin' : 'Student'}
                 </span>
               </div>
-
-              {user.role === 'teacher' && user.teacherStatus === 'suspended' && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-semibold">
-                  আপনার শিক্ষক অ্যাকাউন্ট সাময়িকভাবে স্থগিত করা হয়েছে। বিস্তারিত জানতে অ্যাডমিনের সাথে যোগাযোগ করুন।
-                </div>
-              )}
-
-              {(isAdmin || (user.role === 'teacher' && user.teacherStatus !== 'suspended' && user.teacherStatus !== 'revoked')) && (
-                <div
-                  onClick={() => onNavigate('teacher_dashboard')}
-                  className="p-3 bg-emerald-50 dark:bg-emerald-950/30 hover:bg-emerald-100/80 border border-emerald-200 dark:border-emerald-800 rounded-xl cursor-pointer flex items-center justify-between transition-all group"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg bg-emerald-600 text-white shadow-2xs">
-                      <GraduationCap className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                        শিক্ষক ড্যাশবোর্ড ও এক্সাম স্টুডিও
-                      </h4>
-                      <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">
-                        {user.canDirectPublish
-                          ? 'নিজস্ব পরীক্ষা তৈরি, সরাসরি প্রকাশ ও ফলাফল পরিচালনা'
-                          : 'নিজস্ব পরীক্ষা তৈরি, অ্যাডমিন অনুমোদন ও ফলাফল পরিচালনা'}
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-emerald-600 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              )}
 
               {isAdmin && (
                 <div
@@ -2014,97 +1876,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 </div>
               )}
             </div>
-
-            {/* Teacher Application Status / Apply Card (Students only) */}
-            {user.role === 'student' && (
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-[#1E3A8A] via-[#1E40AF] to-[#5B21B6] text-white shadow-xs space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-white/15 text-emerald-300 border border-white/20">
-                      <GraduationCap className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="text-xs font-bold text-white">শিক্ষক হিসেবে আবেদন</h4>
-                        {myApplication ? (
-                          <span
-                            className={`text-[9px] font-black px-2 py-0.5 rounded-full uppercase ${
-                              myApplication.status === 'approved'
-                                ? 'bg-emerald-500 text-slate-950'
-                                : myApplication.status === 'pending'
-                                ? 'bg-amber-400 text-slate-950'
-                                : 'bg-rose-500 text-white'
-                            }`}
-                          >
-                            {myApplication.status === 'approved'
-                              ? 'অনুমোদিত'
-                              : myApplication.status === 'pending'
-                              ? 'পেন্ডিং (রিভিউ চলছে)'
-                              : 'প্রত্যাখ্যাত'}
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="text-[11px] text-blue-100 mt-0.5">
-                        Hasib Learn-এ শিক্ষক হিসেবে যুক্ত হয়ে মডেল টেস্ট ও পরীক্ষা তৈরি করুন।
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {myApplication ? (
-                  <div className="space-y-2.5">
-                    <div className="p-3 bg-white/10 rounded-xl text-xs space-y-1.5 border border-white/15">
-                      <div className="flex justify-between text-blue-100 text-[11px] gap-2">
-                        <span>আবেদনের পদবি:</span>
-                        <span className="font-semibold text-white text-right">{myApplication.titleBn}</span>
-                      </div>
-                      <div className="flex justify-between text-blue-100 text-[11px] gap-2">
-                        <span>প্রতিষ্ঠান / যোগ্যতা:</span>
-                        <span className="font-semibold text-white text-right">{myApplication.institutionBn}</span>
-                      </div>
-                      {myApplication.subjectsBn?.length > 0 && (
-                        <div className="flex justify-between text-blue-100 text-[11px] gap-2">
-                          <span>বিষয়সমূহ:</span>
-                          <span className="font-semibold text-white text-right">{myApplication.subjectsBn.join(', ')}</span>
-                        </div>
-                      )}
-                      {myApplication.reasonBn && (
-                        <div className="pt-1.5 border-t border-white/10 text-[11px] text-white/90">
-                          <strong>আবেদনের কারণ:</strong> {myApplication.reasonBn}
-                        </div>
-                      )}
-                      {myApplication.adminFeedback && (
-                        <div className={`pt-1.5 border-t border-white/10 text-[11px] ${
-                          myApplication.status === 'rejected' ? 'text-rose-200' : 'text-emerald-200'
-                        }`}>
-                          <strong>অ্যাডমিন মতামত:</strong> {myApplication.adminFeedback}
-                        </div>
-                      )}
-                    </div>
-
-                    {myApplication.status === 'rejected' && (
-                      <button
-                        type="button"
-                        onClick={openTeacherAppModal}
-                        className="w-full min-h-[44px] py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
-                      >
-                        <FileCheck className="w-4 h-4" />
-                        <span>পুনরায় শিক্ষক আবেদন করুন</span>
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={openTeacherAppModal}
-                    className="w-full min-h-[44px] py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
-                  >
-                    <FileCheck className="w-4 h-4" />
-                    <span>শিক্ষক আবেদন ফরম পূরণ করুন</span>
-                  </button>
-                )}
-              </div>
-            )}
 
             {/* Quick Shortcut to Saved Notes */}
             <div
@@ -2540,221 +2311,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           );
         })()}
       </div>
-
-      {/* Teacher Application Modal */}
-      <AdaptiveModalPortal
-        isOpen={showTeacherAppModal}
-        onClose={() => setShowTeacherAppModal(false)}
-        baseZIndex={80}
-        bottomSheetOnMobile
-        backdropClassName="bg-black/60 backdrop-blur-xs"
-      >
-        <div className="bg-[#FFFFFF] dark:bg-[#131D33] rounded-2xl sm:rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-full sm:max-h-[90vh] flex flex-col min-h-0 overflow-hidden border border-[#E2E8F0] dark:border-[#24324E]">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#24324E] pb-3 shrink-0">
-            <div className="flex items-center gap-2">
-              <div className="p-2 bg-emerald-100 text-emerald-800 rounded-xl">
-                <GraduationCap className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm sm:text-base font-black text-[#0F172A] dark:text-[#F8FAFC]">
-                  শিক্ষক হিসেবে আবেদন করুন
-                </h3>
-                <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
-                  মডেল টেস্ট ও এক্সাম আয়োজনে শিক্ষক প্যানেলে যুক্ত হন
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowTeacherAppModal(false)}
-              className="p-1.5 text-[#64748B] hover:text-[#0F172A] dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          {appMsg && (
-            <div
-              className={`p-3 rounded-xl text-xs font-semibold ${
-                appMsg.type === 'success'
-                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                  : 'bg-rose-50 text-rose-800 border border-rose-200'
-              }`}
-            >
-              {appMsg.text}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmitTeacherApp} className="flex-1 min-h-0 space-y-3 overflow-y-auto overscroll-contain touch-pan-y pr-1">
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] text-[11px]">
-              <span className="font-bold text-[#475569] dark:text-[#CBD5E1]">অ্যাকাউন্ট রোল নম্বর (Auto-Bound):</span>
-              <span className="font-mono font-black text-[#2563EB] dark:text-[#60A5FA]">{user.rollNumber || 'N/A'}</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">
-                  পূর্ণ নাম *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={appForm.applicantName}
-                  onChange={(e) => setAppForm({ ...appForm, applicantName: e.target.value })}
-                  placeholder="আপনার পূর্ণ নাম"
-                  className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">
-                  মোবাইল নম্বর *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={appForm.applicantPhone}
-                  onChange={(e) => setAppForm({ ...appForm, applicantPhone: e.target.value })}
-                  placeholder="01XXXXXXXXX"
-                  className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">
-                ইমেইল ঠিকানা
-              </label>
-              <input
-                type="email"
-                value={appForm.applicantEmail}
-                onChange={(e) => setAppForm({ ...appForm, applicantEmail: e.target.value })}
-                placeholder="example@email.com"
-                className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400/35 dark:placeholder:text-slate-500/30 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">
-                বর্তমান প্রতিষ্ঠান / শিক্ষাগত যোগ্যতা *
-              </label>
-              <input
-                type="text"
-                required
-                value={appForm.institutionBn}
-                onChange={(e) => setAppForm({ ...appForm, institutionBn: e.target.value })}
-                placeholder="যেমন: ঢাকা বিশ্ববিদ্যালয় (স্নাতকোত্তর) / ঢাকা কলেজ"
-                className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">
-                  পদবি ও বিষয় স্পেশালাইজেশন *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={appForm.titleBn}
-                  onChange={(e) => setAppForm({ ...appForm, titleBn: e.target.value })}
-                  placeholder="যেমন: প্রভাষক, পদার্থবিজ্ঞান"
-                  className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">
-                  অভিজ্ঞতা (বছর)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  max="40"
-                  value={appForm.experienceYears}
-                  onChange={(e) => setAppForm({ ...appForm, experienceYears: Number(e.target.value) })}
-                  className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">
-                যেসব বিষয়ে পরীক্ষা ও প্রশ্ন পরিচালনা করবেন *
-              </label>
-              <input
-                type="text"
-                required
-                value={appForm.subjectsBn}
-                onChange={(e) => setAppForm({ ...appForm, subjectsBn: e.target.value })}
-                placeholder="কমা দিয়ে লিখুন: পদার্থবিজ্ঞান, উচ্চতর গণিত, আইসিটি"
-                className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">
-                কেন Hasib Learn-এ শিক্ষক হতে চান? *
-              </label>
-              <textarea
-                rows={2}
-                required
-                value={appForm.reasonBn}
-                onChange={(e) => setAppForm({ ...appForm, reasonBn: e.target.value })}
-                placeholder="আপনি কেন শিক্ষক হিসেবে যুক্ত হতে চান এবং শিক্ষার্থীদের কীভাবে সাহায্য করতে চান লিখুন..."
-                className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:ring-2 focus:ring-emerald-500 focus:outline-none resize-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">
-                সংক্ষিপ্ত একাডেমিক পরিচিতি ও বায়ো
-              </label>
-              <textarea
-                rows={2}
-                value={appForm.bioBn}
-                onChange={(e) => setAppForm({ ...appForm, bioBn: e.target.value })}
-                placeholder="আপনার একাডেমিক অর্জন ও শিক্ষকতার অভিজ্ঞতা লিখুন..."
-                className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:ring-2 focus:ring-emerald-500 focus:outline-none resize-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">
-                অতিরিক্ত তথ্য / ডেমো ক্লাস বা পোর্টফোলিও লিংক (ঐচ্ছিক)
-              </label>
-              <input
-                type="text"
-                value={appForm.extraInfoBn}
-                onChange={(e) => setAppForm({ ...appForm, extraInfoBn: e.target.value })}
-                placeholder="যেমন: কোচিং/স্কুলের নাম বা কোনো রেফারেন্স"
-                className="w-full bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] rounded-xl p-2.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-              />
-            </div>
-
-            <div className="p-3 bg-amber-50 dark:bg-amber-950/30 rounded-xl border border-amber-200 dark:border-amber-800/60 text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed">
-              ℹ️ <strong>জরুরি নিয়মাবলী:</strong> আবেদন জমাদানের সাথে সাথে রোল পরিবর্তন হবে না। অ্যাডমিন প্রোফাইল পর্যালোচনা করে অনুমোদন প্রদান করলে আপনি শিক্ষক রোল ও মডেল টেস্ট ম্যানেজমেন্ট এক্সেস লাভ করবেন।
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E8F0] dark:border-[#24324E]">
-              <button
-                type="button"
-                onClick={() => setShowTeacherAppModal(false)}
-                className="min-h-[44px] px-4 py-2 bg-slate-100 dark:bg-slate-800 text-[#475569] dark:text-[#CBD5E1] rounded-xl text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-              >
-                বাতিল
-              </button>
-              <button
-                type="submit"
-                disabled={appSubmitting}
-                className="min-h-[44px] px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
-              >
-                {appSubmitting ? 'জমা হচ্ছে...' : 'আবেদন জমা দিন'}
-              </button>
-            </div>
-          </form>
-        </div>
-      </AdaptiveModalPortal>
     </div>
   );
 };

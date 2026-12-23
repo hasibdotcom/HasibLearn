@@ -29,10 +29,9 @@ import { BottomNav } from './components/common/BottomNav';
 import { LogoIntroAnimation } from './components/common/LogoIntroAnimation';
 import { HasibLearnLogo } from './components/common/HasibLearnLogo';
 import { GlobalWatermarkLogo } from './components/common/GlobalWatermarkLogo';
-import { LiveNoticeBanner } from './components/common/LiveNoticeBanner';
 import { AppUpdateModal } from './components/common/AppUpdateModal';
 import { AppErrorBoundary } from './components/common/AppErrorBoundary';
-import { OtpScreenFloatingBanner } from './components/auth/OtpScreenFloatingBanner';
+import { handleDeviceNotificationClickData } from './services/systemNotificationService';
 import { liveUpdateService } from './services/liveUpdateService';
 
 // Pages
@@ -61,8 +60,6 @@ import { CourseDetailScreen } from './components/pages/CourseDetailScreen';
 import { ClassDetailScreen } from './components/pages/ClassDetailScreen';
 import { LiveClassRoomScreen } from './components/pages/LiveClassRoomScreen';
 import { BookmarksScreen } from './components/pages/BookmarksScreen';
-import { TeachersScreen } from './components/pages/TeachersScreen';
-import { TeacherDashboardScreen } from './components/pages/TeacherDashboardScreen';
 import { QuestionCreatorScreen } from './components/pages/QuestionCreatorScreen';
 import { AdminPanelScreen } from './components/pages/AdminPanelScreen';
 import { CertificateVerifyScreen } from './components/pages/CertificateVerifyScreen';
@@ -104,7 +101,9 @@ import { GlobalHeaderNavEditorModal } from './components/cms/GlobalHeaderNavEdit
 
 const SCREEN_ROUTE_ALIASES: Record<string, ScreenType> = {
   live_class_room: 'live_class',
-  teacher_profile: 'teachers',
+  teacher_profile: 'home',
+  teachers: 'home',
+  teacher_dashboard: 'home',
   certificates: 'certificate_verify',
   certificate: 'certificate_verify',
   admin_courses: 'admin_panel',
@@ -144,8 +143,6 @@ const RENDERABLE_SCREENS = new Set<string>([
   'class_detail',
   'live_class',
   'bookmarks',
-  'teachers',
-  'teacher_dashboard',
   'question_creator',
   'admin_panel',
   'search',
@@ -481,10 +478,10 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     if (screen === 'home') return 'home';
     if (['study', 'subjects', 'chapters', 'notes', 'syllabus'].includes(screen)) return 'learn';
     if (['question_bank', 'custom_exam_creator', 'bcs_preli', 'teacher_recruitment', 'bank_jobs', 'ministries', 'edu_officer', 'judicial', 'admission', 'category_hub'].includes(screen)) return 'qbank';
-    if (['courses', 'course_detail', 'class_detail', 'live_class', 'teachers'].includes(screen)) return 'classes';
+    if (['courses', 'course_detail', 'class_detail', 'live_class'].includes(screen)) return 'classes';
     if (['exam_hub', 'exam', 'quiz_result'].includes(screen)) return 'exam';
     if (['ai_assistant', 'ai_math', 'ai_study_plan', 'ai_question_generator'].includes(screen)) return 'ai';
-    if (['profile', 'progress', 'bookmarks', 'settings', 'teacher_dashboard', 'admin_panel', 'certificate_verify', 'visual_cms_editor'].includes(screen)) return 'profile';
+    if (['profile', 'progress', 'bookmarks', 'settings', 'admin_panel', 'certificate_verify', 'visual_cms_editor'].includes(screen)) return 'profile';
     return currentTab;
   };
 
@@ -559,7 +556,6 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     const protectedScreens: ScreenType[] = [
       'profile',
       'admin_panel',
-      'teacher_dashboard',
       'progress',
       'bookmarks',
       'notifications',
@@ -612,6 +608,55 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     return () => window.removeEventListener('hasiblearn:navigate', onGlobalNavigate);
   }, [currentUser]);
 
+  // Global Service Worker notification click router (Desktop/Laptop -> Web App, Mobile -> Phone Email App)
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const handleSwMessage = (ev: MessageEvent) => {
+      const msg = ev.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'hasib_open_email_app') {
+        handleDeviceNotificationClickData({
+          isMobile: true,
+          inboxUrl: typeof msg.inboxUrl === 'string' ? msg.inboxUrl : '',
+          nativeAppUrl: typeof msg.nativeAppUrl === 'string' ? msg.nativeAppUrl : '',
+        });
+      } else if (msg.type === 'hasib_open_web_app') {
+        const targetScreen = typeof msg.targetScreen === 'string' ? msg.targetScreen.trim() : '';
+        const url = typeof msg.url === 'string' ? msg.url.trim() : '';
+        handleDeviceNotificationClickData(
+          {
+            isMobile: false,
+            targetScreen,
+            webUrl: url,
+          },
+          (screen, webUrl) => {
+            if (screen) {
+              navigateTo(screen as ScreenType);
+              return;
+            }
+            if (webUrl && webUrl.startsWith(window.location.origin)) {
+              try {
+                const parsed = new URL(webUrl);
+                const screenParam = parsed.searchParams.get('hl_screen');
+                if (screenParam) {
+                  navigateTo(screenParam as ScreenType);
+                  return;
+                }
+              } catch {}
+            }
+            if (currentUser) {
+              navigateTo('home');
+            }
+          }
+        );
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', handleSwMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+    };
+  }, [currentUser]);
+
   const handleBottomTabChange = (tab: BottomNavTab) => {
     if (tab === 'classes') {
       setShowCoursesComingSoonModal(true);
@@ -637,11 +682,6 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       case 'profile':
         if (isAdmin) {
           navigateTo('admin_panel');
-        } else if (
-          (isRealAdmin && previewMode === 'teacher') ||
-          (!isRealAdmin && authService.isVerifiedTeacher(currentUser))
-        ) {
-          navigateTo('teacher_dashboard');
         } else {
           navigateTo('profile');
         }
@@ -984,10 +1024,6 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         return { titleBn: selectedLiveClass?.titleBn || 'লাইভ ক্লাস রুম', subtitleBn: selectedLiveClass?.teacherNameBn };
       case 'bookmarks':
         return { titleBn: 'আমার বুকমার্কসমূহ' };
-      case 'teachers':
-        return { titleBn: 'শিক্ষকমণ্ডলী' };
-      case 'teacher_dashboard':
-        return { titleBn: 'শিক্ষক ড্যাশবোর্ড' };
       case 'admin_panel':
         return { titleBn: 'অ্যাডমিন কন্ট্রোল প্যানেল' };
       case 'question_creator':
@@ -1117,7 +1153,6 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         <ReorderModal />
         <GlobalThemeEditorModal />
         <GlobalHeaderNavEditorModal />
-        <OtpScreenFloatingBanner />
         <AppUpdateModal />
       </div>
     );
@@ -1150,7 +1185,6 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         <ReorderModal />
         <GlobalThemeEditorModal />
         <GlobalHeaderNavEditorModal />
-        <OtpScreenFloatingBanner />
         <AppUpdateModal />
       </div>
     );
@@ -1244,7 +1278,6 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         <ReorderModal />
         <GlobalThemeEditorModal />
         <GlobalHeaderNavEditorModal />
-        <OtpScreenFloatingBanner />
         <AppUpdateModal />
       </div>
     );
@@ -1271,25 +1304,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         unreadNotificationsCount={unreadNotifCount}
       />
 
-      {/* Live Admin Announcement & Critical Over-The-Air Update Banner (below Header so it never collides with Android status bar) */}
-      {![
-        'category_hub',
-        'bcs_preli',
-        'teacher_recruitment',
-        'bank_jobs',
-        'ministries',
-        'edu_officer',
-        'judicial',
-        'admission',
-        'exam',
-        'quiz_result',
-        'chapters',
-        'live_class',
-        'certificate_verify',
-        'visual_cms_editor',
-      ].includes(activeScreen) && (
-        <LiveNoticeBanner onNavigate={(screen) => navigateTo(screen)} />
-      )}
+      {/* Live notices and alerts are delivered exclusively to the device/OS notification screen */}
 
       {/* Screen Router with bottom spacing for global fixed bottom nav */}
       <main
@@ -1513,37 +1528,8 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
           />
         )}
 
-        {activeScreen === 'teachers' && (
-          <TeachersScreen onNavigate={(screen) => navigateTo(screen)} />
-        )}
-
-        {activeScreen === 'teacher_dashboard' && (
-          (authService.isVerifiedTeacher(currentUser) && !(isRealAdmin && previewMode === 'student')) ? (
-            <TeacherDashboardScreen
-              user={effectiveUser}
-              onNavigate={(screen) => navigateTo(screen)}
-            />
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4 min-h-[400px]">
-              <div className="w-16 h-16 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto shadow-sm">
-                <Sparkles className="w-8 h-8" />
-              </div>
-              <h2 className="text-xl font-bold text-slate-900">অননুমোদিত প্রবেশাধিকার</h2>
-              <p className="text-xs text-slate-600 max-w-xs leading-relaxed">
-                এই ড্যাশবোর্ডটি শুধুমাত্র অ্যাডমিন কর্তৃক অনুমোদিত শিক্ষকদের জন্য সংরক্ষিত।
-              </p>
-              <button
-                onClick={() => navigateTo('home')}
-                className="px-5 py-2.5 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition-all shadow-md"
-              >
-                হোমপেজে ফিরে যান
-              </button>
-            </div>
-          )
-        )}
-
         {activeScreen === 'question_creator' && (
-          authService.isVerifiedTeacher(currentUser) && !(isRealAdmin && previewMode === 'student') ? (
+          isRealAdmin && previewMode === 'admin' ? (
             <QuestionCreatorScreen
               user={effectiveUser}
               onNavigate={(screen) => navigateTo(screen)}
@@ -1555,7 +1541,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
               </div>
               <h2 className="text-xl font-bold text-slate-900">অননুমোদিত প্রবেশাধিকার</h2>
               <p className="text-xs text-slate-600 max-w-xs leading-relaxed">
-                এই ফিচারটি শুধুমাত্র অনুমোদিত শিক্ষক ও অ্যাডমিনের জন্য সংরক্ষিত।
+                এই ফিচারটি শুধুমাত্র অ্যাডমিনের জন্য সংরক্ষিত।
               </p>
               <button
                 onClick={() => navigateTo('home')}
@@ -1802,8 +1788,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
         </div>
       </UniversalModal>
 
-      {/* Floating Heads-Up Alert for Email OTP Dispatch (Zero OTP Digits) */}
-      <OtpScreenFloatingBanner />
+      {/* All OTP & app notifications appear strictly on the device/OS screen */}
 
       {/* Native App Version & Live Update Prompt Modal */}
       <AppUpdateModal />

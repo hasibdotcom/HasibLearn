@@ -606,14 +606,7 @@ class AuthService implements IAuthService {
   }
 
   public isVerifiedTeacher(user: UserProfile | null | undefined = this.currentUser): boolean {
-    if (!user) return false;
-    if (this.isVerifiedAdmin(user)) return true;
-    return (
-      user.role === 'teacher' &&
-      user.teacherStatus !== 'suspended' &&
-      user.teacherStatus !== 'revoked' &&
-      this.hasVerifiedClientSession()
-    );
+    return this.isVerifiedAdmin(user);
   }
 
   public async refreshCurrentUser(): Promise<UserProfile | null> {
@@ -2213,7 +2206,7 @@ class AuthService implements IAuthService {
     const normalizedUser: UserProfile = isSocialSession
       ? {
           ...baseUser,
-          role: baseUser.role === 'teacher' ? 'teacher' : 'student',
+          role: 'student',
           isPremium: Boolean(baseUser.isPremium),
         }
       : isAdminEmail(baseUser.email)

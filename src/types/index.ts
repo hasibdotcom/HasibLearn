@@ -50,11 +50,11 @@ export type ScreenType =
   | 'visual_cms_editor'
   | 'study';
 
-export type UserRole = 'student' | 'teacher' | 'admin';
+export type UserRole = 'student' | 'admin';
 
 export type BottomNavTab = 'home' | 'learn' | 'qbank' | 'classes' | 'exam' | 'ai' | 'profile';
 
-export type AdminPreviewMode = 'admin' | 'teacher' | 'student';
+export type AdminPreviewMode = 'admin' | 'student';
 
 export interface UserProfile {
   id: string;
@@ -2015,7 +2015,7 @@ export interface SupportTicketReply {
   id: string;
   senderId: string;
   senderName: string;
-  senderRole: 'admin' | 'student' | 'teacher';
+  senderRole: 'admin' | 'student';
   messageBn: string;
   createdAt: string;
 }

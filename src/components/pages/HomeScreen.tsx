@@ -288,23 +288,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         )}
 
-        {user?.role === 'teacher' && (
-          <div
-            onClick={() => onNavigate('teacher_dashboard')}
-            className="bg-white dark:bg-[#161F33] text-[#1F2937] dark:text-slate-100 p-2.5 rounded-xl border border-[#BFEBD8] dark:border-emerald-800/60 flex items-center justify-between cursor-pointer shadow-[0_2px_8px_rgba(30,41,59,0.05)] hover:border-[#16A36F] dark:hover:border-emerald-600/80 transition-all"
-          >
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-[#E2F7EE] dark:bg-emerald-950/50 border border-[#BFEBD8] dark:border-emerald-800/60 rounded-lg text-[#22A476] dark:text-emerald-400">
-                <GraduationCap className="w-4 h-4" />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-[#1F2937] dark:text-slate-100">শিক্ষক ড্যাশবোর্ড ও ক্রিয়েটর</h4>
-                <p className="text-[10.5px] text-[#64748B] dark:text-slate-400">নতুন প্রশ্ন তৈরি, প্রশ্নব্যাংক ও ক্লাস পরিচালনা</p>
-              </div>
-            </div>
-            <ChevronRight className="w-4 h-4 text-[#22A476] dark:text-emerald-400" />
-          </div>
-        )}
 
         {/* 2. সিলেবাস সেকশন (Syllabus Header with Target Shortcut -> Search -> Hero Card -> 3 Summary Cards) */}
         <SyllabusHomeSection

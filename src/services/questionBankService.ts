@@ -170,7 +170,7 @@ class QuestionBankService {
     this.syncInProgress = true;
     try {
       const user = authService.getCurrentUserSync();
-      const isPrivileged = Boolean(user && (authService.isVerifiedAdmin(user) || user.role === 'teacher'));
+      const isPrivileged = Boolean(user && authService.isVerifiedAdmin(user));
       let res = await safeApiFetch(isPrivileged ? '/api/admin/question-bank' : '/api/question-bank', { timeoutMs: 8000 });
       if (isPrivileged && !res.ok) {
         res = await safeApiFetch('/api/question-bank', { timeoutMs: 8000 });
@@ -965,7 +965,7 @@ class QuestionBankService {
     creatorName: string = 'Admin Hasib'
   ): MCQQuestion {
     const snap = this.createSnapshot();
-    const status: QuestionStatus = creatorRole === 'teacher' ? 'pending_review' : questionData.status || 'published';
+    const status: QuestionStatus = questionData.status || 'published';
 
     const normalized = this.normalizeQuestion({
       ...questionData,
@@ -1004,7 +1004,7 @@ class QuestionBankService {
     creatorName: string = 'Admin Hasib'
   ): Promise<MCQQuestion> {
     const snap = this.createSnapshot();
-    const status: QuestionStatus = creatorRole === 'teacher' ? 'pending_review' : questionData.status || 'published';
+    const status: QuestionStatus = questionData.status || 'published';
     const normalized = this.normalizeQuestion({
       ...questionData,
       status,
@@ -1043,7 +1043,7 @@ class QuestionBankService {
     const creatorRole: UserRole = isStatus ? 'admin' : (roleOrStatus as UserRole);
     const targetStatus: QuestionStatus | undefined = isStatus ? (roleOrStatus as QuestionStatus) : undefined;
     const statusForItem = (q: Partial<MCQQuestion>): QuestionStatus =>
-      creatorRole === 'teacher' ? 'pending_review' : targetStatus || q.status || 'published';
+      targetStatus || q.status || 'published';
 
     const added: MCQQuestion[] = questionsList.map((q) =>
       this.normalizeQuestion({
@@ -1085,7 +1085,7 @@ class QuestionBankService {
     const creatorRole: UserRole = isStatus ? 'admin' : (roleOrStatus as UserRole);
     const targetStatus: QuestionStatus | undefined = isStatus ? (roleOrStatus as QuestionStatus) : undefined;
     const statusForItem = (q: Partial<MCQQuestion>): QuestionStatus =>
-      creatorRole === 'teacher' ? 'pending_review' : targetStatus || q.status || 'published';
+      targetStatus || q.status || 'published';
 
     const added: MCQQuestion[] = questionsList.map((q) =>
       this.normalizeQuestion({

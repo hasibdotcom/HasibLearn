@@ -60,8 +60,8 @@ class EntitlementService {
 
   public isUserPremium(user: UserProfile | null | undefined): boolean {
     if (!user) return false;
-    // Admins and Teachers have automatic platform clearance
-    if (user.role === 'admin' || user.role === 'teacher') {
+    // Admins have automatic platform clearance
+    if (user.role === 'admin') {
       return true;
     }
     // Check server-authoritative profile flags

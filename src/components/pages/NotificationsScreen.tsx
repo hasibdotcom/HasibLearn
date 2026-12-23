@@ -22,6 +22,10 @@ import {
 } from 'lucide-react';
 import { NotificationItem, NotificationPreferences, ScreenType } from '../../types';
 import { progressGamificationService } from '../../services/progressGamificationService';
+import {
+  getNotificationPermissionState,
+  requestDeviceNotificationPermission,
+} from '../../services/systemNotificationService';
 import { Button } from '../common/Button';
 import { UniversalModal } from '../common/UniversalModal';
 import { useEditablePage } from '../../hooks/useEditablePage';
@@ -132,6 +136,9 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
   const [selectedNotification, setSelectedNotification] = useState<NotificationItem | null>(null);
   const [selectedJobNotice, setSelectedJobNotice] = useState<JobNoticeItem | null>(null);
   const [fcmRequesting, setFcmRequesting] = useState(false);
+  const [osNotifPermission, setOsNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+    getNotificationPermissionState()
+  );
   const [fcmBannerMessage, setFcmBannerMessage] = useState<string | null>(null);
   const [reminderFeedback, setReminderFeedback] = useState<string | null>(null);
 
@@ -187,30 +194,28 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
 
   const handleRequestPushPermission = async () => {
     setFcmRequesting(true);
-    // Real browser Notification API request
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      try {
-        const perm = await Notification.requestPermission();
-        if (perm === 'granted') {
-          if (preferences) {
-            const updated = await progressGamificationService.updatePreferences({
-              fcmEnabled: true,
-              fcmToken: `fcm_${Date.now()}_device_token_demo`,
-            });
-            setPreferences(updated);
-          }
-          setFcmBannerMessage('✅ ব্রাউজার পুশ নোটিফিকেশন সফলভাবে চালু করা হয়েছে!');
-        } else {
-          setFcmBannerMessage('⚠️ পুশ নোটিফিকেশনের অনুমতি প্রদান করা হয়নি।');
+    try {
+      const perm = await requestDeviceNotificationPermission();
+      setOsNotifPermission(perm);
+      if (perm === 'granted') {
+        if (preferences) {
+          const updated = await progressGamificationService.updatePreferences({
+            fcmEnabled: true,
+            fcmToken: `web_sw_${Date.now()}`,
+          });
+          setPreferences(updated);
         }
-      } catch {
-        setFcmBannerMessage('⚠️ পুশ নোটিফিকেশন ইনিশিয়ালাইজেশন সম্পন্ন হয়নি।');
+        setFcmBannerMessage('ডিভাইস স্ক্রিন নোটিফিকেশন চালু হয়েছে। ফোনে ট্যাপ করলে ইমেইল অ্যাপ এবং কম্পিউটারে ওয়েব অ্যাপ খুলবে।');
+      } else if (perm === 'denied') {
+        setFcmBannerMessage('ব্রাউজার/ফোনের সেটিংস থেকে নোটিফিকেশন অনুমতি (Allow) চালু করুন।');
+      } else {
+        setFcmBannerMessage('এই ব্রাউজারে সিস্টেম নোটিফিকেশন সমর্থিত নয়।');
       }
-    } else {
-      setFcmBannerMessage('ℹ️ আপনার ব্রাউজারে ইন-অ্যাপ নোটিফিকেশন সেবা সক্রিয় রয়েছে।');
+    } catch {
+      setFcmBannerMessage('নোটিফিকেশন চালু করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
     }
     setFcmRequesting(false);
-    setTimeout(() => setFcmBannerMessage(null), 4000);
+    setTimeout(() => setFcmBannerMessage(null), 5000);
   };
 
   const handleTogglePref = async (key: keyof NotificationPreferences) => {
@@ -354,8 +359,8 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
       </EditableElement>
 
       <div className="px-4 max-w-4xl mx-auto space-y-3">
-        {/* Push Notification Banner */}
-        {preferences && !preferences.fcmEnabled && (
+        {/* OS / Device Notification Permission Banner */}
+        {osNotifPermission !== 'granted' && (
           <EditableElement
             elementKey="notif_push_banner"
             titleBn="পুশ নোটিফিকেশন অনুমোদন ব্যানার"
@@ -368,9 +373,9 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">পুশ নোটিফিকেশন চালু করুন</h4>
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">মোবাইল / ডিভাইস স্ক্রিনে নোটিফিকেশন চালু করুন</h4>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                    ক্লাস শুরুর ১০ মিনিট আগে এবং পরীক্ষার সময় পার হওয়ার আগেই অ্যালার্ট পান।
+                    নোটিফিকেশন অ্যাপের ভেতরে না এসে সরাসরি ডিভাইস স্ক্রিনে আসবে। ফোনে ট্যাপ করলে ইমেইল অ্যাপ এবং কম্পিউটার/ল্যাপটপে ওয়েব অ্যাপ খুলবে।
                   </p>
                 </div>
               </div>

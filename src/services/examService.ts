@@ -67,8 +67,6 @@ class ExamService {
     const user = authService.getCurrentUserSync();
     if (user && authService.isVerifiedAdmin(user)) {
       await this.syncAdminExamsFromBackend();
-    } else if (user?.role === 'teacher') {
-      await this.syncTeacherExamsFromBackend(user.uid || user.id);
     } else {
       await this.syncPublishedExamsFromBackend();
     }
@@ -383,15 +381,11 @@ class ExamService {
     options?: { creatorName?: string; directPublishAllowed?: boolean }
   ): Exam {
     const isStudent = creatorRole === 'student';
-    const isTeacher = creatorRole === 'teacher';
     const directAllowed = creatorRole === 'admin' || Boolean(options?.directPublishAllowed || examInput.directPublishAllowed);
     const status: ExamStatus = isStudent
       ? 'published'
-      : isTeacher && !directAllowed
-        ? 'draft'
-        : (examInput.status || (creatorRole === 'admin' ? 'published' : 'draft'));
-    const approvalStatus: Exam['approvalStatus'] =
-      creatorRole === 'admin' || directAllowed ? 'approved' : (isTeacher ? 'pending_approval' : 'approved');
+      : (examInput.status || (creatorRole === 'admin' ? 'published' : 'draft'));
+    const approvalStatus: Exam['approvalStatus'] = 'approved';
 
     let resolvedQuestions: MCQQuestion[] = [];
 
@@ -484,7 +478,7 @@ class ExamService {
     this.exams.unshift(newExam);
     this.saveExams();
 
-    if (creatorRole === 'teacher' || creatorRole === 'admin') {
+    if (creatorRole === 'admin') {
       safeApiFetch('/api/teacher/exams', {
         method: 'POST',
         body: JSON.stringify(newExam),
@@ -520,7 +514,7 @@ class ExamService {
     const created = this.createExamInternal(examInput, creatorRole, creatorId, options);
     this.exams.unshift(created);
     this.saveExams();
-    if (creatorRole === 'teacher' || creatorRole === 'admin') {
+    if (creatorRole === 'admin') {
       try {
         const { ok, data } = await safeApiFetch('/api/teacher/exams', {
           method: 'POST',
@@ -554,15 +548,11 @@ class ExamService {
     options?: { creatorName?: string; directPublishAllowed?: boolean }
   ): Exam {
     const isStudent = creatorRole === 'student';
-    const isTeacher = creatorRole === 'teacher';
     const directAllowed = creatorRole === 'admin' || Boolean(options?.directPublishAllowed || examInput.directPublishAllowed);
     const status: ExamStatus = isStudent
       ? 'published'
-      : isTeacher && !directAllowed
-        ? 'draft'
-        : (examInput.status || (creatorRole === 'admin' ? 'published' : 'draft'));
-    const approvalStatus: Exam['approvalStatus'] =
-      creatorRole === 'admin' || directAllowed ? 'approved' : (isTeacher ? 'pending_approval' : 'approved');
+      : (examInput.status || (creatorRole === 'admin' ? 'published' : 'draft'));
+    const approvalStatus: Exam['approvalStatus'] = 'approved';
 
     let resolvedQuestions: MCQQuestion[] = [];
     if (examInput.questions && examInput.questions.length > 0) {

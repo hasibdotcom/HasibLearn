@@ -58,7 +58,7 @@ interface AdminDashboardShellProps {
   searchCandidates?: GlobalSearchCandidate[];
   pendingAlerts?: Array<{ id: string; title: string; detail: string; moduleId: AdminEnterpriseModuleId }>;
   onNavigateApp: (screen: ScreenType) => void;
-  onPreviewMode: (mode: 'teacher' | 'student') => void;
+  onPreviewMode: (mode: 'student') => void;
   onLogout?: () => void;
   children: React.ReactNode;
 }
@@ -73,7 +73,7 @@ export const ADMIN_MODULES: Array<{
   { id: 'students', label: 'Students', labelBn: 'শিক্ষার্থী ব্যবস্থাপনা', icon: Users },
   { id: 'study_management', label: 'Study Management', labelBn: 'স্টাডি ও সিলেবাস CMS', icon: BookOpen },
   { id: 'question_bank', label: 'Question Bank', labelBn: 'প্রশ্ন ব্যাংক স্টুডিও', icon: HelpCircle },
-  { id: 'exam_management', label: 'Exam Management', labelBn: 'পরীক্ষা ও শিক্ষক প্যানেল', icon: ClipboardCheck },
+  { id: 'exam_management', label: 'Exam Management', labelBn: 'পরীক্ষা প্যানেল', icon: ClipboardCheck },
   { id: 'results_rankings', label: 'Results & Rankings', labelBn: 'ফলাফল ও লিডারবোর্ড', icon: Trophy },
   { id: 'notifications', label: 'Notifications', labelBn: 'নোটিফিকেশন ও ব্রডকাস্ট', icon: Bell },
   { id: 'advertisements', label: 'Advertisements', labelBn: 'বিজ্ঞাপন ও ব্যানার', icon: Megaphone },
@@ -477,23 +477,15 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
               <span>অ্যাপ হোম</span>
             </button>
 
-            {/* Preview Switchers */}
+            {/* Preview Switcher (Student Only) */}
             <div className="hidden xl:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
-              <button
-                type="button"
-                onClick={() => onPreviewMode('teacher')}
-                className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-emerald-600 hover:text-white transition-colors flex items-center gap-1 whitespace-nowrap cursor-pointer"
-              >
-                <GraduationCap className="w-3.5 h-3.5" />
-                <span>Teacher Preview</span>
-              </button>
               <button
                 type="button"
                 onClick={() => onPreviewMode('student')}
                 className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-amber-500 hover:text-slate-950 transition-colors flex items-center gap-1 whitespace-nowrap cursor-pointer"
               >
                 <Eye className="w-3.5 h-3.5" />
-                <span>Student Preview</span>
+                <span>শিক্ষার্থী প্রিভিউ</span>
               </button>
             </div>
 
@@ -621,23 +613,12 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
                       type="button"
                       onClick={() => {
                         setProfileMenuOpen(false);
-                        onPreviewMode('teacher');
-                      }}
-                      className="w-full px-3 py-2 rounded-xl text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer xl:hidden"
-                    >
-                      <GraduationCap className="w-3.5 h-3.5" />
-                      <span>Teacher Preview</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileMenuOpen(false);
                         onPreviewMode('student');
                       }}
                       className="w-full px-3 py-2 rounded-xl text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer xl:hidden"
                     >
                       <Eye className="w-3.5 h-3.5" />
-                      <span>Student Preview</span>
+                      <span>শিক্ষার্থী প্রিভিউ</span>
                     </button>
                     {onLogout && (
                       <button

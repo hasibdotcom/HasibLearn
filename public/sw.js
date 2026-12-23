@@ -1,4 +1,4 @@
-// Network-only Service Worker (Zero Asset Caching, Security-Safe Native Email Launch)
+// Network-only Service Worker (Zero Asset Caching, Device-Specific Notification Routing)
 self.addEventListener('install', () => {
   self.skipWaiting();
 });
@@ -50,7 +50,8 @@ function getSafeNativeEmailUrl(rawUrl) {
     lower.startsWith('googlegmail://') ||
     lower.startsWith('ms-outlook://') ||
     lower.startsWith('ymail://') ||
-    lower.startsWith('message://')
+    lower.startsWith('message://') ||
+    lower.startsWith('mailto:')
   ) {
     return trimmed;
   }
@@ -67,47 +68,136 @@ function getSafeNativeEmailUrl(rawUrl) {
   return '';
 }
 
+function getSafeWebUrl(rawUrl, targetScreen) {
+  const origin = self.location.origin;
+  const fallback = `${origin}/`;
+  if (typeof targetScreen === 'string' && /^[a-z0-9_]+$/i.test(targetScreen.trim())) {
+    return `${origin}/?hl_screen=${encodeURIComponent(targetScreen.trim())}`;
+  }
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return fallback;
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith('/')) {
+    return `${origin}${trimmed}`;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.origin === origin && (parsed.protocol === 'https:' || parsed.protocol === 'http:')) {
+      return parsed.toString();
+    }
+  } catch (_) {}
+  return fallback;
+}
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (_) {
+    try {
+      payload = { body: event.data ? event.data.text() : '' };
+    } catch (_) {
+      payload = {};
+    }
+  }
+
+  const title = typeof payload.title === 'string' && payload.title.trim()
+    ? payload.title.trim()
+    : 'Hasib Learn';
+  const body = typeof payload.body === 'string' ? payload.body.trim() : '';
+  if (!body) return;
+
+  const targetScreen = typeof payload.targetScreen === 'string' ? payload.targetScreen : '';
+  const data = {
+    action: payload.action || 'device_notification',
+    isMobile: Boolean(payload.isMobile),
+    webUrl: getSafeWebUrl(payload.webUrl, targetScreen),
+    targetScreen,
+    inboxUrl: getSafeInboxUrl(payload.inboxUrl),
+    nativeAppUrl: getSafeNativeEmailUrl(payload.nativeAppUrl),
+    noticeId: typeof payload.noticeId === 'string' ? payload.noticeId : '',
+  };
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: '/assets/branding/hasiblearn-logo-icon-192.png',
+      badge: '/assets/branding/hasiblearn-logo-icon-64.png',
+      tag: payload.tag || data.noticeId || 'hasiblearn-push',
+      renotify: true,
+      requireInteraction: Boolean(payload.requireInteraction),
+      vibrate: [160, 80, 160],
+      data,
+    })
+  );
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const data = event.notification.data || {};
+  const isMobile = Boolean(data.isMobile);
   const inboxUrl = getSafeInboxUrl(data.inboxUrl);
   const nativeAppUrl = getSafeNativeEmailUrl(data.nativeAppUrl);
-  const preferNative = Boolean(data.isMobile && nativeAppUrl);
+  const targetScreen = typeof data.targetScreen === 'string' ? data.targetScreen.trim() : '';
+  const webUrl = getSafeWebUrl(data.webUrl, targetScreen);
 
   event.waitUntil(
     (async () => {
-      // On mobile, prioritize launching the native Email/Gmail app directly instead of a web tab
-      if (preferNative && self.clients.openWindow) {
+      const allClients = await self.clients
+        .matchAll({ type: 'window', includeUncontrolled: true })
+        .catch(() => []);
+
+      // ── PHONE / MOBILE: Always open the phone's Email app message directly ──
+      if (isMobile) {
+        if (allClients && allClients.length > 0) {
+          const client = allClients[0];
+          try {
+            if ('focus' in client) await client.focus();
+          } catch (_) {}
+          try {
+            client.postMessage({
+              type: 'hasib_open_email_app',
+              inboxUrl,
+              nativeAppUrl,
+              isMobile: true,
+            });
+            return;
+          } catch (_) {}
+        }
+
+        if (nativeAppUrl && self.clients.openWindow) {
+          try {
+            const openedNative = await self.clients.openWindow(nativeAppUrl);
+            if (openedNative) return;
+          } catch (_) {}
+        }
+
         try {
-          const openedNative = await self.clients.openWindow(nativeAppUrl);
-          if (openedNative) return;
+          if (self.clients.openWindow) {
+            await self.clients.openWindow(inboxUrl);
+          }
+        } catch (_) {}
+        return;
+      }
+
+      // ── DESKTOP / LAPTOP: Always open / focus the Web App directly ──
+      if (allClients && allClients.length > 0) {
+        const client = allClients[0];
+        try {
+          if ('focus' in client) await client.focus();
+        } catch (_) {}
+        try {
+          client.postMessage({
+            type: 'hasib_open_web_app',
+            url: webUrl,
+            targetScreen,
+          });
+          return;
         } catch (_) {}
       }
 
-      // If an active app client exists (e.g. Android WebView APK with HasibSystemBar bridge), let it launch native mail app
-      try {
-        const allClients = await self.clients.matchAll({
-          type: 'window',
-          includeUncontrolled: true,
-        });
-        if (allClients && allClients.length > 0) {
-          const client = allClients[0];
-          if ('focus' in client) {
-            await client.focus();
-          }
-          client.postMessage({
-            type: 'hasib_open_email_app',
-            inboxUrl,
-            nativeAppUrl: preferNative ? nativeAppUrl : '',
-          });
-          return;
-        }
-      } catch (_) {}
-
-      // Desktop or no active client fallback: open verified email inbox
       try {
         if (self.clients.openWindow) {
-          await self.clients.openWindow(inboxUrl);
+          await self.clients.openWindow(webUrl);
         }
       } catch (_) {}
     })()
