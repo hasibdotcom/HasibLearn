@@ -87,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className="sticky top-0 z-40 bg-white/95 dark:bg-[#0D1520]/95 backdrop-blur-md border-b border-[#E1E7EE] dark:border-slate-800 px-3 sm:px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.5rem)] sm:pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.625rem)] pb-2 sm:pb-2.5 shadow-[0_2px_8px_rgba(30,41,59,0.05)] transition-all"
+      className="sticky top-0 z-40 bg-white/[0.97] dark:bg-[#0D1520]/[0.97] border-b border-[#E1E7EE] dark:border-slate-800 px-3 sm:px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.5rem)] sm:pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.625rem)] pb-2 sm:pb-2.5 shadow-[0_2px_8px_rgba(30,41,59,0.05)]"
     >
       <div className="flex items-center justify-between gap-2 max-w-5xl mx-auto">
         {/* Left Side: Back button or App Logo */}
@@ -115,7 +115,7 @@ export const Header: React.FC<HeaderProps> = ({
               title={isEditModeActive ? 'হেডার ও লোগো এডিট করতে ক্লিক করুন' : 'Hasib Learn হোম'}
             >
               {navConfig.logoVisible !== false && (
-                <HasibLearnLogo variant="icon" size="sm" animated />
+                <HasibLearnLogo variant="icon" size="sm" />
               )}
               <div className="leading-tight">
                 <span className="font-extrabold text-base tracking-tight text-[#1F2937] dark:text-white font-english inline-flex items-baseline gap-1">
@@ -126,7 +126,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <span className="transition-colors duration-200 group-hover:text-[#0A5363] dark:group-hover:text-emerald-300">
                         Hasib
                       </span>
-                      <span className="hl-color-flow-text">Learn</span>
+                      <span className="bg-gradient-to-r from-[#0A5363] via-[#059669] to-[#10B981] dark:from-[#34D399] dark:via-[#2DD4BF] dark:to-[#10B981] bg-clip-text text-transparent">Learn</span>
                     </>
                   )}
                 </span>

@@ -813,16 +813,16 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({ user, onNavigate }) =>
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-20 -right-12 w-56 h-56 rounded-full bg-[#F59E0B]/20 blur-3xl"
+              className="pointer-events-none absolute -top-20 -right-12 w-56 h-56 rounded-full bg-[radial-gradient(circle,rgba(245,158,11,0.28)_0%,transparent_70%)]"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-20 left-1/4 w-64 h-36 rounded-full bg-[#FB7185]/18 blur-3xl"
+              className="pointer-events-none absolute -bottom-20 left-1/4 w-64 h-44 rounded-full bg-[radial-gradient(circle,rgba(251,113,133,0.25)_0%,transparent_70%)]"
             />
 
             <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-white/12 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0 shadow-inner">
+                <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 shadow-inner">
                   <BookOpen className="w-4.5 h-4.5 sm:w-5.5 sm:h-5.5 text-[#FDE68A]" />
                 </div>
                 <div className="min-w-0 flex-1">

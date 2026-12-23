@@ -133,8 +133,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   useEffect(() => {
     void loadRealHomeStats();
+    let progressTimer: ReturnType<typeof setTimeout> | null = null;
     const unsubProgress = progressGamificationService.subscribe(() => {
-      void loadRealHomeStats();
+      if (progressTimer) clearTimeout(progressTimer);
+      progressTimer = setTimeout(() => {
+        progressTimer = null;
+        void loadRealHomeStats();
+      }, 250);
     });
     const unsubTracker = studyTrackerService.subscribe(() => {
       const items = studyTrackerService.getAllStudyItems(user);
@@ -157,6 +162,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     const unsubAdminProfile = settingsService.subscribePublicAdminProfile(setPublicAdminProfile);
     settingsService.fetchPublicAdminProfile().catch(() => {});
     return () => {
+      if (progressTimer) clearTimeout(progressTimer);
       unsubProgress();
       unsubTracker();
       unsubContent();

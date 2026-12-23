@@ -108,12 +108,12 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
         disableDirectClick
       >
         <div className="relative overflow-hidden bg-gradient-to-br from-[#064E3B] via-[#0F4C5C] to-[#1E1B4B] text-white px-3.5 pt-3.5 pb-0 rounded-b-[26px] shadow-lg text-center">
-          {/* Subtle Ambient Glows */}
-          <div className="pointer-events-none absolute -top-12 -left-10 w-36 h-36 rounded-full bg-emerald-400/20 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-8 -right-8 w-40 h-40 rounded-full bg-amber-400/15 blur-2xl" />
+          {/* Subtle Ambient Glows (zero-blur GPU-friendly gradients) */}
+          <div className="pointer-events-none absolute -top-12 -left-10 w-44 h-44 rounded-full bg-[radial-gradient(circle,rgba(52,211,153,0.28)_0%,transparent_70%)]" />
+          <div className="pointer-events-none absolute -bottom-8 -right-8 w-48 h-48 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.22)_0%,transparent_70%)]" />
 
           <div className="relative flex items-center justify-between gap-2 mb-2">
-            <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[10.5px] font-bold text-amber-300">
+            <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/15 text-[10.5px] font-bold text-amber-300">
               <Trophy className="w-3 h-3 shrink-0" />
               <span>সেরা র‍্যাঙ্কিং ২০২৬</span>
             </div>

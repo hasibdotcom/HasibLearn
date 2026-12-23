@@ -296,6 +296,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
   });
   const [visualCmsPageKey, setVisualCmsPageKey] = useState<string>('home_visual_cms');
   const [certInitialCode, setCertInitialCode] = useState<string>('');
+  const [navDirection, setNavDirection] = useState<'forward' | 'back' | 'tab'>('tab');
 
   const [adminLocationState, setAdminLocationState] = useState<{
     moduleId?: string;
@@ -452,7 +453,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       });
     }
 
-    if (parsed.screen !== 'courses' && !['splash', 'login', 'signup'].includes(parsed.screen)) {
+    if (!['splash', 'login', 'signup'].includes(parsed.screen)) {
       const nextTab = getTabForScreen(parsed.screen);
       setCurrentScreen(parsed.screen);
       setCurrentTab(nextTab);
@@ -505,6 +506,9 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     });
 
     const unsubscribe = navigationService.subscribe((screen, snapshot, tab) => {
+      if (navigationService.isRestoringBack()) {
+        setNavDirection('back');
+      }
       setCurrentScreen(screen);
       setCurrentTab(tab);
       if (snapshot.categoryHubContext) setCategoryHubContext(snapshot.categoryHubContext);
@@ -523,6 +527,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
   const handleOpenCategoryHub = (ctx: CategoryHubContext) => {
     setCategoryHubContext(ctx);
     const nextTab = getTabForScreen('category_hub');
+    setNavDirection('forward');
     setCurrentScreen('category_hub');
     setCurrentTab(nextTab);
     navigationService.push(
@@ -541,7 +546,11 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
   };
 
   // Navigation Handler with full hierarchical state stack
-  const navigateTo = (screen: ScreenType, resetHistory: boolean = false) => {
+  const navigateTo = (
+    screen: ScreenType,
+    resetHistory: boolean = false,
+    direction?: 'forward' | 'back' | 'tab'
+  ) => {
     const rawTarget = String(screen || '').trim().toLowerCase();
     const resolvedScreen = normalizeScreenRoute(rawTarget);
 
@@ -560,6 +569,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
 
     if (protectedScreens.includes(screen) && !currentUser) {
       setAuthBannerMessage('Please sign in to access this page.');
+      setNavDirection('tab');
       setCurrentScreen('login');
       setCurrentTab('home');
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -567,6 +577,13 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     }
 
     const nextTab = getTabForScreen(screen);
+    if (direction) {
+      setNavDirection(direction);
+    } else if (!resetHistory && screen !== currentScreen) {
+      setNavDirection('forward');
+    } else if (resetHistory) {
+      setNavDirection('tab');
+    }
     setCurrentScreen(screen);
     setCurrentTab(nextTab);
     navigationService.push(
@@ -661,28 +678,32 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
   }, []);
 
   const handleBottomTabChange = (tab: BottomNavTab) => {
+    setNavDirection('tab');
     setCurrentTab(tab);
     switch (tab) {
       case 'home':
-        navigateTo('home');
+        navigateTo('home', false, 'tab');
         break;
       case 'learn':
-        navigateTo('study');
+        navigateTo('study', false, 'tab');
         break;
       case 'qbank':
-        navigateTo('question_bank');
+        navigateTo('question_bank', false, 'tab');
+        break;
+      case 'classes':
+        navigateTo('courses', false, 'tab');
         break;
       case 'exam':
-        navigateTo('exam_hub');
+        navigateTo('exam_hub', false, 'tab');
         break;
       case 'ai':
-        navigateTo('ai_assistant');
+        navigateTo('ai_assistant', false, 'tab');
         break;
       case 'profile':
         if (isAdmin) {
-          navigateTo('admin_panel');
+          navigateTo('admin_panel', false, 'tab');
         } else {
-          navigateTo('profile');
+          navigateTo('profile', false, 'tab');
         }
         break;
     }
@@ -1315,8 +1336,14 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
 
       {/* Screen Router with bottom spacing for global fixed bottom nav */}
       <main
-        key={activeScreen}
-        className="flex-1 flex flex-col w-full max-w-full min-w-0 overflow-x-clip hl-page-enter"
+        key={`${activeScreen}-${activeScreen === 'category_hub' ? categoryHubContext.categoryId : ''}`}
+        className={`flex-1 flex flex-col w-full max-w-full min-w-0 overflow-x-clip ${
+          navDirection === 'back'
+            ? 'hl-page-enter-back'
+            : navDirection === 'forward'
+            ? 'hl-page-enter-forward'
+            : 'hl-page-enter-tab'
+        }`}
         style={{
           paddingBottom: activeScreen === 'exam'
             ? '0px'

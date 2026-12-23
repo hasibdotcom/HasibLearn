@@ -538,20 +538,20 @@ export const NotesPDFScreen: React.FC<NotesPDFScreenProps> = ({
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
           className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0A1E3D] via-[#133A5E] to-[#0D7377] text-white p-4 sm:p-6 shadow-[0_18px_40px_-16px_rgba(10,30,61,0.55)] border border-white/10"
         >
-          {/* Ambient radial light layers */}
+          {/* Ambient radial light layers (zero-blur GPU-friendly) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-20 -right-14 w-64 h-64 rounded-full bg-[#2DD4BF]/18 blur-3xl"
+            className="pointer-events-none absolute -top-20 -right-14 w-64 h-64 rounded-full bg-[radial-gradient(circle,rgba(45,212,191,0.25)_0%,transparent_70%)]"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-20 left-1/3 w-72 h-44 rounded-full bg-[#60A5FA]/16 blur-3xl"
+            className="pointer-events-none absolute -bottom-20 left-1/3 w-72 h-48 rounded-full bg-[radial-gradient(circle,rgba(96,165,250,0.22)_0%,transparent_70%)]"
           />
 
           <div className="relative space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
               <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
                   <BookOpen className="w-6 h-6 sm:w-7 sm:h-7 text-[#5EEAD4]" />
                 </div>
                 <div className="min-w-0">

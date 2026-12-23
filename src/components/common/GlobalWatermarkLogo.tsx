@@ -17,7 +17,7 @@ export const GlobalWatermarkLogo: React.FC = () => {
         src="/assets/branding/hasiblearn-logo-icon.png?v=20261205"
         alt=""
         draggable={false}
-        className="w-[190px] h-[190px] sm:w-[235px] sm:h-[235px] object-contain opacity-[0.075] mix-blend-multiply dark:invert dark:mix-blend-screen dark:opacity-[0.07] select-none pointer-events-none"
+        className="w-[190px] h-[190px] sm:w-[235px] sm:h-[235px] object-contain opacity-[0.055] dark:invert dark:opacity-[0.05] select-none pointer-events-none"
       />
     </div>,
     document.body

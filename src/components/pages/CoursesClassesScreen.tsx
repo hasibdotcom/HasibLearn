@@ -268,7 +268,7 @@ export const CoursesClassesScreen: React.FC<CoursesClassesScreenProps> = ({
         disableDirectClick
       >
         <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-800 text-white px-3.5 sm:px-6 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+1rem)] pb-4 rounded-b-[1.5rem] shadow-md">
-          <div className="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-emerald-400/20 blur-2xl" />
+          <div className="pointer-events-none absolute -top-10 -right-10 w-40 h-40 rounded-full bg-[radial-gradient(circle,rgba(52,211,153,0.28)_0%,transparent_70%)]" />
           <div className="max-w-3xl mx-auto relative z-10 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -302,7 +302,7 @@ export const CoursesClassesScreen: React.FC<CoursesClassesScreenProps> = ({
             </div>
 
             {/* Compact Tab Bar */}
-            <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-black/20 backdrop-blur-xs border border-white/10">
+            <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-black/25 border border-white/10">
               {(['courses', 'recorded', 'live', 'my_courses'] as HubTab[]).map((tabKey) => {
                 const tab = TAB_META[tabKey];
                 const isActive = activeTab === tabKey;
@@ -355,7 +355,7 @@ export const CoursesClassesScreen: React.FC<CoursesClassesScreenProps> = ({
         </div>
 
         {/* Interactive Format Cards (Zero Images, Zero Videos) */}
-        <div key={`grid-${activeTab}`} className="space-y-2.5">
+        <div key={`grid-${activeTab}`} className="space-y-2.5 hl-page-enter-tab">
           {currentTab.formats.map((item, idx) => {
             const Icon = item.icon;
             return (

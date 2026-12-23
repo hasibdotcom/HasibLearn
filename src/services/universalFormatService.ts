@@ -272,20 +272,32 @@ class UniversalFormatService {
     });
   }
 
+  private persistTimer: ReturnType<typeof setTimeout> | null = null;
+
   private persistToLocalStorage() {
-    try {
-      if (typeof localStorage !== 'undefined') {
-        const arr = Array.from(this.formats.values());
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
-
-        const trashArr = Array.from(this.trashFormats.values());
-        localStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(trashArr));
-
-        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(this.deletedIds)));
-      }
-    } catch (e) {
-      console.warn('[UniversalFormatService] Local storage save error:', e);
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
     }
+    this.persistTimer = setTimeout(() => {
+      this.persistTimer = null;
+      try {
+        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(this.deletedIds)));
+        const trashArr = Array.from(this.trashFormats.values());
+        const trashJson = JSON.stringify(trashArr);
+        if (trashJson.length < 1_000_000) {
+          localStorage.setItem(TRASH_STORAGE_KEY, trashJson);
+        }
+        const arr = Array.from(this.formats.values());
+        const formatsJson = JSON.stringify(arr);
+        // Guard against QuotaExceededError & synchronous stalls on oversized datasets (> 3.8MB)
+        if (formatsJson.length < 3_800_000) {
+          localStorage.setItem(STORAGE_KEY, formatsJson);
+        }
+      } catch (e) {
+        // Ignore storage quota errors cleanly; authoritative state stays in memory & server
+      }
+    }, 500);
   }
 
   private isCurrentUserAdmin(): boolean {

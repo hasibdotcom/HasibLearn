@@ -527,16 +527,16 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-16 -right-12 w-48 h-48 rounded-full bg-[#34D399]/20 blur-2xl"
+              className="pointer-events-none absolute -top-16 -right-12 w-52 h-52 rounded-full bg-[radial-gradient(circle,rgba(52,211,153,0.28)_0%,transparent_70%)]"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-20 left-1/3 w-56 h-36 rounded-full bg-[#38BDF8]/18 blur-2xl"
+              className="pointer-events-none absolute -bottom-20 left-1/3 w-56 h-40 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.24)_0%,transparent_70%)]"
             />
 
             <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
               <div className="flex items-start sm:items-center gap-2.5">
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/12 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0 shadow-inner">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 shadow-inner">
                   <BookOpenCheck className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-[#6EE7B7]" />
                 </div>
                 <div className="min-w-0">
