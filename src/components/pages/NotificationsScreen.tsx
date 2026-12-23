@@ -26,6 +26,7 @@ import {
   getNotificationPermissionState,
   requestDeviceNotificationPermission,
 } from '../../services/systemNotificationService';
+import { requestAndRegisterFcmToken } from '../../services/fcmPushService';
 import { Button } from '../common/Button';
 import { UniversalModal } from '../common/UniversalModal';
 import { useEditablePage } from '../../hooks/useEditablePage';
@@ -195,17 +196,25 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({ onNavi
   const handleRequestPushPermission = async () => {
     setFcmRequesting(true);
     try {
-      const perm = await requestDeviceNotificationPermission();
+      const fcmResult = await requestAndRegisterFcmToken({ skipPromptIfAlreadyAsked: false });
+      let perm = fcmResult.permission;
+      if (perm === 'unsupported') {
+        perm = await requestDeviceNotificationPermission();
+      }
       setOsNotifPermission(perm);
       if (perm === 'granted') {
         if (preferences) {
           const updated = await progressGamificationService.updatePreferences({
             fcmEnabled: true,
-            fcmToken: `web_sw_${Date.now()}`,
+            ...(fcmResult.token ? { fcmToken: fcmResult.token } : {}),
           });
           setPreferences(updated);
         }
-        setFcmBannerMessage('ডিভাইস স্ক্রিন নোটিফিকেশন চালু হয়েছে। ফোনে ট্যাপ করলে ইমেইল অ্যাপ এবং কম্পিউটারে ওয়েব অ্যাপ খুলবে।');
+        setFcmBannerMessage(
+          fcmResult.token
+            ? 'ডিভাইস পুশ নোটিফিকেশন (FCM) চালু হয়েছে এবং টোকেন সফলভাবে সংরক্ষিত হয়েছে।'
+            : 'ডিভাইস স্ক্রিন নোটিফিকেশন চালু হয়েছে। ফোনে ট্যাপ করলে ইমেইল অ্যাপ এবং কম্পিউটারে ওয়েব অ্যাপ খুলবে।'
+        );
       } else if (perm === 'denied') {
         setFcmBannerMessage('ব্রাউজার/ফোনের সেটিংস থেকে নোটিফিকেশন অনুমতি (Allow) চালু করুন।');
       } else {

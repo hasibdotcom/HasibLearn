@@ -1977,37 +1977,26 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </div>
         )}
 
-        {/* Official Live Social Media Links */}
-        {(() => {
+        {/* Admin Social Media Links — Strictly visible ONLY inside Admin Profile */}
+        {isVerifiedAdminUser && (() => {
           const activeLinks = socialLinks.filter((l) => l.enabled !== false && l.url);
           if (activeLinks.length === 0) return null;
           return (
-            <div className="bg-white dark:bg-[#131D33] rounded-2xl border border-[#E2E8F0] dark:border-[#24324E] p-4 space-y-2.5 shadow-2xs">
+            <div className="bg-white dark:bg-[#131D33] rounded-2xl border border-[#E2E8F0] dark:border-[#24324E] p-3.5 space-y-2.5 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
-                  অফিসিয়াল সোশ্যাল মিডিয়া
+                  অ্যাডমিন সোশ্যাল মিডিয়া লিংক
                 </h3>
-                <div className="flex items-center gap-2">
-                  {isVerifiedAdminUser && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        try { sessionStorage.setItem('hl_settings_auto_action', 'social'); } catch {}
-                        onNavigate('settings');
-                      }}
-                      className="text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-emerald-600 cursor-pointer"
-                    >
-                      ম্যানেজ
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('settings')}
-                    className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-                  >
-                    সব দেখুন
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    try { sessionStorage.setItem('hl_settings_auto_action', 'social'); } catch {}
+                    onNavigate('settings');
+                  }}
+                  className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                >
+                  ম্যানেজ করুন
+                </button>
               </div>
               <div className="flex flex-wrap gap-2">
                 {activeLinks.map((link) => {

@@ -81,8 +81,8 @@ import {
   PublicLegalKind,
   resolvePublicLegalKindFromPath,
 } from './components/pages/PublicLegalPage';
-import { UniversalModal } from './components/common/UniversalModal';
 import { navigationService } from './services/navigationService';
+import { initFcmPushOnAppOpen } from './services/fcmPushService';
 
 // Global Admin Edit Mode & Universal CMS Architecture
 import { AdminEditProvider, useAdminEdit } from './context/AdminEditContext';
@@ -297,7 +297,6 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
   const [visualCmsPageKey, setVisualCmsPageKey] = useState<string>('home_visual_cms');
   const [certInitialCode, setCertInitialCode] = useState<string>('');
 
-  const [showCoursesComingSoonModal, setShowCoursesComingSoonModal] = useState<boolean>(false);
   const [adminLocationState, setAdminLocationState] = useState<{
     moduleId?: string;
     subTab?: string;
@@ -546,10 +545,6 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     const rawTarget = String(screen || '').trim().toLowerCase();
     const resolvedScreen = normalizeScreenRoute(rawTarget);
 
-    if (resolvedScreen === 'courses') {
-      setShowCoursesComingSoonModal(true);
-      return;
-    }
     screen = resolvedScreen;
 
     // Protected pages requiring authenticated session (mandatory OTP verification)
@@ -657,11 +652,15 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
     };
   }, [currentUser]);
 
+  // Request Web Push notification permission and generate FCM token on app open
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void initFcmPushOnAppOpen();
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const handleBottomTabChange = (tab: BottomNavTab) => {
-    if (tab === 'classes') {
-      setShowCoursesComingSoonModal(true);
-      return;
-    }
     setCurrentTab(tab);
     switch (tab) {
       case 'home':
@@ -1765,36 +1764,6 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       <ReorderModal />
       <GlobalThemeEditorModal />
       <GlobalHeaderNavEditorModal />
-
-      {/* ক্লাস ও কোর্স Temporary Coming-Soon Dialog */}
-      <UniversalModal
-        isOpen={showCoursesComingSoonModal}
-        onClose={() => setShowCoursesComingSoonModal(false)}
-        title="ক্লাস ও কোর্স"
-        icon={<BookOpen className="w-5 h-5" />}
-        themeColor="emerald"
-        maxWidth="sm"
-        footer={
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => setShowCoursesComingSoonModal(false)}
-              className="w-full py-2.5 px-5 rounded-xl bg-gradient-to-r from-[#16A34A] to-[#059669] hover:from-[#15803D] hover:to-[#047857] text-white text-xs sm:text-sm font-bold shadow-xs active:scale-[0.99] transition-all cursor-pointer"
-            >
-              ঠিক আছে
-            </button>
-          </div>
-        }
-      >
-        <div className="py-2 text-center space-y-2">
-          <h3 className="text-base sm:text-lg font-black text-emerald-700 dark:text-emerald-400">
-            সামনে আসছে!
-          </h3>
-          <p className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 leading-relaxed">
-            এই ফিচারটি খুব শীঘ্রই চালু করা হবে। আমাদের সঙ্গে থাকার জন্য ধন্যবাদ।
-          </p>
-        </div>
-      </UniversalModal>
 
       {/* All OTP & app notifications appear strictly on the device/OS screen */}
 

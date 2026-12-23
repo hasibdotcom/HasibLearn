@@ -44,7 +44,6 @@ import {
   FileDown,
   Plus,
   Loader2,
-  ExternalLink,
   Share2,
   Send,
   Youtube,
@@ -621,7 +620,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto px-4 pt-4 pb-10 space-y-5">
+      <div className="max-w-2xl mx-auto px-3 sm:px-4 pt-3.5 pb-10 space-y-3.5">
         {/* ========================================================
             ADMIN-ONLY SETTINGS CONTROL STUDIO (Strictly hidden from students & preview mode)
            ======================================================== */}
@@ -1644,49 +1643,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 <ChevronRight className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
               </button>
 
-              {/* Public Active Links List */}
-              {socialLinks.filter((l) => l.enabled && l.url).length === 0 ? (
-                <p className="text-xs text-slate-400 dark:text-slate-500 py-1">
-                  এখনো কোনো সামাজিক যোগাযোগ মাধ্যম যুক্ত করা হয়নি।
+              {/* Social media links are intentionally hidden outside Admin Profile */}
+              {!isAdmin && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 px-0.5">
+                  অ্যাডমিনের সামাজিক যোগাযোগের লিংকগুলো দেখতে উপরের <strong className="text-emerald-700 dark:text-emerald-400">অ্যাডমিন প্রোফাইল</strong>-এ প্রবেশ করুন।
                 </p>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {socialLinks
-                    .filter((l) => l.enabled && l.url)
-                    .map((link) => {
-                      const meta = SOCIAL_PLATFORM_OPTIONS.find((p) => p.value === link.platform);
-                      return (
-                        <a
-                          key={link.id}
-                          href={normalizeSocialUrl(link.url)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hl-premier-card flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-50/90 dark:bg-[#162038] border border-slate-200/80 dark:border-slate-700/80 hover:border-emerald-400 dark:hover:border-emerald-500 transition-all group"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span
-                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                                meta?.colorClass || 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400'
-                              }`}
-                            >
-                              {renderSocialPlatformIcon(link.platform)}
-                            </span>
-                            <div className="min-w-0">
-                              <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                                {link.labelBn}
-                              </span>
-                              {link.handleOrDescBn && (
-                                <span className="text-[10.5px] text-slate-500 dark:text-slate-400 block truncate">
-                                  {link.handleOrDescBn}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-500 shrink-0" />
-                        </a>
-                      );
-                    })}
-                </div>
               )}
 
               {/* Admin-Only Management Panel */}

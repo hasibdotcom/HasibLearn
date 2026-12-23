@@ -48,12 +48,7 @@ import { DynamicCmsIcon } from '../cms/DynamicCmsIcon';
 import { cmsService } from '../../services/cmsService';
 import { useAdminEdit } from '../../context/AdminEditContext';
 import { settingsService, PublicAdminProfile } from '../../services/settingsService';
-import {
-  PublicAdminProfileModal,
-  getSocialPlatformMeta,
-  renderSocialPlatformIcon,
-  sanitizeExternalSocialHref,
-} from '../common/PublicAdminProfileModal';
+import { PublicAdminProfileModal } from '../common/PublicAdminProfileModal';
 import { sanitizeAvatarSrc } from '../../constants/defaultAvatars';
 import { SafeAvatar } from '../common/SafeAvatar';
 
@@ -596,12 +591,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           disableDirectClick
         >
         {(() => {
-          const activeLinks = (publicAdminProfile.socialLinks || []).filter(
-            (l) => l.enabled !== false && l.url
-          );
           const avatarSrc = sanitizeAvatarSrc(publicAdminProfile.avatarUrl);
           return (
-            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/75 dark:from-[#0E2226] dark:via-[#111A2E] dark:to-[#102029] border border-emerald-200/80 dark:border-emerald-800/50 shadow-[0_4px_16px_rgba(5,150,105,0.06)] space-y-3">
+            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/75 dark:from-[#0E2226] dark:via-[#111A2E] dark:to-[#102029] border border-emerald-200/80 dark:border-emerald-800/50 shadow-[0_4px_16px_rgba(5,150,105,0.06)]">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <button
                   type="button"
@@ -625,7 +617,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       {publicAdminProfile.titleBn}
                     </p>
                     <p className="text-[10.5px] text-slate-500 dark:text-slate-400 line-clamp-1">
-                      প্রতিষ্ঠাতা ও অ্যাডমিনের সাথে সরাসরি যুক্ত হোন
+                      বিস্তারিত তথ্য দেখতে প্রোফাইলে প্রবেশ করুন
                     </p>
                   </div>
                 </button>
@@ -635,32 +627,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   onClick={() => setShowAdminProfileModal(true)}
                   className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 shadow-xs cursor-pointer transition-colors"
                 >
-                  <span>প্রোফাইল ও সোশ্যাল দেখুন</span>
+                  <span>প্রোফাইল দেখুন</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
-
-              {activeLinks.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-emerald-100/80 dark:border-emerald-900/50">
-                  {activeLinks.map((link) => {
-                    const meta = getSocialPlatformMeta(link.platform);
-                    return (
-                      <a
-                        key={link.id}
-                        href={sanitizeExternalSocialHref(link.url)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-[#162238] border border-slate-200/80 dark:border-slate-700 hover:border-emerald-400 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-all"
-                      >
-                        <span className={`w-5 h-5 rounded-lg flex items-center justify-center ${meta.colorClass}`}>
-                          {renderSocialPlatformIcon(link.platform, 'w-3 h-3')}
-                        </span>
-                        <span className="truncate max-w-[130px]">{link.labelBn || meta.label}</span>
-                      </a>
-                    );
-                  })}
-                </div>
-              )}
             </div>
           );
         })()}
