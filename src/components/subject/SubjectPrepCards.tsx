@@ -1,8 +1,8 @@
 import React from 'react';
 import {
   ChevronsRight,
-  Lock,
-  LockOpen,
+  Crown,
+  CheckCircle2,
   Edit3,
   Trash2,
   ArrowUp,
@@ -78,10 +78,10 @@ export const SubjectExamProgressCard: React.FC<SubjectExamProgressCardProps> = (
           <SubjectPrepBadgeIcon iconKey={iconKey} title={title} className="w-12 h-12 sm:w-13 sm:h-13" />
           {isLocked && (
             <span
-              className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-slate-800 text-white flex items-center justify-center shadow-xs border border-white dark:border-slate-900"
-              title="লক করা"
+              className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-sm border border-white dark:border-slate-900"
+              title="প্রিমিয়াম"
             >
-              <Lock className="w-2.5 h-2.5" />
+              <Crown className="w-2.5 h-2.5" />
             </span>
           )}
         </div>
@@ -159,15 +159,15 @@ export const SubjectExamProgressCard: React.FC<SubjectExamProgressCardProps> = (
               <button
                 type="button"
                 onClick={onToggleLock}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 transition-all ${
                   isLocked
-                    ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300'
-                    : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300'
+                    ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60'
+                    : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60'
                 }`}
-                title={isLocked ? 'আনলক করুন' : 'লক করুন'}
+                title={isLocked ? 'ফ্রি করুন' : 'প্রিমিয়াম করুন'}
               >
-                {isLocked ? <Lock className="w-3 h-3" /> : <LockOpen className="w-3 h-3" />}
-                <span>{isLocked ? 'আনলক' : 'লক'}</span>
+                {isLocked ? <Crown className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3" />}
+                <span>{isLocked ? 'প্রিমিয়াম' : 'ফ্রি'}</span>
               </button>
             )}
             {onTogglePublish && (
@@ -334,23 +334,24 @@ export const SubjectYearChapterRowCard: React.FC<SubjectYearChapterRowCardProps>
           </div>
         </div>
 
-        {/* Right: Circular Black-Ringed Lock Icon (when locked) or Open Progress Indicator + >> */}
+        {/* Right: Sleek Premium Crown Badge or Open Free Progress Indicator + >> */}
         <div className="flex items-center gap-2 shrink-0">
           {isLocked ? (
             <div
-              className="w-9 h-9 rounded-full border-[1.8px] border-slate-800 dark:border-slate-300 bg-white dark:bg-slate-900 flex items-center justify-center text-slate-900 dark:text-slate-100 shadow-2xs"
-              aria-label="লক করা"
-              title="লক করা"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-gradient-to-r from-amber-400/20 to-orange-400/20 border border-amber-400/70 dark:border-amber-500/60 text-amber-700 dark:text-amber-300 text-[10px] font-black shadow-2xs"
+              aria-label="প্রিমিয়াম"
+              title="প্রিমিয়াম"
             >
-              <Lock className="w-4 h-4 stroke-[2.2]" />
+              <Crown className="w-3 h-3 text-amber-500 dark:text-amber-400 shrink-0" />
+              <span>প্রিমিয়াম</span>
             </div>
           ) : (
             <div
-              className="w-9 h-9 rounded-full border-[1.8px] border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-700 dark:text-emerald-300"
-              aria-label="উন্মুক্ত"
-              title="উন্মুক্ত"
+              className="w-8 h-8 rounded-full border border-emerald-400/70 bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400"
+              aria-label="ফ্রি"
+              title="ফ্রি"
             >
-              <LockOpen className="w-4 h-4 stroke-[2.2]" />
+              <CheckCircle2 className="w-4 h-4 stroke-[2.2]" />
             </div>
           )}
 
@@ -370,15 +371,15 @@ export const SubjectYearChapterRowCard: React.FC<SubjectYearChapterRowCardProps>
               <button
                 type="button"
                 onClick={onToggleLock}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 transition-all ${
                   isLocked
-                    ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300'
-                    : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300'
+                    ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60'
+                    : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60'
                 }`}
-                title={isLocked ? 'আনলক করুন' : 'লক করুন'}
+                title={isLocked ? 'ফ্রি করুন' : 'প্রিমিয়াম করুন'}
               >
-                {isLocked ? <Lock className="w-3 h-3" /> : <LockOpen className="w-3 h-3" />}
-                <span>{isLocked ? 'আনলক' : 'লক'}</span>
+                {isLocked ? <Crown className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3" />}
+                <span>{isLocked ? 'প্রিমিয়াম' : 'ফ্রি'}</span>
               </button>
             )}
             {onTogglePublish && (

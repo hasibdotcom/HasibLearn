@@ -18,6 +18,7 @@ import {
   FileSpreadsheet,
   Flag,
   Heart,
+  Crown,
   Lock,
   LockOpen,
   Play,
@@ -658,21 +659,22 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
                 <button
                   type="button"
                   onClick={async () => {
-                    const nextAccess: UniversalAccessLevel = format.accessLevel === 'locked' ? 'free' : 'locked';
+                    const isPrem = format.accessLevel === 'locked' || format.accessLevel === 'premium';
+                    const nextAccess: UniversalAccessLevel = isPrem ? 'free' : 'premium';
                     await universalFormatService.updateFormat(format.id, { accessLevel: nextAccess });
-                    onShowToast(nextAccess === 'locked' ? 'লক করা হয়েছে' : 'আনলক (ফ্রি) করা হয়েছে');
+                    onShowToast(nextAccess === 'premium' ? 'আইটেমটি প্রিমিয়াম করা হয়েছে' : 'আইটেমটি ফ্রি করা হয়েছে');
                   }}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FFFFFF] dark:bg-[#0D1F1D] text-[#0F2A24] dark:text-[#ECFDF5] text-[11px] font-bold border border-[#CBE6DD] dark:border-[#244741] cursor-pointer"
                 >
-                  {format.accessLevel === 'locked' ? (
+                  {format.accessLevel === 'locked' || format.accessLevel === 'premium' ? (
                     <>
-                      <LockOpen className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>আনলক</span>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>ফ্রি করুন</span>
                     </>
                   ) : (
                     <>
-                      <Lock className="w-3.5 h-3.5 text-amber-600" />
-                      <span>লক</span>
+                      <Crown className="w-3.5 h-3.5 text-amber-500" />
+                      <span>প্রিমিয়াম করুন</span>
                     </>
                   )}
                 </button>
@@ -825,15 +827,15 @@ export const BcsQuestionSetModal: React.FC<BcsQuestionSetModalProps> = ({
               </div>
             )}
 
-          {/* Locked notice for student */}
+          {/* Premium access notice for student */}
           {isLockedForStudent ? (
-            <div className="bg-[#FFFFFF] dark:bg-[#0D1F1D] rounded-2xl p-6 border border-amber-200 dark:border-amber-800/60 text-center space-y-2.5">
-              <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 mx-auto flex items-center justify-center">
-                <Lock className="w-6 h-6" />
+            <div className="bg-[#FFFFFF] dark:bg-[#0D1F1D] rounded-2xl p-6 border border-amber-200 dark:border-amber-800/60 text-center space-y-2.5 hl-result-rise">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white mx-auto flex items-center justify-center shadow-md shadow-amber-500/25 hl-crown-float">
+                <Crown className="w-6 h-6" />
               </div>
-              <h3 className="text-sm font-black text-[#0F2A24] dark:text-white">এই সেটটি বর্তমানে লক করা রয়েছে</h3>
+              <h3 className="text-sm font-black text-[#0F2A24] dark:text-white">এটি একটি প্রিমিয়াম প্রশ্ন সেট</h3>
               <p className="text-xs text-[#4B6B63] dark:text-[#8FB8AE] max-w-xs mx-auto leading-relaxed">
-                অ্যাডমিন অনুমোদিত প্রিমিয়াম বা নির্ধারিত সময়ে এই প্রশ্ন সেটটি আনলক করা হবে।
+                এই সেটের সকল প্রশ্ন ও অনুশীলন পরীক্ষা দেখতে প্রিমিয়াম প্ল্যান চালু করুন।
               </p>
             </div>
           ) : filteredQuestions.length === 0 ? (

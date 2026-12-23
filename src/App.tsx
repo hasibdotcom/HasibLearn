@@ -1317,7 +1317,7 @@ function AppContent({ currentUser, setCurrentUser, authLoading }: AppContentProp
       {/* Screen Router with bottom spacing for global fixed bottom nav */}
       <main
         key={activeScreen}
-        className="flex-1 flex flex-col overflow-x-clip animate-fade-up"
+        className="flex-1 flex flex-col w-full max-w-full min-w-0 overflow-x-clip hl-page-enter"
         style={{
           paddingBottom: activeScreen === 'exam'
             ? '0px'

@@ -1,18 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Award,
   Trophy,
-  Medal,
-  Flame,
-  TrendingUp,
-  Sparkles,
+  Crown,
   MapPin,
   Eye,
   EyeOff,
   ShieldCheck,
-  BookOpen,
-  HelpCircle,
-  Clock,
+  Sparkles,
 } from 'lucide-react';
 import { LeaderboardUser, ScreenType, UserProfile } from '../../types';
 import { progressGamificationService } from '../../services/progressGamificationService';
@@ -20,8 +14,8 @@ import { authService } from '../../services/authService';
 import { useEditablePage } from '../../hooks/useEditablePage';
 import { EditableElement } from '../cms/EditableElement';
 import { AdminQuickEditToggle } from '../cms/AdminQuickEditToggle';
-import { sanitizeAvatarSrc } from '../../constants/defaultAvatars';
 import { SafeAvatar } from '../common/SafeAvatar';
+import { toBengaliDigits } from '../../utils/bengali';
 
 interface LeaderboardScreenProps {
   currentUser?: UserProfile | null;
@@ -34,7 +28,7 @@ const LeaderboardAvatar: React.FC<{
   avatarUrl?: string;
   className: string;
   fallbackBgClass?: string;
-}> = ({ name, avatarUrl, className, fallbackBgClass = 'bg-blue-600 text-white' }) => (
+}> = ({ name, avatarUrl, className, fallbackBgClass = 'bg-emerald-600 text-white' }) => (
   <SafeAvatar
     name={name}
     src={avatarUrl}
@@ -43,12 +37,24 @@ const LeaderboardAvatar: React.FC<{
   />
 );
 
+const shortDisplayName = (raw: string): string => {
+  const cleaned = (raw || '').trim();
+  if (!cleaned) return 'শিক্ষার্থী';
+  if (cleaned === 'গোপনীয় শিক্ষার্থী') return 'গোপনীয়';
+  const parts = cleaned.split(/\s+/);
+  if (cleaned.length <= 14 || parts.length <= 1) return cleaned;
+  // Prefer compact 2-token name without ugly mid-word ellipsis on podium
+  if (parts[0].toLowerCase() === 'md' || parts[0].toLowerCase() === 'md.') {
+    return `${parts[0]} ${parts[1]}`;
+  }
+  return parts.slice(0, 2).join(' ');
+};
+
 export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
   currentUser,
-  onNavigate,
   onUpdateUser,
 }) => {
-  const { isEditModeActive } = useEditablePage({
+  useEditablePage({
     pageKey: 'leaderboard',
     pageTitleBn: 'লিডারবোর্ড ও র‍্যাঙ্কিং',
     pageType: 'leaderboard',
@@ -92,170 +98,204 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
   const remaining = users.slice(3);
 
   return (
-    <div className="flex-1 bg-slate-50 dark:bg-[#0B1220] pb-24 sm:pb-16 space-y-4">
-      {/* Header Banner */}
+    <div className="flex-1 bg-slate-50 dark:bg-[#0B1220] pb-20 sm:pb-12 space-y-3 w-full max-w-full overflow-x-clip">
+      {/* Compact Jewel-Toned Header Banner & Animated Podium */}
       <EditableElement
         elementKey="leaderboard_header"
         titleBn="লিডারবোর্ড ব্যানার ও পোডিয়াম"
         type="header"
-        initialData={{ titleBn: 'Hasib Learn মেধা তালিকা', subtitleBn: 'সারাদেশের সেরা শিক্ষার্থীদের র‍্যাঙ্কিং ২০২৬' }}
+        initialData={{ titleBn: 'Hasib Learn মেধা তালিকা', subtitleBn: 'সেরা শিক্ষার্থীদের র‍্যাঙ্কিং ২০২৬' }}
         disableDirectClick
       >
-        <div className="relative bg-gradient-to-b from-blue-800 via-indigo-900 to-slate-900 text-white p-5 rounded-b-3xl shadow-md text-center">
-          <div className="flex items-center justify-end mb-1 sm:mb-0 sm:absolute sm:top-4 sm:right-4">
+        <div className="relative overflow-hidden bg-gradient-to-br from-[#064E3B] via-[#0F4C5C] to-[#1E1B4B] text-white px-3.5 pt-3.5 pb-0 rounded-b-[26px] shadow-lg text-center">
+          {/* Subtle Ambient Glows */}
+          <div className="pointer-events-none absolute -top-12 -left-10 w-36 h-36 rounded-full bg-emerald-400/20 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-8 -right-8 w-40 h-40 rounded-full bg-amber-400/15 blur-2xl" />
+
+          <div className="relative flex items-center justify-between gap-2 mb-2">
+            <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[10.5px] font-bold text-amber-300">
+              <Trophy className="w-3 h-3 shrink-0" />
+              <span>সেরা র‍্যাঙ্কিং ২০২৬</span>
+            </div>
             <AdminQuickEditToggle tone="dark" compact />
           </div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-bold text-amber-300 mb-2">
-            <Trophy className="w-3.5 h-3.5" />
-            <span>সারাদেশের সেরা শিক্ষার্থীদের র‍্যাঙ্কিং ২০২৬</span>
-          </div>
 
-          <h2 className="text-xl font-black mb-1">Hasib Learn মেধা তালিকা</h2>
-          <p className="text-xs text-blue-200 mb-4 max-w-sm mx-auto">
-            প্রতিটি কুইজ, মডেল টেস্ট ও সঠিক উত্তরের মাধ্যমে অর্জিত পয়েন্টের (XP) ভিত্তিতে নিয়মিত আপডেট হয়
+          <h2 className="relative text-base sm:text-lg font-black tracking-tight leading-tight">
+            Hasib Learn মেধা তালিকা
+          </h2>
+          <p className="relative text-[10.5px] text-emerald-100/85 mt-0.5 mb-3 max-w-xs mx-auto leading-snug">
+            মডেল টেস্ট, কুইজ ও সঠিক উত্তরের XP ভিত্তিতে স্বয়ংক্রিয় র‍্যাঙ্কিং
           </p>
 
-          {/* Tab Filters */}
-          <div className="grid grid-cols-5 gap-1 bg-black/30 p-1 rounded-2xl border border-white/10 max-w-md mx-auto text-xs">
+          {/* Compact Animated Tab Switcher */}
+          <div className="relative grid grid-cols-5 gap-1 bg-black/25 backdrop-blur-sm p-1 rounded-xl border border-white/10 max-w-md mx-auto text-[10.5px]">
             {[
               { id: 'weekly', label: 'সাপ্তাহিক' },
               { id: 'monthly', label: 'মাসিক' },
               { id: 'global', label: 'সারাদেশে' },
               { id: 'exam', label: 'পরীক্ষা' },
               { id: 'course', label: 'কোর্স' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
-                  activeTab === tab.id
-                    ? 'bg-blue-500 text-white shadow-xs'
-                    : 'text-blue-200 hover:text-white'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+            ].map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                  className={`py-1.5 rounded-lg font-bold transition-all duration-200 cursor-pointer active:scale-95 ${
+                    active
+                      ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-sm shadow-emerald-950/30'
+                      : 'text-emerald-100/80 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Podium for Top 3 (2nd, 1st, 3rd) */}
+          {/* Compact Animated Top-3 Podium */}
           {users.length > 0 && (
-            <div className="flex items-end justify-center gap-2 sm:gap-4 pt-7 pb-2">
+            <div className="relative grid grid-cols-3 items-end gap-2 max-w-sm mx-auto pt-7 pb-0">
               {/* 2nd Place */}
-              {topThree[1] && (
-                <div className="flex flex-col items-center">
-                  <div className="relative mb-2">
-                    <LeaderboardAvatar
-                      name={topThree[1].name}
-                      avatarUrl={topThree[1].avatarUrl}
-                      className="w-14 h-14 rounded-2xl border-2 border-slate-300 shadow-lg text-base"
-                      fallbackBgClass="bg-slate-200 text-slate-900"
-                    />
-                    <span className="absolute -bottom-2 -right-1 w-6 h-6 rounded-lg bg-slate-300 text-slate-900 font-black text-xs flex items-center justify-center border-2 border-slate-900">
-                      ২
-                    </span>
-                  </div>
-                  <span className="text-xs font-bold text-white max-w-[85px] truncate">
-                    {topThree[1].name}
-                  </span>
-                  <span className="text-[11px] font-extrabold text-blue-200 font-english tabular-nums">
-                    {topThree[1].points} XP
-                  </span>
-                  <div className="w-20 h-16 bg-white/10 rounded-t-2xl mt-2 flex items-center justify-center font-black text-slate-300 text-xl border-t border-x border-white/20 shadow-inner">
-                    🥈
-                  </div>
-                </div>
-              )}
-
-              {/* 1st Place */}
-              {topThree[0] && (
-                <div className="flex flex-col items-center -mt-5">
-                  <div className="relative mb-2">
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 text-amber-400 text-base">
-                      👑
+              <div className="flex flex-col items-center">
+                {topThree[1] && (
+                  <div
+                    className="flex flex-col items-center w-full hl-result-rise"
+                    style={{ '--hl-delay': '120ms' } as React.CSSProperties}
+                  >
+                    <div className="relative mb-1.5">
+                      <LeaderboardAvatar
+                        name={topThree[1].name}
+                        avatarUrl={topThree[1].avatarUrl}
+                        className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl border-2 border-slate-200 shadow-md text-sm"
+                        fallbackBgClass="bg-slate-200 text-slate-900"
+                      />
+                      <span className="absolute -bottom-1.5 -right-1 w-5 h-5 rounded-md bg-gradient-to-br from-slate-200 to-slate-400 text-slate-900 font-black text-[10px] flex items-center justify-center border border-[#0F4C5C] shadow-xs">
+                        ২
+                      </span>
                     </div>
-                    <LeaderboardAvatar
-                      name={topThree[0].name}
-                      avatarUrl={topThree[0].avatarUrl}
-                      className="w-18 h-18 rounded-2xl border-4 border-amber-400 shadow-xl ring-4 ring-amber-400/20 text-xl"
-                      fallbackBgClass="bg-amber-400 text-amber-950"
-                    />
-                    <span className="absolute -bottom-2 -right-1 w-6 h-6 rounded-lg bg-amber-400 text-amber-950 font-black text-xs flex items-center justify-center border-2 border-slate-900">
-                      ১
+                    <span className="text-[10.5px] font-bold text-white leading-tight text-center line-clamp-1 w-full px-0.5">
+                      {shortDisplayName(topThree[1].name)}
                     </span>
+                    <span className="text-[10px] font-extrabold text-cyan-200 font-english tabular-nums mt-0.5">
+                      {topThree[1].points} XP
+                    </span>
+                    <div className="w-full h-12 bg-gradient-to-t from-white/10 to-slate-200/20 rounded-t-xl mt-1.5 flex items-center justify-center border-t border-x border-white/25 backdrop-blur-xs">
+                      <span className="text-lg">🥈</span>
+                    </div>
                   </div>
-                  <span className="text-xs font-bold text-white max-w-[95px] truncate">
-                    {topThree[0].name}
-                  </span>
-                  <span className="text-xs font-extrabold text-amber-300 font-english tabular-nums">
-                    {topThree[0].points} XP
-                  </span>
-                  <div className="w-24 h-22 bg-amber-400/20 rounded-t-2xl mt-2 flex items-center justify-center font-black text-amber-300 text-2xl border-t border-x border-amber-400/40 shadow-inner">
-                    🥇
+                )}
+              </div>
+
+              {/* 1st Place (Center Highlight with Floating Crown) */}
+              <div className="flex flex-col items-center">
+                {topThree[0] && (
+                  <div
+                    className="flex flex-col items-center w-full -mt-3 hl-result-pop"
+                    style={{ '--hl-delay': '40ms' } as React.CSSProperties}
+                  >
+                    <div className="relative mb-1.5">
+                      <div className="absolute -top-4 left-1/2 -translate-x-1/2 hl-crown-float drop-shadow-md">
+                        <Crown className="w-5 h-5 text-amber-300 fill-amber-400" />
+                      </div>
+                      <LeaderboardAvatar
+                        name={topThree[0].name}
+                        avatarUrl={topThree[0].avatarUrl}
+                        className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-[3px] border-amber-300 shadow-xl ring-4 ring-amber-400/25 text-lg"
+                        fallbackBgClass="bg-amber-400 text-amber-950"
+                      />
+                      <span className="absolute -bottom-1.5 -right-1 w-5.5 h-5.5 rounded-md bg-gradient-to-br from-amber-300 to-orange-400 text-amber-950 font-black text-[10.5px] flex items-center justify-center border border-[#0F4C5C] shadow-xs">
+                        ১
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-black text-amber-100 leading-tight text-center line-clamp-1 w-full px-0.5">
+                      {shortDisplayName(topThree[0].name)}
+                    </span>
+                    <span className="text-[10.5px] font-black text-amber-300 font-english tabular-nums mt-0.5">
+                      {topThree[0].points} XP
+                    </span>
+                    <div className="relative overflow-hidden w-full h-16 bg-gradient-to-t from-amber-500/20 to-amber-300/35 rounded-t-2xl mt-1.5 flex items-center justify-center border-t-2 border-x border-amber-300/60 shadow-inner">
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent hl-shimmer-sweep" />
+                      <span className="relative text-2xl">🥇</span>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
 
               {/* 3rd Place */}
-              {topThree[2] && (
-                <div className="flex flex-col items-center">
-                  <div className="relative mb-2">
-                    <LeaderboardAvatar
-                      name={topThree[2].name}
-                      avatarUrl={topThree[2].avatarUrl}
-                      className="w-14 h-14 rounded-2xl border-2 border-amber-600/70 shadow-lg text-base"
-                      fallbackBgClass="bg-amber-700 text-white"
-                    />
-                    <span className="absolute -bottom-2 -right-1 w-6 h-6 rounded-lg bg-amber-700 text-white font-black text-xs flex items-center justify-center border-2 border-slate-900">
-                      ৩
+              <div className="flex flex-col items-center">
+                {topThree[2] && (
+                  <div
+                    className="flex flex-col items-center w-full hl-result-rise"
+                    style={{ '--hl-delay': '180ms' } as React.CSSProperties}
+                  >
+                    <div className="relative mb-1.5">
+                      <LeaderboardAvatar
+                        name={topThree[2].name}
+                        avatarUrl={topThree[2].avatarUrl}
+                        className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl border-2 border-amber-600/80 shadow-md text-sm"
+                        fallbackBgClass="bg-amber-700 text-white"
+                      />
+                      <span className="absolute -bottom-1.5 -right-1 w-5 h-5 rounded-md bg-gradient-to-br from-amber-600 to-orange-700 text-white font-black text-[10px] flex items-center justify-center border border-[#0F4C5C] shadow-xs">
+                        ৩
+                      </span>
+                    </div>
+                    <span className="text-[10.5px] font-bold text-white leading-tight text-center line-clamp-1 w-full px-0.5">
+                      {shortDisplayName(topThree[2].name)}
                     </span>
+                    <span className="text-[10px] font-extrabold text-orange-200 font-english tabular-nums mt-0.5">
+                      {topThree[2].points} XP
+                    </span>
+                    <div className="w-full h-9 bg-gradient-to-t from-white/10 to-amber-500/20 rounded-t-xl mt-1.5 flex items-center justify-center border-t border-x border-amber-500/35 backdrop-blur-xs">
+                      <span className="text-base">🥉</span>
+                    </div>
                   </div>
-                  <span className="text-xs font-bold text-white max-w-[85px] truncate">
-                    {topThree[2].name}
-                  </span>
-                  <span className="text-[11px] font-extrabold text-blue-200 font-english tabular-nums">
-                    {topThree[2].points} XP
-                  </span>
-                  <div className="w-20 h-12 bg-white/10 rounded-t-2xl mt-2 flex items-center justify-center font-black text-amber-500 text-xl border-t border-x border-white/20 shadow-inner">
-                    🥉
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           )}
         </div>
       </EditableElement>
 
-      <div className="px-4 space-y-3">
-        {/* Privacy Toggle Bar */}
+      <div className="px-3 sm:px-4 space-y-2.5">
+        {/* Compact Privacy Toggle Bar */}
         <EditableElement
           elementKey="leaderboard_privacy_card"
           titleBn="লিডারবোর্ড প্রোফাইল দৃশ্যমানতা কন্ট্রোল"
           type="card"
         >
-          <div className="p-3.5 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
-                {isPublic ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
+          <div
+            className="p-2.5 sm:p-3 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200/90 dark:border-slate-800 shadow-2xs flex items-center justify-between gap-2.5 hl-card-pop"
+            style={{ '--hl-delay': '80ms' } as React.CSSProperties}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <div
+                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                  isPublic
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {isPublic ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
               </div>
-              <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-                  {isPublic ? 'লিডারবোর্ডে প্রোফাইল দৃশ্যমান' : 'গোপনীয় মোড (Anonymous)'}
+              <div className="min-w-0">
+                <h4 className="text-[11.5px] font-bold text-slate-900 dark:text-white leading-tight truncate">
+                  {isPublic ? 'প্রোফাইল দৃশ্যমান (পাবলিক)' : 'গোপনীয় মোড (Anonymous)'}
                 </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {isPublic
-                    ? 'আপনার নাম ও জেলা মেধা তালিকায় দেখা যাবে।'
-                    : 'আপনার নাম ও ছবি সর্বজনীন তালিকায় লুকানো থাকবে।'}
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                  {isPublic ? 'নাম ও জেলা মেধা তালিকায় দেখা যাবে' : 'নাম ও ছবি সর্বজনীন তালিকায় লুকানো'}
                 </p>
               </div>
             </div>
 
             <button
+              type="button"
               onClick={handleTogglePrivacy}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
+              className={`px-3 py-1 rounded-lg text-[10.5px] font-black transition-all active:scale-95 cursor-pointer shrink-0 ${
                 isPublic
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700'
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs'
+                  : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
               }`}
             >
               {isPublic ? 'পাবলিক' : 'প্রাইভেট'}
@@ -263,107 +303,112 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
           </div>
         </EditableElement>
 
-        {/* Remaining Ranked List */}
+        {/* Compact Staggered Ranked List */}
         <EditableElement
           elementKey="leaderboard_rankings_list"
           titleBn="শিক্ষার্থীদের মেধা তালিকা"
           type="card"
         >
-          <div className="space-y-2">
-          {loading ? (
-            <div className="p-8 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-slate-500 dark:text-slate-400">
-              মেধা তালিকা লোড হচ্ছে...
-            </div>
-          ) : users.length === 0 ? (
-            <div className="p-8 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 text-center space-y-2">
-              <Trophy className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
-              <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                এখনো কোনো শিক্ষার্থী মেধা তালিকায় পয়েন্ট অর্জন করেনি
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                প্রশ্ন অনুশীলন বা পরীক্ষা শুরু করুন — অর্জিত পয়েন্ট (XP) অনুযায়ী র‍্যাংকিং স্বয়ংক্রিয়ভাবে যুক্ত হবে।
-              </p>
-            </div>
-          ) : (
-          remaining.map((user) => (
-            <div
-              key={user.userId}
-              className={`p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
-                user.isCurrentUser
-                  ? 'bg-blue-50/90 dark:bg-blue-950/40 border-blue-300 dark:border-blue-700 ring-2 ring-blue-400/30 shadow-xs'
-                  : 'bg-white dark:bg-[#131C31] border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-[#18233D]'
-              }`}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span
-                  className={`w-7 h-7 rounded-xl flex items-center justify-center font-black text-xs tabular-nums shrink-0 ${
-                    user.rank <= 10
-                      ? 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+          <div className="space-y-1.5">
+            {loading ? (
+              <div className="p-6 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200/80 dark:border-slate-800 text-center space-y-2">
+                <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                  মেধা তালিকা লোড হচ্ছে...
+                </p>
+              </div>
+            ) : users.length === 0 ? (
+              <div className="p-6 rounded-2xl bg-white dark:bg-[#131C31] border border-slate-200/80 dark:border-slate-800 text-center space-y-1.5">
+                <Trophy className="w-7 h-7 text-amber-400 mx-auto" />
+                <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                  এখনো কোনো পয়েন্ট অর্জিত হয়নি
+                </p>
+                <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                  পরীক্ষা বা কুইজ দিন — অর্জিত XP অনুযায়ী র‍্যাঙ্কিং স্বয়ংক্রিয়ভাবে যুক্ত হবে।
+                </p>
+              </div>
+            ) : remaining.length > 0 ? (
+              remaining.map((user, idx) => (
+                <div
+                  key={user.userId}
+                  style={{ '--hl-delay': `${Math.min(idx, 10) * 45}ms` } as React.CSSProperties}
+                  className={`hl-card-pop px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-2xl border transition-all flex items-center justify-between gap-2.5 ${
+                    user.isCurrentUser
+                      ? 'bg-gradient-to-r from-emerald-50 to-teal-50/70 dark:from-emerald-950/50 dark:to-teal-950/40 border-emerald-400/70 dark:border-emerald-600/70 shadow-sm'
+                      : 'bg-white dark:bg-[#131C31] border-slate-200/80 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700'
                   }`}
                 >
-                  {user.rank}
-                </span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`w-6 h-6 rounded-lg flex items-center justify-center font-black text-[10.5px] tabular-nums shrink-0 ${
+                        user.rank <= 10
+                          ? 'bg-gradient-to-br from-emerald-500/15 to-teal-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-700/60'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {toBengaliDigits(user.rank)}
+                    </span>
 
-                <LeaderboardAvatar
-                  name={user.name}
-                  avatarUrl={user.avatarUrl}
-                  className="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0 text-sm"
-                />
+                    <LeaderboardAvatar
+                      name={user.name}
+                      avatarUrl={user.avatarUrl}
+                      className="w-8.5 h-8.5 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0 text-xs"
+                    />
 
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                      {user.name}
-                    </h4>
-                    {user.isCurrentUser && (
-                      <span className="px-1.5 py-0.2 rounded bg-blue-600 text-white text-[9px] font-bold">
-                        আপনি
-                      </span>
-                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1 min-w-0">
+                        <h4 className="text-[11.5px] font-bold text-slate-900 dark:text-white truncate">
+                          {user.name}
+                        </h4>
+                        {user.isCurrentUser && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[9px] font-black shrink-0">
+                            আপনি
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+                        <span className="inline-flex items-center gap-0.5 truncate">
+                          <MapPin className="w-2.5 h-2.5 text-emerald-500 shrink-0" />
+                          {user.districtBn}
+                        </span>
+                        <span aria-hidden="true">•</span>
+                        <span className="truncate">{user.badgeBn}</span>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                    <span className="flex items-center gap-0.5">
-                      <MapPin className="w-3 h-3 text-slate-400" />
-                      {user.districtBn}
+                  <div className="text-right shrink-0">
+                    <span className="inline-flex items-center gap-0.5 text-[12px] font-black font-english tabular-nums text-emerald-700 dark:text-emerald-400">
+                      <Sparkles className="w-2.5 h-2.5 text-amber-500" />
+                      {user.points} XP
                     </span>
-                    <span>•</span>
-                    <span>{user.badgeBn}</span>
+                    <p className="text-[9.5px] text-slate-400 tabular-nums">
+                      {toBengaliDigits(user.accuracy)}% সঠিক
+                    </p>
                   </div>
                 </div>
-              </div>
-
-              <div className="text-right shrink-0">
-                <span className="text-sm font-black font-english tabular-nums text-blue-700 dark:text-sky-400">
-                  {user.points} XP
-                </span>
-                <p className="text-[10px] text-slate-400 font-english tabular-nums">{user.accuracy}% নির্ভুলতা</p>
-              </div>
-            </div>
-          ))
-          )}
-        </div>
-      </EditableElement>
-
-      {/* Fair Play & Points Info Card */}
-      <EditableElement
-        elementKey="leaderboard_fairplay_card"
-        titleBn="পয়েন্ট ও ফেয়ার প্লে পলিসি কার্ড"
-        type="card"
-      >
-        <div className="p-4 rounded-2xl bg-slate-100/80 dark:bg-[#131C31] border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-slate-800 dark:text-white font-bold">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>পয়েন্ট ও ফেয়ার প্লে পলিসি</span>
+              ))
+            ) : null}
           </div>
-          <p className="text-[11px] leading-relaxed">
-            মডেল টেস্ট শেষ করলে +২০ XP, কুইজে +১০ XP, ক্লাস দেখলে +১৫ XP এবং প্রতিটি সঠিক উত্তরের জন্য
-            পয়েন্ট বৃদ্ধি পায়। সার্ভার অ্যালগরিদমের মাধ্যমে স্বয়ংক্রিয়ভাবে মেধা তালিকা হালনাগাদ করা হয়।
-          </p>
-        </div>
-      </EditableElement>
+        </EditableElement>
+
+        {/* Compact Fair Play Info Strip */}
+        <EditableElement
+          elementKey="leaderboard_fairplay_card"
+          titleBn="পয়েন্ট ও ফেয়ার প্লে পলিসি কার্ড"
+          type="card"
+        >
+          <div className="px-3 py-2.5 rounded-2xl bg-gradient-to-r from-slate-100/90 to-emerald-50/50 dark:from-[#131C31] dark:to-[#0E241C]/60 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 space-y-1">
+            <div className="flex items-center gap-1.5 text-slate-800 dark:text-white text-[11px] font-bold">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>পয়েন্ট ও ফেয়ার প্লে নীতিমালা</span>
+            </div>
+            <p className="text-[10px] leading-relaxed">
+              মডেল টেস্টে +২০ XP, কুইজে +১০ XP এবং প্রতিটি সঠিক উত্তরে বোনাস পয়েন্ট যুক্ত হয়ে র‍্যাঙ্কিং স্বয়ংক্রিয়ভাবে হালনাগাদ হয়।
+            </p>
+          </div>
+        </EditableElement>
+      </div>
     </div>
-  </div>
-);
+  );
 };

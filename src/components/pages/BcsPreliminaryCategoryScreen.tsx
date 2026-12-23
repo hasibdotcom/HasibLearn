@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   Calendar,
@@ -497,7 +498,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
 
   const handlePrepareModelTestExam = (card: ModelTestCardConfig) => {
     if (!isAdmin && (card.accessLevel === 'locked' || card.accessLevel === 'premium')) {
-      showToast('এই মডেল টেস্টটি বর্তমানে লক করা রয়েছে');
+      showToast('এটি প্রিমিয়াম মডেল টেস্ট — দেখতে প্রিমিয়াম প্ল্যান চালু করুন');
       return;
     }
 
@@ -684,9 +685,9 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
 
   const handleToggleFormatLock = async (fmt: UniversalFormatRecord) => {
     if (!isAdmin) return;
-    const nextAccess = fmt.accessLevel === 'locked' ? 'free' : 'locked';
+    const nextAccess = fmt.accessLevel === 'locked' || fmt.accessLevel === 'premium' ? 'free' : 'premium';
     await universalFormatService.updateFormat(fmt.id, { accessLevel: nextAccess });
-    showToast(nextAccess === 'locked' ? 'লক করা হয়েছে' : 'আনলক করা হয়েছে');
+    showToast(nextAccess === 'premium' ? 'আইটেমটি প্রিমিয়াম করা হয়েছে' : 'আইটেমটি ফ্রি করা হয়েছে');
   };
 
   const handleMoveFormatOrder = async (
@@ -1041,7 +1042,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                     isAdmin={isAdmin}
                     onClick={() => {
                       if (!isAdmin && isLocked) {
-                        showToast('এই পরীক্ষাটি বর্তমানে লক করা রয়েছে।');
+                        showToast('এটি প্রিমিয়াম পরীক্ষা — অ্যাক্সেস করতে প্রিমিয়াম প্ল্যান দেখুন।');
                         return;
                       }
                       setSelectedQuestionSet({
@@ -1135,7 +1136,7 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
                     isAdmin={isAdmin}
                     onClick={() => {
                       if (!isAdmin && isLocked) {
-                        showToast('এই বিষয়টি বর্তমানে লক করা রয়েছে।');
+                        showToast('এটি প্রিমিয়াম বিষয় — অ্যাক্সেস করতে প্রিমিয়াম প্ল্যান দেখুন।');
                         return;
                       }
                       setSelectedQuestionSet({
@@ -1867,43 +1868,49 @@ export const BcsPreliminaryCategoryScreen: React.FC<BcsPreliminaryCategoryScreen
         />
       )}
 
-      {/* FULLSCREEN LIVE EXAM RUNNER ("পরীক্ষা দিন") */}
-      {runningExamState && (
-        <div className="fixed inset-0 z-[55] bg-slate-100 dark:bg-[#0B1220] overflow-y-auto flex flex-col pt-[var(--hl-safe-top,env(safe-area-inset-top,0px))] pb-[var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))]">
-          <MCQExamScreen
-            exam={runningExamState.exam}
-            onSubmitExam={handleSubmitBcsExam}
-            onCancelExam={() => {
-              examService.clearActiveSession(runningExamState.exam.id);
-              setRunningExamState(null);
-            }}
-          />
-        </div>
-      )}
+      {/* FULLSCREEN LIVE EXAM RUNNER ("পরীক্ষা দিন") — Portaled above BottomNav */}
+      {runningExamState &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[80] bg-slate-100 dark:bg-[#0B1220] overflow-y-auto flex flex-col hl-page-enter pt-[var(--hl-safe-top,env(safe-area-inset-top,0px))] pb-[var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))]">
+            <MCQExamScreen
+              exam={runningExamState.exam}
+              onSubmitExam={handleSubmitBcsExam}
+              onCancelExam={() => {
+                examService.clearActiveSession(runningExamState.exam.id);
+                setRunningExamState(null);
+              }}
+            />
+          </div>,
+          document.body
+        )}
 
-      {/* FULLSCREEN EXAM RESULT SCREEN */}
-      {completedResultState && (
-        <div className="fixed inset-0 z-[55] bg-slate-50 dark:bg-[#0B1220] overflow-y-auto flex flex-col pt-[var(--hl-safe-top,env(safe-area-inset-top,0px))] pb-[var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))]">
-          <QuizResultScreen
-            result={completedResultState.submission}
-            onRetakeExam={() => {
-              const { testId, exam, examDate } = completedResultState;
-              setCompletedResultState(null);
-              setPendingInstructionExam({ testId, exam, examDate });
-            }}
-            onStartWrongPractice={(wrongExam) => {
-              const { testId, examDate } = completedResultState;
-              setCompletedResultState(null);
-              setPendingInstructionExam({ testId, exam: wrongExam, examDate });
-            }}
-            onNavigate={(screen) => {
-              setCompletedResultState(null);
-              onNavigate(screen);
-            }}
-            onBack={() => setCompletedResultState(null)}
-          />
-        </div>
-      )}
+      {/* FULLSCREEN EXAM RESULT SCREEN — Portaled above BottomNav */}
+      {completedResultState &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[80] bg-slate-50 dark:bg-[#0B1220] overflow-y-auto flex flex-col hl-page-enter pt-[var(--hl-safe-top,env(safe-area-inset-top,0px))] pb-[var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))]">
+            <QuizResultScreen
+              result={completedResultState.submission}
+              onRetakeExam={() => {
+                const { testId, exam, examDate } = completedResultState;
+                setCompletedResultState(null);
+                setPendingInstructionExam({ testId, exam, examDate });
+              }}
+              onStartWrongPractice={(wrongExam) => {
+                const { testId, examDate } = completedResultState;
+                setCompletedResultState(null);
+                setPendingInstructionExam({ testId, exam: wrongExam, examDate });
+              }}
+              onNavigate={(screen) => {
+                setCompletedResultState(null);
+                onNavigate(screen);
+              }}
+              onBack={() => setCompletedResultState(null)}
+            />
+          </div>,
+          document.body
+        )}
 
       {/* Global Universal Format Editor Modal */}
       <UniversalFormatEditorModal

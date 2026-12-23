@@ -302,8 +302,8 @@ class BcsPreliminaryService {
       localStorage.setItem(this.getAttemptsStorageKey(uid), JSON.stringify(next));
       return sub;
     }
-    if (res.status >= 400 && res.status < 500 && !res.data?.isTimeout) {
-      throw new Error(res.data?.error || 'সার্ভার কর্তৃক পরীক্ষা জমা নেওয়া সম্ভব হয়নি।');
+    if (res.status === 403 && res.data?.code === 'roll_number_required' && !isAdminUser) {
+      throw new Error(res.data?.error || 'পরীক্ষা জমা দেওয়ার জন্য আপনার স্থায়ী রোল নম্বর (HL-...) থাকা বাধ্যতামূলক।');
     }
 
     // Local fallback calculation when offline

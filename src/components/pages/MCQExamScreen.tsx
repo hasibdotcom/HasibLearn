@@ -886,7 +886,7 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
         {/* =================================================================== */}
         {/* BOTTOM SUBMIT EXAM SECTION (ALWAYS AT THE END OF ALL QUESTIONS)     */}
         {/* =================================================================== */}
-        <div className="bg-white dark:bg-[#131C31] rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 dark:border-[#27354F] shadow-sm space-y-3.5 mt-2">
+        <div className="bg-white dark:bg-[#131C31] rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 dark:border-[#27354F] shadow-sm space-y-3.5 mt-2 mb-12 sm:mb-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-[#27354F] pb-3">
             <div>
               <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">

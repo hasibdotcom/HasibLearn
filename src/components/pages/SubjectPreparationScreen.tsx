@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   BookOpen,
@@ -8,10 +9,12 @@ import {
   Plus,
   Search,
   Check,
-  Lock,
+  Crown,
+  CheckCircle2,
   Trash2,
   X,
   Save,
+  Sparkles,
 } from 'lucide-react';
 import {
   parseExamSubtitleParts,
@@ -421,9 +424,9 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
   // Admin CRUD handlers
   const handleToggleLock = async (fmt: UniversalFormatRecord) => {
     if (!isAdmin) return;
-    const nextAccess = fmt.accessLevel === 'locked' || fmt.accessLevel === 'premium' ? 'free' : 'locked';
+    const nextAccess = fmt.accessLevel === 'locked' || fmt.accessLevel === 'premium' ? 'free' : 'premium';
     await universalFormatService.updateFormat(fmt.id, { accessLevel: nextAccess });
-    showToast(nextAccess === 'locked' ? 'আইটেমটি লক করা হয়েছে' : 'আইটেমটি আনলক করা হয়েছে');
+    showToast(nextAccess === 'premium' ? 'আইটেমটি প্রিমিয়াম করা হয়েছে' : 'আইটেমটি ফ্রি করা হয়েছে');
   };
 
   const handleTogglePublish = async (fmt: UniversalFormatRecord) => {
@@ -508,7 +511,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
           titleEn: itemTitleInput.trim(),
           subtitleBn: builtSubtitle,
           subtitleEn: itemDateInput.trim() || builtSubtitle,
-          accessLevel: itemLockedInput ? 'locked' : 'free',
+          accessLevel: itemLockedInput ? 'premium' : 'free',
           status: itemPublishedInput ? 'published' : 'draft',
           metadata: {
             ...(itemModal.editing.metadata || {}),
@@ -537,7 +540,7 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
               ? 'from-amber-500 to-orange-600'
               : 'from-emerald-600 to-teal-700',
           order: maxOrder + 1,
-          accessLevel: itemLockedInput ? 'locked' : 'free',
+          accessLevel: itemLockedInput ? 'premium' : 'free',
           status: itemPublishedInput ? 'published' : 'draft',
           leftTabTitleBn: effectiveConfig.leftTabTitleBn,
           rightTabTitleBn: effectiveConfig.rightTabTitleBn,
@@ -1017,32 +1020,54 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
         </div>
       )}
 
-      {/* LOCKED ACCESS NOTICE MODAL (Students) */}
+      {/* PREMIUM ACCESS NOTICE MODAL (Students) */}
       <UniversalModal
         isOpen={Boolean(lockedNoticeItem)}
         onClose={() => setLockedNoticeItem(null)}
-        title={lockedNoticeItem?.titleBn || 'লক করা আইটেম'}
+        title={lockedNoticeItem?.titleBn || 'প্রিমিয়াম কনটেন্ট'}
         subtitle={effectiveConfig.titleBn}
-        icon={<Lock className="w-4 h-4" />}
+        icon={<Crown className="w-4 h-4" />}
         themeColor="amber"
         maxWidth="sm"
         footer={
-          <button
-            type="button"
-            onClick={() => setLockedNoticeItem(null)}
-            className="w-full py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] transition-all text-white text-xs font-bold cursor-pointer shadow-xs"
-          >
-            বুঝেছি
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setLockedNoticeItem(null)}
+              className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer"
+            >
+              বুঝেছি
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLockedNoticeItem(null);
+                onNavigate('premium');
+              }}
+              className="flex-[1.5] py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-[0.98] transition-all text-white text-xs font-black cursor-pointer shadow-sm shadow-amber-500/25 inline-flex items-center justify-center gap-1.5"
+            >
+              <Crown className="w-3.5 h-3.5" />
+              <span>প্রিমিয়াম প্ল্যান দেখুন</span>
+            </button>
+          </div>
         }
       >
-        <div className="p-2.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200/70 dark:border-amber-800/60 space-y-1 text-[11.5px] text-slate-700 dark:text-slate-200 leading-relaxed hl-result-rise">
-          <p className="font-bold text-amber-900 dark:text-amber-200">
-            “{lockedNoticeItem?.titleBn}” অংশটি বর্তমানে অ্যাডমিন কর্তৃক লক অবস্থায় রয়েছে।
-          </p>
-          <p className="text-[11px] text-slate-600 dark:text-slate-300">
-            আনলক হলে আপনি এখান থেকে সকল প্রশ্ন পড়তে ও অনুশীলন পরীক্ষা দিতে পারবেন।
-          </p>
+        <div className="p-3 rounded-xl bg-gradient-to-br from-amber-50/90 via-orange-50/50 to-white dark:from-amber-950/35 dark:via-orange-950/20 dark:to-[#131C31] border border-amber-200/80 dark:border-amber-800/60 space-y-2 text-center hl-result-rise">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white mx-auto flex items-center justify-center shadow-md shadow-amber-500/25 hl-crown-float">
+            <Crown className="w-5 h-5" />
+          </div>
+          <div className="space-y-1">
+            <p className="text-xs font-black text-amber-900 dark:text-amber-200">
+              “{lockedNoticeItem?.titleBn}” একটি প্রিমিয়াম অংশ
+            </p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+              এই অংশের সকল প্রশ্ন ও অনুশীলন পরীক্ষা আনলক করতে প্রিমিয়াম প্ল্যান অ্যাক্টিভ করুন।
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100/80 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+            <Sparkles className="w-3 h-3" />
+            <span>সকল প্রিমিয়াম প্রশ্ন, নোট ও মডেল টেস্ট</span>
+          </div>
         </div>
       </UniversalModal>
 
@@ -1210,18 +1235,40 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
                 </div>
               )}
 
-              <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-[#0E1629] border border-slate-200/70 dark:border-[#212D46] space-y-2.5">
-                <label className="flex items-center justify-between gap-3 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
-                  <span>লক অবস্থায় রাখুন (শিক্ষার্থীদের জন্য লক থাকবে)</span>
-                  <input
-                    type="checkbox"
-                    checked={itemLockedInput}
-                    onChange={(e) => setItemLockedInput(e.target.checked)}
-                    className="w-4 h-4 rounded border-slate-300 accent-emerald-600"
-                  />
-                </label>
+              <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-[#0E1629] border border-slate-200/70 dark:border-[#212D46] space-y-3">
+                <div className="space-y-1.5">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                    অ্যাক্সেস টাইপ (ফ্রি / প্রিমিয়াম)
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setItemLockedInput(false)}
+                      className={`py-2 px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                        !itemLockedInput
+                          ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm shadow-emerald-600/20'
+                          : 'bg-white dark:bg-[#131C31] border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-400'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>ফ্রি (সবার জন্য)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setItemLockedInput(true)}
+                      className={`py-2 px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                        itemLockedInput
+                          ? 'bg-gradient-to-r from-amber-500 to-orange-500 border-amber-500 text-white shadow-sm shadow-amber-500/20'
+                          : 'bg-white dark:bg-[#131C31] border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-amber-400'
+                      }`}
+                    >
+                      <Crown className="w-3.5 h-3.5" />
+                      <span>প্রিমিয়াম</span>
+                    </button>
+                  </div>
+                </div>
 
-                <label className="flex items-center justify-between gap-3 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                <label className="flex items-center justify-between gap-3 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer pt-1 border-t border-slate-200/60 dark:border-slate-800">
                   <span>পাবলিশড রাখুন (সবার জন্য দৃশ্যমান)</span>
                   <input
                     type="checkbox"
@@ -1292,43 +1339,49 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
         />
       )}
 
-      {/* FULLSCREEN LIVE PRACTICE EXAM RUNNER */}
-      {runningExamState && (
-        <div className="fixed inset-0 z-[55] bg-slate-100 dark:bg-[#0B1220] overflow-y-auto flex flex-col pt-[var(--hl-safe-top,env(safe-area-inset-top,0px))] pb-[var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))]">
-          <MCQExamScreen
-            exam={runningExamState.exam}
-            onSubmitExam={handleSubmitExam}
-            onCancelExam={() => {
-              examService.clearActiveSession(runningExamState.exam.id);
-              setRunningExamState(null);
-            }}
-          />
-        </div>
-      )}
+      {/* FULLSCREEN LIVE PRACTICE EXAM RUNNER — Portaled above BottomNav */}
+      {runningExamState &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[80] bg-slate-100 dark:bg-[#0B1220] overflow-y-auto flex flex-col hl-page-enter pt-[var(--hl-safe-top,env(safe-area-inset-top,0px))] pb-[var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))]">
+            <MCQExamScreen
+              exam={runningExamState.exam}
+              onSubmitExam={handleSubmitExam}
+              onCancelExam={() => {
+                examService.clearActiveSession(runningExamState.exam.id);
+                setRunningExamState(null);
+              }}
+            />
+          </div>,
+          document.body
+        )}
 
-      {/* FULLSCREEN EXAM RESULT SCREEN */}
-      {completedResultState && (
-        <div className="fixed inset-0 z-[55] bg-slate-50 dark:bg-[#0B1220] overflow-y-auto flex flex-col pt-[var(--hl-safe-top,env(safe-area-inset-top,0px))] pb-[var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))]">
-          <QuizResultScreen
-            result={completedResultState.submission}
-            onRetakeExam={() => {
-              const { testId, exam, examDate } = completedResultState;
-              setCompletedResultState(null);
-              setPendingInstructionExam({ testId, exam, examDate });
-            }}
-            onStartWrongPractice={(wrongExam) => {
-              const { testId, examDate } = completedResultState;
-              setCompletedResultState(null);
-              setPendingInstructionExam({ testId, exam: wrongExam, examDate });
-            }}
-            onNavigate={(screen) => {
-              setCompletedResultState(null);
-              onNavigate(screen);
-            }}
-            onBack={() => setCompletedResultState(null)}
-          />
-        </div>
-      )}
+      {/* FULLSCREEN EXAM RESULT SCREEN — Portaled above BottomNav */}
+      {completedResultState &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[80] bg-slate-50 dark:bg-[#0B1220] overflow-y-auto flex flex-col hl-page-enter pt-[var(--hl-safe-top,env(safe-area-inset-top,0px))] pb-[var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))]">
+            <QuizResultScreen
+              result={completedResultState.submission}
+              onRetakeExam={() => {
+                const { testId, exam, examDate } = completedResultState;
+                setCompletedResultState(null);
+                setPendingInstructionExam({ testId, exam, examDate });
+              }}
+              onStartWrongPractice={(wrongExam) => {
+                const { testId, examDate } = completedResultState;
+                setCompletedResultState(null);
+                setPendingInstructionExam({ testId, exam: wrongExam, examDate });
+              }}
+              onNavigate={(screen) => {
+                setCompletedResultState(null);
+                onNavigate(screen);
+              }}
+              onBack={() => setCompletedResultState(null)}
+            />
+          </div>,
+          document.body
+        )}
 
       {/* UNIVERSAL FORMAT EDITOR MODAL (ADVANCED ADMIN QUESTION & CONFIG EDITOR) */}
       <UniversalFormatEditorModal
