@@ -1447,176 +1447,70 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
             </EditableElement>
 
-            {/* Moved Control 3: Account Controls, Privacy, Notifications, App Settings & Logout */}
+            {/* Compact Quick Account Actions */}
             <div
               style={{ '--hl-stagger': 3 } as React.CSSProperties}
-              className="hl-premier-stagger p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs space-y-2.5"
+              className="hl-premier-stagger p-3 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs space-y-2"
             >
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
-                প্রাইভেসি, সেটিংস ও অ্যাকাউন্ট নিয়ন্ত্রণ
-              </h3>
-
-              {/* Leaderboard Privacy Toggle */}
-              <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="p-2 rounded-xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E]">
-                    {showOnLeaderboard ? (
-                      <Eye className="w-4 h-4 text-[#059669] dark:text-emerald-400" />
-                    ) : (
-                      <EyeOff className="w-4 h-4 text-[#64748B]" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                      লিডারবোর্ডে প্রোফাইল প্রকাশ
-                    </h4>
-                    <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">
-                      {showOnLeaderboard ? 'আপনার নাম ও তথ্য মেধা তালিকায় দৃশ্যমান' : 'নাম গোপন রাখা হয়েছে'}
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleToggleLeaderboardPrivacy}
-                  className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
-                    showOnLeaderboard
-                      ? 'bg-[#059669] text-white shadow-xs'
-                      : 'bg-slate-200 dark:bg-slate-700 text-[#0F172A] dark:text-[#F8FAFC]'
-                  }`}
-                >
-                  {showOnLeaderboard ? 'অন রয়েছে' : 'অফ'}
-                </button>
-              </div>
-
-              {/* Action Row: Notifications & Full Settings */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => onNavigate('notifications')}
-                  className="min-h-[44px] p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] hover:border-[#2563EB] flex items-center justify-between transition-colors cursor-pointer"
+                  className="min-h-[42px] px-3 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] hover:border-emerald-400 flex items-center justify-between gap-1.5 transition-colors cursor-pointer"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Bell className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
-                    <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                      বিজ্ঞপ্তি ও নোটিফিকেশন
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Bell className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate">
+                      বিজ্ঞপ্তি
                     </span>
                   </div>
                   {unreadNotificationsCount > 0 ? (
-                    <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold tabular-nums">
+                    <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold tabular-nums shrink-0">
                       {unreadNotificationsCount}
                     </span>
                   ) : (
-                    <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                    <ChevronRight className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
                   )}
                 </button>
 
                 <button
                   type="button"
                   onClick={() => onNavigate('settings')}
-                  className="min-h-[44px] p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] hover:border-[#6D28D9] flex items-center justify-between transition-colors cursor-pointer"
+                  className="min-h-[42px] px-3 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1221] border border-[#E2E8F0] dark:border-[#24324E] hover:border-indigo-400 flex items-center justify-between gap-1.5 transition-colors cursor-pointer"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Settings className="w-4 h-4 text-[#6D28D9] dark:text-[#A78BFA]" />
-                    <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                      অ্যাপ সেটিংস ও থিম
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Settings className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                    <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate">
+                      সেটিংস ও থিম
                     </span>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                  <ChevronRight className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
                 </button>
               </div>
 
-              {/* Logout Button */}
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('admin_panel')}
+                  className="w-full min-h-[42px] px-3 py-2 bg-gradient-to-r from-slate-900 to-indigo-950 hover:brightness-110 text-white rounded-xl cursor-pointer flex items-center justify-between transition-all"
+                >
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span className="text-xs font-bold">অ্যাডমিন কন্ট্রোল প্যানেল</span>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-emerald-300" />
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={handleLogoutClick}
                 disabled={loggingOut}
-                className="w-full min-h-[44px] p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-3.5 h-3.5" />
                 <span>{loggingOut ? 'লগআউট হচ্ছে...' : 'লগআউট করুন'}</span>
               </button>
-            </div>
-
-            {/* Verified Account Role & Dashboard Access */}
-            <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] shadow-xs space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <div className={`w-9 h-9 rounded-xl border flex items-center justify-center ${
-                    isAdmin
-                      ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
-                      : 'bg-[#EFF6FF] dark:bg-[#1E293B] border-[#BFDBFE] dark:border-[#334155] text-[#2563EB] dark:text-[#60A5FA]'
-                  }`}>
-                    <GraduationCap className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                      অ্যাকাউন্ট রোল ও অনুমতি
-                    </h3>
-                    <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
-                      বর্তমান রোল:{' '}
-                      <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                        {isAdmin && user.role === 'admin'
-                          ? 'অ্যাডমিন (Admin)'
-                          : 'শিক্ষার্থী (Student)'}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-
-                <span
-                  className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
-                    isAdmin
-                      ? 'bg-rose-100 text-rose-800'
-                      : 'bg-blue-100 text-blue-800'
-                  }`}
-                >
-                  {isAdmin ? 'Admin' : 'Student'}
-                </span>
-              </div>
-
-              {isAdmin && (
-                <div
-                  onClick={() => onNavigate('admin_panel')}
-                  className="p-3 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100/80 border border-rose-200 dark:border-rose-800 rounded-xl cursor-pointer flex items-center justify-between transition-all group"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg bg-rose-600 text-white shadow-2xs">
-                      <ShieldCheck className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                        অ্যাডমিন কন্ট্রোল প্যানেল
-                      </h4>
-                      <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">
-                        সম্পূর্ণ সিস্টেম প্রশাসন, প্রিভিউ মোড ও প্ল্যাটফর্ম নিয়ন্ত্রণ
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-rose-600 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              )}
-            </div>
-
-            {/* Quick Shortcut to Saved Notes */}
-            <div
-              onClick={() => onNavigate('notes')}
-              className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#131D33] border border-[#E2E8F0] dark:border-[#24324E] hover:border-[#2563EB] shadow-xs cursor-pointer flex items-center justify-between transition-all group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#60A5FA]">
-                  <Bookmark className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-[#2563EB] transition-colors">
-                    সংরক্ষিত হ্যান্ডনোট ও সূত্র
-                  </h4>
-                  <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
-                    আপনার বুকমার্ক করা স্টাডি মেটেরিয়াল
-                  </p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-[#64748B] group-hover:translate-x-1 transition-transform" />
             </div>
           </div>
         )}
@@ -1978,7 +1872,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         )}
 
         {/* Admin Social Media Links — Strictly visible ONLY inside Admin Profile */}
-        {isVerifiedAdminUser && (() => {
+        {isAdmin && isVerifiedAdminUser && (() => {
           const activeLinks = socialLinks.filter((l) => l.enabled !== false && l.url);
           if (activeLinks.length === 0) return null;
           return (

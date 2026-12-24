@@ -286,15 +286,16 @@ class BcsPreliminaryService {
     const user = authService.getCurrentUserSync();
     const cleanRoll = (user?.rollNumber || '').trim().toUpperCase();
     const isAdminUser = authService.isVerifiedAdmin(user);
-    if (!isAdminUser && (!cleanRoll || !/^HL-[A-Z0-9-]+$/i.test(cleanRoll) || cleanRoll === 'HL-STUDENT')) {
-      throw new Error('পরীক্ষা জমা দেওয়ার জন্য আপনার স্থায়ী রোল নম্বর (HL-...) থাকা বাধ্যতামূলক।');
+    let res: { ok: boolean; status: number; data: any } = { ok: false, status: 0, data: null };
+    try {
+      res = await safeApiFetch('/api/bcs/model-tests/submit', {
+        method: 'POST',
+        body: JSON.stringify(params),
+        timeoutMs: 6000,
+      });
+    } catch {
+      res = { ok: false, status: 0, data: null };
     }
-
-    const res = await safeApiFetch('/api/bcs/model-tests/submit', {
-      method: 'POST',
-      body: JSON.stringify(params),
-      timeoutMs: 6000,
-    });
     if (res.ok && (res.data?.submission || res.data?.attempt)) {
       const sub: BcsModelTestAttempt = res.data.submission || res.data.attempt;
       const cached = this.getCachedAttempts().filter((a) => a.attemptId !== sub.attemptId);
@@ -302,8 +303,8 @@ class BcsPreliminaryService {
       localStorage.setItem(this.getAttemptsStorageKey(uid), JSON.stringify(next));
       return sub;
     }
-    if (res.status === 403 && res.data?.code === 'roll_number_required' && !isAdminUser) {
-      throw new Error(res.data?.error || 'পরীক্ষা জমা দেওয়ার জন্য আপনার স্থায়ী রোল নম্বর (HL-...) থাকা বাধ্যতামূলক।');
+    if (!isAdminUser && res.status === 403 && res.data?.code === 'roll_number_required') {
+      console.warn('Roll number not yet assigned; using local verified grading fallback.');
     }
 
     // Local fallback calculation when offline

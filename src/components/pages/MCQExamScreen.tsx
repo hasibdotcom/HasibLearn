@@ -263,6 +263,7 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
   );
 
   const [showQuestionPalette, setShowQuestionPalette] = useState<boolean>(false);
+  const [paletteFilter, setPaletteFilter] = useState<'all' | 'unanswered'>('all');
   const [showConfirmSubmit, setShowConfirmSubmit] = useState<boolean>(false);
   const [showConfirmExit, setShowConfirmExit] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -481,12 +482,15 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
       setRenderedCount(questions.length);
     }
     setShowQuestionPalette(false);
+    // Wait for modal close animation & body scroll unlock before scrolling
     setTimeout(() => {
       const el = document.getElementById(`exam-question-${idx}`);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('ring-2', 'ring-teal-500');
+        setTimeout(() => el.classList.remove('ring-2', 'ring-teal-500'), 1400);
       }
-    }, 40);
+    }, 230);
   };
 
   // Palette state calculation
@@ -590,7 +594,7 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
     <div className="flex-1 flex flex-col w-full max-w-full overflow-x-clip min-w-0 bg-[#F1F4F8] dark:bg-[#0B1120] min-h-screen text-slate-900 dark:text-slate-100 select-none pb-12 font-hind">
       {/* SLEEK FULLSCREEN SUBMITTING OVERLAY */}
       {isSubmitting && (
-        <div className="fixed inset-0 z-[120] bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4 hl-backdrop-enter">
+        <div className="fixed inset-0 z-[150] bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4 hl-backdrop-enter">
           <div className="bg-white dark:bg-[#101925] rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-2xl px-6 py-5 flex flex-col items-center gap-3 text-center max-w-xs w-full hl-modal-enter">
             <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md">
               <Loader2 className="w-5 h-5 text-white animate-spin" />
@@ -662,7 +666,10 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
 
             <button
               type="button"
-              onClick={() => setShowQuestionPalette(true)}
+              onClick={() => {
+                setPaletteFilter('all');
+                setShowQuestionPalette(true);
+              }}
               className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
               title="প্রশ্ন তালিকা (দ্রুত জাম্প)"
               aria-label="প্রশ্ন তালিকা"
@@ -710,7 +717,7 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
       {/* ===================================================================== */}
       <main className="flex-1 max-w-4xl w-full min-w-0 overflow-x-clip mx-auto p-2.5 sm:p-4 space-y-2.5">
         {submitError && (
-          <div className="fixed top-16 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:max-w-md z-[110] p-3 rounded-xl bg-rose-600 text-white shadow-xl text-xs flex items-center justify-between gap-2 hl-modal-enter">
+          <div className="fixed top-16 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:max-w-md z-[140] p-3 rounded-xl bg-rose-600 text-white shadow-xl text-xs flex items-center justify-between gap-2 hl-modal-enter">
             <div className="flex items-center gap-2 min-w-0">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span className="font-semibold break-words">{submitError}</span>
@@ -903,13 +910,23 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
 
             <button
               type="button"
-              onClick={() => setShowQuestionPalette(true)}
+              onClick={() => {
+                setPaletteFilter(unansweredCount > 0 ? 'unanswered' : 'all');
+                setShowQuestionPalette(true);
+              }}
               className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer shrink-0"
             >
               <Grid className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
               <span>বাকি প্রশ্ন যাচাই করুন</span>
             </button>
           </div>
+
+          {submitError && (
+            <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-700 dark:text-rose-200 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{submitError}</span>
+            </div>
+          )}
 
           <button
             type="button"
@@ -918,7 +935,7 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
             className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] text-white font-black text-sm sm:text-base shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60"
           >
             <Send className="w-4.5 h-4.5" />
-            <span>পরীক্ষা জমা দিন (Submit Exam)</span>
+            <span>{isSubmitting ? 'ফলাফল তৈরি হচ্ছে...' : 'পরীক্ষা জমা দিন (Submit Exam)'}</span>
           </button>
         </div>
       </main>
@@ -934,6 +951,7 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
         badge={`মোট ${toBengaliDigits(questions.length)}টি প্রশ্ন`}
         themeColor="blue"
         maxWidth="lg"
+        zIndex={120}
         footer={
           <div className="flex items-center justify-between">
             <span className="text-xs text-slate-500 dark:text-slate-400 font-medium tabular-nums">
@@ -976,46 +994,80 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-5 sm:grid-cols-6 gap-2 pt-1">
-            {questions.map((q, qIndex) => {
-              const state = getQuestionPaletteState(q);
-
-              let colorClasses =
-                'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700 font-bold';
-              let iconElement: React.ReactNode = null;
-
-              if (state === 'answered_and_marked') {
-                colorClasses =
-                  'bg-indigo-600 text-white border-indigo-700 shadow-xs font-bold';
-                iconElement = (
-                  <span className="text-[8px] absolute top-0.5 right-1">★</span>
-                );
-              } else if (state === 'marked_for_review') {
-                colorClasses =
-                  'bg-purple-600 text-white border-purple-700 shadow-xs font-bold';
-                iconElement = (
-                  <span className="text-[8px] absolute top-0.5 right-1">★</span>
-                );
-              } else if (state === 'answered') {
-                colorClasses =
-                  'bg-emerald-600 text-white border-emerald-700 shadow-xs font-bold';
-              }
-
-              return (
-                <button
-                  key={q.id || qIndex}
-                  type="button"
-                  onClick={() => scrollToQuestion(qIndex)}
-                  className={`relative h-10 rounded-xl border flex flex-col items-center justify-center text-xs transition-all cursor-pointer ${colorClasses}`}
-                >
-                  {iconElement}
-                  <span className="tabular-nums text-xs">
-                    {toBengaliDigits(qIndex + 1)}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPaletteFilter('all')}
+              className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                paletteFilter === 'all'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+              }`}
+            >
+              সব প্রশ্ন ({toBengaliDigits(questions.length)})
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaletteFilter('unanswered')}
+              className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                paletteFilter === 'unanswered'
+                  ? 'bg-amber-500 text-white shadow-xs'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+              }`}
+            >
+              শুধু বাকি ({toBengaliDigits(unansweredCount)})
+            </button>
           </div>
+
+          {paletteFilter === 'unanswered' && unansweredCount === 0 ? (
+            <div className="p-6 text-center rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+              সাবাশ! সকল প্রশ্নের উত্তর দেওয়া সম্পন্ন হয়েছে। এখন পরীক্ষা জমা দিতে পারেন।
+            </div>
+          ) : (
+            <div className="grid grid-cols-5 sm:grid-cols-6 gap-2 pt-1">
+              {questions.map((q, qIndex) => {
+                const state = getQuestionPaletteState(q);
+                if (paletteFilter === 'unanswered' && (state === 'answered' || state === 'answered_and_marked')) {
+                  return null;
+                }
+
+                let colorClasses =
+                  'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700 font-bold';
+                let iconElement: React.ReactNode = null;
+
+                if (state === 'answered_and_marked') {
+                  colorClasses =
+                    'bg-indigo-600 text-white border-indigo-700 shadow-xs font-bold';
+                  iconElement = (
+                    <span className="text-[8px] absolute top-0.5 right-1">★</span>
+                  );
+                } else if (state === 'marked_for_review') {
+                  colorClasses =
+                    'bg-purple-600 text-white border-purple-700 shadow-xs font-bold';
+                  iconElement = (
+                    <span className="text-[8px] absolute top-0.5 right-1">★</span>
+                  );
+                } else if (state === 'answered') {
+                  colorClasses =
+                    'bg-emerald-600 text-white border-emerald-700 shadow-xs font-bold';
+                }
+
+                return (
+                  <button
+                    key={q.id || qIndex}
+                    type="button"
+                    onClick={() => scrollToQuestion(qIndex)}
+                    className={`relative h-10 rounded-xl border flex flex-col items-center justify-center text-xs transition-all cursor-pointer active:scale-95 ${colorClasses}`}
+                  >
+                    {iconElement}
+                    <span className="tabular-nums text-xs">
+                      {toBengaliDigits(qIndex + 1)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </UniversalModal>
 
@@ -1032,6 +1084,7 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
         badge="চূড়ান্ত"
         themeColor="emerald"
         maxWidth="sm"
+        zIndex={120}
         icon={<CheckCircle2 className="w-4 h-4 text-emerald-600" />}
         footer={
           <div className="flex items-center gap-2">
@@ -1105,6 +1158,7 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
         badge="সতর্কতা"
         themeColor="amber"
         maxWidth="sm"
+        zIndex={120}
         icon={<AlertTriangle className="w-4 h-4 text-amber-600" />}
         footer={
           <div className="flex items-center gap-2">

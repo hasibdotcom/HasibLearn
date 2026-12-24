@@ -459,7 +459,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       titleBn: elem.titleBn,
       subtitleBn: elem.subtitleBn || 'স্মার্ট টুলস',
       icon: Sparkles,
-      iconName: elem.icon || 'Sparkles',
+      iconName: elem.icon || 'LayoutGrid',
       iconBgColor: '#EEF2FF',
       iconColor: '#4F46E5',
     } as any),
@@ -829,8 +829,8 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       {/* FORMAT A: 📚 বোর্ড বই (Premier Emerald & Forest Teal Theme) */}
       {/* ========================================================================= */}
       <EditableElement elementKey="home_board_books_section" titleBn="বোর্ড বই সেকশন" type="section" disableDirectClick>
-      <section className="rounded-2xl bg-gradient-to-br from-[#ECFDF5] via-[#F7FEFA] to-[#E6FFFA] dark:from-[#0B2922] dark:via-[#0F1F23] dark:to-[#0C2629] border border-emerald-300/80 dark:border-emerald-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(16,185,129,0.10)]">
-        <div className="rounded-xl bg-gradient-to-r from-emerald-100/85 via-emerald-50/90 to-teal-100/85 dark:from-emerald-900/45 dark:via-emerald-950/60 dark:to-teal-900/45 border border-emerald-200/80 dark:border-emerald-700/45 px-2 py-1.5 mb-2">
+      <section className="rounded-2xl bg-gradient-to-br from-[#DCFCE7] via-[#F2FFF8] to-[#CCFBF1] dark:from-[#08241D] dark:via-[#0D1E22] dark:to-[#08282B] border border-emerald-400/70 dark:border-emerald-600/50 p-2 sm:p-2.5 shadow-[0_6px_22px_rgba(5,150,105,0.14)]">
+        <div className="rounded-xl bg-gradient-to-r from-emerald-600/15 via-teal-500/10 to-emerald-600/15 dark:from-emerald-800/50 dark:via-emerald-950/60 dark:to-teal-800/50 border border-emerald-300/80 dark:border-emerald-600/45 px-2 py-1.5 mb-2">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
             <div className="flex items-center justify-start gap-1 min-w-0">
               <FormatAdminManageButton formatKeyOrId="board_books" formatTitle="বোর্ড বই" />
@@ -1007,8 +1007,8 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       {/* FORMAT B: 💼 জব সমাধান (Premier Royal Sapphire & Azure Blue Theme) */}
       {/* ========================================================================= */}
       <EditableElement elementKey="home_job_solution_section" titleBn="জব সমাধান সেকশন" type="section">
-      <section className="rounded-2xl bg-gradient-to-br from-[#EFF6FF] via-[#F6FAFF] to-[#E0F2FE] dark:from-[#0D1E3A] dark:via-[#101A2F] dark:to-[#0C223B] border border-blue-300/80 dark:border-blue-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(37,99,235,0.10)]">
-        <div className="rounded-xl bg-gradient-to-r from-blue-100/85 via-sky-50/90 to-blue-100/85 dark:from-blue-900/45 dark:via-blue-950/60 dark:to-sky-900/45 border border-blue-200/80 dark:border-blue-700/45 px-2 py-1.5 mb-2">
+      <section className="rounded-2xl bg-gradient-to-br from-[#DBEAFE] via-[#F0F7FF] to-[#E0F2FE] dark:from-[#0A1A36] dark:via-[#0E182B] dark:to-[#0A223D] border border-blue-400/70 dark:border-blue-600/50 p-2 sm:p-2.5 shadow-[0_6px_22px_rgba(37,99,235,0.14)]">
+        <div className="rounded-xl bg-gradient-to-r from-blue-600/15 via-sky-500/10 to-blue-600/15 dark:from-blue-800/50 dark:via-blue-950/60 dark:to-sky-800/50 border border-blue-300/80 dark:border-blue-600/45 px-2 py-1.5 mb-2">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
             <div className="flex items-center justify-start gap-1 min-w-0">
               <FormatAdminManageButton formatKeyOrId="job_solution" formatTitle="জব সমাধান" />
@@ -1187,19 +1187,19 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       {/* ========================================================================= */}
       {/* FORMAT C: বিষয়ভিত্তিক প্রস্তুতি (Premier Warm Amber Gold & Tangerine Theme) */}
       {/* ========================================================================= */}
-      <EditableElement elementKey="home_subject_prep_section" titleBn="বিষয়ভিত্তিক প্রস্তুতি সেকশন" type="section">
-      <section className="rounded-2xl bg-gradient-to-br from-[#FFFBEB] via-[#FFFDF7] to-[#FFEDD5] dark:from-[#2C1C0B] dark:via-[#1E1712] dark:to-[#2B190D] border border-amber-300/85 dark:border-amber-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(217,119,6,0.10)]">
-        <div className="rounded-xl bg-gradient-to-r from-amber-100/90 via-orange-50/90 to-amber-100/90 dark:from-amber-900/45 dark:via-amber-950/60 dark:to-orange-900/45 border border-amber-200/85 dark:border-amber-700/45 px-2 py-1.5 mb-2">
+      <EditableElement elementKey="home_subject_prep_section" titleBn="বিষয় ভিত্তিক প্রস্তুতি সেকশন" type="section">
+      <section className="rounded-2xl bg-gradient-to-br from-[#FEF3C7] via-[#FFFBF0] to-[#FED7AA] dark:from-[#2A1907] dark:via-[#1E150F] dark:to-[#2B170A] border border-amber-400/75 dark:border-amber-600/50 p-2 sm:p-2.5 shadow-[0_6px_22px_rgba(217,119,6,0.14)]">
+        <div className="rounded-xl bg-gradient-to-r from-amber-500/18 via-orange-400/10 to-amber-500/18 dark:from-amber-800/50 dark:via-amber-950/60 dark:to-orange-800/50 border border-amber-300/85 dark:border-amber-600/45 px-2 py-1.5 mb-2">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
             <div className="flex items-center justify-start gap-1 min-w-0">
-              <FormatAdminManageButton formatKeyOrId="subject_prep" formatTitle="বিষয়ভিত্তিক প্রস্তুতি" />
+              <FormatAdminManageButton formatKeyOrId="subject_prep" formatTitle="বিষয় ভিত্তিক প্রস্তুতি" />
               {isAdmin && (
                 <button
                   type="button"
                   onClick={() =>
                     setSectionItemTarget({
                       sectionPageKey: 'home_subject_prep',
-                      sectionTitleBn: 'বিষয়ভিত্তিক প্রস্তুতি',
+                      sectionTitleBn: 'বিষয় ভিত্তিক প্রস্তুতি',
                       item: null,
                     })
                   }
@@ -1217,7 +1217,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                 <BookOpen className="w-3.5 h-3.5 stroke-[2.3]" />
               </div>
               <h3 className="text-[13.5px] sm:text-[15px] font-extrabold text-amber-950 dark:text-amber-50 tracking-tight leading-tight whitespace-nowrap">
-                বিষয়ভিত্তিক প্রস্তুতি
+                বিষয় ভিত্তিক প্রস্তুতি
               </h3>
             </div>
 
@@ -1244,7 +1244,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
           </div>
 
           <p className="mt-0.5 text-center text-[10px] sm:text-[10.5px] text-amber-800/85 dark:text-amber-300/90 font-semibold leading-tight truncate px-1">
-            মৌলিক বিষয়ভিত্তিক প্রস্তুতি · {toBengaliDigits(liveSubjectPrep.length)}টি বিষয়
+            মৌলিক বিষয় ভিত্তিক প্রস্তুতি · {toBengaliDigits(liveSubjectPrep.length)}টি বিষয়
           </p>
         </div>
 
@@ -1267,7 +1267,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   onCustomEdit={() =>
                     setSectionItemTarget({
                       sectionPageKey: 'home_subject_prep',
-                      sectionTitleBn: 'বিষয়ভিত্তিক প্রস্তুতি',
+                      sectionTitleBn: 'বিষয় ভিত্তিক প্রস্তুতি',
                       item: {
                         id: item.id,
                         titleBn: item.titleBn,
@@ -1282,7 +1282,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                   onCustomDelete={() =>
                     setSectionDeleteTarget({
                       pageKey: 'home_subject_prep',
-                      sectionTitleBn: 'বিষয়ভিত্তিক প্রস্তুতি',
+                      sectionTitleBn: 'বিষয় ভিত্তিক প্রস্তুতি',
                       id: item.id,
                       titleBn: item.titleBn,
                     })
@@ -1310,7 +1310,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                             e.stopPropagation();
                             setSectionItemTarget({
                               sectionPageKey: 'home_subject_prep',
-                              sectionTitleBn: 'বিষয়ভিত্তিক প্রস্তুতি',
+                              sectionTitleBn: 'বিষয় ভিত্তিক প্রস্তুতি',
                               item: {
                                 id: item.id,
                                 titleBn: item.titleBn,
@@ -1350,10 +1350,10 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                         className="mt-1.5 flex items-center justify-center gap-1 pt-1 border-t border-amber-200/60 dark:border-amber-800/50 w-full"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <button type="button" disabled={itemIdx === 0} onClick={() => handleMoveHomeSectionItem('home_subject_prep', 'বিষয়ভিত্তিক প্রস্তুতি', liveSubjectPrep, itemIdx, -1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="আগে নিন"><ArrowUp className="w-2.5 h-2.5" /></button>
-                        <button type="button" disabled={itemIdx === liveSubjectPrep.length - 1} onClick={() => handleMoveHomeSectionItem('home_subject_prep', 'বিষয়ভিত্তিক প্রস্তুতি', liveSubjectPrep, itemIdx, 1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="পরে নিন"><ArrowDown className="w-2.5 h-2.5" /></button>
-                        <button type="button" onClick={() => handleToggleHomeSectionItemHidden('home_subject_prep', 'বিষয়ভিত্তিক প্রস্তুতি', item)} className="p-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 cursor-pointer" title={isHiddenItem ? 'দৃশ্যমান করুন' : 'লুকান'}>{isHiddenItem ? <Eye className="w-2.5 h-2.5" /> : <EyeOff className="w-2.5 h-2.5" />}</button>
-                        <button type="button" onClick={() => setSectionDeleteTarget({ pageKey: 'home_subject_prep', sectionTitleBn: 'বিষয়ভিত্তিক প্রস্তুতি', id: item.id, titleBn: item.titleBn })} className="p-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 cursor-pointer" title="মুছুন"><Trash2 className="w-2.5 h-2.5" /></button>
+                        <button type="button" disabled={itemIdx === 0} onClick={() => handleMoveHomeSectionItem('home_subject_prep', 'বিষয় ভিত্তিক প্রস্তুতি', liveSubjectPrep, itemIdx, -1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="আগে নিন"><ArrowUp className="w-2.5 h-2.5" /></button>
+                        <button type="button" disabled={itemIdx === liveSubjectPrep.length - 1} onClick={() => handleMoveHomeSectionItem('home_subject_prep', 'বিষয় ভিত্তিক প্রস্তুতি', liveSubjectPrep, itemIdx, 1)} className="p-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer" title="পরে নিন"><ArrowDown className="w-2.5 h-2.5" /></button>
+                        <button type="button" onClick={() => handleToggleHomeSectionItemHidden('home_subject_prep', 'বিষয় ভিত্তিক প্রস্তুতি', item)} className="p-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 cursor-pointer" title={isHiddenItem ? 'দৃশ্যমান করুন' : 'লুকান'}>{isHiddenItem ? <Eye className="w-2.5 h-2.5" /> : <EyeOff className="w-2.5 h-2.5" />}</button>
+                        <button type="button" onClick={() => setSectionDeleteTarget({ pageKey: 'home_subject_prep', sectionTitleBn: 'বিষয় ভিত্তিক প্রস্তুতি', id: item.id, titleBn: item.titleBn })} className="p-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 cursor-pointer" title="মুছুন"><Trash2 className="w-2.5 h-2.5" /></button>
                       </div>
                     )}
                   </motion.div>
@@ -1369,8 +1369,8 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       {/* FORMAT D: অধ্যায় ভিত্তিক প্রস্তুতি (Premier Ruby Rose & Berry Pink Theme) */}
       {/* ========================================================================= */}
       <EditableElement elementKey="home_chapter_prep_section" titleBn="অধ্যায় ভিত্তিক প্রস্তুতি সেকশন" type="section">
-      <section className="rounded-2xl bg-gradient-to-br from-[#FFF1F2] via-[#FFF8F9] to-[#FCE7F3] dark:from-[#2E111E] dark:via-[#1F131D] dark:to-[#2C1025] border border-rose-300/80 dark:border-rose-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(225,29,72,0.10)]">
-        <div className="rounded-xl bg-gradient-to-r from-rose-100/85 via-pink-50/90 to-rose-100/85 dark:from-rose-900/45 dark:via-rose-950/60 dark:to-pink-900/45 border border-rose-200/80 dark:border-rose-700/45 px-2 py-1.5 mb-2">
+      <section className="rounded-2xl bg-gradient-to-br from-[#FFE4E6] via-[#FFF5F6] to-[#FBCFE8] dark:from-[#2C0F1C] dark:via-[#1F111B] dark:to-[#2A0E23] border border-rose-400/70 dark:border-rose-600/50 p-2 sm:p-2.5 shadow-[0_6px_22px_rgba(225,29,72,0.14)]">
+        <div className="rounded-xl bg-gradient-to-r from-rose-500/15 via-pink-500/10 to-rose-500/15 dark:from-rose-800/50 dark:via-rose-950/60 dark:to-pink-800/50 border border-rose-300/80 dark:border-rose-600/45 px-2 py-1.5 mb-2">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
             <div className="flex items-center justify-start gap-1 min-w-0">
               <FormatAdminManageButton formatKeyOrId="chapter_prep" formatTitle="অধ্যায় ভিত্তিক প্রস্তুতি" />
@@ -1550,8 +1550,8 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       {/* FORMAT E: স্পেশাল ফিচার (Premier Royal Amethyst & Fuchsia Orchid Theme) */}
       {/* ========================================================================= */}
       <EditableElement elementKey="home_special_features_section" titleBn="স্পেশাল ফিচার সেকশন" type="section">
-      <section className="rounded-2xl bg-gradient-to-br from-[#F5F3FF] via-[#FAF8FF] to-[#FAE8FF] dark:from-[#20133A] dark:via-[#17132B] dark:to-[#271138] border border-violet-300/80 dark:border-violet-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(124,58,237,0.10)]">
-        <div className="rounded-xl bg-gradient-to-r from-violet-100/85 via-purple-50/90 to-fuchsia-100/80 dark:from-violet-900/45 dark:via-violet-950/60 dark:to-fuchsia-900/45 border border-violet-200/80 dark:border-violet-700/45 px-2 py-1.5 mb-2">
+      <section className="rounded-2xl bg-gradient-to-br from-[#EDE9FE] via-[#F7F3FF] to-[#F5D0FE] dark:from-[#1E1038] dark:via-[#161129] dark:to-[#250F38] border border-violet-400/70 dark:border-violet-600/50 p-2 sm:p-2.5 shadow-[0_6px_22px_rgba(124,58,237,0.14)]">
+        <div className="rounded-xl bg-gradient-to-r from-violet-600/15 via-fuchsia-500/10 to-violet-600/15 dark:from-violet-800/50 dark:via-violet-950/60 dark:to-fuchsia-800/50 border border-violet-300/80 dark:border-violet-600/45 px-2 py-1.5 mb-2">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
             <div className="flex items-center justify-start gap-1 min-w-0">
               <FormatAdminManageButton formatKeyOrId="recent_affairs" formatTitle="স্পেশাল ফিচার" />
@@ -1731,8 +1731,8 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       {/* FORMAT F: অনলাইন স্টাডি রুম (Premier Ocean Cyan & Lagoon Aqua Theme) */}
       {/* ========================================================================= */}
       <EditableElement elementKey="home_study_room_section" titleBn="অনলাইন স্টাডি রুম সেকশন" type="section">
-      <section className="rounded-2xl bg-gradient-to-br from-[#ECFEFF] via-[#F5FDFF] to-[#E0F2FE] dark:from-[#0B2633] dark:via-[#0F1E2A] dark:to-[#0C2436] border border-cyan-300/80 dark:border-cyan-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(6,182,212,0.10)]">
-        <div className="rounded-xl bg-gradient-to-r from-cyan-100/85 via-sky-50/90 to-cyan-100/85 dark:from-cyan-900/45 dark:via-cyan-950/60 dark:to-sky-900/45 border border-cyan-200/80 dark:border-cyan-700/45 px-2 py-1.5 mb-2">
+      <section className="rounded-2xl bg-gradient-to-br from-[#CFFAFE] via-[#EFFDFF] to-[#CCFBF1] dark:from-[#082430] dark:via-[#0D1D28] dark:to-[#082730] border border-cyan-400/75 dark:border-cyan-600/50 p-2 sm:p-2.5 shadow-[0_6px_22px_rgba(8,145,178,0.14)]">
+        <div className="rounded-xl bg-gradient-to-r from-cyan-600/15 via-teal-500/10 to-cyan-600/15 dark:from-cyan-800/50 dark:via-cyan-950/60 dark:to-teal-800/50 border border-cyan-300/80 dark:border-cyan-600/45 px-2 py-1.5 mb-2">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
             <div className="flex items-center justify-start gap-1 min-w-0">
               <FormatAdminManageButton formatKeyOrId="study_room" formatTitle="অনলাইন স্টাডি রুম" />
@@ -1912,8 +1912,8 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
       {/* FORMAT G: যাবতীয় ফিচার সমূহ (Premier Deep Indigo & Multi-Jewel Prism Theme) */}
       {/* ========================================================================= */}
       <EditableElement elementKey="home_all_features_section" titleBn="যাবতীয় ফিচার সমূহ সেকশন" type="section">
-      <section className="rounded-2xl bg-gradient-to-br from-[#EEF2FF] via-[#F7F8FF] to-[#E0E7FF] dark:from-[#141A3B] dark:via-[#12162E] dark:to-[#181B3F] border border-indigo-300/80 dark:border-indigo-700/50 p-2 sm:p-2.5 shadow-[0_4px_16px_rgba(79,70,229,0.10)]">
-        <div className="rounded-xl bg-gradient-to-r from-indigo-100/85 via-blue-50/90 to-indigo-100/85 dark:from-indigo-900/45 dark:via-indigo-950/60 dark:to-blue-900/45 border border-indigo-200/80 dark:border-indigo-700/45 px-2 py-1.5 mb-2">
+      <section className="rounded-2xl bg-gradient-to-br from-[#E0E7FF] via-[#F2F4FF] to-[#C7D2FE] dark:from-[#121738] dark:via-[#11152E] dark:to-[#171A3E] border border-indigo-400/70 dark:border-indigo-600/50 p-2 sm:p-2.5 shadow-[0_6px_22px_rgba(79,70,229,0.14)]">
+        <div className="rounded-xl bg-gradient-to-r from-indigo-600/15 via-blue-500/10 to-indigo-600/15 dark:from-indigo-800/50 dark:via-indigo-950/60 dark:to-blue-800/50 border border-indigo-300/80 dark:border-indigo-600/45 px-2 py-1.5 mb-2">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
             <div className="flex items-center justify-start gap-1 min-w-0">
               <FormatAdminManageButton formatKeyOrId="all_features" formatTitle="যাবতীয় ফিচার সমূহ" />
@@ -1938,7 +1938,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
 
             <div className="inline-flex items-center justify-center gap-1.5 min-w-0">
               <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs shadow-indigo-500/30">
-                <Sparkles className="w-3.5 h-3.5 stroke-[2.3]" />
+                <LayoutGrid className="w-3.5 h-3.5 stroke-[2.3]" />
               </div>
               <h3 className="text-[13.5px] sm:text-[15px] font-extrabold text-indigo-950 dark:text-indigo-50 tracking-tight leading-tight whitespace-nowrap">
                 যাবতীয় ফিচার সমূহ
@@ -1997,7 +1997,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                         id: item.id,
                         titleBn: item.titleBn,
                         subtitleBn: item.subtitleBn,
-                        iconName: (item as any).iconName || 'Sparkles',
+                        iconName: (item as any).iconName || 'LayoutGrid',
                         badgeText: (item as any).badge,
                         isHidden: isHiddenItem,
                         order: (item as any)._order,
@@ -2040,7 +2040,7 @@ export const HasibLearnHomeSections: React.FC<HasibLearnHomeSectionsProps> = ({
                                 id: item.id,
                                 titleBn: item.titleBn,
                                 subtitleBn: item.subtitleBn,
-                                iconName: (item as any).iconName || 'Sparkles',
+                                iconName: (item as any).iconName || 'LayoutGrid',
                                 badgeText: (item as any).badge,
                                 isHidden: isHiddenItem,
                                 order: (item as any)._order,

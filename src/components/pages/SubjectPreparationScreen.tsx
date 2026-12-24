@@ -306,10 +306,29 @@ export const SubjectPreparationScreen: React.FC<SubjectPreparationScreenProps> =
   }, [allCategoryFormats, effectiveConfig.prefix, effectiveConfig.hasTabs]);
 
   const yearFormats = useMemo(() => {
+    const extractLatestNumber = (text: string): number => {
+      const ascii = String(text || '').replace(/[০-৯]/g, (d) =>
+        String('০১২৩৪৫৬৭৮৯'.indexOf(d))
+      );
+      const matches = ascii.match(/\d{2,4}/g);
+      if (!matches || matches.length === 0) return 0;
+      return Math.max(...matches.map((n) => parseInt(n, 10) || 0));
+    };
+
     return allCategoryFormats
       .filter((f) => belongsToHub(f, 'year'))
-      .sort((a, b) => (a.order || 999) - (b.order || 999));
-  }, [allCategoryFormats, effectiveConfig.prefix, effectiveConfig.hasTabs]);
+      .sort((a, b) => {
+        if (effectiveConfig.mode === 'chapter_prep') {
+          const numA = extractLatestNumber(`${a.titleBn} ${a.subtitleBn || ''}`);
+          const numB = extractLatestNumber(`${b.titleBn} ${b.subtitleBn || ''}`);
+          const timeA = Date.parse(a.updatedAt || a.createdAt || '') || 0;
+          const timeB = Date.parse(b.updatedAt || b.createdAt || '') || 0;
+          if (numB !== numA) return numB - numA;
+          if (timeB !== timeA) return timeB - timeA;
+        }
+        return (a.order || 999) - (b.order || 999);
+      });
+  }, [allCategoryFormats, effectiveConfig.prefix, effectiveConfig.hasTabs, effectiveConfig.mode]);
 
   const filteredExams = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

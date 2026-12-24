@@ -67,20 +67,28 @@ export const ADMIN_MODULES: Array<{
   id: AdminEnterpriseModuleId;
   label: string;
   labelBn: string;
+  group: 'core' | 'academics' | 'engagement' | 'system';
   icon: React.FC<{ className?: string }>;
 }> = [
-  { id: 'dashboard', label: 'Dashboard', labelBn: 'ড্যাশবোর্ড ওভারভিউ', icon: LayoutDashboard },
-  { id: 'students', label: 'Students', labelBn: 'শিক্ষার্থী ব্যবস্থাপনা', icon: Users },
-  { id: 'study_management', label: 'Study Management', labelBn: 'স্টাডি ও সিলেবাস CMS', icon: BookOpen },
-  { id: 'question_bank', label: 'Question Bank', labelBn: 'প্রশ্ন ব্যাংক স্টুডিও', icon: HelpCircle },
-  { id: 'exam_management', label: 'Exam Management', labelBn: 'পরীক্ষা প্যানেল', icon: ClipboardCheck },
-  { id: 'results_rankings', label: 'Results & Rankings', labelBn: 'ফলাফল ও লিডারবোর্ড', icon: Trophy },
-  { id: 'notifications', label: 'Notifications', labelBn: 'নোটিফিকেশন ও ব্রডকাস্ট', icon: Bell },
-  { id: 'advertisements', label: 'Advertisements', labelBn: 'বিজ্ঞাপন ও ব্যানার', icon: Megaphone },
-  { id: 'feedback_support', label: 'Feedback & Support', labelBn: 'অভিযোগ ও সাপোর্ট', icon: MessageSquare },
-  { id: 'admin_security', label: 'Admin & Security', labelBn: 'অ্যাডমিন ও সিকিউরিটি', icon: ShieldCheck },
-  { id: 'reports_analytics', label: 'Reports & Analytics', labelBn: 'রিপোর্ট ও এনালিটিক্স', icon: BarChart3 },
-  { id: 'app_settings', label: 'App Settings', labelBn: 'অ্যাপ সেটিংস ও ব্যাকআপ', icon: Settings },
+  { id: 'dashboard', label: 'Dashboard', labelBn: 'ড্যাশবোর্ড ওভারভিউ', group: 'core', icon: LayoutDashboard },
+  { id: 'students', label: 'Students', labelBn: 'শিক্ষার্থী ব্যবস্থাপনা', group: 'core', icon: Users },
+  { id: 'reports_analytics', label: 'Reports & Analytics', labelBn: 'রিপোর্ট ও এনালিটিক্স', group: 'core', icon: BarChart3 },
+  { id: 'study_management', label: 'Study Management', labelBn: 'স্টাডি ও সিলেবাস CMS', group: 'academics', icon: BookOpen },
+  { id: 'question_bank', label: 'Question Bank', labelBn: 'প্রশ্ন ব্যাংক স্টুডিও', group: 'academics', icon: HelpCircle },
+  { id: 'exam_management', label: 'Exam Management', labelBn: 'পরীক্ষা প্যানেল', group: 'academics', icon: ClipboardCheck },
+  { id: 'results_rankings', label: 'Results & Rankings', labelBn: 'ফলাফল ও লিডারবোর্ড', group: 'academics', icon: Trophy },
+  { id: 'feedback_support', label: 'Feedback & Support', labelBn: 'অভিযোগ ও সাপোর্ট', group: 'engagement', icon: MessageSquare },
+  { id: 'notifications', label: 'Notifications', labelBn: 'নোটিফিকেশন ও ব্রডকাস্ট', group: 'engagement', icon: Bell },
+  { id: 'advertisements', label: 'Advertisements', labelBn: 'বিজ্ঞাপন ও ব্যানার', group: 'engagement', icon: Megaphone },
+  { id: 'admin_security', label: 'Admin & Security', labelBn: 'অ্যাডমিন ও সিকিউরিটি', group: 'system', icon: ShieldCheck },
+  { id: 'app_settings', label: 'App Settings', labelBn: 'অ্যাপ সেটিংস ও ব্যাকআপ', group: 'system', icon: Settings },
+];
+
+const ADMIN_NAV_GROUPS: Array<{ id: 'core' | 'academics' | 'engagement' | 'system'; labelBn: string }> = [
+  { id: 'core', labelBn: 'মূল পরিচালনা' },
+  { id: 'academics', labelBn: 'শিক্ষা ও প্রশ্নব্যাংক' },
+  { id: 'engagement', labelBn: 'যোগাযোগ ও বিজ্ঞাপন' },
+  { id: 'system', labelBn: 'সিস্টেম ও নিয়ন্ত্রণ' },
 ];
 
 const ADMIN_THEME_KEY = 'hasiblearn_admin_theme_v1';
@@ -208,23 +216,22 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
   const totalAlertsCount = pendingAlerts.length;
 
   const renderSidebarNav = (isMobile: boolean) => (
-    <div className="flex flex-col h-full bg-[#0F172A] text-slate-100 select-none">
+    <div className="flex flex-col h-full bg-gradient-to-b from-[#061316] via-[#0B1E22] to-[#051013] text-slate-100 select-none">
       {/* Brand Block */}
-      <div className={`px-4 border-b border-slate-800/90 flex items-center justify-between gap-2 shrink-0 ${isMobile ? 'pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+1rem)] pb-4' : 'py-4'}`}>
+      <div className={`px-4 border-b border-teal-300/[0.09] bg-teal-950/25 flex items-center justify-between gap-2 shrink-0 ${isMobile ? 'pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+1rem)] pb-4' : 'py-4'}`}>
         <div className="flex items-center gap-3 min-w-0">
-          <HasibLearnLogo variant="icon" size="md" animated />
+          <div className="p-0.5 rounded-xl bg-gradient-to-br from-emerald-400/50 via-teal-400/30 to-amber-300/25 shadow-sm shadow-black/40 shrink-0">
+            <HasibLearnLogo variant="icon" size="md" animated />
+          </div>
           {(!sidebarCollapsed || isMobile) && (
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="font-black text-sm tracking-wide text-white whitespace-nowrap font-english">
                   HASIB LEARN
                 </span>
-                <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
-                  Online
-                </span>
               </div>
-              <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase truncate">
-                ADMIN CONTROL CENTER
+              <p className="text-[10.5px] font-semibold tracking-wider text-teal-200/75 truncate mt-0.5">
+                অ্যাডমিন কন্ট্রোল সেন্টার
               </p>
             </div>
           )}
@@ -234,7 +241,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           <button
             type="button"
             onClick={() => setMobileDrawerOpen(false)}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+            className="p-1.5 rounded-lg text-teal-200/70 hover:text-white hover:bg-white/10 cursor-pointer"
             aria-label="Close navigation"
           >
             <X className="w-5 h-5" />
@@ -243,7 +250,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           <button
             type="button"
             onClick={() => setSidebarCollapsed((c) => !c)}
-            className="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer transition-colors"
+            className="hidden lg:flex p-1.5 rounded-lg text-teal-200/70 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
             title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -251,66 +258,85 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
         )}
       </div>
 
-      {/* Navigation Modules */}
-      <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-2.5 py-3 space-y-1">
-        {visibleModules.map((mod) => {
-          const Icon = mod.icon;
-          const isActive = activeModule === mod.id;
-          const badgeCount = (badges as Record<string, number | undefined>)[mod.id];
-
+      {/* Grouped Navigation Modules */}
+      <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-2.5 py-3 space-y-4">
+        {ADMIN_NAV_GROUPS.map((grp) => {
+          const groupMods = visibleModules.filter((m) => m.group === grp.id);
+          if (groupMods.length === 0) return null;
           return (
-            <button
-              key={mod.id}
-              type="button"
-              onClick={() => {
-                onSelectModule(mod.id);
-                if (isMobile) setMobileDrawerOpen(false);
-              }}
-              title={sidebarCollapsed && !isMobile ? `${mod.label} — ${mod.labelBn}` : undefined}
-              className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer group ${
-                isActive
-                  ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-950/50'
-                  : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
-              }`}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Icon
-                  className={`w-[18px] h-[18px] shrink-0 transition-colors ${
-                    isActive ? 'text-white' : 'text-slate-400 group-hover:text-indigo-400'
-                  }`}
-                />
-                {(!sidebarCollapsed || isMobile) && (
-                  <div className="min-w-0">
-                    <span className="block text-[13px] font-semibold leading-tight truncate font-english">
-                      {mod.label}
-                    </span>
-                    <span
-                      className={`block text-[10px] leading-tight truncate mt-0.5 ${
-                        isActive ? 'text-indigo-100' : 'text-slate-400'
-                      }`}
-                    >
-                      {mod.labelBn}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {(!sidebarCollapsed || isMobile) && badgeCount !== undefined && badgeCount > 0 && (
-                <span
-                  className={`px-1.5 py-0.5 text-[10px] font-extrabold rounded-full tabular-nums shrink-0 ${
-                    isActive ? 'bg-white text-indigo-700' : 'bg-rose-500 text-white'
-                  }`}
-                >
-                  {badgeCount}
-                </span>
+            <div key={grp.id} className="space-y-1">
+              {(!sidebarCollapsed || isMobile) && (
+                <p className="px-3 pb-1 text-[10px] font-bold tracking-wide text-teal-300/60">
+                  {grp.labelBn}
+                </p>
               )}
-            </button>
+              {groupMods.map((mod) => {
+                const Icon = mod.icon;
+                const isActive = activeModule === mod.id;
+                const badgeCount = (badges as Record<string, number | undefined>)[mod.id];
+
+                return (
+                  <button
+                    key={mod.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectModule(mod.id);
+                      if (isMobile) setMobileDrawerOpen(false);
+                    }}
+                    title={sidebarCollapsed && !isMobile ? `${mod.label} — ${mod.labelBn}` : undefined}
+                    className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-left transition-all cursor-pointer group ${
+                      isActive
+                        ? 'bg-gradient-to-r from-teal-600 via-emerald-600 to-teal-700 text-white shadow-md shadow-emerald-950/60 ring-1 ring-emerald-300/35'
+                        : 'text-slate-200/85 hover:bg-teal-400/[0.08] hover:text-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                          isActive
+                            ? 'bg-white/18 text-white shadow-inner'
+                            : 'bg-white/[0.04] text-teal-200/75 group-hover:bg-teal-400/15 group-hover:text-emerald-200'
+                        }`}
+                      >
+                        <Icon className="w-[16px] h-[16px] shrink-0" />
+                      </div>
+                      {(!sidebarCollapsed || isMobile) && (
+                        <div className="min-w-0">
+                          <span className="block text-[12.5px] font-bold leading-tight truncate">
+                            {mod.labelBn}
+                          </span>
+                          <span
+                            className={`block text-[10px] leading-tight truncate mt-0.5 font-english ${
+                              isActive ? 'text-emerald-100/85' : 'text-slate-400/90'
+                            }`}
+                          >
+                            {mod.label}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {(!sidebarCollapsed || isMobile) && badgeCount !== undefined && badgeCount > 0 && (
+                      <span
+                        className={`px-1.5 py-0.5 text-[10px] font-extrabold rounded-full tabular-nums shrink-0 ${
+                          isActive
+                            ? 'bg-amber-300 text-teal-950'
+                            : 'bg-rose-500 text-white'
+                        }`}
+                      >
+                        {badgeCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           );
         })}
       </nav>
 
       {/* Return to App Home Button */}
-      <div className="px-2.5 pt-2 pb-1.5 border-t border-slate-800/80 shrink-0">
+      <div className="px-2.5 pt-2 pb-1.5 border-t border-teal-300/[0.09] shrink-0">
         <button
           type="button"
           onClick={() => {
@@ -318,32 +344,33 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             onNavigateApp('home');
           }}
           title={sidebarCollapsed && !isMobile ? 'অ্যাপের হোম পেজে ফিরুন' : undefined}
-          className="w-full flex items-center justify-center lg:justify-start gap-2.5 px-3 py-2.5 rounded-xl bg-emerald-600/15 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 transition-all cursor-pointer"
+          className="w-full flex items-center justify-center lg:justify-start gap-2.5 px-3 py-2.5 rounded-xl bg-amber-400/12 hover:bg-amber-400 text-amber-200 hover:text-slate-950 border border-amber-300/25 transition-all cursor-pointer font-bold"
         >
           <ArrowLeft className="w-4 h-4 shrink-0" />
           {(!sidebarCollapsed || isMobile) && (
-            <span className="text-xs font-bold truncate">অ্যাপের হোম পেজে ফিরুন</span>
+            <span className="text-xs truncate">অ্যাপের হোম পেজে ফিরুন</span>
           )}
         </button>
       </div>
 
       {/* Bottom Admin Role Card */}
-      <div className={`px-3 pt-3 border-t border-slate-800/90 shrink-0 ${isMobile ? 'pb-[calc(var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))+1rem)]' : 'pb-3'}`}>
+      <div className={`px-3 pt-2.5 border-t border-teal-300/[0.09] shrink-0 ${isMobile ? 'pb-[calc(var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))+1rem)]' : 'pb-3'}`}>
         {!sidebarCollapsed || isMobile ? (
-          <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0">
+          <div className="p-2.5 rounded-xl bg-gradient-to-r from-teal-900/45 to-emerald-950/35 border border-teal-300/15 flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-300 via-emerald-400 to-teal-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
               {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold text-white truncate">{user?.name || 'Admin'}</p>
-              <p className="text-[10px] text-slate-400 truncate">
-                {isOwner ? 'Primary Super Admin' : 'Admin Team'}
+              <p className="text-[10px] font-medium text-amber-200/90 truncate flex items-center gap-1">
+                <Shield className="w-2.5 h-2.5 shrink-0" />
+                <span>{isOwner ? 'Primary Super Admin' : 'Admin Team'}</span>
               </p>
             </div>
           </div>
         ) : (
           <div className="flex justify-center">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600/30 text-indigo-300 font-bold text-xs flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-300 via-emerald-400 to-teal-500 text-slate-950 font-black text-xs flex items-center justify-center shadow-xs">
               {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
             </div>
           </div>
@@ -353,11 +380,11 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
   );
 
   return (
-    <div className="h-full min-h-0 w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex overflow-hidden">
+    <div className="h-full min-h-0 w-full bg-[#F2F6F5] dark:bg-[#071012] text-slate-900 dark:text-slate-100 flex overflow-hidden">
       {/* Desktop Fixed Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 h-full border-r border-slate-200 dark:border-slate-800 transition-all duration-200 z-40 ${
-          sidebarCollapsed ? 'w-[74px]' : 'w-[264px]'
+        className={`hidden lg:flex flex-col shrink-0 h-full border-r border-teal-950/20 dark:border-teal-400/10 transition-all duration-200 z-40 ${
+          sidebarCollapsed ? 'w-[74px]' : 'w-[272px]'
         }`}
       >
         {renderSidebarNav(false)}
@@ -379,13 +406,13 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
         {/* Top Utility Header */}
-        <header className="shrink-0 relative z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.625rem)] pb-2.5 flex items-center justify-between gap-2 sm:gap-4 shadow-2xs">
+        <header className="shrink-0 relative z-30 bg-white/95 dark:bg-[#0B171A]/95 border-b border-teal-900/[0.08] dark:border-teal-400/10 px-3 sm:px-5 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.625rem)] pb-2.5 flex items-center justify-between gap-2 sm:gap-4 shadow-[0_1px_12px_rgba(7,19,22,0.04)]">
           {/* Left: Mobile drawer button + Breadcrumb */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="lg:hidden p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer shrink-0"
+              className="lg:hidden p-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200 hover:bg-teal-100 dark:hover:bg-teal-900/60 cursor-pointer shrink-0"
               aria-label="Open admin menu"
             >
               <Menu className="w-5 h-5" />
@@ -394,12 +421,12 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
                 <span className="hidden sm:inline font-english font-medium">Hasib Learn Admin</span>
-                <span className="hidden sm:inline">/</span>
-                <span className="font-bold text-indigo-600 dark:text-indigo-400 font-english truncate">
+                <span className="hidden sm:inline text-slate-300 dark:text-slate-600">·</span>
+                <span className="font-semibold text-teal-700 dark:text-emerald-300 font-english truncate">
                   {activeModuleMeta.label}
                 </span>
               </div>
-              <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+              <h1 className="text-sm sm:text-base font-extrabold text-[#0B2326] dark:text-white truncate tracking-tight">
                 {activeModuleMeta.labelBn}
               </h1>
             </div>
@@ -408,14 +435,14 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
           {/* Center: Global Search */}
           <div ref={searchRef} className="relative hidden md:block flex-1 max-w-md">
             <div className="relative flex items-center">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
+              <Search className="w-4 h-4 text-teal-600/70 dark:text-teal-300/70 absolute left-3 pointer-events-none" />
               <input
                 type="text"
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
                 onFocus={() => setSearchFocused(true)}
                 placeholder="মডিউল, শিক্ষার্থী, রোল বা পরীক্ষা খুঁজুন..."
-                className="w-full pl-9 pr-8 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full pl-9 pr-8 py-2 bg-[#F2F7F6] dark:bg-[#112428] border border-teal-900/10 dark:border-teal-400/15 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500"
               />
               {globalSearch && (
                 <button
@@ -641,7 +668,7 @@ export const AdminDashboardShell: React.FC<AdminDashboardShellProps> = ({
         </header>
 
         {/* Main Workspace Canvas */}
-        <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-3 sm:p-5 lg:p-6 pb-[calc(var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))+2.75rem)] max-w-[1600px] w-full mx-auto">
+        <main className="hl-admin-workspace flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-3 sm:p-5 lg:p-6 pb-[calc(var(--hl-safe-bottom,env(safe-area-inset-bottom,0px))+2.75rem)] max-w-[1600px] w-full mx-auto">
           {children}
         </main>
       </div>

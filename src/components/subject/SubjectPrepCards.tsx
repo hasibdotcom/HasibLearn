@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ChevronsRight,
   Crown,
+  Lock,
   CheckCircle2,
   Edit3,
   Trash2,
@@ -78,10 +79,10 @@ export const SubjectExamProgressCard: React.FC<SubjectExamProgressCardProps> = (
           <SubjectPrepBadgeIcon iconKey={iconKey} title={title} className="w-12 h-12 sm:w-13 sm:h-13" />
           {isLocked && (
             <span
-              className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-sm border border-white dark:border-slate-900"
-              title="প্রিমিয়াম"
+              className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-slate-800 dark:bg-slate-700 text-amber-300 flex items-center justify-center shadow-sm border border-white dark:border-slate-900"
+              aria-label="লক করা"
             >
-              <Crown className="w-2.5 h-2.5" />
+              <Lock className="w-2.5 h-2.5" />
             </span>
           )}
         </div>
@@ -334,24 +335,14 @@ export const SubjectYearChapterRowCard: React.FC<SubjectYearChapterRowCardProps>
           </div>
         </div>
 
-        {/* Right: Sleek Premium Crown Badge or Open Free Progress Indicator + >> */}
+        {/* Right: Lock icon only for locked items (students never see Free/Premium text labels) + >> */}
         <div className="flex items-center gap-2 shrink-0">
-          {isLocked ? (
+          {isLocked && (
             <div
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-gradient-to-r from-amber-400/20 to-orange-400/20 border border-amber-400/70 dark:border-amber-500/60 text-amber-700 dark:text-amber-300 text-[10px] font-black shadow-2xs"
-              aria-label="প্রিমিয়াম"
-              title="প্রিমিয়াম"
+              className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-amber-600 dark:text-amber-400"
+              aria-label="লক করা"
             >
-              <Crown className="w-3 h-3 text-amber-500 dark:text-amber-400 shrink-0" />
-              <span>প্রিমিয়াম</span>
-            </div>
-          ) : (
-            <div
-              className="w-8 h-8 rounded-full border border-emerald-400/70 bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400"
-              aria-label="ফ্রি"
-              title="ফ্রি"
-            >
-              <CheckCircle2 className="w-4 h-4 stroke-[2.2]" />
+              <Lock className="w-3.5 h-3.5 stroke-[2.3]" />
             </div>
           )}
 

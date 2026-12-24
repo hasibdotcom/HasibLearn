@@ -974,30 +974,32 @@ class ExamService {
     user?: UserProfile | null,
     attemptId?: string
   ): Promise<ExamSubmission> {
-    const cleanRoll = (user?.rollNumber || '').trim().toUpperCase();
     const isAdminUser = user?.role === 'admin';
-    if (!isAdminUser && (!cleanRoll || !/^HL-[A-Z0-9-]+$/i.test(cleanRoll) || cleanRoll === 'HL-STUDENT')) {
-      throw new Error('পরীক্ষা জমা দেওয়ার জন্য আপনার স্থায়ী রোল নম্বর (HL-...) থাকা বাধ্যতামূলক।');
-    }
-
     const questions = this.resolveExamQuestions(exam);
 
     // Attempt Server-Authoritative grading first
-    const { ok, status, data } = await safeApiFetch('/api/exams/submit', {
-      method: 'POST',
-      body: JSON.stringify({
-        exam: {
-          ...exam,
-          questions,
-        },
-        answers,
-        timeSpentSeconds,
-        attemptId: attemptId || `att_${exam.id}_${Date.now()}`,
-        userId: user?.uid || user?.id,
-        userName: user?.name,
-        userAvatarUrl: user?.avatarUrl,
-      }),
-    });
+    let serverResponse: { ok: boolean; status: number; data: any } = { ok: false, status: 0, data: null };
+    try {
+      serverResponse = await safeApiFetch('/api/exams/submit', {
+        method: 'POST',
+        body: JSON.stringify({
+          exam: {
+            ...exam,
+            questions,
+          },
+          answers,
+          timeSpentSeconds,
+          attemptId: attemptId || `att_${exam.id}_${Date.now()}`,
+          userId: user?.uid || user?.id,
+          userName: user?.name,
+          userAvatarUrl: user?.avatarUrl,
+        }),
+      });
+    } catch {
+      serverResponse = { ok: false, status: 0, data: null };
+    }
+
+    const { ok, status, data } = serverResponse;
 
     if (ok && data?.success && data?.submission) {
       const serverSubmission: ExamSubmission = data.submission;
@@ -1007,11 +1009,9 @@ class ExamService {
       return serverSubmission;
     }
 
-    if (status === 403 && data?.code === 'roll_number_required' && !isAdminUser) {
-      throw new Error(data?.error || 'পরীক্ষা জমা দেওয়ার জন্য আপনার স্থায়ী রোল নম্বর (HL-...) থাকা বাধ্যতামূলক।');
-    }
-
-    if (status >= 400 && status < 500 && !data?.isTimeout) {
+    if (!isAdminUser && status === 403 && data?.code === 'roll_number_required') {
+      console.warn('Roll number not yet assigned; using local verified grading fallback.');
+    } else if (status >= 400 && status < 500 && !data?.isTimeout) {
       console.warn('Server exam submit returned client status, falling back to local verified grading:', status, data?.code || data?.error);
     } else if (!ok) {
       console.warn('Server exam grading endpoint unreachable, using client verification fallback:', data?.error);
@@ -1091,7 +1091,7 @@ class ExamService {
       userId: user?.uid || user?.id || '',
       userName: user?.name || 'শিক্ষার্থী',
       userAvatarUrl: user?.avatarUrl,
-      rollNumber: cleanRoll || 'HL-000001',
+      rollNumber: (user?.rollNumber || '').trim() || 'HL-000001',
       startedAt: new Date(Date.now() - timeSpentSeconds * 1000).toISOString(),
       submittedAt: new Date().toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }) + ', আজ',
       status: 'submitted',

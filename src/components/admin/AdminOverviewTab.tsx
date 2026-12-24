@@ -289,19 +289,19 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* 1. Date Range & Refresh Control Bar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      {/* 1. Executive Header & Date Range Bar */}
+      <div className="bg-gradient-to-br from-[#082024] via-[#0D3236] to-[#0A4A46] border border-teal-500/25 rounded-2xl p-4 sm:p-5 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 text-white">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-            {isOwner ? 'Hasib Learn এন্টারপ্রাইজ ওভারভিউ' : 'অ্যাডমিন পারফরম্যান্স ওভারভিউ'}
+          <h2 className="text-base sm:text-xl font-extrabold tracking-tight text-white">
+            {isOwner ? 'Hasib Learn এক্সিকিউটিভ ওভারভিউ' : 'অ্যাডমিন পারফরম্যান্স ওভারভিউ'}
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-teal-100/80 mt-0.5">
             সার্ভার, ফায়ারস্টোর ও অ্যাক্টিভিটি লগ থেকে সরাসরি রিয়েল-টাইম পরিসংখ্যান।
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <Calendar className="w-4 h-4 text-slate-400 mr-1 hidden sm:block" />
+          <Calendar className="w-4 h-4 text-teal-200/80 mr-1 hidden sm:block" />
           {(
             [
               { id: 'today', label: 'Today' },
@@ -316,10 +316,10 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
               key={r.id}
               type="button"
               onClick={() => setRangeKey(r.id)}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                 rangeKey === r.id
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  ? 'bg-amber-300 text-teal-950 shadow-xs'
+                  : 'bg-white/10 text-teal-50 hover:bg-white/20 border border-white/10'
               }`}
             >
               {r.label}
@@ -330,7 +330,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
             type="button"
             onClick={() => loadRangeData(rangeKey, customFrom, customTo)}
             disabled={loading}
-            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+            className="p-2 rounded-xl bg-white/10 border border-white/15 text-teal-50 hover:bg-white/20 cursor-pointer"
             title="রিফ্রেশ করুন"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -357,35 +357,44 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
         </div>
       )}
 
-      {/* 1.5 Explicit 3-Role Breakdown Strip */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+      {/* 1.5 Explicit 2-Role Breakdown Strip (Admin & Student) */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <button
           type="button"
           onClick={() => onNavigateModule('students')}
-          className="p-3.5 rounded-2xl bg-gradient-to-br from-purple-50 to-white dark:from-purple-950/30 dark:to-slate-900 border border-purple-200/80 dark:border-purple-800/60 hover:border-purple-400 text-left transition-all cursor-pointer shadow-xs"
+          className="p-4 rounded-2xl bg-gradient-to-br from-teal-50 via-white to-emerald-50/70 dark:from-teal-950/50 dark:to-[#0C1D20] border border-teal-200/80 dark:border-teal-800/60 hover:border-teal-400 text-left transition-all cursor-pointer shadow-xs flex items-center justify-between gap-3"
         >
-          <span className="text-[11px] font-bold text-purple-700 dark:text-purple-300 block truncate">
-            মোট অ্যাডমিন
-          </span>
-          <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">
-            {totalAdmins.toLocaleString('en-US')}{' '}
-            <span className="text-[11px] font-semibold text-slate-400">জন</span>
-          </p>
+          <div>
+            <span className="text-xs font-bold text-teal-800 dark:text-teal-300 block">
+              মোট অ্যাডমিন
+            </span>
+            <p className="text-2xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">
+              {totalAdmins.toLocaleString('en-US')}{' '}
+              <span className="text-xs font-semibold text-slate-400">জন</span>
+            </p>
+          </div>
+          <div className="w-11 h-11 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-xs shrink-0">
+            <Shield className="w-5 h-5" />
+          </div>
         </button>
 
-
         <button
           type="button"
           onClick={() => onNavigateModule('students')}
-          className="p-3.5 rounded-2xl bg-gradient-to-br from-blue-50 to-white dark:from-blue-950/30 dark:to-slate-900 border border-blue-200/80 dark:border-blue-800/60 hover:border-blue-400 text-left transition-all cursor-pointer shadow-xs"
+          className="p-4 rounded-2xl bg-gradient-to-br from-amber-50/80 via-white to-orange-50/50 dark:from-amber-950/35 dark:to-[#0C1D20] border border-amber-200/80 dark:border-amber-800/50 hover:border-amber-400 text-left transition-all cursor-pointer shadow-xs flex items-center justify-between gap-3"
         >
-          <span className="text-[11px] font-bold text-blue-700 dark:text-blue-300 block truncate">
-            মোট শিক্ষার্থী
-          </span>
-          <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">
-            {totalStudents.toLocaleString('en-US')}{' '}
-            <span className="text-[11px] font-semibold text-slate-400">জন</span>
-          </p>
+          <div>
+            <span className="text-xs font-bold text-amber-800 dark:text-amber-300 block">
+              মোট শিক্ষার্থী
+            </span>
+            <p className="text-2xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">
+              {totalStudents.toLocaleString('en-US')}{' '}
+              <span className="text-xs font-semibold text-slate-400">জন</span>
+            </p>
+          </div>
+          <div className="w-11 h-11 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
+            <Users className="w-5 h-5" />
+          </div>
         </button>
       </div>
 

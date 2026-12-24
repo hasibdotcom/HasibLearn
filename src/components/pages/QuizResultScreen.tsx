@@ -169,13 +169,13 @@ export const QuizResultScreen: React.FC<QuizResultScreenProps> = ({
               : 'bg-gradient-to-br from-slate-800 via-indigo-950 to-rose-950'
           }`}
         >
-          {/* Ambient decorative glow */}
+          {/* Ambient decorative glow (zero-blur GPU-friendly) */}
           <div
-            className="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-white/15 blur-2xl"
+            className="pointer-events-none absolute -top-12 -right-12 w-44 h-44 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.22)_0%,transparent_70%)]"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute -bottom-10 -left-10 w-32 h-32 rounded-full bg-cyan-300/15 blur-2xl"
+            className="pointer-events-none absolute -bottom-10 -left-10 w-40 h-40 rounded-full bg-[radial-gradient(circle,rgba(103,232,249,0.22)_0%,transparent_70%)]"
             aria-hidden="true"
           />
 

@@ -26,7 +26,7 @@ export const AdaptiveModalPortal: React.FC<AdaptiveModalPortalProps> = ({
   isOpen,
   onClose,
   children,
-  baseZIndex = 70,
+  baseZIndex = 110,
   bottomSheetOnMobile = false,
   preventBackdropClose = false,
   backdropClassName = 'bg-slate-950/60 backdrop-blur-[3px]',

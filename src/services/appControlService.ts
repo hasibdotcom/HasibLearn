@@ -120,7 +120,7 @@ const SEED_SECTIONS: DynamicSection[] = [
   {
     id: 'sec_subject_prep',
     screenId: 'home',
-    titleBn: 'বিষয়ভিত্তিক প্রস্তুতি',
+    titleBn: 'বিষয় ভিত্তিক প্রস্তুতি',
     titleEn: 'Subject Preparation',
     subtitleBn: '১১টি বিষয়ের সুবিন্যস্ত প্রশ্ন ও প্রস্তুতি',
     iconName: 'BookOpen',

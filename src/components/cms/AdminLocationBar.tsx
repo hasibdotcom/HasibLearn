@@ -226,14 +226,14 @@ export const AdminLocationBar: React.FC<AdminLocationBarProps> = ({
     }
   };
 
-  // Default fallback position when user hasn't dragged it yet.
+  // Default fallback position when user hasn't dragged it yet (bottom-right on desktop avoids Admin sidebar footer overlap).
   const positionClass = dragPos
     ? ''
     : isEditModeActive
       ? isEditToolbarExpanded
-        ? 'bottom-[178px] left-2.5 sm:bottom-[86px] sm:left-4'
-        : 'bottom-[124px] left-2.5 sm:bottom-[86px] sm:left-4'
-      : 'bottom-[74px] left-2.5 sm:bottom-5 sm:left-5';
+        ? 'bottom-[178px] right-2.5 sm:bottom-[86px] sm:right-5'
+        : 'bottom-[124px] right-2.5 sm:bottom-[86px] sm:right-5'
+      : 'bottom-[74px] right-2.5 sm:bottom-5 sm:right-5';
 
   const safeStyle: React.CSSProperties = dragPos
     ? {

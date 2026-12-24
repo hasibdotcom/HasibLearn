@@ -404,18 +404,18 @@ html.hl-reduce-motion .animate-in {
    KaTeX & Mathematical Rendering Styling Rules
    ========================================================================== */
 
-/* Preserve KaTeX's native mathematical font family and prevent clipping */
+/* Preserve KaTeX's native mathematical font family and exact glyph geometry */
 .katex {
-  font-size: 1.02em;
+  font-size: 1.06em !important;
   font-family: KaTeX_Main, "Noto Sans Math", "Cambria Math", "STIX Two Text", "Times New Roman", serif;
-  line-height: 1.3 !important;
+  line-height: 1.25;
   text-rendering: auto;
   word-break: normal !important;
   overflow-wrap: normal !important;
-  white-space: normal;
+  white-space: nowrap;
   text-indent: 0;
   color: inherit;
-  vertical-align: baseline;
+  vertical-align: middle;
 }
 
 .math-markdown-content {
@@ -432,42 +432,103 @@ html.hl-reduce-motion .animate-in {
 .math-markdown-inline .katex {
   max-width: 100%;
   overflow-x: auto;
-  overflow-y: hidden;
+  overflow-y: visible;
   vertical-align: middle;
 }
 
-/* Ensure KaTeX fractions, roots, and stacked symbols have breathing room */
+/* Give KaTeX fractions, roots, and stacked symbols comfortable vertical & horizontal breathing room */
 .katex .katex-html {
   display: inline-block;
-  padding: 0.04em 0;
+  padding: 0.14em 0.04em;
+  vertical-align: middle;
 }
 
-/* Inline math baseline integration */
+/* Inline math integration inside Bengali prose & option buttons */
 p .katex, span .katex, li .katex, button .katex {
-  padding: 0.02em 0.1em;
-  vertical-align: -0.04em;
+  padding: 0.06em 0.16em;
+  vertical-align: middle;
 }
 
-/* Isolate KaTeX internal vertical stacking, superscripts & subscripts */
-.katex .vlist-t,
-.katex .vlist-r,
-.katex .vlist,
-.katex .vlist-s,
-.katex .msupsub {
-  line-height: 0 !important;
-}
-
+/* Keep KaTeX internal vertical layout intact (do NOT override .vlist font-size or line-height!) */
 .katex .msupsub {
   text-align: left;
 }
 
-/* Maintain exact font proportions for powers, subscripts and fractions */
-.katex .sizing.size1 { font-size: 0.5em !important; }
-.katex .sizing.size2 { font-size: 0.6em !important; }
-.katex .sizing.size3 { font-size: 0.7em !important; }
-.katex .sizing.size4 { font-size: 0.8em !important; }
-.katex .sizing.size5 { font-size: 0.9em !important; }
-.katex .sizing.size6 { font-size: 1.0em !important; }
+.katex .mfrac {
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 0.08em;
+}
+
+.katex .mfrac .frac-line {
+  border-bottom-width: 0.065em !important;
+}
+
+/* ==========================================================================
+   Admin Control Center — Cohesive Premium Executive Theme
+   ========================================================================== */
+.hl-admin-workspace {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 118, 110, 0.35) transparent;
+}
+
+.hl-admin-workspace::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.hl-admin-workspace::-webkit-scrollbar-thumb {
+  background-color: rgba(15, 118, 110, 0.28);
+  border-radius: 9999px;
+}
+
+.hl-admin-workspace::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(15, 118, 110, 0.5);
+}
+
+.hl-admin-workspace table thead th {
+  background-color: rgba(240, 247, 245, 0.85);
+  color: #0f3d3e;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+html.dark .hl-admin-workspace table thead th {
+  background-color: rgba(14, 34, 38, 0.9);
+  color: #99f6e4;
+}
+
+.hl-admin-workspace table tbody tr {
+  transition: background-color 150ms ease;
+}
+
+.hl-admin-workspace table tbody tr:hover {
+  background-color: rgba(16, 185, 129, 0.045);
+}
+
+html.dark .hl-admin-workspace table tbody tr:hover {
+  background-color: rgba(20, 184, 166, 0.08);
+}
+
+/* Harmonize generic indigo focus rings & borders inside admin inner panels */
+.hl-admin-workspace input:focus,
+.hl-admin-workspace select:focus,
+.hl-admin-workspace textarea:focus {
+  border-color: #0d9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+  outline: none;
+}
+
+/* Give all inner admin bordered cards a refined hairline & soft depth */
+.hl-admin-workspace .rounded-2xl.border {
+  border-color: rgba(15, 61, 62, 0.10);
+  box-shadow: 0 2px 10px -2px rgba(7, 19, 22, 0.04), 0 1px 2px rgba(7, 19, 22, 0.03);
+}
+
+html.dark .hl-admin-workspace .rounded-2xl.border {
+  border-color: rgba(94, 234, 212, 0.11);
+  box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.35);
+}
 
 /* Standalone / Display block equations */
 .katex-display {

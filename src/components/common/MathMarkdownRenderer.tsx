@@ -47,11 +47,18 @@ function normalizeMathDelimiters(raw: string): string {
   const replaceSuperscripts = (str: string) =>
     str.replace(/[²³¹⁰⁴⁵⁶⁷⁸⁹ⁿ⁺⁻]/g, (char) => unicodeSuperscriptMap[char] || char);
 
-  // 1. Normalize unicode superscripts inside block math $$...$$
-  text = text.replace(/\$\$([\s\S]*?)\$\$/g, (_, math) => `$$${replaceSuperscripts(math)}$$`);
+  // Convert \frac and \tfrac to \dfrac so KaTeX renders full-size numerators & denominators
+  // using KaTeX's native display-fraction geometry (zero bar overlap, crisp matching font size).
+  const upgradeFractions = (str: string) =>
+    str.replace(/\\(?:t?frac)(?=\s*\{)/g, '\\dfrac');
 
-  // 2. Normalize unicode superscripts inside inline math $...$
-  text = text.replace(/\$([^\$\n]+?)\$/g, (_, math) => `$${replaceSuperscripts(math)}$`);
+  const formatMathBody = (str: string) => upgradeFractions(replaceSuperscripts(str));
+
+  // 1. Normalize unicode superscripts & fractions inside block math $$...$$
+  text = text.replace(/\$\$([\s\S]*?)\$\$/g, (_, math) => `$$${formatMathBody(math)}$$`);
+
+  // 2. Normalize unicode superscripts & fractions inside inline math $...$
+  text = text.replace(/\$([^\$\n]+?)\$/g, (_, math) => `$${formatMathBody(math)}$`);
 
   // 3. Normalize isolated math variables with superscripts (e.g. x², y³, aⁿ, (x+1/x)³) outside $ delimiters
   text = text.replace(/([a-zA-Z0-9\)\}\]][²³¹⁰⁴⁵⁶⁷⁸⁹ⁿ⁺⁻]+)/g, (match) => {
@@ -78,8 +85,8 @@ export const MathMarkdownRenderer: React.FC<MathMarkdownRendererProps> = React.m
 
   const WrapperTag = inline ? 'span' : 'div';
   const wrapperClass = inline
-    ? `math-markdown-content math-markdown-inline inline max-w-full align-baseline ${className}`
-    : `math-markdown-content max-w-full overflow-x-auto overflow-y-visible ${className}`;
+    ? `math-markdown-content math-markdown-inline inline max-w-full align-middle ${className}`
+    : `math-markdown-content max-w-full overflow-x-auto overflow-y-visible leading-[1.85] ${className}`;
 
   return (
     <WrapperTag className={wrapperClass}>
