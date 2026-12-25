@@ -12,6 +12,7 @@ import { getFirestore as getAdminFirestoreSdk, Firestore as AdminFirestore } fro
 import { SEED_UNIVERSAL_FORMATS } from './src/data/seedUniversalFormats';
 import { createEnterpriseSecurityState, registerEnterpriseAdminRoutes } from './server/adminEnterpriseRoutes';
 import { syncAllBcsQuestionsAcrossApp } from './server/bcsCrossAppSync';
+import { checkSupabaseHealth } from './server/supabaseClient';
 
 dotenv.config();
 
@@ -16768,6 +16769,22 @@ app.post('/api/admin/storage/migrate-to-firebase', requireAdmin, async (req: Aut
     return res.status(500).json({
       success: false,
       error: 'মাইগ্রেশন চালানোর সময় সমস্যা হয়েছে: ' + (err?.message || 'অজানা ত্রুটি'),
+    });
+  }
+});
+
+// 8b. Admin Supabase Connectivity Diagnostic (Server-only, never exposes secrets)
+app.get('/api/admin/supabase/status', requireAdmin, async (_req: AuthenticatedRequest, res) => {
+  try {
+    const health = await checkSupabaseHealth();
+    return res.json({
+      success: true,
+      supabase: health,
+    });
+  } catch (err: any) {
+    return res.status(500).json({
+      success: false,
+      error: 'Supabase স্ট্যাটাস যাচাই করতে সমস্যা হয়েছে।',
     });
   }
 });

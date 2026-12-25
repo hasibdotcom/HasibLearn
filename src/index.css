@@ -2129,19 +2129,19 @@ html.hl-reduce-motion .hl-shimmer-sweep {
 }
 
 .hl-page-enter {
-  animation: hlPageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hlPageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .hl-page-enter-forward {
-  animation: hlPageForward 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hlPageForward 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .hl-page-enter-back {
-  animation: hlPageBack 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hlPageBack 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .hl-page-enter-tab {
-  animation: hlPageTab 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hlPageTab 210ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .hl-crown-float {

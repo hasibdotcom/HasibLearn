@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Clock,
   AlertCircle,
@@ -591,7 +592,7 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
     renderedCount >= questions.length ? questions : questions.slice(0, renderedCount);
 
   return (
-    <div className="flex-1 flex flex-col w-full max-w-full overflow-x-clip min-w-0 bg-[#F1F4F8] dark:bg-[#0B1120] min-h-screen text-slate-900 dark:text-slate-100 select-none pb-12 font-hind">
+    <div className="flex-1 flex flex-col w-full max-w-full overflow-x-clip min-w-0 bg-[#F1F4F8] dark:bg-[#0B1120] min-h-screen text-slate-900 dark:text-slate-100 select-none pt-14 pb-24 sm:pb-20 font-hind">
       {/* SLEEK FULLSCREEN SUBMITTING OVERLAY */}
       {isSubmitting && (
         <div className="fixed inset-0 z-[150] bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4 hl-backdrop-enter">
@@ -612,88 +613,94 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
       )}
 
       {/* ===================================================================== */}
-      {/* STICKY TOP EXAM HEADER: Timer, Exam Info, Palette & Top Submit        */}
+      {/* FIXED TOP EXAM HEADER: Portaled to body so scroll never hides it      */}
       {/* ===================================================================== */}
-      <EditableElement
-        elementKey={`exam_${exam.id}_header`}
-        titleBn={`${exam.titleBn} হেডার`}
-        type="header"
-        disableDirectClick
-      >
-      <header className="sticky top-0 z-30 w-full max-w-full overflow-x-clip bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-2xs px-2.5 sm:px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.5rem)] pb-2">
-        <div className="max-w-4xl w-full min-w-0 mx-auto flex items-center justify-between gap-1.5">
-          {/* Left: Exit Button + Exam Info */}
-          <div className="flex items-center gap-1.5 min-w-0 flex-1">
-            <button
-              type="button"
-              onClick={() => setShowConfirmExit(true)}
-              className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700 cursor-pointer transition-all"
-              title="পরীক্ষা ত্যাগ করুন / পেছনে যান"
-              aria-label="পরীক্ষা ত্যাগ করুন"
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <header className="fixed top-0 inset-x-0 z-[95] w-full max-w-full overflow-x-clip bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-[0_4px_18px_-8px_rgba(15,23,42,0.18)] dark:shadow-[0_4px_18px_-8px_rgba(0,0,0,0.6)]">
+            <EditableElement
+              elementKey={`exam_${exam.id}_header`}
+              titleBn={`${exam.titleBn} হেডার`}
+              type="header"
+              disableDirectClick
             >
-              <ArrowLeft className="w-4 h-4 stroke-[2.3]" />
-            </button>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1">
-                <span className="px-1.5 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 text-[9.5px] font-bold shrink-0 truncate max-w-[130px]">
-                  {exam.subjectNameBn || 'পরীক্ষা'}
-                </span>
+              <div className="px-2.5 sm:px-4 pt-[calc(var(--hl-safe-top,env(safe-area-inset-top,0px))+0.45rem)] pb-2">
+                <div className="max-w-4xl w-full min-w-0 mx-auto flex items-center justify-between gap-1.5">
+                  {/* Left: Exit Button + Exam Info */}
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmExit(true)}
+                      className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700 cursor-pointer transition-all"
+                      title="পরীক্ষা ত্যাগ করুন / পেছনে যান"
+                      aria-label="পরীক্ষা ত্যাগ করুন"
+                    >
+                      <ArrowLeft className="w-4 h-4 stroke-[2.3]" />
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1">
+                        <span className="px-1.5 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 text-[9.5px] font-bold shrink-0 truncate max-w-[130px]">
+                          {exam.subjectNameBn || 'পরীক্ষা'}
+                        </span>
+                      </div>
+                      <h1 className="text-[11.5px] sm:text-xs font-black text-slate-900 dark:text-white truncate leading-tight mt-0.5">
+                        {exam.titleBn}
+                      </h1>
+                    </div>
+                  </div>
+
+                  {/* Right: Timer + Quick-Jump Palette + Top Submit */}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <div
+                      className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border font-english font-black transition-all ${
+                        isLowTime
+                          ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse ring-2 ring-rose-200'
+                          : 'bg-slate-900 dark:bg-blue-950 text-white border-slate-800 dark:border-blue-800'
+                      }`}
+                    >
+                      <Clock
+                        className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
+                          isLowTime ? 'text-rose-600' : 'text-amber-400'
+                        }`}
+                      />
+                      <span className="text-xs sm:text-sm tracking-wider tabular-nums">
+                        {formatTimer(timeLeftSeconds)}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaletteFilter('all');
+                        setShowQuestionPalette(true);
+                      }}
+                      className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                      title="প্রশ্ন তালিকা (দ্রুত জাম্প)"
+                      aria-label="প্রশ্ন তালিকা"
+                    >
+                      <Grid className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                      <span className="hidden md:inline tabular-nums">
+                        ({toBengaliDigits(answeredCount)}/{toBengaliDigits(questions.length)})
+                      </span>
+                    </button>
+
+                    <AdminQuickEditToggle tone="light" compact />
+
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmSubmit(true)}
+                      className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">জমা দিন</span>
+                    </button>
+                  </div>
+                </div>
               </div>
-              <h1 className="text-[11.5px] sm:text-xs font-black text-slate-900 dark:text-white truncate leading-tight mt-0.5">
-                {exam.titleBn}
-              </h1>
-            </div>
-          </div>
-
-          {/* Right: Timer + Quick-Jump Palette + Top Submit */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div
-              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border font-english font-black transition-all ${
-                isLowTime
-                  ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse ring-2 ring-rose-200'
-                  : 'bg-slate-900 dark:bg-blue-950 text-white border-slate-800 dark:border-blue-800'
-              }`}
-            >
-              <Clock
-                className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
-                  isLowTime ? 'text-rose-600' : 'text-amber-400'
-                }`}
-              />
-              <span className="text-xs sm:text-sm tracking-wider tabular-nums">
-                {formatTimer(timeLeftSeconds)}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setPaletteFilter('all');
-                setShowQuestionPalette(true);
-              }}
-              className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
-              title="প্রশ্ন তালিকা (দ্রুত জাম্প)"
-              aria-label="প্রশ্ন তালিকা"
-            >
-              <Grid className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span className="hidden md:inline tabular-nums">
-                ({toBengaliDigits(answeredCount)}/{toBengaliDigits(questions.length)})
-              </span>
-            </button>
-
-            <AdminQuickEditToggle tone="light" compact />
-
-            <button
-              type="button"
-              onClick={() => setShowConfirmSubmit(true)}
-              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">জমা দিন</span>
-            </button>
-          </div>
-        </div>
-      </header>
-      </EditableElement>
+            </EditableElement>
+          </header>,
+          document.body
+        )}
 
       {/* Tab Switch Warning Notice */}
       {tabSwitchWarning && (
@@ -939,6 +946,54 @@ export const MCQExamScreen: React.FC<MCQExamScreenProps> = ({
           </button>
         </div>
       </main>
+
+      {/* ===================================================================== */}
+      {/* COMPACT FIXED BOTTOM BAR: Portaled to body so scroll never moves it   */}
+      {/* ===================================================================== */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed bottom-0 inset-x-0 z-[95] pointer-events-none px-2.5 sm:px-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.45rem)] pt-1.5">
+            <div className="pointer-events-auto max-w-4xl mx-auto flex items-center gap-2 rounded-2xl bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-700/80 shadow-[0_8px_28px_-6px_rgba(15,23,42,0.22)] dark:shadow-[0_8px_28px_-6px_rgba(0,0,0,0.65)] p-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setPaletteFilter(unansweredCount > 0 ? 'unanswered' : 'all');
+                  setShowQuestionPalette(true);
+                }}
+                className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-[0.98] text-[11.5px] sm:text-xs font-extrabold text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer"
+              >
+                <Grid className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                <span className="truncate">বাকি প্রশ্ন যাচাই করুন</span>
+                {unansweredCount > 0 ? (
+                  <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-[10px] font-black tabular-nums leading-none">
+                    {toBengaliDigits(unansweredCount)}
+                  </span>
+                ) : (
+                  <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-black leading-none">
+                    ✓
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowConfirmSubmit(true)}
+                disabled={isSubmitting}
+                className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] text-white text-[11.5px] sm:text-xs font-black shadow-md shadow-emerald-600/20 transition-all cursor-pointer disabled:opacity-60"
+              >
+                {isSubmitting ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : (
+                  <Send className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span className="truncate">
+                  {isSubmitting ? 'জমা হচ্ছে...' : 'পরীক্ষা জমা দিন'}
+                </span>
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* ===================================================================== */}
       {/* 1. QUICK JUMP QUESTION PALETTE MODAL (Scrolls on Same Continuous Page) */}
